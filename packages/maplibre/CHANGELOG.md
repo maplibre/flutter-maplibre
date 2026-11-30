@@ -18,8 +18,9 @@
 
 ### Bug Fixes
 
-- Fix `MapOptions.maxBounds` showing the area beyond the bounds (not on
-  web) and the map jumping when a drag starts near the bounds (only on web).
+- Fix `MapOptions.maxBounds`: the whole view now stays inside the bounds on
+  every platform, as it already did on web, and a drag that starts near the
+  bounds no longer makes the map jump on web.
 
 ## 0.4.0
 
