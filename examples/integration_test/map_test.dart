@@ -275,6 +275,30 @@ void runTests() {
       ]);
     });
 
+    testWidgets('can be removed while its style loads', (tester) async {
+      // Removes the map ever later after it was shown, until its style
+      // loaded first, so that a removal falls while the map reads the style
+      // it loaded.
+      var delay = Duration.zero;
+      var styleLoaded = false;
+      while (!styleLoaded) {
+        expect(delay, lessThan(defaultTimeout));
+        await tester.pumpWidget(
+          MapApp(
+            options: offlineOptions(),
+            onStyleLoaded: (_) => styleLoaded = true,
+          ),
+        );
+        final removeAt = DateTime.now().add(delay);
+        while (!styleLoaded && DateTime.now().isBefore(removeAt)) {
+          await tester.pump(const Duration(milliseconds: 1));
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 100));
+        delay += const Duration(milliseconds: 5);
+      }
+    });
+
     testWidgets('shows two maps with independent cameras', (tester) async {
       final controllers = [
         Completer<MapController>(),

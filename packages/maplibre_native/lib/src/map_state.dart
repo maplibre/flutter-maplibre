@@ -580,6 +580,8 @@ class MapLibreMapStateNative extends MapLibreMapState {
     styleController.applyGlobalState(options.globalState, previous: previous);
     // The style is only handed out once its layers and sources are known.
     await styleController.load();
+    // dispose() already released the style that was still loading.
+    if (_disposed && _loadingStyle == styleController) return;
     // A style set while this one loaded leaves it empty and detached.
     if (_disposed ||
         _loadingStyle != styleController ||
