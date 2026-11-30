@@ -74,8 +74,8 @@ class MapOptions {
   /// values on other platforms are 0-60, bigger values will get ignored.
   final double maxPitch;
 
-  /// The area that the whole view stays in, not only the camera center. No
-  /// constraints are in place if set to `null`.
+  /// The area that the whole view stays in. No constraints are in place if
+  /// set to `null`.
   final GeoBox? maxBounds;
 
   /// How the user may move the camera, whatever the gesture.

@@ -18,9 +18,8 @@
 
 ### Bug Fixes
 
-- `MapOptions.maxBounds` keeps the whole view inside the bounds on every
-  platform, not only the camera center, and a drag near the bounds no
-  longer jumps on web.
+- Fix `MapOptions.maxBounds` showing the area beyond the bounds (not on
+  web) and the map jumping when a drag starts near the bounds (only on web).
 
 ## 0.4.0
 
