@@ -340,6 +340,13 @@ final class MapLibreMapStateWeb extends MapLibreMapState {
       pixelRatio == null || (pixelRatio > 0 && pixelRatio.isFinite),
       'pixelRatio must be finite and > 0',
     );
+    // A capture from MapLibreMap.onRenderFrame reads the canvas of the frame
+    // being reported. Any other capture draws a frame, but gl-js reports
+    // camera, idle and load events from inside a frame, where a redraw
+    // starts a frame within the frame and throws, so it first waits for a
+    // microtask, which runs once gl-js has returned.
+    final inFrame = _reportingFrame;
+    if (!inFrame) await Future<void>.value();
     if (!mounted || !_mapCreated) return null;
     // context.size throws for a map that has yet to be laid out, which a
     // map that is built off screen has not been.
@@ -353,9 +360,8 @@ final class MapLibreMapStateWeb extends MapLibreMapState {
     // The browser clears the canvas of the map once it has shown the frame,
     // so the map draws one here and the pixels are copied below, in the same
     // task: an await before the copy would read a canvas that was cleared.
-    // A capture from MapLibreMap.onRenderFrame already runs in the task of
-    // a frame, and drawing one there would report it and call back here.
-    if (!_reportingFrame) _map.redraw();
+    // Drawing a frame from onRenderFrame would report it and call back here.
+    if (!inFrame) _map.redraw();
     final canvas = _map.getCanvas();
     // The canvas has the resolution the browser draws the map in, so it is
     // scaled for another pixel ratio.

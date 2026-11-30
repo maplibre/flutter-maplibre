@@ -338,6 +338,47 @@ void runTests() {
       );
     });
 
+    testWidgets('captures the map from the camera events of an animation', (
+      tester,
+    ) async {
+      MapController? controller;
+      final captures = <Future<Uint8List?>>[];
+      var moved = false;
+      var ended = false;
+      final map = await pumpMap(
+        tester,
+        // On web, gl-js reports the camera events of an animation from inside
+        // the frames it draws, where a capture must not draw a frame.
+        onEvent: (event) {
+          if (controller == null) return;
+          if (event is MapEventCameraMove && !moved) {
+            moved = true;
+            captures.add(controller.takeSnapshot(pixelRatio: 1));
+          } else if (event is MapEventCameraMoveEnd && moved && !ended) {
+            ended = true;
+            captures.add(controller.takeSnapshot(pixelRatio: 1));
+          }
+        },
+      );
+      await map.waitForLatestFrame();
+      controller = map.controller;
+      final result = await map.pumpFuture(
+        // Eases, which gl-js draws in frames of its own.
+        map.controller.animateCamera(const CameraUpdate.position(zoom: 6)),
+        reason: 'animateCamera',
+      );
+      // A capture during the animation must not stop it.
+      expect(result, CameraAnimationResult.completed);
+      expect(map.controller.getCamera().zoom, closeTo(6, 1e-4));
+      expect(captures, hasLength(2));
+      for (final capture in captures) {
+        expect(
+          await map.pumpFuture(capture, reason: 'capturing from an event'),
+          isNotNull,
+        );
+      }
+    });
+
     testWidgets('captures the map it shows', (tester) async {
       String background(String color) => jsonEncode({
         'version': 8,

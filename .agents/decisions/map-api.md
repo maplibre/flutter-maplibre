@@ -191,8 +191,12 @@
   the frame, so a capture reads an empty canvas unless it reads the canvas
   where the frame was drawn. `redraw()` draws synchronously, and `toBlob`
   copies the pixels when it is called, so the copy happens before the
-  browser clears anything, as long as nothing awaits in between. The
-  alternative, a `preserveDrawingBuffer` option passed to the map at its
-  creation, would cost memory and speed on every frame of a map that may
-  never be captured, put a WebGL term in the shared `MapOptions`, and make
-  `takeSnapshot` throw where the option was not set.
+  browser clears anything, as long as nothing awaits in between. Before
+  that, the capture awaits a microtask, which runs once gl-js has returned:
+  gl-js reports camera, idle and load events from inside a frame, where
+  `redraw()` would run its render task queue a second time and throw. Only
+  a capture from `onRenderFrame` skips that wait and reads the frame being
+  reported. The alternative, a `preserveDrawingBuffer` option passed to the
+  map at its creation, would cost memory and speed on every frame of a map
+  that may never be captured, put a WebGL term in the shared `MapOptions`,
+  and make `takeSnapshot` throw where the option was not set.
