@@ -20,6 +20,7 @@ import 'package:maplibre_web/src/frame_sync.dart';
 import 'package:maplibre_web/src/interop/interop.dart' as interop;
 import 'package:maplibre_web/src/interop/json.dart';
 import 'package:maplibre_web/src/loader.dart';
+import 'package:maplibre_web/src/mercator_pan.dart';
 import 'package:web/web.dart' hide PointerEvent;
 
 part 'style_controller.dart';
@@ -1001,13 +1002,7 @@ class _WebGestureCamera implements GestureCameraSink {
     if (update.pans) {
       // Puts the location under the pointer where the pointer is now, which
       // keeps it under the pointer in every projection.
-      _map.easeTo(
-        interop.EaseToOptions(
-          center: _map.unproject(update.panFrom!.toJs()),
-          offset: (update.panTo! - _mapCenter).toJs(),
-          duration: 0,
-        ),
-      );
+      _putLocationAt(_map.unproject(update.panFrom!.toJs()), update.panTo!);
     }
     if (update.zoomBy == 0 && update.rotateBy == 0 && update.pitchBy == 0) {
       return;
@@ -1050,26 +1045,52 @@ class _WebGestureCamera implements GestureCameraSink {
     final before = _camera();
     _state._silentCamera = true;
     try {
-      _map
-        ..jumpTo(
-          interop.JumpToOptions(
-            zoom: before.zoom + zoomBy,
-            bearing: before.bearing + rotateBy,
-            pitch: before.pitch + pitchBy,
-          ),
-        )
-        ..easeTo(
-          interop.EaseToOptions(
-            center: location,
-            offset: (around - _mapCenter).toJs(),
-            duration: 0,
-          ),
-        );
+      _map.jumpTo(
+        interop.JumpToOptions(
+          zoom: before.zoom + zoomBy,
+          bearing: before.bearing + rotateBy,
+          pitch: before.pitch + pitchBy,
+        ),
+      );
+      _putLocationAt(location, around);
       return _camera();
     } finally {
       _map.jumpTo(before.options);
       _state._silentCamera = false;
     }
+  }
+
+  /// Moves the camera so that [location] is drawn at [point], with the
+  /// camera kept within its bounds.
+  ///
+  /// GL JS's `easeTo` with a `center` and an `offset` keeps that location,
+  /// not the camera center, within the bounds, so a location near the edge
+  /// of the view jumps by up to half a view near `maxBounds`. A Mercator map
+  /// works out the center first and constrains that.
+  void _putLocationAt(interop.LngLat location, Offset point) {
+    if (_isMercator) {
+      final center = mercatorPanCenter(
+        center: _map.getCenter().toGeographic(),
+        from: location.toGeographic(),
+        to: _map.unproject(point.toJs()).toGeographic(),
+      );
+      _map.jumpTo(interop.JumpToOptions(center: center.toJs()));
+      return;
+    }
+    _map.easeTo(
+      interop.EaseToOptions(
+        center: location,
+        offset: (point - _mapCenter).toJs(),
+        duration: 0,
+      ),
+    );
+  }
+
+  /// Whether the style draws the map in the Mercator projection, which
+  /// GL JS also does when the style sets no projection.
+  bool get _isMercator {
+    final type = _map.getProjection()?.type;
+    return type == null || type.dartify() == 'mercator';
   }
 
   _WebCamera _camera() => (

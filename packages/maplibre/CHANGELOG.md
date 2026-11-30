@@ -16,6 +16,12 @@
 - `MapController.takeSnapshot()` captures the map as a PNG image, without
   the widgets drawn over it.
 
+### Bug Fixes
+
+- `MapOptions.maxBounds` keeps the whole view inside the bounds on every
+  platform, not only the camera center, and a drag near the bounds no
+  longer jumps on web.
+
 ## 0.4.0
 
 `maplibre` is now a MapLibre

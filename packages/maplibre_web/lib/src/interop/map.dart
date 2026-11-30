@@ -171,6 +171,9 @@ extension type JsMap._(Camera _) implements Camera {
   /// https://maplibre.org/maplibre-style-spec/projection/
   external void setProjection(ProjectionSpecification projection);
 
+  /// The projection of the style, or undefined if the style sets none.
+  external ProjectionSpecification? getProjection();
+
   /// Get a Source by its id.
   external SourceSpecification? getSource(String id);
 
@@ -372,6 +375,9 @@ extension type ProjectionSpecification._(JSObject _) implements JSObject {
     /// transition state, or an expression.
     required JSAny type,
   });
+
+  /// The projection definition type, see [ProjectionSpecification.new].
+  external JSAny? get type;
 }
 
 /// StyleSwapOptions

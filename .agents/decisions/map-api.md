@@ -54,6 +54,11 @@
   model, after the frame when they come while the tree builds (annotation
   layers change there). Only the model rebuilds for them (a
   `ValueListenableBuilder` around it), not the platform widget.
+- **`MapOptions.maxBounds` keeps the whole view inside the bounds**, as
+  gl-js does. Native sets the constrain mode `screen` while there are
+  bounds (`heightOnly`, the core's default, otherwise); with the default
+  mode only the camera center stayed inside, so half the view showed what
+  lay beyond.
 - **`MapOptions.style` is a sealed `MapStyle`** (see the API guidelines).
   Backends switch on the type instead of guessing from the string.
 - **One sealed `CameraUpdate` (position, bounds, points, geometry) for

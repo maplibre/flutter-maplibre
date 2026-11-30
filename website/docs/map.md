@@ -35,7 +35,7 @@ MapLibreMap(
 | `initCamera`            | Where the map starts, see [below](#initial-camera). Only read once.             |
 | `minZoom`, `maxZoom`    | The zoom range the camera stays in.                                             |
 | `minPitch`, `maxPitch`  | The pitch range the camera stays in.                                            |
-| `maxBounds`             | The area the camera stays in.                                                   |
+| `maxBounds`             | The area the whole view stays in.                                               |
 | `movements`             | What the user may change, see [Gestures](#gestures).                            |
 | `gestures`              | Which gestures move the map, see [Gestures](#gestures).                         |
 | `fastPforEnabled`       | Decode MLT tiles that use FastPFOR, see [Sources](sources/tiles.md#maplibre-tiles-mlt). Only read once. Always on for web. |

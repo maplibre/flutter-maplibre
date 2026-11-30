@@ -209,13 +209,20 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final map = _map;
     if (map == null || _constraintsAfterStyle) return;
     final options = this.options;
+    final maxBounds = options.maxBounds;
+    // Keeps the whole viewport inside maxBounds, as on web, instead of only
+    // the camera center.
+    map.discarding.setViewportOptions(
+      mln.MapViewportOptions(
+        constrainMode: maxBounds == null
+            ? mln.ConstrainMode.heightOnly
+            : mln.ConstrainMode.screen,
+      ),
+    );
     await map.setBounds(
       mln.BoundOptions(
-        bounds: switch (options.maxBounds) {
-          final bounds? => bounds.toMln(),
-          null => null,
-        },
-        unbounded: options.maxBounds == null,
+        bounds: maxBounds?.toMln(),
+        unbounded: maxBounds == null,
         minZoom: options.minZoom,
         maxZoom: options.maxZoom,
         minPitch: options.minPitch,

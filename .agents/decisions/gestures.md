@@ -113,6 +113,12 @@
   gesture's begin stops. Native and web feel different on purpose: native
   uses the core's fling. The move ends from the end delta's transition end
   handler, which also runs at once for a release too slow to fling.
+- **On a Mercator map, web pans by working out the camera center in Dart**
+  (`mercator_pan.dart`, as gl-js's own `setLocationAtPoint`) and jumps to
+  it. gl-js's `easeTo` with a `center` and an `offset` constrains the
+  location under the pointer as if it were the center, so near `maxBounds`
+  or the poles the map jumped by up to half a view when a drag started.
+  Other projections still use `easeTo`, as the globe ignores `maxBounds`.
 - **On web, Flutter is the only hit-tester.** The gl-js map is created with
   `interactive: false` and its container has `pointer-events: none`, so the
   browser hands every pointer to Flutter, and widgets over the map no longer

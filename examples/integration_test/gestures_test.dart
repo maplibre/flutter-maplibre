@@ -201,6 +201,55 @@ void runTests() {
       expect(map.events.skip(since).whereType<MapEventDrag>(), isNotEmpty);
     });
 
+    testWidgets('a drag at maxBounds moves the map with the pointer', (
+      tester,
+    ) async {
+      const bounds = GeoBox(west: -30, south: -30, east: 30, north: 30);
+      final map = await pumpMap(
+        tester,
+        options: MapOptions(
+          style: MapStyle.json(offlineStyle),
+          maxBounds: bounds,
+          initCamera: const CameraUpdate.position(
+            center: Geographic(lon: 30, lat: 0),
+            zoom: 6,
+          ),
+        ),
+      );
+      await map.waitForLatestFrame();
+      final atEdge = map.controller.getCamera();
+      // Starts near the east edge of the bounds and drags outwards, which the
+      // bounds don't allow, and back inwards.
+      final from = Offset(map.size.width - 150, map.center.dy);
+      final gesture = await tester.startGesture(map.toGlobal(from));
+      for (var i = 0; i < 5; i++) {
+        await gesture.moveBy(const Offset(-20, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pump(const Duration(milliseconds: 200));
+      await map.waitForLatestFrame();
+      expect(
+        map.controller.getCamera().center.lon,
+        closeTo(atEdge.center.lon, 0.01),
+      );
+      final location = map.controller.toLngLat(from - const Offset(100, 0));
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(const Offset(20, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pump(const Duration(milliseconds: 200));
+      await gesture.up();
+      await map.waitForCamera(
+        (camera) => camera.center.lon < atEdge.center.lon - 0.1,
+      );
+      await map.waitForLatestFrame();
+      // The location under the pointer stayed under it.
+      expect(
+        map.controller.toScreenLocation(location).dx,
+        closeTo(from.dx + 100, 2),
+      );
+    });
+
     testWidgets('disabled gestures leave the camera alone', (tester) async {
       final map = await pumpMap(
         tester,

@@ -129,6 +129,21 @@ void runTests() {
       expect(camera.zoom, closeTo(2, 1e-6));
     });
 
+    testWidgets('keeps the whole view within maxBounds', (tester) async {
+      final map = await pumpMap(tester, options: _boundedOptions);
+      await map.controller.moveCamera(
+        const CameraUpdate.position(center: Geographic(lon: 30, lat: 30)),
+      );
+      final camera = await map.waitForCamera(
+        (camera) => camera.center.lon > 1 && camera.center.lat > 1,
+      );
+      // Only the center would reach the corner of the bounds.
+      expect(camera.center.lon, lessThan(29));
+      expect(camera.center.lat, lessThan(29));
+      await map.waitForLatestFrame();
+      _expectViewWithin(map, _bounds);
+    });
+
     testWidgets('loads a style set at runtime', (tester) async {
       final map = await pumpMap(tester);
       final since = map.styleLoads;
@@ -510,3 +525,35 @@ final String _styleWithCamera = jsonEncode({
     },
   ],
 });
+
+const _bounds = GeoBox(west: -30, south: -30, east: 30, north: 30);
+
+/// A map at zoom 6, where the view is much smaller than [_bounds].
+final _boundedOptions = MapOptions(
+  style: MapStyle.json(offlineStyle),
+  maxBounds: _bounds,
+  initCamera: const CameraUpdate.position(zoom: 6),
+);
+
+/// Expects that every corner of the view of [map] shows a location within
+/// [bounds].
+void _expectViewWithin(TestMap map, GeoBox bounds) {
+  final size = map.size;
+  final corners = map.controller.toLngLats([
+    Offset.zero,
+    Offset(size.width, 0),
+    Offset(0, size.height),
+    Offset(size.width, size.height),
+  ]);
+  const tolerance = 0.01;
+  for (final corner in corners) {
+    expect(
+      corner.lon,
+      inInclusiveRange(bounds.west - tolerance, bounds.east + tolerance),
+    );
+    expect(
+      corner.lat,
+      inInclusiveRange(bounds.south - tolerance, bounds.north + tolerance),
+    );
+  }
+}
