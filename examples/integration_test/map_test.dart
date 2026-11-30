@@ -276,13 +276,18 @@ void runTests() {
     });
 
     testWidgets('can be removed while its style loads', (tester) async {
-      // Removes the map ever later after it was shown, until its style
-      // loaded first, so that a removal falls while the map reads the style
-      // it loaded.
+      // Removes the map a little later each round, until a round's style
+      // loads before the removal, so that some removal falls while the map
+      // reads the style it just loaded. Best effort: whether a round hits
+      // that window depends on timing, and a failure may surface after this
+      // test's last pump.
+      final deadline = DateTime.now().add(defaultTimeout);
       var delay = Duration.zero;
       var styleLoaded = false;
       while (!styleLoaded) {
-        expect(delay, lessThan(defaultTimeout));
+        if (DateTime.now().isAfter(deadline)) {
+          fail('Timed out: the style never loaded before the map was removed');
+        }
         await tester.pumpWidget(
           MapApp(
             options: offlineOptions(),
