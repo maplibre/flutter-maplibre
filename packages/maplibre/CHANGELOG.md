@@ -21,6 +21,8 @@
 - Fix `MapOptions.maxBounds`: the whole view now stays inside the bounds on
   every platform, as it already did on web, and a drag that starts near the
   bounds no longer makes the map jump on web.
+- Removing a map while its style loads no longer throws a debug assertion
+  about a disposed `ValueNotifier`.
 
 ## 0.4.0
 
