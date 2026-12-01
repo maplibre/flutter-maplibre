@@ -31,6 +31,10 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// style, see [_setUp].
   var _constraintsAfterStyle = false;
 
+  /// The core constrains the whole view to the bounds instead of only the
+  /// camera center, see [_applyOptions].
+  var _constrainScreen = false;
+
   /// A projection of the latest published camera. Closed whenever the camera
   /// or extent changes, because a projection never sees later map changes.
   mln.MapProjectionHandle? _projection;
@@ -211,14 +215,19 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final options = this.options;
     final maxBounds = options.maxBounds;
     // Keeps the whole viewport inside maxBounds, as on web, instead of only
-    // the camera center.
-    map.discarding.setViewportOptions(
-      mln.MapViewportOptions(
-        constrainMode: maxBounds == null
-            ? mln.ConstrainMode.heightOnly
-            : mln.ConstrainMode.screen,
-      ),
-    );
+    // the camera center. A map without bounds keeps the core's default
+    // `heightOnly` and gets no command for it.
+    final constrainScreen = maxBounds != null;
+    if (constrainScreen != _constrainScreen) {
+      _constrainScreen = constrainScreen;
+      map.discarding.setViewportOptions(
+        mln.MapViewportOptions(
+          constrainMode: constrainScreen
+              ? mln.ConstrainMode.screen
+              : mln.ConstrainMode.heightOnly,
+        ),
+      );
+    }
     await map.setBounds(
       mln.BoundOptions(
         bounds: maxBounds?.toMln(),
