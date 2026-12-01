@@ -62,7 +62,7 @@ part of the package, so you don't assemble them from plugins.
 
 ### Maintained in the open
 
-`maplibre` is part of the MapLibre organization, keeps its tech stack up to date and follows
+`maplibre` keeps its tech stack up to date and follows
 semantic versioning. Every breaking release comes with a
 [migration guide](../docs/migrate/upgrade-from-v0.3.x.md).
 

@@ -28,7 +28,7 @@ Full Changelog: [v0.4.0...v0.4.1](https://github.com/maplibre/flutter-maplibre/c
 
 ## 0.4.0
 
-`maplibre` is now part of the MapLibre organization: the repository moved to
+The repository moved to
 [maplibre/flutter-maplibre](https://github.com/maplibre/flutter-maplibre) and
 the website to <https://maplibre.org/flutter-maplibre>.
 
