@@ -60,11 +60,11 @@ Offline regions, the user location, a compass, a scale bar, attribution, zoom
 buttons, clustering, feature queries and events for taps, drags and hover are
 part of the package, so you don't assemble them from plugins.
 
-### Maintained in the open
+### Predictable upgrades
 
-`maplibre` keeps its tech stack up to date and follows
-semantic versioning. Every breaking release comes with a
-[migration guide](../docs/migrate/upgrade-from-v0.3.x.md).
+Releases follow semantic versioning, and every breaking release comes with a
+[migration guide](../docs/migrate/upgrade-from-v0.3.x.md) that covers each API
+change.
 
 ## At a glance
 
