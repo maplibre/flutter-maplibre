@@ -18,7 +18,7 @@ description: 'Add maplibre to a Flutter app and check the supported platforms an
     Add `maplibre` to your project by running this command:
 
     ```bash
-    flutter pub add maplibre:^0.4.0
+    flutter pub add maplibre:^0.4.1
     ```
 
 === "Edit `pubspec.yaml`"
@@ -27,7 +27,7 @@ description: 'Add maplibre to a Flutter app and check the supported platforms an
 
     ```yaml title="pubspec.yaml" hl_lines="2"
     dependencies:
-      maplibre: ^0.4.0
+      maplibre: ^0.4.1
     ```
 
     and then run `flutter pub get` to install the package.

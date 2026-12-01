@@ -29,7 +29,7 @@ each file instead of using both.
 
 ```bash
 flutter pub remove flutter_map latlong2
-flutter pub add maplibre:^0.4.0
+flutter pub add maplibre:^0.4.1
 ```
 
 Also remove the plugins that `maplibre` covers, such as `vector_map_tiles`,

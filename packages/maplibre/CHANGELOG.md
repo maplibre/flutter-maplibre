@@ -1,43 +1,34 @@
-## Unreleased
+## 0.4.1
 
 ### Features
 
+- Style images: `StyleController.hasImage`, `getImage` and `updateImage` read
+  and replace images, and `MapLibreMap.resolveStyleImage` adds missing images
+  on demand.
+- Feature state with `style.sources.setFeatureState` and a `FeatureRef`, for
+  hover and selection styling without data updates.
+- `MapOptions.globalState` sets the style's global state, and
+  `StyleController.light` and `StyleController.transition` change the light
+  and the default transition.
+- `MapController.takeSnapshot()` captures the map as a PNG image.
 - `MapLibreNetwork.offline` keeps maps and the `OfflineManager` off the
-  network, so they use only the cache and offline regions. Not on web.
-- Feature state: `style.sources.setFeatureState` and friends with a
-  `FeatureRef`, for hover and selection styling without data updates.
-- `MapOptions.globalState` sets the style's global state, which
-  `StyleController.globalState` reads.
-- `StyleController.light` reads and changes the style's light, and
-  `StyleController.transition` its default transition.
-- Style images: `StyleController.hasImage`, `getImage`, `updateImage` and
-  `updateImageFromUiImage`, `StyleImageOptions.keepUnused` (not on web), and
-  `MapLibreMap.resolveStyleImage` to add missing images on demand.
-- Debugging: `MapOptions.debugOverlays` draws tile borders, collision boxes,
-  overdraw and rendering stats, `MapLibreLog.onMessage` receives the map log
-  (not on web) and `MapController.dumpDebugLogs` logs the map state.
-- `MapController.takeSnapshot()` captures the map as a PNG image, without
-  the widgets drawn over it.
+  network. Not on web.
+- Debugging: `MapOptions.debugOverlays`, `MapLibreLog.onMessage` for the map
+  log (not on web) and `MapController.dumpDebugLogs`.
 
 ### Bug Fixes
 
-- Fix `MapOptions.maxBounds`: the whole view now stays inside the bounds on
-  every platform, as it already did on web, and a drag that starts near the
-  bounds no longer makes the map jump on web.
-- Removing a map while its style loads no longer throws a debug assertion
-  about a disposed `ValueNotifier`.
-- A disposed map frees the frames that Flutter's texture cache kept for it,
-  34 MB for a full-screen map on an iPhone 13 Pro. Only on iOS and macOS.
+- `MapOptions.maxBounds` keeps the whole view inside the bounds on every
+  platform, and a drag near the bounds no longer makes the map jump on web.
+- A disposed map no longer stays in memory on Android, and frees its frames
+  in Flutter's texture cache on iOS and macOS.
+- Removing a map while its style loads no longer throws a debug assertion.
 
-### Bug Fixes
-
-- Android: a disposed map no longer stays in memory.
+Full Changelog: [v0.4.0...v0.4.1](https://github.com/maplibre/flutter-maplibre/compare/v0.4.0...v0.4.1)
 
 ## 0.4.0
 
-`maplibre` is now a MapLibre
-[hosted project](https://github.com/maplibre/maplibre/blob/main/PROJECT_TIERS.md#hosted-project):
-the repository moved to
+`maplibre` is now part of the MapLibre organization: the repository moved to
 [maplibre/flutter-maplibre](https://github.com/maplibre/flutter-maplibre) and
 the website to <https://maplibre.org/flutter-maplibre>.
 

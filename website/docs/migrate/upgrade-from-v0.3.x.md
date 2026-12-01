@@ -22,7 +22,7 @@ also makes style layers, expressions, sources and map options typed. The
 
 ```yaml title="pubspec.yaml"
 dependencies:
-  maplibre: ^0.4.0
+  maplibre: ^0.4.1
 ```
 
 The packages need Dart 3.13 and Flutter 3.47 or newer.

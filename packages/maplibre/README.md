@@ -16,9 +16,7 @@ Interactive vector maps for Flutter on Android, iOS, macOS, Windows, Linux and
 web, built on [MapLibre](https://maplibre.org). Show any MapLibre or Mapbox
 compatible style, from any tile provider or your own server. `maplibre` needs
 no API key of its own; keys and fees depend only on the tile provider you
-choose. `maplibre` is a
-[hosted project](https://github.com/maplibre/maplibre/blob/main/PROJECT_TIERS.md#hosted-project)
-of the MapLibre organization.
+choose. `maplibre` is part of the MapLibre organization.
 
 <p align="center">
   <a href="https://maplibre.org/flutter-maplibre/demo">

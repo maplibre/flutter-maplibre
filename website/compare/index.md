@@ -62,9 +62,7 @@ part of the package, so you don't assemble them from plugins.
 
 ### Maintained in the open
 
-`maplibre` is a
-[hosted project](https://github.com/maplibre/maplibre/blob/main/PROJECT_TIERS.md#hosted-project)
-of the MapLibre organization, keeps its tech stack up to date and follows
+`maplibre` is part of the MapLibre organization, keeps its tech stack up to date and follows
 semantic versioning. Every breaking release comes with a
 [migration guide](../docs/migrate/upgrade-from-v0.3.x.md).
 
