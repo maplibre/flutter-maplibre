@@ -75,7 +75,7 @@ class MapOptions {
   final double maxPitch;
 
   /// The area that the whole view stays in. No constraints are in place if
-  /// set to `null`.
+  /// set to `null`. Ignored while the map is drawn as a globe (only on web).
   final GeoBox? maxBounds;
 
   /// How the user may move the camera, whatever the gesture.

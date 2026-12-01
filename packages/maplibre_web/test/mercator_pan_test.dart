@@ -62,5 +62,16 @@ void main() {
         const Geographic(lon: 168, lat: 0),
       );
     });
+
+    test('wraps the center into the main world', () {
+      expectGeographic(
+        mercatorPanCenter(
+          center: const Geographic(lon: 179, lat: 0),
+          from: const Geographic(lon: 10, lat: 0),
+          to: const Geographic(lon: 8, lat: 0),
+        ),
+        const Geographic(lon: -179, lat: 0),
+      );
+    });
   });
 }

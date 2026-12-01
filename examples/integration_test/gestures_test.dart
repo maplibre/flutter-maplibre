@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -204,50 +205,65 @@ void runTests() {
     testWidgets('a drag at maxBounds moves the map with the pointer', (
       tester,
     ) async {
-      const bounds = GeoBox(west: -30, south: -30, east: 30, north: 30);
+      await _dragAtBounds(tester, _atEastBound(zoom: 6, bounds: _bounds));
+    });
+
+    testWidgets('a drag at maxBounds of a zoomed in globe style', (
+      tester,
+    ) async {
+      // A globe style that is zoomed in is drawn in Mercator, which keeps
+      // to maxBounds on web too.
+      await _dragAtBounds(
+        tester,
+        _atEastBound(
+          zoom: 14,
+          bounds: const GeoBox(west: -1, south: -1, east: 1, north: 1),
+          style: _globeStyle,
+        ),
+      );
+    });
+
+    testWidgets('a fling towards maxBounds keeps the map at the bounds', (
+      tester,
+    ) async {
       final map = await pumpMap(
         tester,
-        options: MapOptions(
-          style: MapStyle.json(offlineStyle),
-          maxBounds: bounds,
-          initCamera: const CameraUpdate.position(
-            center: Geographic(lon: 30, lat: 0),
-            zoom: 6,
-          ),
-        ),
+        options: _atEastBound(zoom: 6, bounds: _bounds),
       );
       await map.waitForLatestFrame();
       final atEdge = map.controller.getCamera();
-      // Starts near the east edge of the bounds and drags outwards, which the
-      // bounds don't allow, and back inwards.
-      final from = Offset(map.size.width - 150, map.center.dy);
-      final gesture = await tester.startGesture(map.toGlobal(from));
-      for (var i = 0; i < 5; i++) {
-        await gesture.moveBy(const Offset(-20, 0));
-        await tester.pump(const Duration(milliseconds: 16));
-      }
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.flingFrom(
+        map.toGlobal(Offset(map.size.width - 150, map.center.dy)),
+        const Offset(-120, 0),
+        2000,
+      );
+      await tester.pump(const Duration(seconds: 1));
       await map.waitForLatestFrame();
       expect(
         map.controller.getCamera().center.lon,
         closeTo(atEdge.center.lon, 0.01),
       );
-      final location = map.controller.toLngLat(from - const Offset(100, 0));
-      for (var i = 0; i < 10; i++) {
-        await gesture.moveBy(const Offset(20, 0));
-        await tester.pump(const Duration(milliseconds: 16));
-      }
-      await tester.pump(const Duration(milliseconds: 200));
-      await gesture.up();
-      await map.waitForCamera(
-        (camera) => camera.center.lon < atEdge.center.lon - 0.1,
+    });
+
+    testWidgets('scroll zoom at maxBounds keeps the location under the '
+        'pointer', (tester) async {
+      final map = await pumpMap(
+        tester,
+        options: _atEastBound(zoom: 6, bounds: _bounds),
       );
       await map.waitForLatestFrame();
-      // The location under the pointer stayed under it.
-      expect(
-        map.controller.toScreenLocation(location).dx,
-        closeTo(from.dx + 100, 2),
-      );
+      final before = map.controller.getCamera();
+      final at = Offset(map.size.width - 150, map.center.dy);
+      final location = map.controller.toLngLat(at);
+      final pointer = TestPointer(1, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(pointer.hover(map.toGlobal(at)));
+      await tester.sendEventToBinding(pointer.scroll(const Offset(0, -450)));
+      await map.waitForCamera((camera) => camera.zoom > before.zoom + 0.5);
+      await tester.pump(const Duration(milliseconds: 500));
+      await map.waitForLatestFrame();
+      final shown = map.controller.toScreenLocation(location);
+      expect(shown.dx, closeTo(at.dx, 2));
+      expect(shown.dy, closeTo(at.dy, 2));
     });
 
     testWidgets('disabled gestures leave the camera alone', (tester) async {
@@ -394,4 +410,65 @@ void runTests() {
       expect(after.center.lat, closeTo(before.center.lat, 0.01));
     });
   });
+}
+
+const _bounds = GeoBox(west: -30, south: -30, east: 30, north: 30);
+
+/// A style that sets the globe projection and renders offline.
+final String _globeStyle = jsonEncode({
+  ...jsonDecode(offlineStyle) as Map<String, Object?>,
+  'projection': {'type': 'globe'},
+});
+
+/// Options of a map at [zoom] whose center is at the east edge of [bounds].
+MapOptions _atEastBound({
+  required double zoom,
+  required GeoBox bounds,
+  String? style,
+}) => MapOptions(
+  style: MapStyle.json(style ?? offlineStyle),
+  maxBounds: bounds,
+  initCamera: CameraUpdate.position(
+    center: Geographic(lon: bounds.east, lat: 0),
+    zoom: zoom,
+  ),
+);
+
+/// Drags a map at the east edge of its bounds outwards, which the bounds
+/// don't allow, and back inwards, starting near the edge of the view.
+Future<void> _dragAtBounds(WidgetTester tester, MapOptions options) async {
+  final map = await pumpMap(tester, options: options);
+  await map.waitForLatestFrame();
+  final atEdge = map.controller.getCamera();
+  final from = Offset(map.size.width - 150, map.center.dy);
+  final gesture = await tester.startGesture(map.toGlobal(from));
+  for (var i = 0; i < 5; i++) {
+    await gesture.moveBy(const Offset(-20, 0));
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  await tester.pump(const Duration(milliseconds: 200));
+  await map.waitForLatestFrame();
+  // The map stayed at the bounds instead of jumping inwards.
+  final metersPerPixel = map.controller.getMetersPerPixelAtLatitude(0);
+  final tolerance = 2 * metersPerPixel / 111320;
+  expect(
+    map.controller.getCamera().center.lon,
+    closeTo(atEdge.center.lon, tolerance),
+  );
+  final location = map.controller.toLngLat(from - const Offset(100, 0));
+  for (var i = 0; i < 10; i++) {
+    await gesture.moveBy(const Offset(20, 0));
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  await tester.pump(const Duration(milliseconds: 200));
+  await gesture.up();
+  await map.waitForCamera(
+    (camera) => camera.center.lon < atEdge.center.lon - 10 * tolerance,
+  );
+  await map.waitForLatestFrame();
+  // The location under the pointer stayed under it.
+  expect(
+    map.controller.toScreenLocation(location).dx,
+    closeTo(from.dx + 100, 2),
+  );
 }

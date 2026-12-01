@@ -21,7 +21,9 @@ Geographic mercatorPanCenter({
   dx -= dx.roundToDouble();
   final x = _x(center.lon) + dx;
   final y = _y(center.lat) + _y(from.lat) - _y(to.lat);
-  return Geographic(lon: x * 360 - 180, lat: _lat(y));
+  // Wraps into the main world, as GL JS does for a world that repeats.
+  final x0 = x - x.floorToDouble();
+  return Geographic(lon: x0 * 360 - 180, lat: _lat(y));
 }
 
 double _x(double lon) => (180 + lon) / 360;

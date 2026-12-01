@@ -1065,10 +1065,11 @@ class _WebGestureCamera implements GestureCameraSink {
   ///
   /// GL JS's `easeTo` with a `center` and an `offset` keeps that location,
   /// not the camera center, within the bounds, so a location near the edge
-  /// of the view jumps by up to half a view near `maxBounds`. A Mercator map
-  /// works out the center first and constrains that.
+  /// of the view jumps by up to half a view near `maxBounds`. A map drawn in
+  /// Mercator works out the center first and constrains that. A map drawn
+  /// as a globe ignores `maxBounds` and keeps `easeTo`.
   void _putLocationAt(interop.LngLat location, Offset point) {
-    if (_isMercator) {
+    if (!_drawsGlobe) {
       final center = mercatorPanCenter(
         center: _map.getCenter().toGeographic(),
         from: location.toGeographic(),
@@ -1086,11 +1087,16 @@ class _WebGestureCamera implements GestureCameraSink {
     );
   }
 
-  /// Whether the style draws the map in the Mercator projection, which
-  /// GL JS also does when the style sets no projection.
-  bool get _isMercator {
-    final type = _map.getProjection()?.type;
-    return type == null || type.dartify() == 'mercator';
+  /// Whether GL JS draws the map as a globe now. A globe style that is
+  /// zoomed in is drawn in Mercator. GL JS has no public getter for this:
+  /// `style.projection.transitionState` is internal, and is above 0 only
+  /// while the map is drawn as a globe.
+  bool get _drawsGlobe {
+    final projection = _map.styleObject?.getProperty<JSObject?>(
+      'projection'.toJS,
+    );
+    final state = projection?.getProperty<JSNumber?>('transitionState'.toJS);
+    return state != null && state.toDartDouble > 0;
   }
 
   _WebCamera _camera() => (

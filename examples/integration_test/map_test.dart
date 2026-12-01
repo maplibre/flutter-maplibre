@@ -144,6 +144,48 @@ void runTests() {
       _expectViewWithin(map, _bounds);
     });
 
+    testWidgets('zooms in so that maxBounds fill the view', (tester) async {
+      const bounds = GeoBox(west: -20, south: -20, east: 20, north: 20);
+      final map = await pumpMap(
+        tester,
+        options: MapOptions(
+          style: MapStyle.json(offlineStyle),
+          maxBounds: bounds,
+          initCamera: const CameraUpdate.position(zoom: 6),
+        ),
+      );
+      await map.controller.moveCamera(const CameraUpdate.position(zoom: 0));
+      final camera = await map.waitForCamera((camera) => camera.zoom < 6);
+      expect(camera.zoom, greaterThan(2));
+      await map.waitForLatestFrame();
+      _expectViewWithin(map, bounds);
+    });
+
+    testWidgets('keeps the view on the map with maxBounds at the poles', (
+      tester,
+    ) async {
+      const world = GeoBox(west: -180, south: -90, east: 180, north: 90);
+      final map = await pumpMap(
+        tester,
+        options: MapOptions(
+          style: MapStyle.json(offlineStyle),
+          maxBounds: world,
+          initCamera: const CameraUpdate.position(zoom: 4),
+        ),
+      );
+      await map.controller.moveCamera(
+        const CameraUpdate.position(center: Geographic(lon: 0, lat: 89)),
+      );
+      final camera = await map.waitForCamera((camera) => camera.center.lat > 1);
+      expect(camera.center.lat, lessThan(85));
+      await map.waitForLatestFrame();
+      // Mercator ends at about 85.05°.
+      _expectViewWithin(
+        map,
+        const GeoBox(west: -180, south: -85.06, east: 180, north: 85.06),
+      );
+    });
+
     testWidgets('loads a style set at runtime', (tester) async {
       final map = await pumpMap(tester);
       final since = map.styleLoads;

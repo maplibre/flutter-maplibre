@@ -118,7 +118,9 @@
   it. gl-js's `easeTo` with a `center` and an `offset` constrains the
   location under the pointer as if it were the center, so near `maxBounds`
   or the poles the map jumped by up to half a view when a drag started.
-  Other projections still use `easeTo`, as the globe ignores `maxBounds`.
+  While gl-js draws a globe (`style.projection.transitionState` above 0,
+  which is internal) it still uses `easeTo`, as gl-js then ignores
+  `maxBounds`. A globe style that is zoomed in is drawn in Mercator.
 - **On web, Flutter is the only hit-tester.** The gl-js map is created with
   `interactive: false` and its container has `pointer-events: none`, so the
   browser hands every pointer to Flutter, and widgets over the map no longer
