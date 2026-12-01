@@ -8,7 +8,19 @@ import 'package:maplibre_native_ffi/maplibre_native_ffi.dart';
 /// A SurfaceProducer texture: its Flutter texture id, and the listener that
 /// the plugin calls on Surface changes, which [AndroidPlugin.disposeTexture]
 /// releases.
-typedef SurfaceTexture = ({int textureId, SurfaceListener listener});
+final class SurfaceTexture {
+  SurfaceTexture._(this._onSurfaceAvailable, this._onSurfaceCleanup);
+
+  /// The Flutter texture id.
+  late final int textureId;
+
+  late final SurfaceListener _listener;
+
+  /// What the listener calls, until [AndroidPlugin.disposeTexture] empties
+  /// them.
+  void Function()? _onSurfaceAvailable;
+  void Function()? _onSurfaceCleanup;
+}
 
 /// The maplibre_native Android plugin, called through the jnigen bindings to
 /// its Kotlin `MaplibreNativeApi`.
@@ -78,21 +90,24 @@ final class AndroidPlugin {
     required void Function() onSurfaceAvailable,
     required void Function() onSurfaceCleanup,
   }) {
-    final listener = SurfaceListener.implement(
+    final texture = SurfaceTexture._(onSurfaceAvailable, onSurfaceCleanup);
+    // jnigen keeps the listener until the Java VM collects its proxy, so it
+    // reaches the callbacks only through [texture], which dispose empties.
+    texture._listener = SurfaceListener.implement(
       $SurfaceListener(
-        onSurfaceAvailable: onSurfaceAvailable,
+        onSurfaceAvailable: () => texture._onSurfaceAvailable?.call(),
         onSurfaceAvailable$async: true,
-        onSurfaceCleanup: onSurfaceCleanup,
+        onSurfaceCleanup: () => texture._onSurfaceCleanup?.call(),
         onSurfaceCleanup$async: true,
       ),
     );
-    final textureId = MaplibreNativeApi.createSurfaceTexture(
+    texture.textureId = MaplibreNativeApi.createSurfaceTexture(
       engineId,
       width,
       height,
-      listener,
+      texture._listener,
     );
-    return (textureId: textureId, listener: listener);
+    return texture;
   }
 
   /// Runs [use] with the current Surface of a texture, as the descriptor
@@ -120,9 +135,13 @@ final class AndroidPlugin {
         height,
       );
 
-  /// Releases a texture and its listener.
+  /// Releases a texture and its listener. The listener calls nothing after
+  /// this.
   static void disposeTexture(SurfaceTexture texture) {
+    texture
+      .._onSurfaceAvailable = null
+      .._onSurfaceCleanup = null;
     MaplibreNativeApi.disposeTexture(engineId, texture.textureId);
-    texture.listener.release();
+    texture._listener.release();
   }
 }

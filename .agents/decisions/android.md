@@ -31,3 +31,9 @@
 - **The plugin ships no TLS verifier code.** The C library embeds the dex of
   its rustls-platform-verifier helper and loads it in `mln_android_init`, so
   the APK needs no Java classes or keep rules for it.
+- **Listeners that Dart implements through jnigen reach map state only
+  through a holder that dispose empties, and Kotlin clears callbacks before
+  releasing what holds them.** jnigen keeps each implementation in a static
+  map until the Java VM collects its proxy, so a listener that holds the map
+  keeps it alive (#706). `AndroidPlugin`'s `SurfaceTexture` is that holder,
+  one per texture, so a late callback of a replaced texture reaches nothing.

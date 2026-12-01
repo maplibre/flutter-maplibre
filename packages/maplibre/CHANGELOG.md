@@ -13,8 +13,7 @@
 
 ### Bug Fixes
 
-- Android: the listener of a disposed map's texture no longer keeps the
-  map's state reachable, one more for every map created and disposed.
+- Android: a disposed map no longer stays in memory.
 
 ## 0.4.0
 
