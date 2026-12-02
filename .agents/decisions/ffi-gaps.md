@@ -46,34 +46,28 @@
   still `jsonEncode`s it, so `GeoJsonData.text` is decoded in Dart and
   encoded again. Newer data cancels data that isn't ready yet, which
   `setGeoJsonData` treats as done.
-- The C API has no automatic database packing, so
-  `runPackDatabaseAutomatically` was removed from the `OfflineManager`.
+- The C API has no automatic database packing, so the `OfflineManager`
+  offers none.
 - Video sources are missing on native: the C API only names the type
   (`MLN_STYLE_SOURCE_TYPE_VIDEO`). Adding a `VideoSource` throws an
   `UnsupportedError`, as a layer on it could not render.
 - mln-rs has no debug flags (tile borders, collision boxes, overdraw,
-  rendering stats), so `MapOptions.debugOverlays` is only on web and
-  `MapDebugOverlays.renderingStats` was removed.
+  rendering stats), so `MapOptions.debugOverlays` is only on web.
 - `addCustomLayer` takes native GPU callbacks on the render thread, which
   Dart can't serve, so there are no custom layers.
-- iOS and macOS passed the integration tests on an arm64 Mac (Xcode 27.1,
-  macOS 27.0.1, iPhone 17 simulator on iOS 27.0) against 0.202610.2, before
-  the move to mln-rs, but have not run on an iOS device. Intel Macs build;
-  none has run the tests.
-- Linux passed the integration tests in WSL2 (WSLg, Mesa llvmpipe and
-  lavapipe, Flutter 3.47.9) and under Xvfb, on zero-copy and on CPU readback,
-  with the plugin's own ring; the library's exported opaque-fd ring passes
-  `run_gl_texture_test.sh` on lavapipe and the tests under Xvfb.
-  Not checked on a desktop with a GPU, where Flutter's OpenGL ES context may
-  lack `GL_EXT_memory_object_fd`; Wayland compositors share frames as
-  dma-buf EGLImages instead, which would be the alternative. Painting a map before its first frame crashed the
-  raster thread until the texture callbacks set a `GError` with
-  their `FALSE`, which Flutter's engine dereferences.
+- iOS and macOS run the integration tests only in CI (iOS simulator,
+  arm64 macOS), not on an iOS device or an Intel Mac.
+- Linux passes `run_gl_texture_test.sh` on lavapipe and the integration
+  tests under Xvfb, on zero-copy and on CPU readback. Not checked on a
+  desktop with a GPU, where Flutter's OpenGL ES context may lack
+  `GL_EXT_memory_object_fd`; Wayland compositors share frames as dma-buf
+  EGLImages, which would be the alternative. The texture callbacks set a
+  `GError` with every `FALSE`, as Flutter's engine dereferences it.
 - x86_64 iOS simulators have no published C library (0.202610.3 publishes a
   macOS x64 one).
 - The C library targets macOS 14.3, above Flutter 3.47's minimum of 12.0,
   so apps must raise their macOS target.
-- The library's IOSurface ring of mln-rs has only run in CI. Not checked: iOS devices, and
+- The IOSurface ring has only run in CI. Not checked: iOS devices, and
   whether a GPU read of Flutter outlasts the two slots the ring holds for it
   (tearing; none seen).
 - The DXGI shared texture ring has not run with a GPU: CI's lavapipe has no

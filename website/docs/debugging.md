@@ -7,9 +7,9 @@ description: 'Debug overlays for tiles, collisions and overdraw, the map log in 
 
 ## Debug overlays
 
-`MapOptions.debugOverlays` draws debug information over the map, only on
-web. Like every option, it is declarative: change it with `setState` and the map turns the
-overlays on or off.
+`MapOptions.debugOverlays` draws debug information over the map, only on web.
+Like every option, it is declarative: change it with `setState` and the map
+turns the overlays on or off.
 
 ```dart
 MapLibreMap(

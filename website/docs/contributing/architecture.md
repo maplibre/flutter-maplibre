@@ -5,10 +5,12 @@ description: 'How the packages fit together, and how maps render, take gestures 
 
 # Architecture
 
-`maplibre` is a [federated plugin](https://docs.flutter.dev/packages-and-plugins/developing-packages#federated-plugins)
+`maplibre` is a [federated
+plugin](https://docs.flutter.dev/packages-and-plugins/developing-packages#federated-plugins)
 with two implementations: `maplibre_web` uses MapLibre GL JS in the browser,
-and `maplibre_native` uses mln-rs through the maplibre-native-ffi C API on every other
-platform. Both implement the same interface, so apps only use `maplibre`.
+and `maplibre_native` uses mln-rs through the maplibre-native-ffi C API on
+every other platform. Both implement the same interface, so apps only use
+`maplibre`.
 
 ## Packages
 

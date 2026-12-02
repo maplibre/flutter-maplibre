@@ -10,9 +10,7 @@
   publicly), releases its reference once the session took its own, and
   `initAndroid` gets the application context once. OpenGL ES, not Vulkan:
   it runs on every device, while Vulkan 1.1 drivers are missing or
-  unreliable on many older ones. This replaced a JNI shim
-  with its own EGL setup, Vulkan device and a render thread for
-  caller-graphics-thread EGL sessions.
+  unreliable on many older ones.
 - **`onSurfaceCleanup` releases the session's target and pauses frame
   demands, and `onSurfaceAvailable` gives the session the current Surface
   again and resumes.** They are a guard: `createSurfaceProducer()` gives the
