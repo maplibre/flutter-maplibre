@@ -85,14 +85,13 @@ class _TerrainPageState extends State<TerrainPage> {
   }
 
   Future<void> _onStyleLoaded(StyleController style) async {
-    // Mapterhorn's global archive of Terrarium heights, up to zoom level 12.
+    // Mapterhorn's heights, in the Terrarium encoding, which its TileJSON
+    // doesn't state.
     await style.sources.add(
       const RasterDemSource.url(
         id: _demSourceId,
-        url: 'pmtiles://https://download.mapterhorn.com/planet.pmtiles',
+        url: 'https://tiles.mapterhorn.com/tilejson.json',
         encoding: RasterDemTerrariumEncoding(),
-        attribution:
-            '<a href="https://mapterhorn.com/attribution">© Mapterhorn</a>',
       ),
     );
     _style = style;

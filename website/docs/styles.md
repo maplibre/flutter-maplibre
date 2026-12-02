@@ -121,7 +121,7 @@ onStyleLoaded: (style) async {
   await style.sources.add(
     const RasterDemSource.url(
       id: 'dem',
-      url: 'pmtiles://https://download.mapterhorn.com/planet.pmtiles',
+      url: 'https://tiles.mapterhorn.com/tilejson.json',
       encoding: RasterDemTerrariumEncoding(),
     ),
   );
