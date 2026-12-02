@@ -15,8 +15,8 @@
   movement. The input names are Flutter's (`pinch`, `scrollWheel`,
   `doubleTapDrag`, `fling`) rather than Compose's (`transform`, `scroll`,
   `tapDrag`, momentum), and `secondaryDrag` matches `onSecondaryClick`. The
-  C API has no gesture switches, only `mln_map_apply_camera_delta`. A
-  new gesture, or an option such as cooperative gestures for maps in a
+  map's gesture recognizer has no gesture switches, only the deltas it
+  gets. A new gesture, or an option such as cooperative gestures for maps in a
   scrolling list, is a new optional field, not a breaking change. A switch
   exists only for a gesture `MapGestureDetector` recognizes: there are no
   keyboard or box zoom switches until those are implemented.

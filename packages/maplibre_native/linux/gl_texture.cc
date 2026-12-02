@@ -29,6 +29,27 @@ G_DEFINE_TYPE(MlnGlTexture, mln_gl_texture, fl_texture_gl_get_type())
 
 namespace maplibre_native {
 
+void GlGarbage::Append(GlGarbage&& other) {
+  textures.insert(textures.end(), other.textures.begin(),
+                  other.textures.end());
+  memory_objects.insert(memory_objects.end(), other.memory_objects.begin(),
+                        other.memory_objects.end());
+  fences.insert(fences.end(), other.fences.begin(), other.fences.end());
+  other = GlGarbage{};
+}
+
+void GlGarbage::Delete() {
+  if (!textures.empty()) {
+    glDeleteTextures(static_cast<GLsizei>(textures.size()), textures.data());
+  }
+  if (!memory_objects.empty()) {
+    glDeleteMemoryObjectsEXT(static_cast<GLsizei>(memory_objects.size()),
+                             memory_objects.data());
+  }
+  for (GLsync fence : fences) glDeleteSync(fence);
+  *this = GlGarbage{};
+}
+
 namespace {
 
 // Populate waits for a fence that Flutter's previous frame signals, so that
@@ -155,31 +176,6 @@ void ShowFront(GlFrames* frames) {
     }
   }
 }
-
-}  // namespace
-
-void GlGarbage::Append(GlGarbage&& other) {
-  textures.insert(textures.end(), other.textures.begin(),
-                  other.textures.end());
-  memory_objects.insert(memory_objects.end(), other.memory_objects.begin(),
-                        other.memory_objects.end());
-  fences.insert(fences.end(), other.fences.begin(), other.fences.end());
-  other = GlGarbage{};
-}
-
-void GlGarbage::Delete() {
-  if (!textures.empty()) {
-    glDeleteTextures(static_cast<GLsizei>(textures.size()), textures.data());
-  }
-  if (!memory_objects.empty()) {
-    glDeleteMemoryObjectsEXT(static_cast<GLsizei>(memory_objects.size()),
-                             memory_objects.data());
-  }
-  for (GLsync fence : fences) glDeleteSync(fence);
-  *this = GlGarbage{};
-}
-
-namespace {
 
 // Moves the OpenGL objects of |slots| into |garbage| and closes the file
 // descriptors that were never imported.
