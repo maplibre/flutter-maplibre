@@ -1308,11 +1308,14 @@ class _WebGestureCamera implements GestureCameraSink {
         center: target.center,
         zoom: target.zoom,
         bearing: target.bearing,
-        offset: pan.distance == 0
-            ? null
-            : (velocity.pan / velocity.pan.distance * pan.distance).toJs(),
+        // gl-js takes a null offset or easing as given, not as its default.
+        offset:
+            (pan.distance == 0
+                    ? Offset.zero
+                    : velocity.pan / velocity.pan.distance * pan.distance)
+                .toJs(),
         duration: seconds * 1000,
-        easing: glides ? frictionCurve(seconds).toJS : null,
+        easing: (glides ? frictionCurve(seconds) : Curves.ease.transform).toJS,
         essential: true,
       ),
     );
