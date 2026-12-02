@@ -28,15 +28,16 @@ final class DesktopPlugin {
   static (Uint8List?, String?) gpuId() => using((arena) {
     const capacity = 16;
     final id = arena<Uint8>(capacity);
-    final error = arena<Char>(pluginErrorSize);
-    final size = _bindings.maplibre_native_gpu_id(
-      engineId,
-      id,
-      capacity,
-      error,
-      pluginErrorSize,
+    final (size, message) = pluginValue(
+      (error, errorSize) => _bindings.maplibre_native_gpu_id(
+        engineId,
+        id,
+        capacity,
+        error,
+        errorSize,
+      ),
     );
-    if (size < 0) return (null, _message(error));
+    if (size == null) return (null, message);
     return (Uint8List.fromList(id.asTypedList(size)), null);
   });
 
@@ -59,33 +60,30 @@ final class DesktopPlugin {
   }) => using((arena) {
     final buffer = arena<Uint8>(pixels.length)
       ..asTypedList(pixels.length).setAll(0, pixels);
-    final error = arena<Char>(pluginErrorSize);
-    if (!_bindings.maplibre_native_update_pixel_texture(
-      engineId,
-      textureId,
-      width,
-      height,
-      stride,
-      buffer,
-      pixels.length,
-      error,
-      pluginErrorSize,
-    )) {
-      throw StateError(_message(error));
-    }
+    checkPluginCall(
+      (error, errorSize) => _bindings.maplibre_native_update_pixel_texture(
+        engineId,
+        textureId,
+        width,
+        height,
+        stride,
+        buffer,
+        pixels.length,
+        error,
+        errorSize,
+      ),
+    );
   });
 
   /// Windows: registers a texture that shows a ring of DXGI shared
   /// textures, or returns the reason it is unavailable.
-  static (int?, String?) createSharedTexture() => using((arena) {
-    final error = arena<Char>(pluginErrorSize);
-    final id = _bindings.maplibre_native_create_shared_texture(
+  static (int?, String?) createSharedTexture() => pluginValue(
+    (error, errorSize) => _bindings.maplibre_native_create_shared_texture(
       engineId,
       error,
-      pluginErrorSize,
-    );
-    return id < 0 ? (null, _message(error)) : (id, null);
-  });
+      errorSize,
+    ),
+  );
 
   /// Windows: copies the finished frame in the DXGI shared texture [handle],
   /// at [slot] of the ring [ring], into the texture that Flutter shows.
@@ -94,32 +92,27 @@ final class DesktopPlugin {
     required int ring,
     required int slot,
     required int handle,
-  }) => using((arena) {
-    final error = arena<Char>(pluginErrorSize);
-    if (!_bindings.maplibre_native_present_shared_texture(
+  }) => checkPluginCall(
+    (error, errorSize) => _bindings.maplibre_native_present_shared_texture(
       engineId,
       textureId,
       ring,
       slot,
       handle,
       error,
-      pluginErrorSize,
-    )) {
-      throw StateError(_message(error));
-    }
-  });
+      errorSize,
+    ),
+  );
 
   /// Linux: registers a zero-copy texture whose images Flutter's OpenGL
   /// context imports, or returns the reason it is unavailable on this GPU.
-  static (int?, String?) createGpuTexture() => using((arena) {
-    final error = arena<Char>(pluginErrorSize);
-    final id = _bindings.maplibre_native_create_gpu_texture(
+  static (int?, String?) createGpuTexture() => pluginValue(
+    (error, errorSize) => _bindings.maplibre_native_create_gpu_texture(
       engineId,
       error,
-      pluginErrorSize,
-    );
-    return id < 0 ? (null, _message(error)) : (id, null);
-  });
+      errorSize,
+    ),
+  );
 
   /// Linux: has Flutter sample the finished frame at [slot] of the ring
   /// [ring], whose memory is the file descriptor [fd] of [size] bytes, until
@@ -134,9 +127,8 @@ final class DesktopPlugin {
     required bool dedicated,
     required int width,
     required int height,
-  }) => using((arena) {
-    final error = arena<Char>(pluginErrorSize);
-    if (!_bindings.maplibre_native_present_gpu_texture(
+  }) => checkPluginCall(
+    (error, errorSize) => _bindings.maplibre_native_present_gpu_texture(
       engineId,
       textureId,
       ring,
@@ -147,11 +139,9 @@ final class DesktopPlugin {
       width,
       height,
       error,
-      pluginErrorSize,
-    )) {
-      throw StateError(_message(error));
-    }
-  });
+      errorSize,
+    ),
+  );
 
   /// Linux: whether Flutter may still sample [slot] of a GPU texture.
   static bool slotInUse(int textureId, int slot) => _bindings
@@ -160,6 +150,4 @@ final class DesktopPlugin {
   /// Unregisters a texture of any kind.
   static void disposeTexture(int textureId) =>
       _bindings.maplibre_native_dispose_texture(engineId, textureId);
-
-  static String _message(Pointer<Char> error) => pluginErrorMessage(error);
 }

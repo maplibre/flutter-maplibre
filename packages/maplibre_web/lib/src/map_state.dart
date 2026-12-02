@@ -17,6 +17,7 @@ import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 import 'package:maplibre_web/src/camera_padding_reset.dart';
 import 'package:maplibre_web/src/extensions.dart';
 import 'package:maplibre_web/src/frame_sync.dart';
+import 'package:maplibre_web/src/gesture_momentum.dart';
 import 'package:maplibre_web/src/interop/interop.dart' as interop;
 import 'package:maplibre_web/src/interop/json.dart';
 import 'package:maplibre_web/src/loader.dart';
@@ -1198,9 +1199,9 @@ class _WebGestureCamera implements GestureCameraSink {
   /// bearing to north when it ends close to it. The fling's end reports the
   /// end of the move.
   bool _fling(GestureVelocity velocity) {
-    final pan = _panMomentum.glide(velocity.pan.distance);
-    final zoom = _zoomMomentum.glide(velocity.zoom.abs());
-    final rotate = _bearingMomentum.glide(velocity.rotate.abs());
+    final pan = panMomentum.glide(velocity.pan.distance);
+    final zoom = zoomMomentum.glide(velocity.zoom.abs());
+    final rotate = bearingMomentum.glide(velocity.rotate.abs());
     final seconds = max(pan.seconds, max(zoom.seconds, rotate.seconds));
     if (seconds == 0) return false;
     var target = zoom.distance == 0 && rotate.distance == 0
@@ -1210,13 +1211,11 @@ class _WebGestureCamera implements GestureCameraSink {
             zoomBy: zoom.distance * velocity.zoom.sign,
             rotateBy: (rotate.distance * velocity.rotate.sign).clamp(-179, 179),
           );
-    final bearing = target.bearing.toDouble();
-    final fromNorth = (bearing + 180) % 360 - 180;
-    if (rotate.distance != 0 && fromNorth.abs() <= _northSnapDegrees) {
+    if (rotate.distance != 0) {
       target = (
         center: target.center,
         zoom: target.zoom,
-        bearing: bearing - fromNorth,
+        bearing: snapToNorth(target.bearing.toDouble()),
         pitch: target.pitch,
       );
     }
@@ -1233,7 +1232,7 @@ class _WebGestureCamera implements GestureCameraSink {
             ? null
             : (velocity.pan / velocity.pan.distance * pan.distance).toJs(),
         duration: seconds * 1000,
-        easing: _frictionCurve(seconds).toJS,
+        easing: frictionCurve(seconds).toJS,
         essential: true,
       ),
     );
@@ -1285,73 +1284,6 @@ extension on _WebCamera {
     pitch: pitch,
   );
 }
-
-/// How one part of a fling slows down, as the momentum of the native gesture
-/// recognizer does: its speed, from at least `minSpeed` and at most
-/// `maxSpeed`, halves every [_halfLifeSeconds] until it drops to
-/// `stopSpeed`, over at most `maxDistance`.
-typedef _Momentum = ({
-  double minSpeed,
-  double maxSpeed,
-  double stopSpeed,
-  double maxDistance,
-});
-
-/// The decay rate per second of every part.
-const double _frictionRate = ln2 / _halfLifeSeconds;
-const _halfLifeSeconds = 0.14;
-
-extension on _Momentum {
-  /// How far a part released at [speed] moves on, and for how long.
-  ({double distance, double seconds}) glide(double speed) {
-    if (!speed.isFinite || speed <= 0 || speed < minSpeed) {
-      return (distance: 0, seconds: 0);
-    }
-    final start = min(
-      min(speed, maxSpeed),
-      stopSpeed + _frictionRate * maxDistance,
-    );
-    if (start <= stopSpeed) return (distance: 0, seconds: 0);
-    return (
-      distance: (start - stopSpeed) / _frictionRate,
-      seconds: log(start / stopSpeed) / _frictionRate,
-    );
-  }
-}
-
-/// The share of a glide of [seconds] covered at a share of its time, which
-/// is the same for every part, as they decay at the same rate.
-double Function(double) _frictionCurve(double seconds) {
-  final total = _expm1(-_frictionRate * seconds);
-  return (t) => _expm1(-_frictionRate * t * seconds) / total;
-}
-
-/// `exp(x) - 1`.
-double _expm1(double x) => x.abs() < 1e-5 ? x + x * x / 2 : exp(x) - 1;
-
-// The momentum defaults of the native gesture recognizer, in logical
-// pixels, zoom levels and degrees per second.
-const _Momentum _panMomentum = (
-  minSpeed: 200,
-  maxSpeed: 10000,
-  stopSpeed: 10,
-  maxDistance: double.infinity,
-);
-const _Momentum _zoomMomentum = (
-  minSpeed: 0,
-  maxSpeed: double.infinity,
-  stopSpeed: 0.01,
-  maxDistance: 2.5,
-);
-const _Momentum _bearingMomentum = (
-  minSpeed: 60,
-  maxSpeed: double.infinity,
-  stopSpeed: 1,
-  maxDistance: double.infinity,
-);
-
-/// A bearing that a glide ends this close to north snaps to it.
-const _northSnapDegrees = 7.0;
 
 /// A running [MapLibreMapStateWeb.animateCamera], whose moves carry [id] in
 /// their event data.

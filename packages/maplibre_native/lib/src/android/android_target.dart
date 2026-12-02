@@ -51,13 +51,8 @@ final class _SurfaceTarget extends FrameTarget {
   ) => _session = AndroidPlugin.withWindow<RenderSessionHandle>(
     textureId,
     (window) => map.attach(
-      RenderTarget.androidWindow(
-        AndroidWindowTarget(logicalSize: logicalSize(extent), window: window),
-      ),
-      RenderSessionAttachOptions(
-        driver: RenderDriverKind.coreWorker,
-        frameWake: frameWake,
-      ),
+      _windowTarget(extent, window),
+      attachOptions(frameWake),
       device: _device,
     ),
   );
@@ -83,15 +78,16 @@ final class _SurfaceTarget extends FrameTarget {
   Future<void> _setSurface(RenderSessionHandle session, LogicalExtent extent) =>
       AndroidPlugin.withWindow(
         textureId,
-        (window) => session.setTarget(
-          RenderTarget.androidWindow(
-            AndroidWindowTarget(
-              logicalSize: logicalSize(extent),
-              window: window,
-            ),
-          ),
-        ),
+        (window) => session.setTarget(_windowTarget(extent, window)),
       );
+
+  /// The render target of the Surface's [window] at [extent].
+  static RenderTarget _windowTarget(
+    LogicalExtent extent,
+    NativePointer window,
+  ) => RenderTarget.androidWindow(
+    AndroidWindowTarget(logicalSize: logicalSize(extent), window: window),
+  );
 
   /// The Surface callbacks act on the session that is attached when their
   /// turn on the GPU queue comes, so none reaches a released one.

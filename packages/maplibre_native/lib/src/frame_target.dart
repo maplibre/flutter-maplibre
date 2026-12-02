@@ -65,8 +65,16 @@ abstract base class FrameTarget {
   /// a while, as Android does while the app is in the background.
   bool get acceptsFrames => true;
 
-  /// Attaches a render session of [map] to this target. Frames wake through
-  /// [frameWake]. When this throws, the renderer disposes the target.
+  /// The options of the session that [attach] creates, which renders on its
+  /// core worker and wakes the renderer through [frameWake].
+  RenderSessionAttachOptions attachOptions(Wake frameWake) =>
+      RenderSessionAttachOptions(
+        driver: RenderDriverKind.coreWorker,
+        frameWake: frameWake,
+      );
+
+  /// Attaches a render session of [map] to this target, with
+  /// [attachOptions]. When this throws, the renderer disposes the target.
   RenderSessionHandle attach(
     MapHandle map,
     LogicalExtent extent,
@@ -138,6 +146,7 @@ abstract base class RingTarget extends FrameTarget {
 
   /// Frames are complete on the GPU once acquired, so the plugin can copy or
   /// sample them without waiting.
+  @override
   RenderSessionAttachOptions attachOptions(Wake frameWake) =>
       RenderSessionAttachOptions(
         driver: RenderDriverKind.coreWorker,

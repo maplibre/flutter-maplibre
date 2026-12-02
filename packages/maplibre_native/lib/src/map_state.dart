@@ -54,19 +54,10 @@ class MapLibreMapStateNative extends MapLibreMapState {
 
   var _gestureActive = false;
 
-  /// Whether a released gesture may still glide. The map applies gesture
-  /// deltas later than they're sent, so camera changes from the gesture's
-  /// last moves can arrive before its momentum starts. The move ends with the
-  /// momentum, see [_NativeGestureCamera.gestureEnd].
-  var _gestureFlinging = false;
-
   /// Ends a running fling as its own move, before a camera change that isn't
   /// part of it.
   void _endFling() {
-    if (!_gestureFlinging) return;
-    _gestureFlinging = false;
-    _gestureCamera._flingTimeout?.cancel();
-    _onCameraIdle();
+    if (_gestureCamera.stopFling()) _onCameraIdle();
   }
 
   var _cameraMoving = false;
@@ -622,7 +613,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// Ends the move once neither a gesture, its glide, nor the gesture
   /// recognizer's eases move the camera.
   void _onCameraSettled() {
-    if (_gestureActive || _gestureFlinging || _gestureCamera.busy) return;
+    if (_gestureActive || _gestureCamera.moves) return;
     _onCameraIdle();
   }
 
@@ -1105,20 +1096,37 @@ class _NativeGestureCamera implements GestureCameraSink {
 
   mln.GestureRecognizerHandle? _recognizer;
 
-  /// The timer of a tick at a time, see [_schedule].
+  /// The next tick at a time the recognizer asked for, see [_schedule].
   Timer? _tickTimer;
+
+  /// The frame callback of the next tick on a frame.
   int? _frameTick;
 
   /// Whether a discrete delta of [zoomBy] eases, until the recognizer asks
   /// for no more frames.
   var _easing = false;
 
+  /// Whether a released gesture may still glide. The map applies gesture
+  /// deltas later than they're sent, so camera changes from the gesture's
+  /// last moves can arrive before its momentum starts. The move ends with the
+  /// momentum, see [gestureEnd].
+  var _flinging = false;
+
   /// Ends a fling that the recognizer started no glide for.
   Timer? _flingTimeout;
 
-  /// Whether the recognizer still eases discrete deltas, which moves the
-  /// camera on every tick.
-  bool busy = false;
+  /// Whether a released gesture's glide or the eases of discrete deltas may
+  /// still move the camera.
+  bool get moves => _flinging || _easing;
+
+  /// Stops tracking a running fling. Returns whether there was one.
+  bool stopFling() {
+    if (!_flinging) return false;
+    _flinging = false;
+    _flingTimeout?.cancel();
+    _flingTimeout = null;
+    return true;
+  }
 
   double get _now => _clock.elapsedMicroseconds / 1000;
 
@@ -1135,11 +1143,10 @@ class _NativeGestureCamera implements GestureCameraSink {
   void _schedule(mln.GestureResult result) {
     _tickTimer?.cancel();
     _tickTimer = null;
-    final wasBusy = busy;
+    final wasEasing = _easing;
     // Frames also come while a glide may reach a notch, which the glide's
     // own camera changes end.
     _easing = _easing && result.nextTick == mln.GestureNextTick.frame;
-    busy = _easing;
     if (result.nextTick == mln.GestureNextTick.frame) {
       if (_frameTick == null) {
         final scheduler = SchedulerBinding.instance;
@@ -1153,7 +1160,7 @@ class _NativeGestureCamera implements GestureCameraSink {
       final delay = max(0, result.nextTickMs - _now);
       _tickTimer = Timer(Duration(microseconds: (delay * 1000).round()), _tick);
     }
-    if (wasBusy && !busy) _state._onCameraSettled();
+    if (wasEasing && !_easing) _state._onCameraSettled();
   }
 
   void _tick() {
@@ -1237,7 +1244,7 @@ class _NativeGestureCamera implements GestureCameraSink {
     }
     // The glide's last change ends the move. A release too slow to glide
     // makes no change of the momentum, so the move ends after a while.
-    _state._gestureFlinging = true;
+    _flinging = true;
     _flingTimeout?.cancel();
     _flingTimeout = Timer(const Duration(milliseconds: 250), () {
       final snapshot = _state._map?.getSnapshot();

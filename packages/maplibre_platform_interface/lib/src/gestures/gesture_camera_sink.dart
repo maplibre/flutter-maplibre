@@ -22,7 +22,8 @@ abstract interface class GestureCameraSink {
 
   /// Zooms in by [levels] (out if negative) around [around] outside of a
   /// continuous gesture, as for a scroll wheel or a double tap, animated over
-  /// [duration].
+  /// [duration] on web. The other platforms ease the step with the gesture
+  /// recognizer of the map.
   void zoomBy(
     double levels,
     Offset around, {

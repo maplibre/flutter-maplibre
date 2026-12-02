@@ -147,8 +147,9 @@ final class MapRenderer implements FrameTargetHost {
   /// draws CJK ideographs, kana and Hangul with the system's fonts if
   /// [localIdeographs], or the style's glyphs otherwise. [setUp] submits the
   /// map's first commands, such as its camera and style, which the map runs
-  /// once it is created and before the session renders its first frame. Tests can render into the
-  /// target that [createTarget] creates instead of the platform's.
+  /// once it is created and before the session renders its first frame.
+  /// Tests can render into the target that [createTarget] creates instead of
+  /// the platform's.
   static Future<MapRenderer> create({
     required LogicalExtent extent,
     required bool localIdeographs,

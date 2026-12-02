@@ -53,19 +53,29 @@ FrameTarget createDesktopTarget() {
   if (!device.getCapabilities().exportKinds.contains(kind)) {
     return (null, "Flutter's GPU can't export the ring to Flutter");
   }
-  if (Platform.isWindows) {
-    final (id, unavailable) = DesktopPlugin.createSharedTexture();
-    if (id == null) return (null, unavailable);
-    return (_DxgiRingTarget(id, device), null);
-  }
-  final (id, error) = DesktopPlugin.createGpuTexture();
+  final (id, error) = Platform.isWindows
+      ? DesktopPlugin.createSharedTexture()
+      : DesktopPlugin.createGpuTexture();
   if (id == null) return (null, error);
-  return (_GlRingTarget(id, device), null);
+  return (
+    Platform.isWindows
+        ? _DxgiRingTarget(id, device)
+        : _GlRingTarget(id, device),
+    null,
+  );
+}
+
+/// A ring of images on [device] that the plugin texture [textureId] shows.
+abstract base class _DesktopRingTarget extends LibraryRingTarget {
+  _DesktopRingTarget(super.textureId, GpuDeviceHandle super.device);
+
+  @override
+  void disposeTexture() => DesktopPlugin.disposeTexture(textureId);
 }
 
 /// A ring of DXGI shared textures. Each frame is copied on the GPU into the
 /// texture Flutter shows before it is released.
-final class _DxgiRingTarget extends LibraryRingTarget {
+final class _DxgiRingTarget extends _DesktopRingTarget {
   _DxgiRingTarget(super.textureId, super.device);
 
   @override
@@ -85,14 +95,11 @@ final class _DxgiRingTarget extends LibraryRingTarget {
         );
         return view.slot;
       });
-
-  @override
-  void disposeTexture() => DesktopPlugin.disposeTexture(textureId);
 }
 
 /// A ring of Vulkan images whose memory Flutter's OpenGL context imports and
 /// samples, so frames are held until their slots are free.
-final class _GlRingTarget extends LibraryRingTarget {
+final class _GlRingTarget extends _DesktopRingTarget {
   _GlRingTarget(super.textureId, super.device);
 
   @override
@@ -118,9 +125,6 @@ final class _GlRingTarget extends LibraryRingTarget {
 
   @override
   bool slotInUse(int slot) => DesktopPlugin.slotInUse(textureId, slot);
-
-  @override
-  void disposeTexture() => DesktopPlugin.disposeTexture(textureId);
 }
 
 /// An offscreen session whose frames are read back to the CPU into a pixel
@@ -141,10 +145,7 @@ final class _PixelBufferTarget extends FrameTarget {
     Wake frameWake,
   ) => map.attach(
     RenderTarget.offscreen(OffscreenTarget(logicalSize: logicalSize(extent))),
-    RenderSessionAttachOptions(
-      driver: RenderDriverKind.coreWorker,
-      frameWake: frameWake,
-    ),
+    attachOptions(frameWake),
     device: _gpuDevice.$1,
   );
 

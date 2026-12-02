@@ -156,11 +156,11 @@
   location under the cursor within 0.01 px on the globe and on Mercator.
   One gesture reports one camera move, although gl-js fires
   movestart/moveend per step.
-  A release glides with the recognizer's momentum, ported to Dart (the
-  same friction, minimum and maximum speeds, and north snap), in one
-  `easeTo` whose easing follows the friction curve and whose zoom and
-  bearing target comes from the same exact-around step, so a fling ends
-  where it would on native.
+  A release glides with the recognizer's momentum, ported to Dart in
+  `gesture_momentum.dart` (the same friction, minimum and maximum speeds,
+  and north snap), in one `easeTo` whose easing follows the friction curve
+  and whose zoom and bearing target comes from the same exact-around step,
+  so a fling ends where it would on native.
 - **Globe on web needs no forwarding to gl-js handlers.** Measured with
   gl-js 5.24 at 1024×768: the grabbed point stays within 0.1 px at zoom 2 and
   above, also at 80° N and pitched 45°. At zoom 1 a drag from the center to
