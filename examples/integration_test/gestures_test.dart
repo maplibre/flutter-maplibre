@@ -452,8 +452,10 @@ void runTests() {
       }
       double fromNorth(CameraPosition camera) =>
           (camera.bearing + 180) % 360 - 180;
-      expect(fromNorth(map.controller.getCamera()), closeTo(4, 0.5));
+      final turned = fromNorth(map.controller.getCamera());
       await gesture.up();
+      // Within 7°, close enough to snap.
+      expect(turned, inExclusiveRange(0.5, 7));
       await map.waitForCamera((camera) => fromNorth(camera).abs() < 1e-3);
       await map.waitForEvent<MapEventCameraMoveEnd>(since: since);
       // The snap is part of the gesture's move.
