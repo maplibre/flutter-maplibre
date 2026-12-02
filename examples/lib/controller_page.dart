@@ -66,18 +66,6 @@ class _ControllerPageState extends State<ControllerPage> {
                 ),
                 OutlinedButton(
                   onPressed: () async {
-                    final roll = _controller.getCamera().roll == 0 ? 30.0 : 0.0;
-                    await _controller.animateCamera(
-                      CameraUpdate.position(roll: roll),
-                    );
-                  },
-                  child: const Text(
-                    'Toggle\ncamera roll',
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                OutlinedButton(
-                  onPressed: () async {
                     debugPrint('fit bounds start');
                     final result = await _controller.animateCamera(
                       const CameraUpdate.bounds(
@@ -112,8 +100,7 @@ center.lng: ${camera.center.lon}
 center.lat: ${camera.center.lat}
 zoom: ${camera.zoom}
 bearing: ${camera.bearing}
-pitch: ${camera.pitch}
-roll: ${camera.roll}'''),
+pitch: ${camera.pitch}'''),
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.of(context).pop(),
