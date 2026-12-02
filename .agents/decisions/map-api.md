@@ -108,7 +108,8 @@
   web, any name turns on the map option `localIdeographsEnabled`, which
   draws CJK with the system's fonts that the platform's font matcher picks;
   the names are not used there, as the C API takes font files, not
-  families.
+  families. Without it, glyphs that fail to load still come from the
+  system's fonts (the map option `systemFontsEnabled`, on by default).
 - **An app drives the camera through the named constructor
   `MapLibreMap.withCamera(camera: …)`, not an optional `camera` parameter of
   the default constructor.** The user found a parameter too prominent for an
