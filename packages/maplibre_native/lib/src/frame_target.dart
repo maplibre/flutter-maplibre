@@ -228,16 +228,40 @@ abstract base class RingTarget extends FrameTarget {
   void dispose() => disposeTexture();
 }
 
-/// A [RingTarget] whose ring the C library allocates, as DXGI shared
-/// textures on Windows and IOSurfaces on iOS and macOS. A resize has the
-/// session allocate a new ring, which [ring] counts, so the plugin knows
-/// when the images of a slot change.
+/// A [RingTarget] whose ring of [gpuSlotCount] images the C library
+/// allocates and exports as [exportKind], on [device] or, without one, on a
+/// device of the session's own. A resize has the session allocate a new
+/// ring, which [ring] counts, so the plugin knows when the images of a slot
+/// change.
 abstract base class LibraryRingTarget extends RingTarget {
   /// Creates a target for the plugin texture [textureId].
-  LibraryRingTarget(super.textureId);
+  LibraryRingTarget(super.textureId, [this.device]);
+
+  /// The device the session renders on.
+  final GpuDeviceHandle? device;
+
+  /// How the ring shares its images with the plugin.
+  GpuExportKindFlag get exportKind;
 
   /// The number of the session's current ring.
   int ring = 0;
+
+  @override
+  RenderSessionHandle attach(
+    MapHandle map,
+    LogicalExtent extent,
+    Wake frameWake,
+  ) => map.attach(
+    RenderTarget.exportedRing(
+      ExportedRingTarget(
+        logicalSize: logicalSize(extent),
+        textureCount: gpuSlotCount,
+        exportKinds: exportKind,
+      ),
+    ),
+    attachOptions(frameWake),
+    device: device,
+  );
 
   /// The next session, after a sleep, allocates a ring of its own.
   @override
@@ -252,40 +276,7 @@ abstract base class LibraryRingTarget extends RingTarget {
     RenderSessionHandle session,
     LogicalExtent extent,
   ) async {
-    await session.resize(logicalSize(extent));
+    await session.resize(extent);
     ring++;
-  }
-}
-
-/// A [RingTarget] whose ring the plugin allocates and the session borrows,
-/// as on Linux. A caller-owned ring is resized by replacing it rather than
-/// through a session resize.
-abstract base class BorrowedRingTarget<Slot> extends RingTarget {
-  /// Creates a target for the plugin texture [textureId] and its first ring.
-  BorrowedRingTarget(super.textureId, this.slots);
-
-  /// The ring the session renders into.
-  List<Slot> slots;
-
-  /// Has the plugin replace the ring with one of [width] x [height] pixels.
-  List<Slot> replaceRing(int width, int height);
-
-  /// Moves [session] to the ring [slots] at [extent].
-  Future<void> setRing(RenderSessionHandle session, LogicalExtent extent);
-
-  /// Has the plugin release the rings that resizes replaced.
-  void releaseRetiredRings();
-
-  /// The session renders into the new ring once it moved there, and the
-  /// plugin releases the old one then.
-  @override
-  Future<void> resizeRing(
-    RenderSessionHandle session,
-    LogicalExtent extent,
-  ) async {
-    final (width, height) = physicalSize(extent);
-    slots = replaceRing(width, height);
-    await setRing(session, extent);
-    releaseRetiredRings();
   }
 }

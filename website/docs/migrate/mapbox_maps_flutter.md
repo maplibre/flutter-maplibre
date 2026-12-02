@@ -239,7 +239,6 @@ manager of Mapbox, but not on web. See [Offline & Cache](../offline.md).
 - Mapbox data and services: the Mapbox Standard style, search, navigation and
   the Mapbox terrain and satellite tiles. Use other providers for these.
 - 3D terrain, sky and 3D models ([#657](https://github.com/maplibre/flutter-maplibre/issues/657)).
-- The globe projection, except on web ([#602](https://github.com/maplibre/flutter-maplibre/issues/602)).
 
 ## What `maplibre` adds
 

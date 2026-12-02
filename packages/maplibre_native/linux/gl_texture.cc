@@ -80,15 +80,11 @@ std::string CheckFlutterContext(const GlFrames& frames) {
   for (GLint i = 0; i < device_count && !device_found; ++i) {
     GLubyte uuid[GL_UUID_SIZE_EXT] = {};
     glGetUnsignedBytei_vEXT(GL_DEVICE_UUID_EXT, static_cast<GLuint>(i), uuid);
-    device_found = std::memcmp(uuid, frames.device_uuid.bytes,
-                               VK_UUID_SIZE) == 0;
+    device_found =
+        std::memcmp(uuid, frames.device_uuid.bytes, kUuidSize) == 0;
   }
-  GLubyte driver[GL_UUID_SIZE_EXT] = {};
-  glGetUnsignedBytevEXT(GL_DRIVER_UUID_EXT, driver);
-  if (!device_found ||
-      std::memcmp(driver, frames.driver_uuid, VK_UUID_SIZE) != 0) {
-    return "Flutter's OpenGL context runs on another GPU or driver than "
-           "Vulkan.";
+  if (!device_found) {
+    return "Flutter's OpenGL context runs on another GPU than the map.";
   }
   return {};
 }
@@ -102,7 +98,7 @@ bool ImportSlot(GlSlot* slot, uint32_t width, uint32_t height,
   glGetIntegerv(GL_TEXTURE_BINDING_2D, &previous_texture);
   ClearGlErrors();
   glCreateMemoryObjectsEXT(1, &slot->memory_object);
-  const GLint dedicated = GL_TRUE;
+  const GLint dedicated = slot->dedicated ? GL_TRUE : GL_FALSE;
   glMemoryObjectParameterivEXT(slot->memory_object,
                                GL_DEDICATED_MEMORY_OBJECT_EXT, &dedicated);
   // OpenGL owns the file descriptor once the import succeeds.
@@ -217,8 +213,8 @@ gboolean mln_gl_texture_populate(FlTextureGL* texture, uint32_t* target,
     return FALSE;
   };
   if (frames.front < 0) {
-    // Disposed textures have no slots and get no new OpenGL objects.
-    if (frames.slots.empty()) return fail("The map texture was disposed.");
+    // Disposed textures get no new OpenGL objects.
+    if (frames.disposed) return fail("The map texture was disposed.");
     if (frames.placeholder == 0) {
       const uint8_t transparent[4] = {0, 0, 0, 0};
       glGenTextures(1, &frames.placeholder);
@@ -280,13 +276,6 @@ static void mln_gl_texture_init(MlnGlTexture* self) {
 }
 
 namespace maplibre_native {
-
-namespace {
-
-constexpr VkExternalMemoryHandleTypeFlagBits kHandleType =
-    VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT;
-
-}  // namespace
 
 // static
 std::unique_ptr<GlDevice> GlDevice::Create(FlView* view, std::string* error) {
@@ -361,8 +350,7 @@ std::unique_ptr<GlDevice> GlDevice::Create(FlView* view, std::string* error) {
       device.reset(new GlDevice());
       glGetUnsignedBytei_vEXT(GL_DEVICE_UUID_EXT, 0,
                               device->device_uuid_.bytes);
-      device->device_uuid_.size = VK_UUID_SIZE;
-      glGetUnsignedBytevEXT(GL_DRIVER_UUID_EXT, device->driver_uuid_);
+      device->device_uuid_.size = kUuidSize;
     }
     eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
     eglReleaseThread();
@@ -373,29 +361,10 @@ std::unique_ptr<GlDevice> GlDevice::Create(FlView* view, std::string* error) {
 
 // static
 std::unique_ptr<GlTexture> GlTexture::Create(FlTextureRegistrar* registrar,
-                                             VulkanDevice* vulkan,
                                              const GlDevice* gl,
-                                             uint32_t width, uint32_t height,
-                                             uint32_t slot_count,
                                              std::string* error) {
-  if (std::memcmp(vulkan->device_uuid(), gl->device_uuid().bytes,
-                  VK_UUID_SIZE) != 0 ||
-      std::memcmp(vulkan->driver_uuid(), gl->driver_uuid(), VK_UUID_SIZE) !=
-          0) {
-    *error = "Vulkan and OpenGL run on different GPUs or drivers.";
-    return nullptr;
-  }
-  std::unique_ptr<GlTexture> texture(new GlTexture(registrar, vulkan));
-  GlFrames& frames = *texture->frames_;
-  frames.device_uuid = gl->device_uuid();
-  std::memcpy(frames.driver_uuid, gl->driver_uuid(), VK_UUID_SIZE);
-  if (!texture->CreateImages(width, height, slot_count, &texture->images_,
-                             &frames.slots, error)) {
-    return nullptr;
-  }
-  frames.width = width;
-  frames.height = height;
-
+  std::unique_ptr<GlTexture> texture(new GlTexture(registrar));
+  texture->frames_->device_uuid = gl->device_uuid();
   auto* object =
       MLN_GL_TEXTURE(g_object_new(mln_gl_texture_get_type(), nullptr));
   *object->frames = texture->frames_;
@@ -408,10 +377,8 @@ std::unique_ptr<GlTexture> GlTexture::Create(FlTextureRegistrar* registrar,
   return texture;
 }
 
-GlTexture::GlTexture(FlTextureRegistrar* registrar, VulkanDevice* vulkan)
-    : registrar_(registrar),
-      vulkan_(vulkan),
-      frames_(std::make_shared<GlFrames>()) {}
+GlTexture::GlTexture(FlTextureRegistrar* registrar)
+    : registrar_(registrar), frames_(std::make_shared<GlFrames>()) {}
 
 GlTexture::~GlTexture() {
   if (texture_ != nullptr) {
@@ -429,182 +396,46 @@ GlTexture::~GlTexture() {
     }
     frames_->front = -1;
     frames_->shown = -1;
+    frames_->disposed = true;
   }
   {
     std::lock_guard<std::mutex> lock(OrphanMutex());
     Orphans().Append(std::move(garbage));
   }
-  // OpenGL keeps the memory it imported until its objects are deleted.
-  for (auto& image : images_) DestroyImage(&image);
-  ReleaseRetiredSlots();
 }
 
-std::vector<VulkanSlot> GlTexture::slots() const {
-  std::vector<VulkanSlot> slots;
-  for (const auto& image : images_) slots.push_back({image.image, image.view});
-  return slots;
-}
-
-bool GlTexture::CreateImages(uint32_t width, uint32_t height, uint32_t count,
-                             std::vector<VulkanImage>* images,
-                             std::vector<GlSlot>* gl_slots,
-                             std::string* error) {
-  images->resize(count);
-  gl_slots->resize(count);
-  for (uint32_t i = 0; i < count; ++i) {
-    if (!CreateImage(width, height, &(*images)[i], &(*gl_slots)[i], error)) {
-      for (auto& image : *images) DestroyImage(&image);
-      for (auto& slot : *gl_slots) {
-        if (slot.fd >= 0) close(slot.fd);
-      }
-      images->clear();
-      gl_slots->clear();
-      return false;
+bool GlTexture::Present(uint32_t ring, uint32_t slot, int fd, uint64_t size,
+                        bool dedicated, uint32_t width, uint32_t height,
+                        std::string* error) {
+  if (slot >= 64) {
+    *error = "The slot does not exist.";
+    return false;
+  }
+  {
+    std::lock_guard<std::mutex> lock(frames_->mutex);
+    if (ring != frames_->ring || width != frames_->width ||
+        height != frames_->height) {
+      // Flutter samples the old shown slot until it populates the new ring,
+      // and that populate deletes the old ring's objects first. OpenGL keeps
+      // the memory it imported until then, even after the library freed it.
+      Discard(&frames_->slots, &frames_->garbage);
+      frames_->ring = ring;
+      frames_->width = width;
+      frames_->height = height;
+      frames_->front = -1;
+      frames_->shown = -1;
     }
-  }
-  return true;
-}
-
-bool GlTexture::CreateImage(uint32_t width, uint32_t height,
-                            VulkanImage* image, GlSlot* gl_slot,
-                            std::string* error) {
-  VkDevice device = vulkan_->device();
-  VkExternalMemoryImageCreateInfo external{
-      VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO};
-  external.handleTypes = kHandleType;
-  VkImageCreateInfo image_info{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
-  image_info.pNext = &external;
-  image_info.imageType = VK_IMAGE_TYPE_2D;
-  image_info.format = kVulkanFormat;
-  image_info.extent = {width, height, 1};
-  image_info.mipLevels = 1;
-  image_info.arrayLayers = 1;
-  image_info.samples = VK_SAMPLE_COUNT_1_BIT;
-  image_info.tiling = VK_IMAGE_TILING_OPTIMAL;
-  image_info.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
-                     VK_IMAGE_USAGE_SAMPLED_BIT |
-                     VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
-                     VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-  image_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-  image_info.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-  if (vulkan_->vkCreateImage(device, &image_info, nullptr, &image->image) !=
-      VK_SUCCESS) {
-    *error = "vkCreateImage for an exportable image failed.";
-    return false;
-  }
-
-  VkMemoryRequirements requirements{};
-  vulkan_->vkGetImageMemoryRequirements(device, image->image, &requirements);
-  VkPhysicalDeviceMemoryProperties memory_properties{};
-  vulkan_->vkGetPhysicalDeviceMemoryProperties(vulkan_->physical_device(),
-                                               &memory_properties);
-  uint32_t memory_type = UINT32_MAX;
-  for (uint32_t i = 0; i < memory_properties.memoryTypeCount; ++i) {
-    if ((requirements.memoryTypeBits & (1u << i)) == 0) continue;
-    const bool device_local = (memory_properties.memoryTypes[i].propertyFlags &
-                               VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) != 0;
-    if (memory_type == UINT32_MAX || device_local) memory_type = i;
-    if (device_local) break;
-  }
-  if (memory_type == UINT32_MAX) {
-    *error = "No Vulkan memory type fits the exportable image.";
-    return false;
-  }
-
-  VkMemoryDedicatedAllocateInfo dedicated{
-      VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO};
-  dedicated.image = image->image;
-  VkExportMemoryAllocateInfo export_info{
-      VK_STRUCTURE_TYPE_EXPORT_MEMORY_ALLOCATE_INFO};
-  export_info.pNext = &dedicated;
-  export_info.handleTypes = kHandleType;
-  VkMemoryAllocateInfo allocate{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
-  allocate.pNext = &export_info;
-  allocate.allocationSize = requirements.size;
-  allocate.memoryTypeIndex = memory_type;
-  if (vulkan_->vkAllocateMemory(device, &allocate, nullptr, &image->memory) !=
-          VK_SUCCESS ||
-      vulkan_->vkBindImageMemory(device, image->image, image->memory, 0) !=
-          VK_SUCCESS) {
-    *error = "Allocating exportable Vulkan memory failed.";
-    return false;
-  }
-  // Flutter's context imports the memory in populate.
-  VkMemoryGetFdInfoKHR fd_info{VK_STRUCTURE_TYPE_MEMORY_GET_FD_INFO_KHR};
-  fd_info.memory = image->memory;
-  fd_info.handleType = kHandleType;
-  if (vulkan_->vkGetMemoryFdKHR(device, &fd_info, &gl_slot->fd) !=
-      VK_SUCCESS) {
-    gl_slot->fd = -1;
-    *error = "vkGetMemoryFdKHR failed.";
-    return false;
-  }
-  gl_slot->size = requirements.size;
-
-  VkImageViewCreateInfo view_info{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
-  view_info.image = image->image;
-  view_info.viewType = VK_IMAGE_VIEW_TYPE_2D;
-  view_info.format = kVulkanFormat;
-  view_info.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
-  if (vulkan_->vkCreateImageView(device, &view_info, nullptr, &image->view) !=
-      VK_SUCCESS) {
-    *error = "vkCreateImageView for an exportable image failed.";
-    return false;
-  }
-  return true;
-}
-
-void GlTexture::DestroyImage(VulkanImage* image) {
-  VkDevice device = vulkan_->device();
-  if (image->view != VK_NULL_HANDLE) {
-    vulkan_->vkDestroyImageView(device, image->view, nullptr);
-  }
-  if (image->image != VK_NULL_HANDLE) {
-    vulkan_->vkDestroyImage(device, image->image, nullptr);
-  }
-  if (image->memory != VK_NULL_HANDLE) {
-    vulkan_->vkFreeMemory(device, image->memory, nullptr);
-  }
-  *image = VulkanImage{};
-}
-
-bool GlTexture::Resize(uint32_t width, uint32_t height, std::string* error) {
-  std::vector<VulkanImage> images;
-  std::vector<GlSlot> gl_slots;
-  if (!CreateImages(width, height, static_cast<uint32_t>(images_.size()),
-                    &images, &gl_slots, error)) {
-    return false;
-  }
-  {
-    // Flutter samples the old shown slot until it populates the new ring,
-    // and that populate deletes the old ring's objects first.
-    std::lock_guard<std::mutex> lock(frames_->mutex);
-    Discard(&frames_->slots, &frames_->garbage);
-    frames_->slots = std::move(gl_slots);
-    frames_->width = width;
-    frames_->height = height;
-    frames_->front = -1;
-    frames_->shown = -1;
-  }
-  retired_images_.push_back(std::move(images_));
-  images_ = std::move(images);
-  return true;
-}
-
-void GlTexture::ReleaseRetiredSlots() {
-  // OpenGL keeps the memory it imported until populate deletes its objects.
-  for (auto& images : retired_images_) {
-    for (auto& image : images) DestroyImage(&image);
-  }
-  retired_images_.clear();
-}
-
-bool GlTexture::Present(uint32_t slot, std::string* error) {
-  {
-    std::lock_guard<std::mutex> lock(frames_->mutex);
-    if (slot >= frames_->slots.size()) {
-      *error = "The slot does not exist.";
-      return false;
+    if (slot >= frames_->slots.size()) frames_->slots.resize(slot + 1);
+    GlSlot& gl_slot = frames_->slots[slot];
+    if (gl_slot.memory_object == 0 && gl_slot.fd < 0) {
+      // The library owns |fd|; populate imports, and so consumes, a copy.
+      gl_slot.fd = dup(fd);
+      if (gl_slot.fd < 0) {
+        *error = "Duplicating the frame's file descriptor failed.";
+        return false;
+      }
+      gl_slot.size = size;
+      gl_slot.dedicated = dedicated;
     }
     frames_->front = static_cast<int>(slot);
   }

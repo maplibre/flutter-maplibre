@@ -172,7 +172,6 @@ export 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
         OfflineRegionStatus,
         OfflineResourceErrorReason,
         OfflineResourceException,
-        OfflineTileCountLimitException,
         OfflineTilePyramidRegionDefinition,
         QueryGeometry,
         QueryGeometryPoint,

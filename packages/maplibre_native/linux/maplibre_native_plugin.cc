@@ -5,7 +5,6 @@
 
 #include <maplibre_native/maplibre_native_api.h>
 
-#include <algorithm>
 #include <map>
 #include <memory>
 #include <string>
@@ -13,7 +12,6 @@
 #include "desktop_plugin.h"
 #include "gl_texture.h"
 #include "pixel_texture.h"
-#include "vulkan_device.h"
 
 namespace maplibre_native {
 
@@ -28,9 +26,8 @@ bool OnMainThread() {
 
 }  // namespace
 
-// The Linux DesktopPlugin: owns the textures, the IDs of the GPU that OpenGL
-// renders Flutter's window on, and the functions of the C library's Vulkan
-// device.
+// The Linux DesktopPlugin: owns the textures and the IDs of the GPU that
+// OpenGL renders Flutter's window on.
 class LinuxPlugin : public DesktopPlugin {
  public:
   explicit LinuxPlugin(FlPluginRegistrar* registrar)
@@ -92,20 +89,15 @@ class LinuxPlugin : public DesktopPlugin {
     return true;
   }
 
-  // Returns null with |error| set when Vulkan cannot share images with
-  // Flutter, and Dart falls back to a pixel buffer texture.
-  GlTexture* CreateGpuTexture(const MaplibreNativeVulkanContext& context,
-                              uint32_t width, uint32_t height,
-                              uint32_t slot_count, std::string* error) {
+  // Returns null with |error| set when Flutter's OpenGL cannot import the
+  // library's images, and Dart falls back to a pixel buffer texture.
+  GlTexture* CreateGpuTexture(std::string* error) {
     // The GPU IDs are read on the main thread once; the textures need no
     // OpenGL context of their own, as populate imports their memory into
     // Flutter's.
     GpuId id;
     if (!GetGpuId(&id, error)) return nullptr;
-    VulkanDevice* vulkan = Adopt(context, error);
-    if (vulkan == nullptr) return nullptr;
-    auto texture = GlTexture::Create(textures_, vulkan, gl_.get(), width,
-                                     height, slot_count, error);
+    auto texture = GlTexture::Create(textures_, gl_.get(), error);
     if (!texture) return nullptr;
     GlTexture* raw = texture.get();
     gpu_textures_.emplace(raw->id(), std::move(texture));
@@ -129,15 +121,6 @@ class LinuxPlugin : public DesktopPlugin {
     gl_ = GlDevice::Create(view_, &gl_error_);
   }
 
-  // The functions of the device |context|, loaded once per device. Devices
-  // live as long as the process, as their textures may.
-  VulkanDevice* Adopt(const MaplibreNativeVulkanContext& context,
-                      std::string* error) {
-    auto& vulkan = vulkan_devices_[context.device];
-    if (!vulkan) vulkan = VulkanDevice::Adopt(context, error);
-    return vulkan.get();
-  }
-
   FlTextureRegistrar* textures_;
   // Cleared when Flutter destroys the view.
   FlView* view_;
@@ -148,7 +131,6 @@ class LinuxPlugin : public DesktopPlugin {
       "the plugin there first.";
   std::map<int64_t, std::unique_ptr<PixelTexture>> pixel_textures_;
   std::map<int64_t, std::unique_ptr<GlTexture>> gpu_textures_;
-  std::map<uint64_t, std::unique_ptr<VulkanDevice>> vulkan_devices_;
 };
 
 constexpr const char* kNoTexture = "No GPU texture with this id.";
@@ -176,22 +158,6 @@ GlTexture* FindGpuTexture(int64_t engine_id, int64_t texture_id, char* error,
   return texture;
 }
 
-// Vulkan's non-dispatchable handles are pointers on 64-bit targets and 64-bit
-// integers elsewhere.
-template <typename Handle>
-uint64_t HandleBits(Handle handle) {
-  return (uint64_t)(handle);
-}
-
-void WriteSlots(const std::vector<VulkanSlot>& slots,
-                MaplibreNativeGpuSlot* out_slots, uint32_t slot_capacity) {
-  const size_t count = std::min<size_t>(slots.size(), slot_capacity);
-  for (size_t i = 0; i < count; ++i) {
-    out_slots[i].image = HandleBits(slots[i].image);
-    out_slots[i].view = HandleBits(slots[i].view);
-  }
-}
-
 }  // namespace maplibre_native
 
 // The functions of the C API that only Linux has.
@@ -200,62 +166,33 @@ using maplibre_native::DesktopPlugin;
 using maplibre_native::GlTexture;
 using maplibre_native::WriteError;
 
-int64_t maplibre_native_create_gpu_texture(
-    int64_t engine_id, const MaplibreNativeVulkanContext* context,
-    uint32_t width, uint32_t height, uint32_t slot_count, uint32_t* out_format,
-    MaplibreNativeGpuSlot* out_slots, uint32_t slot_capacity, char* error,
-    size_t error_size) {
+int64_t maplibre_native_create_gpu_texture(int64_t engine_id, char* error,
+                                           size_t error_size) {
   auto lock = DesktopPlugin::Lock();
   auto* plugin = maplibre_native::Plugin(engine_id, error, error_size);
   if (plugin == nullptr) return -1;
   std::string message;
-  GlTexture* texture =
-      plugin->CreateGpuTexture(*context, width, height, slot_count, &message);
+  GlTexture* texture = plugin->CreateGpuTexture(&message);
   if (texture == nullptr) {
     WriteError(message, error, error_size);
     return -1;
   }
-  *out_format = static_cast<uint32_t>(texture->format());
-  maplibre_native::WriteSlots(texture->slots(), out_slots, slot_capacity);
   return texture->id();
 }
 
-bool maplibre_native_resize_gpu_texture(int64_t engine_id, int64_t texture_id,
-                                        uint32_t width, uint32_t height,
-                                        MaplibreNativeGpuSlot* out_slots,
-                                        uint32_t slot_capacity, char* error,
-                                        size_t error_size) {
-  auto lock = DesktopPlugin::Lock();
-  GlTexture* texture =
-      maplibre_native::FindGpuTexture(engine_id, texture_id, error, error_size);
-  if (texture == nullptr) return false;
-  std::string message;
-  if (!texture->Resize(width, height, &message)) {
-    WriteError(message, error, error_size);
-    return false;
-  }
-  maplibre_native::WriteSlots(texture->slots(), out_slots, slot_capacity);
-  return true;
-}
-
-void maplibre_native_release_retired_slots(int64_t engine_id,
-                                           int64_t texture_id) {
-  auto lock = DesktopPlugin::Lock();
-  if (GlTexture* texture =
-          maplibre_native::FindGpuTexture(engine_id, texture_id, nullptr, 0)) {
-    texture->ReleaseRetiredSlots();
-  }
-}
-
 bool maplibre_native_present_gpu_texture(int64_t engine_id, int64_t texture_id,
-                                         uint32_t slot, char* error,
+                                         uint32_t ring, uint32_t slot,
+                                         int32_t fd, uint64_t size,
+                                         bool dedicated, uint32_t width,
+                                         uint32_t height, char* error,
                                          size_t error_size) {
   auto lock = DesktopPlugin::Lock();
   GlTexture* texture =
       maplibre_native::FindGpuTexture(engine_id, texture_id, error, error_size);
   if (texture == nullptr) return false;
   std::string message;
-  if (!texture->Present(slot, &message)) {
+  if (!texture->Present(ring, slot, fd, size, dedicated, width, height,
+                        &message)) {
     WriteError(message, error, error_size);
     return false;
   }

@@ -3,6 +3,8 @@ part of 'map_options.dart';
 /// The debug overlays that the map draws over itself, to find out why a
 /// tile is missing or a label is hidden.
 ///
+/// Only on web; the other platforms draw none.
+///
 /// [MapDebugOverlays.none] turns them all off and is the default of
 /// [MapOptions.debugOverlays]:
 ///
@@ -21,7 +23,6 @@ class MapDebugOverlays {
     this.tileBorders = true,
     this.collisionBoxes = true,
     this.overdraw = true,
-    this.renderingStats = true,
   });
 
   /// Turns every overlay off by default.
@@ -32,7 +33,6 @@ class MapDebugOverlays {
     this.tileBorders = false,
     this.collisionBoxes = false,
     this.overdraw = false,
-    this.renderingStats = false,
   });
 
   /// Outlines each tile.
@@ -47,23 +47,15 @@ class MapDebugOverlays {
   /// pixel, the brighter it gets.
   final bool overdraw;
 
-  /// Shows the rendering statistics of each frame, such as its draw calls
-  /// and memory.
-  ///
-  /// Not on web, where it has no effect.
-  final bool renderingStats;
-
   /// A copy with the given overlays replaced.
   MapDebugOverlays copyWith({
     bool? tileBorders,
     bool? collisionBoxes,
     bool? overdraw,
-    bool? renderingStats,
   }) => MapDebugOverlays(
     tileBorders: tileBorders ?? this.tileBorders,
     collisionBoxes: collisionBoxes ?? this.collisionBoxes,
     overdraw: overdraw ?? this.overdraw,
-    renderingStats: renderingStats ?? this.renderingStats,
   );
 
   @override
@@ -72,16 +64,13 @@ class MapDebugOverlays {
       other is MapDebugOverlays &&
           tileBorders == other.tileBorders &&
           collisionBoxes == other.collisionBoxes &&
-          overdraw == other.overdraw &&
-          renderingStats == other.renderingStats;
+          overdraw == other.overdraw;
 
   @override
-  int get hashCode =>
-      Object.hash(tileBorders, collisionBoxes, overdraw, renderingStats);
+  int get hashCode => Object.hash(tileBorders, collisionBoxes, overdraw);
 
   @override
   String toString() =>
       'MapDebugOverlays(tileBorders: $tileBorders, '
-      'collisionBoxes: $collisionBoxes, overdraw: $overdraw, '
-      'renderingStats: $renderingStats)';
+      'collisionBoxes: $collisionBoxes, overdraw: $overdraw)';
 }

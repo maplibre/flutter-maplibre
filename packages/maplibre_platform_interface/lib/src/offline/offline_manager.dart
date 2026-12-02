@@ -72,10 +72,8 @@ abstract interface class OfflineManager {
   /// until the download completes.
   ///
   /// The stream reports resources that fail to load as
-  /// [OfflineResourceException]s; the download retries them. A region with
-  /// more tiles than MapLibre allows stops with an
-  /// [OfflineTileCountLimitException]. Cancelling the subscription pauses the
-  /// download, which [resumeDownload] continues.
+  /// [OfflineResourceException]s; the download retries them. Cancelling the
+  /// subscription pauses the download, which [resumeDownload] continues.
   Stream<DownloadProgress> downloadRegion({
     required OfflineRegionDefinition definition,
     Map<String, Object?> metadata = const {},
@@ -145,23 +143,4 @@ final class OfflineResourceException extends OfflineDownloadException {
   String get message =>
       'A resource of offline region $regionId failed to load '
       '(${reason.name})${details.isEmpty ? '' : ': $details'}';
-}
-
-/// An offline region needs more tiles than MapLibre allows, so its download
-/// stopped.
-///
-/// {@category Offline}
-final class OfflineTileCountLimitException extends OfflineDownloadException {
-  /// Creates an exception for [regionId], which exceeds [limit] tiles.
-  const OfflineTileCountLimitException({
-    required super.regionId,
-    required this.limit,
-  });
-
-  /// The maximum number of tiles of a region.
-  final int limit;
-
-  @override
-  String get message =>
-      'Offline region $regionId exceeds the tile count limit of $limit tiles';
 }

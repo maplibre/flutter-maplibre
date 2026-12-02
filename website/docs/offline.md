@@ -101,10 +101,9 @@ final route = OfflineGeometryRegionDefinition(
 ```
 
 Resources that fail to load arrive as `OfflineResourceException` errors on
-the stream, with the `reason` they failed, and the download retries them. A
-region with more tiles than the offline database allows stops with an
-`OfflineTileCountLimitException`. Cancelling the subscription pauses the
-download; `manager.resumeDownload(regionId: id)` continues it.
+the stream, with the `reason` they failed, and the download retries them.
+Cancelling the subscription pauses the download;
+`manager.resumeDownload(regionId: id)` continues it.
 
 `manager.getRegionStatus(regionId: id)` reports how far the download of a
 region got, also while no download runs: the downloaded and required resources

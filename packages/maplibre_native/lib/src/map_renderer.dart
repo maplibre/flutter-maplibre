@@ -11,45 +11,11 @@ import 'package:maplibre_native_ffi/maplibre_native_ffi.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
     show MapLibreLog, MapLogCategory, MapLogMessage, MapLogSeverity;
 
-/// The render backends the current platform's plugin integrates, by name.
-/// The C library must carry one of them.
-Map<String, RenderBackendFlag> _pluginBackends() {
-  if (Platform.isAndroid) {
-    return {
-      'OpenGL ES': RenderBackendFlag.openGl,
-      'Vulkan': RenderBackendFlag.vulkan,
-    };
-  }
-  if (Platform.isIOS || Platform.isMacOS) {
-    return {'Metal': RenderBackendFlag.metal};
-  }
-  return {'Vulkan': RenderBackendFlag.vulkan};
-}
-
-/// Creates the frame target of the current platform. Only iOS and macOS draw
-/// CJK ideographs, kana and Hangul with [localIdeographFontFamily].
-FrameTarget _createTarget(
-  LogicalExtent extent, {
-  String? localIdeographFontFamily,
-}) {
-  final mask = supportedRenderBackendMask();
-  final backends = _pluginBackends();
-  if (!backends.values.any(mask.contains)) {
-    throw UnsupportedError(
-      'maplibre_native on ${Platform.operatingSystem} renders through '
-      '${backends.keys.join(' or ')}, but the MapLibre Native C library was '
-      'built for another backend. Remove '
-      'hooks.user_defines.maplibre_native_ffi.backend for this build.',
-    );
-  }
+/// Creates the frame target of the current platform.
+FrameTarget _createTarget(LogicalExtent extent) {
   if (Platform.isAndroid) return createAndroidTarget(extent);
-  if (Platform.isIOS || Platform.isMacOS) {
-    return createDarwinTarget(
-      extent,
-      localIdeographFontFamily: localIdeographFontFamily,
-    );
-  }
-  return createDesktopTarget(extent);
+  if (Platform.isIOS || Platform.isMacOS) return createDarwinTarget();
+  return createDesktopTarget();
 }
 
 /// Renders one MapLibre map into a Flutter texture.
@@ -178,14 +144,14 @@ final class MapRenderer implements FrameTargetHost {
 
   /// Creates a renderer of [extent] whose map queues the events of
   /// [eventMask], decodes FastPFOR in MLT tiles if [fastPforEnabled] and
-  /// draws CJK ideographs, kana and Hangul with [localIdeographFontFamily]
-  /// where the platform can, or the style's glyphs when it is null. [setUp] submits the map's first commands, such
-  /// as its camera and style, which the map runs once it is created and
-  /// before the session renders its first frame. Tests can render into the
+  /// draws CJK ideographs, kana and Hangul with the system's fonts if
+  /// [localIdeographs], or the style's glyphs otherwise. [setUp] submits the
+  /// map's first commands, such as its camera and style, which the map runs
+  /// once it is created and before the session renders its first frame. Tests can render into the
   /// target that [createTarget] creates instead of the platform's.
   static Future<MapRenderer> create({
     required LogicalExtent extent,
-    required String? localIdeographFontFamily,
+    required bool localIdeographs,
     RuntimeEventFlag? eventMask,
     bool fastPforEnabled = false,
     Future<void> Function(MapHandle map)? setUp,
@@ -196,12 +162,7 @@ final class MapRenderer implements FrameTargetHost {
   }) async {
     // Also initializes the platform's graphics context, which Android needs
     // before the C library's first use.
-    final target =
-        createTarget?.call(extent) ??
-        _createTarget(
-          extent,
-          localIdeographFontFamily: localIdeographFontFamily,
-        );
+    final target = createTarget?.call(extent) ?? _createTarget(extent);
 
     // Wakes can arrive before the renderer exists; their work waits for the
     // next wake then. Events are delivered once, so the ones that arrive
@@ -225,6 +186,7 @@ final class MapRenderer implements FrameTargetHost {
           initialExtent: extent,
           eventMask: eventMask,
           fastPforEnabled: fastPforEnabled,
+          localIdeographsEnabled: localIdeographs,
         ),
       );
       // Commands run once the map is created, so they need not wait for it.
@@ -519,7 +481,7 @@ final class MapRenderer implements FrameTargetHost {
   void _showFrame(RenderFrameResult frame) {
     final onFrameShown = this.onFrameShown;
     if (_disposed || onFrameShown == null) return;
-    onFrameShown(MapProjectionHandle.create(frame.view), frame);
+    onFrameShown(_map.projectionCreate(view: frame.view), frame);
   }
 
   void _onEvents(List<RuntimeEvent> events) {

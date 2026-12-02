@@ -22,6 +22,21 @@ final class SurfaceTexture {
   void Function()? _onSurfaceCleanup;
 }
 
+final DynamicLibrary _android = DynamicLibrary.open('libandroid.so');
+
+/// `ANativeWindow_fromSurface` of the NDK.
+final Pointer<Void> Function(Pointer<Void>, Pointer<Void>) _windowFromSurface =
+    _android.lookupFunction<
+      Pointer<Void> Function(Pointer<Void>, Pointer<Void>),
+      Pointer<Void> Function(Pointer<Void>, Pointer<Void>)
+    >('ANativeWindow_fromSurface');
+
+/// `ANativeWindow_release` of the NDK.
+final void Function(Pointer<Void>) _releaseWindow = _android
+    .lookupFunction<Void Function(Pointer<Void>), void Function(Pointer<Void>)>(
+      'ANativeWindow_release',
+    );
+
 /// The maplibre_native Android plugin, called through the jnigen bindings to
 /// its Kotlin `MaplibreNativeApi`.
 final class AndroidPlugin {
@@ -110,16 +125,25 @@ final class AndroidPlugin {
     return texture;
   }
 
-  /// Runs [use] with the current Surface of a texture, as the descriptor
-  /// fields of the C library name it, and releases the Surface's reference
-  /// after. The library takes its own reference to the window.
-  static T withSurface<T>(
-    int textureId,
-    T Function(NativePointer jniEnv, NativePointer surface) use,
-  ) {
+  /// Runs [use] with the `ANativeWindow*` of a texture's current Surface,
+  /// and releases the window and the Surface after. The C library takes its
+  /// own reference to the window.
+  static T withWindow<T>(int textureId, T Function(NativePointer window) use) {
     final surface = MaplibreNativeApi.surface(engineId, textureId);
     try {
-      return use(jniEnv, _pointer(surface));
+      final window = _windowFromSurface(
+        Pointer.fromAddress(jniEnv.address),
+        // ignore: invalid_use_of_internal_member
+        surface.reference.pointer,
+      );
+      if (window == nullptr) {
+        throw StateError('The Surface has no native window.');
+      }
+      try {
+        return use(NativePointer(window.address));
+      } finally {
+        _releaseWindow(window);
+      }
     } finally {
       surface.release();
     }

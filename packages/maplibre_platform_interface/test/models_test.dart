@@ -555,10 +555,6 @@ void main() {
         'OfflineDownloadException: A resource of offline region 3 failed to '
         'load (notFound): HTTP 404',
       );
-      const limit = OfflineTileCountLimitException(regionId: 3, limit: 6000);
-      expect(limit.message, contains('6000 tiles'));
-      expect(limit, isA<OfflineDownloadException>());
-      expect(limit.regionId, 3);
     });
   });
 

@@ -1,11 +1,13 @@
 // Checks GlTexture of the Linux plugin outside Flutter: the GPU IDs from an
 // EGL context like Flutter's on a real GTK window's display, a Vulkan device
-// on that GPU as the C library creates it, and a ring of exported Vulkan
-// images that populate imports. As in
-// Flutter, populate runs in an EGL context of its own that shares nothing
-// with GDK's. Vulkan clears a slot to a color, Present hands it over, and the
-// texture that populate returns is read back in that context. Run it with
+// on that GPU, and a ring of Vulkan images with opaque-fd memory, as the C
+// library exports them, that populate imports. As in Flutter, populate runs
+// in an EGL context of its own that shares nothing with GDK's. Vulkan clears
+// a slot to a color, Present hands its file descriptor over, and the texture
+// that populate returns is read back in that context. Run it with
 // run_gl_texture_test.sh.
+#define VK_NO_PROTOTYPES
+#include <vulkan/vulkan.h>
 #include <epoxy/egl.h>
 #include <epoxy/gl.h>
 #include <gdk/gdkx.h>
@@ -13,6 +15,7 @@
 #include <gtk/gtk.h>
 
 #include <dlfcn.h>
+#include <unistd.h>
 
 #include <cstdio>
 #include <cstring>
@@ -54,7 +57,6 @@ int64_t fl_texture_get_id(FlTexture*) { return 1; }
 
 using maplibre_native::GlDevice;
 using maplibre_native::GlTexture;
-using maplibre_native::VulkanDevice;
 
 static int g_failures = 0;
 #define CHECK(condition, ...)                \
@@ -149,17 +151,107 @@ struct TestDevice {
     return true;
   }
 
-  // The device as the plugin gets it from Dart.
-  MaplibreNativeVulkanContext Context() const {
-    return {reinterpret_cast<uint64_t>(instance),
-            reinterpret_cast<uint64_t>(physical_device),
-            reinterpret_cast<uint64_t>(device),
-            reinterpret_cast<uint64_t>(get_instance_proc_addr),
-            reinterpret_cast<uint64_t>(get_device_proc_addr)};
-  }
 };
 
 static TestDevice g_device;
+
+// A ring image with exported memory, as the C library allocates one.
+struct TestImage {
+  VkImage image = VK_NULL_HANDLE;
+  VkDeviceMemory memory = VK_NULL_HANDLE;
+  // Owned by the image, as the session owns the frame's descriptor.
+  int fd = -1;
+  uint64_t size = 0;
+};
+
+static bool CreateImage(uint32_t width, uint32_t height, TestImage* out) {
+  VkDevice device = g_device.device;
+#define LOAD(name) \
+  auto name = reinterpret_cast<PFN_##name>(g_device.get_device_proc_addr(device, #name))
+  LOAD(vkCreateImage);
+  LOAD(vkGetImageMemoryRequirements);
+  LOAD(vkAllocateMemory);
+  LOAD(vkBindImageMemory);
+  LOAD(vkGetMemoryFdKHR);
+#undef LOAD
+  auto vkGetPhysicalDeviceMemoryProperties =
+      reinterpret_cast<PFN_vkGetPhysicalDeviceMemoryProperties>(
+          g_device.get_instance_proc_addr(
+              g_device.instance, "vkGetPhysicalDeviceMemoryProperties"));
+  const auto handle_type = VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT;
+  VkExternalMemoryImageCreateInfo external{
+      VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO};
+  external.handleTypes = handle_type;
+  VkImageCreateInfo image_info{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
+  image_info.pNext = &external;
+  image_info.imageType = VK_IMAGE_TYPE_2D;
+  image_info.format = VK_FORMAT_R8G8B8A8_UNORM;
+  image_info.extent = {width, height, 1};
+  image_info.mipLevels = 1;
+  image_info.arrayLayers = 1;
+  image_info.samples = VK_SAMPLE_COUNT_1_BIT;
+  image_info.tiling = VK_IMAGE_TILING_OPTIMAL;
+  image_info.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
+                     VK_IMAGE_USAGE_SAMPLED_BIT |
+                     VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+  image_info.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+  if (vkCreateImage(device, &image_info, nullptr, &out->image) != VK_SUCCESS) {
+    return false;
+  }
+  VkMemoryRequirements requirements{};
+  vkGetImageMemoryRequirements(device, out->image, &requirements);
+  VkPhysicalDeviceMemoryProperties properties{};
+  vkGetPhysicalDeviceMemoryProperties(g_device.physical_device, &properties);
+  uint32_t memory_type = UINT32_MAX;
+  for (uint32_t i = 0; i < properties.memoryTypeCount; ++i) {
+    if ((requirements.memoryTypeBits & (1u << i)) == 0) continue;
+    const bool device_local = (properties.memoryTypes[i].propertyFlags &
+                               VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) != 0;
+    if (memory_type == UINT32_MAX || device_local) memory_type = i;
+    if (device_local) break;
+  }
+  VkMemoryDedicatedAllocateInfo dedicated{
+      VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO};
+  dedicated.image = out->image;
+  VkExportMemoryAllocateInfo export_info{
+      VK_STRUCTURE_TYPE_EXPORT_MEMORY_ALLOCATE_INFO};
+  export_info.pNext = &dedicated;
+  export_info.handleTypes = handle_type;
+  VkMemoryAllocateInfo allocate{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
+  allocate.pNext = &export_info;
+  allocate.allocationSize = requirements.size;
+  allocate.memoryTypeIndex = memory_type;
+  if (memory_type == UINT32_MAX ||
+      vkAllocateMemory(device, &allocate, nullptr, &out->memory) !=
+          VK_SUCCESS ||
+      vkBindImageMemory(device, out->image, out->memory, 0) != VK_SUCCESS) {
+    return false;
+  }
+  VkMemoryGetFdInfoKHR fd_info{VK_STRUCTURE_TYPE_MEMORY_GET_FD_INFO_KHR};
+  fd_info.memory = out->memory;
+  fd_info.handleType = handle_type;
+  out->size = requirements.size;
+  return vkGetMemoryFdKHR(device, &fd_info, &out->fd) == VK_SUCCESS;
+}
+
+static std::vector<TestImage> CreateRing(uint32_t width, uint32_t height) {
+  std::vector<TestImage> ring(3);
+  for (auto& image : ring) {
+    if (!CreateImage(width, height, &image)) {
+      std::printf("FAIL: creating an exportable image\n");
+    }
+  }
+  return ring;
+}
+
+// Presents |slot| of |images|, the ring numbered |ring|, as Dart does.
+static bool Present(GlTexture* texture, uint32_t ring,
+                    const std::vector<TestImage>& images, uint32_t slot,
+                    uint32_t width, uint32_t height, std::string* error) {
+  const TestImage& image = images[slot];
+  return texture->Present(ring, slot, image.fd, image.size, true, width,
+                          height, error);
+}
 
 // Clears |image| to |rgba| and leaves it in the general layout, as a session
 // would leave a frame.
@@ -323,15 +415,6 @@ int main(int argc, char** argv) {
     std::printf("FAIL: no Vulkan device on OpenGL's GPU\n");
     return 1;
   }
-  auto adopted = VulkanDevice::Adopt(g_device.Context(), &error);
-  if (!adopted) {
-    std::printf("FAIL: VulkanDevice::Adopt: %s\n", error.c_str());
-    return 1;
-  }
-  VulkanDevice* vulkan = adopted.get();
-  std::printf("Vulkan: driver_match=%d\n",
-              std::memcmp(vulkan->driver_uuid(), gl->driver_uuid(),
-                          VK_UUID_SIZE) == 0);
   if (!g_flutter.Create() || !g_flutter.MakeCurrent()) {
     std::printf("FAIL: creating the stand-in for Flutter's EGL context\n");
     return 1;
@@ -339,15 +422,12 @@ int main(int argc, char** argv) {
   std::printf("Flutter's context: %s | %s\n", glGetString(GL_RENDERER),
               glGetString(GL_VERSION));
 
-  auto texture = GlTexture::Create(nullptr, vulkan, gl.get(), 64, 32, 3,
-                                   &error);
+  auto texture = GlTexture::Create(nullptr, gl.get(), &error);
   if (!texture) {
     std::printf("FAIL: GlTexture::Create: %s\n", error.c_str());
     return 1;
   }
   CHECK(texture->id() == 1, "texture id");
-  CHECK(texture->slots().size() == 3, "slot count");
-  CHECK(texture->format() == VK_FORMAT_R8G8B8A8_UNORM, "format");
   for (uint32_t slot = 0; slot < 3; ++slot) {
     CHECK(!texture->SlotInUse(slot), "slot %u in use before a frame", slot);
   }
@@ -358,11 +438,13 @@ int main(int argc, char** argv) {
   CHECK(width == 1 && height == 1 && pixel[3] == 0,
         "transparent placeholder before the first frame");
 
+  auto ring = CreateRing(64, 32);
   const float red[4] = {1, 0, 0, 1};
   const float green[4] = {0, 1, 0, 1};
   const float blue[4] = {0, 0, 1, 1};
-  CHECK(ClearImage(texture->slots()[1].image, red), "clear red");
-  CHECK(texture->Present(1, &error), "present: %s", error.c_str());
+  CHECK(ClearImage(ring[1].image, red), "clear red");
+  CHECK(Present(texture.get(), 0, ring, 1, 64, 32, &error), "present: %s",
+        error.c_str());
   CHECK(texture->SlotInUse(1), "the front slot is in use");
   CHECK(ReadShown(&width, &height, pixel), "read after present");
   std::printf("shown %ux%u: %d %d %d %d\n", width, height, pixel[0], pixel[1],
@@ -372,15 +454,17 @@ int main(int argc, char** argv) {
 
   // The shown slot stays in use after the next present, until Flutter has
   // moved on and its draws are done.
-  CHECK(ClearImage(texture->slots()[2].image, green), "clear green");
-  CHECK(texture->Present(2, &error), "present green: %s", error.c_str());
+  CHECK(ClearImage(ring[2].image, green), "clear green");
+  CHECK(Present(texture.get(), 0, ring, 2, 64, 32, &error),
+        "present green: %s", error.c_str());
   CHECK(texture->SlotInUse(1), "the shown slot is in use");
   CHECK(!texture->SlotInUse(0), "the free slot is not in use");
   CHECK(ReadShown(&width, &height, pixel), "read green");
   CHECK(IsColor(pixel, 0, 255, 0), "green frame: %d %d %d", pixel[0],
         pixel[1], pixel[2]);
-  CHECK(ClearImage(texture->slots()[0].image, blue), "clear blue");
-  CHECK(texture->Present(0, &error), "present blue: %s", error.c_str());
+  CHECK(ClearImage(ring[0].image, blue), "clear blue");
+  CHECK(Present(texture.get(), 0, ring, 0, 64, 32, &error),
+        "present blue: %s", error.c_str());
   CHECK(ReadShown(&width, &height, pixel), "read blue");
   CHECK(IsColor(pixel, 0, 0, 255), "blue frame: %d %d %d", pixel[0], pixel[1],
         pixel[2]);
@@ -388,43 +472,52 @@ int main(int argc, char** argv) {
   CHECK(!texture->SlotInUse(1), "a slot two frames back is free");
   CHECK(texture->SlotInUse(0), "the shown slot is in use");
 
-  // A slot that Flutter populated before is free once it is neither the
-  // front nor the shown slot.
-  CHECK(ClearImage(texture->slots()[1].image, red), "clear red again");
-  CHECK(texture->Present(1, &error), "present red again: %s", error.c_str());
-  CHECK(texture->Present(2, &error), "present green again: %s", error.c_str());
-  CHECK(!texture->SlotInUse(1), "a slot no longer front or shown is free");
+  // A slot that was imported before shows its new content without a new
+  // import, and is free once it is neither the front nor the shown slot.
+  CHECK(ClearImage(ring[1].image, blue), "clear slot 1 blue");
+  CHECK(Present(texture.get(), 0, ring, 1, 64, 32, &error),
+        "present slot 1 again: %s", error.c_str());
+  CHECK(ReadShown(&width, &height, pixel), "read slot 1 again");
+  CHECK(IsColor(pixel, 0, 0, 255), "slot 1 blue: %d %d %d", pixel[0],
+        pixel[1], pixel[2]);
+  CHECK(Present(texture.get(), 0, ring, 2, 64, 32, &error),
+        "present green again: %s", error.c_str());
+  CHECK(!texture->SlotInUse(0), "a slot no longer front or shown is free");
   CHECK(ReadShown(&width, &height, pixel), "read green again");
   CHECK(IsColor(pixel, 0, 255, 0), "green again: %d %d %d", pixel[0], pixel[1],
         pixel[2]);
 
-  // Resizing replaces the ring; Flutter's next populate deletes the old one.
-  CHECK(texture->Resize(128, 48, &error), "resize: %s", error.c_str());
-  texture->ReleaseRetiredSlots();
-  CHECK(!texture->SlotInUse(2), "a new slot is free");
-  CHECK(ClearImage(texture->slots()[2].image, blue), "clear blue");
-  CHECK(texture->Present(2, &error), "present after resize: %s",
-        error.c_str());
+  // A new ring, as after a resize, replaces the slots; Flutter's next
+  // populate deletes the old ones.
+  auto resized = CreateRing(128, 48);
+  CHECK(ClearImage(resized[2].image, red), "clear red after resize");
+  CHECK(Present(texture.get(), 1, resized, 2, 128, 48, &error),
+        "present after resize: %s", error.c_str());
+  CHECK(!texture->SlotInUse(0), "a slot of the new ring is free");
   CHECK(ReadShown(&width, &height, pixel), "read after resize");
   std::printf("shown %ux%u: %d %d %d %d\n", width, height, pixel[0], pixel[1],
               pixel[2], pixel[3]);
   CHECK(width == 128 && height == 48, "resized size");
-  CHECK(IsColor(pixel, 0, 0, 255), "blue frame after resize");
+  CHECK(IsColor(pixel, 255, 0, 0), "red frame after resize");
   CHECK(g_frames_available == 6, "frames marked available: %d",
         g_frames_available);
-  CHECK(!texture->Present(3, &error), "present of a missing slot");
+  CHECK(!texture->Present(1, 99, resized[0].fd, resized[0].size, true, 128, 48,
+                          &error),
+        "present of an impossible slot");
   CHECK(!texture->SlotInUse(3), "a missing slot is not in use");
 
   // A disposed texture's objects go with the populate of another texture.
   texture.reset();
   CHECK(g_registered == nullptr, "unregistered");
-  auto other = GlTexture::Create(nullptr, vulkan, gl.get(), 16, 16, 3, &error);
+  auto other = GlTexture::Create(nullptr, gl.get(), &error);
   CHECK(other != nullptr, "second texture: %s", error.c_str());
   if (other) {
-    CHECK(ClearImage(other->slots()[0].image, red), "clear other");
-    CHECK(other->Present(0, &error), "present other: %s", error.c_str());
+    auto small = CreateRing(16, 16);
+    CHECK(ClearImage(small[0].image, green), "clear other");
+    CHECK(Present(other.get(), 0, small, 0, 16, 16, &error),
+          "present other: %s", error.c_str());
     CHECK(ReadShown(&width, &height, pixel), "read other");
-    CHECK(IsColor(pixel, 255, 0, 0), "other texture red");
+    CHECK(IsColor(pixel, 0, 255, 0), "other texture green");
     other.reset();
   }
   CHECK(glGetError() == GL_NO_ERROR, "OpenGL errors in Flutter's context");

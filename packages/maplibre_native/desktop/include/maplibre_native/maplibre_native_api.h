@@ -3,11 +3,13 @@
 // them with `cd tool/codegen && dart run ffigen.dart` after changing this file.
 //
 // MapLibre renders through Vulkan on a device that the C library creates on
-// Flutter's GPU, which maplibre_native_gpu_id names. On Windows the library
-// allocates a ring of DXGI shared textures, and the plugin copies each frame
-// into a texture that Flutter shows. On Linux the plugin allocates a ring of
-// Vulkan images whose memory Flutter's OpenGL context samples. Each platform
-// defines only its own functions, which Dart calls only there.
+// Flutter's GPU, which maplibre_native_gpu_id names, into a ring of textures
+// that the library allocates and exports. On Windows they are DXGI shared
+// textures, and the plugin copies each frame into a texture that Flutter
+// shows. On Linux they are images whose memory the plugin imports into
+// Flutter's OpenGL context as opaque file descriptors, and Flutter samples
+// them directly. Each platform defines only its own functions, which Dart
+// calls only there.
 //
 // Every function takes the |engine_id| of the calling isolate,
 // `PlatformDispatcher.instance.engineId`. Each Flutter engine registers a
@@ -38,22 +40,6 @@
 #if defined(__cplusplus)
 extern "C" {
 #endif
-
-// The Vulkan device of the C library that render sessions use, as
-// VulkanDeviceHandle.getContext() reports it.
-typedef struct MaplibreNativeVulkanContext {
-  uint64_t instance;
-  uint64_t physical_device;
-  uint64_t device;
-  uint64_t get_instance_proc_addr;
-  uint64_t get_device_proc_addr;
-} MaplibreNativeVulkanContext;
-
-// One Vulkan image of a GPU texture's ring, and its view.
-typedef struct MaplibreNativeGpuSlot {
-  uint64_t image;
-  uint64_t view;
-} MaplibreNativeGpuSlot;
 
 // Writes the ID of the GPU that Flutter renders on to |out_id|, of
 // |capacity| bytes, and returns its size: the 8-byte adapter LUID on Windows,
@@ -94,33 +80,23 @@ MAPLIBRE_NATIVE_EXPORT bool maplibre_native_present_shared_texture(
     int64_t engine_id, int64_t texture_id, uint32_t ring, uint32_t slot,
     uint64_t handle, char* error, size_t error_size);
 
-// Linux: registers a zero-copy texture of |width| x |height| device pixels
-// with a ring of |slot_count| images on the Vulkan device |context|, whose
-// memory Flutter's OpenGL context samples. Writes the VkFormat and up to
-// |slot_capacity| slots. Returns its Flutter texture id, or -1 when the GPU
-// cannot share the images.
+// Linux: registers a zero-copy texture whose frames come from the library's
+// ring of images with exportable memory, and returns its Flutter texture id,
+// or -1 when Flutter's OpenGL context can't import that memory.
 MAPLIBRE_NATIVE_EXPORT int64_t maplibre_native_create_gpu_texture(
-    int64_t engine_id, const MaplibreNativeVulkanContext* context,
-    uint32_t width, uint32_t height, uint32_t slot_count, uint32_t* out_format,
-    MaplibreNativeGpuSlot* out_slots, uint32_t slot_capacity, char* error,
-    size_t error_size);
+    int64_t engine_id, char* error, size_t error_size);
 
-// Linux: replaces the ring with one of the new size and writes its slots. The
-// old ring stays valid until maplibre_native_release_retired_slots.
-MAPLIBRE_NATIVE_EXPORT bool maplibre_native_resize_gpu_texture(
-    int64_t engine_id, int64_t texture_id, uint32_t width, uint32_t height,
-    MaplibreNativeGpuSlot* out_slots, uint32_t slot_capacity, char* error,
-    size_t error_size);
-
-// Linux: releases the rings that resizes replaced.
-MAPLIBRE_NATIVE_EXPORT void maplibre_native_release_retired_slots(
-    int64_t engine_id, int64_t texture_id);
-
-// Linux: has Flutter sample the finished frame in |slot|, which stays in use
-// until maplibre_native_gpu_texture_slot_in_use reports it free.
+// Linux: has Flutter sample the finished frame at |slot| of the ring |ring|,
+// an image of |width| x |height| pixels in RGBA8 whose memory of |size| bytes
+// the opaque file descriptor |fd| exports. The plugin imports a duplicate of
+// |fd| the first time it sees a slot of a ring, so the caller keeps its own.
+// |dedicated| says whether the memory belongs to the image alone. The slot
+// stays in use until maplibre_native_gpu_texture_slot_in_use reports it
+// free; a new |ring| retires the slots of the previous one.
 MAPLIBRE_NATIVE_EXPORT bool maplibre_native_present_gpu_texture(
-    int64_t engine_id, int64_t texture_id, uint32_t slot, char* error,
-    size_t error_size);
+    int64_t engine_id, int64_t texture_id, uint32_t ring, uint32_t slot,
+    int32_t fd, uint64_t size, bool dedicated, uint32_t width,
+    uint32_t height, char* error, size_t error_size);
 
 // Linux: whether Flutter may still sample |slot| of a GPU texture. False for
 // a texture that does not exist.

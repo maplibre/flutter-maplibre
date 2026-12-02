@@ -9,10 +9,9 @@ set(PLUGIN_NAME "maplibre_native_plugin")
 
 # The C API, shared with the Windows plugin.
 set(MLN_DESKTOP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../desktop")
-include("${CMAKE_CURRENT_SOURCE_DIR}/vulkan_headers.cmake")
 
 # OpenGL, through the libepoxy that GTK and Flutter already load, imports the
-# Vulkan memory of zero-copy textures.
+# memory of the images that the C library exports for zero-copy textures.
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(EPOXY REQUIRED IMPORTED_TARGET epoxy)
 
@@ -25,8 +24,6 @@ add_library(${PLUGIN_NAME} SHARED
   "pixel_texture.h"
   "${MLN_DESKTOP_DIR}/desktop_plugin.h"
   "${MLN_DESKTOP_DIR}/maplibre_native_api.cpp"
-  "vulkan_device.cc"
-  "vulkan_device.h"
 )
 
 apply_standard_settings(${PLUGIN_NAME})
@@ -39,7 +36,7 @@ target_compile_definitions(${PLUGIN_NAME} PRIVATE FLUTTER_PLUGIN_IMPL)
 target_include_directories(${PLUGIN_NAME} INTERFACE
   "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_include_directories(${PLUGIN_NAME} PRIVATE
-  "${MLN_DESKTOP_DIR}" "${MLN_DESKTOP_DIR}/include" "${MLN_VULKAN_HEADERS_DIR}")
+  "${MLN_DESKTOP_DIR}" "${MLN_DESKTOP_DIR}/include")
 target_link_libraries(${PLUGIN_NAME} PRIVATE
   flutter PkgConfig::GTK PkgConfig::EPOXY)
 

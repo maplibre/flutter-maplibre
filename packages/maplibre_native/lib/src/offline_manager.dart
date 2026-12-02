@@ -10,8 +10,7 @@ import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 /// The events that a download observes its region for.
 final mln.RuntimeEventFlag _offlineEvents =
     mln.RuntimeEventFlag.offlineRegionStatusChanged |
-    mln.RuntimeEventFlag.offlineRegionResponseError |
-    mln.RuntimeEventFlag.offlineRegionTileCountLimitExceeded;
+    mln.RuntimeEventFlag.offlineRegionResponseError;
 
 /// The [OfflineManager] of maplibre_native, over the offline regions of the
 /// C API in the database that every map caches its resources in.
@@ -221,16 +220,6 @@ final class OfflineManagerNative implements OfflineManager {
               details: event.message,
             ),
           );
-        case mln.RuntimeEventPayloadOfflineRegionTileCountLimit(:final value):
-          final download = _downloads[value.regionId];
-          if (download == null) continue;
-          download.controller.addError(
-            OfflineTileCountLimitException(
-              regionId: value.regionId,
-              limit: value.limit,
-            ),
-          );
-          unawaited(_stopDownload(value.regionId));
         default:
       }
     }

@@ -104,18 +104,12 @@ class MapOptions {
   /// Defaults to `'sans-serif'`. Null, or a list without names such as an
   /// empty string, draws the style's glyphs.
   ///
-  /// On iOS and macOS, `sans-serif`, `system-ui`, `ui-sans-serif` and
-  /// `-apple-system` name the system font, whose fallbacks pick the CJK face
-  /// of the device's language, and a font of the layer's `text-font` that
-  /// the device has comes first. Other names reach Core Text as they are, so
-  /// a generic family such as `serif` or `monospace` matches no font and the
-  /// next name, or Core Text's own fallback, draws.
+  /// On web, the browser draws them in these families. On the other
+  /// platforms, any name draws them with the device's own fonts, which the
+  /// system's font matcher picks for the character and the user's preferred
+  /// languages; the names themselves are not used there.
   ///
-  /// Only on iOS, macOS and web; the other platforms draw the style's glyphs.
-  /// Read once, when the map is created. On iOS and macOS the fonts are the
-  /// app's, set by each map as it is created and read at its first frame, so
-  /// a map created with different fonts before another map's first frame may
-  /// give that map its fonts.
+  /// Read once, when the map is created.
   final String? localIdeographFontFamily;
 
   /// Values of the style's global state by name, which layers read with
@@ -140,7 +134,7 @@ class MapOptions {
   /// collision boxes. Defaults to none.
   ///
   /// Turn them on while developing, for example to find out why a label is
-  /// hidden. See [MapDebugOverlays].
+  /// hidden. See [MapDebugOverlays]. Only on web.
   final MapDebugOverlays debugOverlays;
 
   @override

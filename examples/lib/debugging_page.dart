@@ -42,12 +42,12 @@ class _DebuggingPageState extends State<DebuggingPage> {
   Widget _overlaySwitch(
     String label,
     bool value,
-    MapDebugOverlays Function(bool value) update, {
-    bool enabled = true,
-  }) => FilterChip(
+    MapDebugOverlays Function(bool value) update,
+  ) => FilterChip(
     label: Text(label),
     selected: value,
-    onSelected: enabled
+    // Debug overlays are only on web.
+    onSelected: kIsWeb
         ? (value) => setState(() => _overlays = update(value))
         : null,
   );
@@ -88,12 +88,6 @@ class _DebuggingPageState extends State<DebuggingPage> {
                   'Overdraw',
                   _overlays.overdraw,
                   (value) => _overlays.copyWith(overdraw: value),
-                ),
-                _overlaySwitch(
-                  'Rendering stats',
-                  _overlays.renderingStats,
-                  (value) => _overlays.copyWith(renderingStats: value),
-                  enabled: !kIsWeb,
                 ),
               ],
             ),

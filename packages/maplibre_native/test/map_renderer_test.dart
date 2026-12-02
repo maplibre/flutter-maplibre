@@ -29,8 +29,8 @@ final class _OffscreenTarget extends FrameTarget {
   ) {
     if (failAttach) throw StateError('the GPU is gone');
     attached++;
-    return map.attachOffscreen(
-      OffscreenDescriptor(logicalSize: logicalSize(extent)),
+    return map.attach(
+      RenderTarget.offscreen(OffscreenTarget(logicalSize: logicalSize(extent))),
       RenderSessionAttachOptions(
         driver: RenderDriverKind.coreWorker,
         frameWake: frameWake,
@@ -40,7 +40,7 @@ final class _OffscreenTarget extends FrameTarget {
 
   @override
   Future<void> resize(RenderSessionHandle session, LogicalExtent extent) =>
-      session.resize(logicalSize(extent));
+      session.resize(extent);
 
   @override
   Future<bool> present(RenderSessionHandle session) async => true;
@@ -80,7 +80,7 @@ void main() {
     final target = _OffscreenTarget();
     final renderer = await MapRenderer.create(
       extent: const LogicalExtent(width: 64, height: 64, scaleFactor: 1),
-      localIdeographFontFamily: null,
+      localIdeographs: false,
       setUp: (map) => map.setStyleJson({
         'version': 8,
         'sources': <String, Object?>{},

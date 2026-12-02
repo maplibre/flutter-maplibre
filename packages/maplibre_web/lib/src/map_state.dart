@@ -1193,21 +1193,33 @@ class _WebGestureCamera implements GestureCameraSink {
     }
   }
 
-  /// Pans, zooms and rotates on after a release at [velocity] as GL JS does,
-  /// slowing down. The fling's end reports the end of the move.
+  /// Pans, zooms and rotates on after a release at [velocity] with the
+  /// momentum of the native gesture recognizer, slowing down, and snaps the
+  /// bearing to north when it ends close to it. The fling's end reports the
+  /// end of the move.
   bool _fling(GestureVelocity velocity) {
-    final pan = _panInertia.glide(velocity.pan.distance);
-    final zoom = _zoomInertia.glide(velocity.zoom.abs());
-    final rotate = _bearingInertia.glide(velocity.rotate.abs());
+    final pan = _panMomentum.glide(velocity.pan.distance);
+    final zoom = _zoomMomentum.glide(velocity.zoom.abs());
+    final rotate = _bearingMomentum.glide(velocity.rotate.abs());
     final seconds = max(pan.seconds, max(zoom.seconds, rotate.seconds));
     if (seconds == 0) return false;
-    final target = zoom.amount == 0 && rotate.amount == 0
+    var target = zoom.distance == 0 && rotate.distance == 0
         ? _camera()
         : _cameraAround(
             velocity.around ?? _mapCenter,
-            zoomBy: zoom.amount * velocity.zoom.sign,
-            rotateBy: (rotate.amount * velocity.rotate.sign).clamp(-179, 179),
+            zoomBy: zoom.distance * velocity.zoom.sign,
+            rotateBy: (rotate.distance * velocity.rotate.sign).clamp(-179, 179),
           );
+    final bearing = target.bearing.toDouble();
+    final fromNorth = (bearing + 180) % 360 - 180;
+    if (rotate.distance != 0 && fromNorth.abs() <= _northSnapDegrees) {
+      target = (
+        center: target.center,
+        zoom: target.zoom,
+        bearing: bearing - fromNorth,
+        pitch: target.pitch,
+      );
+    }
     // The move already started with the gesture.
     _state
       .._gestureMoving = true
@@ -1217,11 +1229,11 @@ class _WebGestureCamera implements GestureCameraSink {
         center: target.center,
         zoom: target.zoom,
         bearing: target.bearing,
-        offset: pan.amount == 0
+        offset: pan.distance == 0
             ? null
-            : (velocity.pan / velocity.pan.distance * pan.amount).toJs(),
+            : (velocity.pan / velocity.pan.distance * pan.distance).toJs(),
         duration: seconds * 1000,
-        easing: _flingCurve.transform.toJS,
+        easing: _frictionCurve(seconds).toJS,
         essential: true,
       ),
     );
@@ -1274,27 +1286,72 @@ extension on _WebCamera {
   );
 }
 
-/// How one part of a fling slows down, as in GL JS: the release speed counts
-/// `_flingLinearity` times, up to `maxSpeed`, and slows by `deceleration` per
-/// second.
-typedef _Inertia = ({double maxSpeed, double deceleration});
+/// How one part of a fling slows down, as the momentum of the native gesture
+/// recognizer does: its speed, from at least `minSpeed` and at most
+/// `maxSpeed`, halves every [_halfLifeSeconds] until it drops to
+/// `stopSpeed`, over at most `maxDistance`.
+typedef _Momentum = ({
+  double minSpeed,
+  double maxSpeed,
+  double stopSpeed,
+  double maxDistance,
+});
 
-extension on _Inertia {
+/// The decay rate per second of every part.
+const double _frictionRate = ln2 / _halfLifeSeconds;
+const _halfLifeSeconds = 0.14;
+
+extension on _Momentum {
   /// How far a part released at [speed] moves on, and for how long.
-  ({double amount, double seconds}) glide(double speed) {
-    if (!speed.isFinite || speed <= 0) return (amount: 0, seconds: 0);
-    final start = min(speed * _flingLinearity, maxSpeed);
-    final seconds = start / (deceleration * _flingLinearity);
-    return (amount: start * seconds / 2, seconds: seconds);
+  ({double distance, double seconds}) glide(double speed) {
+    if (!speed.isFinite || speed <= 0 || speed < minSpeed) {
+      return (distance: 0, seconds: 0);
+    }
+    final start = min(
+      min(speed, maxSpeed),
+      stopSpeed + _frictionRate * maxDistance,
+    );
+    if (start <= stopSpeed) return (distance: 0, seconds: 0);
+    return (
+      distance: (start - stopSpeed) / _frictionRate,
+      seconds: log(start / stopSpeed) / _frictionRate,
+    );
   }
 }
 
-// The inertia of MapLibre GL JS, in logical pixels, zoom levels and degrees.
-const _flingLinearity = 0.3;
-const _Inertia _panInertia = (maxSpeed: 1400, deceleration: 2500);
-const _Inertia _zoomInertia = (maxSpeed: 40, deceleration: 20);
-const _Inertia _bearingInertia = (maxSpeed: 360, deceleration: 1000);
-const _flingCurve = Cubic(0, 0, 0.3, 1);
+/// The share of a glide of [seconds] covered at a share of its time, which
+/// is the same for every part, as they decay at the same rate.
+double Function(double) _frictionCurve(double seconds) {
+  final total = _expm1(-_frictionRate * seconds);
+  return (t) => _expm1(-_frictionRate * t * seconds) / total;
+}
+
+/// `exp(x) - 1`.
+double _expm1(double x) => x.abs() < 1e-5 ? x + x * x / 2 : exp(x) - 1;
+
+// The momentum defaults of the native gesture recognizer, in logical
+// pixels, zoom levels and degrees per second.
+const _Momentum _panMomentum = (
+  minSpeed: 200,
+  maxSpeed: 10000,
+  stopSpeed: 10,
+  maxDistance: double.infinity,
+);
+const _Momentum _zoomMomentum = (
+  minSpeed: 0,
+  maxSpeed: double.infinity,
+  stopSpeed: 0.01,
+  maxDistance: 2.5,
+);
+const _Momentum _bearingMomentum = (
+  minSpeed: 60,
+  maxSpeed: double.infinity,
+  stopSpeed: 1,
+  maxDistance: double.infinity,
+);
+
+/// A bearing that a glide ends this close to north snaps to it.
+const _northSnapDegrees = 7.0;
 
 /// A running [MapLibreMapStateWeb.animateCamera], whose moves carry [id] in
 /// their event data.

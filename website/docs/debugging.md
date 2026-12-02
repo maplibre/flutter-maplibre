@@ -7,8 +7,8 @@ description: 'Debug overlays for tiles, collisions and overdraw, the map log in 
 
 ## Debug overlays
 
-`MapOptions.debugOverlays` draws debug information over the map. Like every
-option, it is declarative: change it with `setState` and the map turns the
+`MapOptions.debugOverlays` draws debug information over the map, only on
+web. Like every option, it is declarative: change it with `setState` and the map turns the
 overlays on or off.
 
 ```dart
@@ -26,7 +26,6 @@ MapLibreMap(
 | `tileBorders`    | The border of each tile, to find out why a tile is missing.  |
 | `collisionBoxes` | The boxes that symbol placement checks. A red box belongs to a label or icon that is hidden because it collides with another one. |
 | `overdraw`       | How often each pixel is drawn; the brighter, the more layers draw it. |
-| `renderingStats` | Statistics of each frame, such as draw calls. Not on web.   |
 
 `MapDebugOverlays.none()` turns every overlay off and is the default;
 `MapDebugOverlays()` turns every overlay on.

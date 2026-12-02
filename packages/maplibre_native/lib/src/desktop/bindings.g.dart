@@ -21,63 +21,21 @@ class MaplibreNativeDesktopBindings {
 
   int maplibre_native_create_gpu_texture(
     int engine_id,
-    ffi.Pointer<MaplibreNativeVulkanContext> context,
-    int width,
-    int height,
-    int slot_count,
-    ffi.Pointer<ffi.Uint32> out_format,
-    ffi.Pointer<MaplibreNativeGpuSlot> out_slots,
-    int slot_capacity,
     ffi.Pointer<ffi.Char> error,
     int error_size,
   ) {
-    return _maplibre_native_create_gpu_texture(
-      engine_id,
-      context,
-      width,
-      height,
-      slot_count,
-      out_format,
-      out_slots,
-      slot_capacity,
-      error,
-      error_size,
-    );
+    return _maplibre_native_create_gpu_texture(engine_id, error, error_size);
   }
 
   late final _maplibre_native_create_gpu_texturePtr =
       _lookup<
         ffi.NativeFunction<
-          ffi.Int64 Function(
-            ffi.Int64,
-            ffi.Pointer<MaplibreNativeVulkanContext>,
-            ffi.Uint32,
-            ffi.Uint32,
-            ffi.Uint32,
-            ffi.Pointer<ffi.Uint32>,
-            ffi.Pointer<MaplibreNativeGpuSlot>,
-            ffi.Uint32,
-            ffi.Pointer<ffi.Char>,
-            ffi.Size,
-          )
+          ffi.Int64 Function(ffi.Int64, ffi.Pointer<ffi.Char>, ffi.Size)
         >
       >('maplibre_native_create_gpu_texture');
   late final _maplibre_native_create_gpu_texture =
       _maplibre_native_create_gpu_texturePtr
-          .asFunction<
-            int Function(
-              int,
-              ffi.Pointer<MaplibreNativeVulkanContext>,
-              int,
-              int,
-              int,
-              ffi.Pointer<ffi.Uint32>,
-              ffi.Pointer<MaplibreNativeGpuSlot>,
-              int,
-              ffi.Pointer<ffi.Char>,
-              int,
-            )
-          >();
+          .asFunction<int Function(int, ffi.Pointer<ffi.Char>, int)>();
 
   int maplibre_native_create_pixel_texture(int engine_id) {
     return _maplibre_native_create_pixel_texture(engine_id);
@@ -181,14 +139,26 @@ class MaplibreNativeDesktopBindings {
   bool maplibre_native_present_gpu_texture(
     int engine_id,
     int texture_id,
+    int ring,
     int slot,
+    int fd,
+    int size,
+    bool dedicated,
+    int width,
+    int height,
     ffi.Pointer<ffi.Char> error,
     int error_size,
   ) {
     return _maplibre_native_present_gpu_texture(
       engine_id,
       texture_id,
+      ring,
       slot,
+      fd,
+      size,
+      dedicated,
+      width,
+      height,
       error,
       error_size,
     );
@@ -201,6 +171,12 @@ class MaplibreNativeDesktopBindings {
             ffi.Int64,
             ffi.Int64,
             ffi.Uint32,
+            ffi.Uint32,
+            ffi.Int32,
+            ffi.Uint64,
+            ffi.Bool,
+            ffi.Uint32,
+            ffi.Uint32,
             ffi.Pointer<ffi.Char>,
             ffi.Size,
           )
@@ -209,7 +185,19 @@ class MaplibreNativeDesktopBindings {
   late final _maplibre_native_present_gpu_texture =
       _maplibre_native_present_gpu_texturePtr
           .asFunction<
-            bool Function(int, int, int, ffi.Pointer<ffi.Char>, int)
+            bool Function(
+              int,
+              int,
+              int,
+              int,
+              int,
+              int,
+              bool,
+              int,
+              int,
+              ffi.Pointer<ffi.Char>,
+              int,
+            )
           >();
 
   bool maplibre_native_present_shared_texture(
@@ -250,70 +238,6 @@ class MaplibreNativeDesktopBindings {
       _maplibre_native_present_shared_texturePtr
           .asFunction<
             bool Function(int, int, int, int, int, ffi.Pointer<ffi.Char>, int)
-          >();
-
-  void maplibre_native_release_retired_slots(int engine_id, int texture_id) {
-    return _maplibre_native_release_retired_slots(engine_id, texture_id);
-  }
-
-  late final _maplibre_native_release_retired_slotsPtr =
-      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64, ffi.Int64)>>(
-        'maplibre_native_release_retired_slots',
-      );
-  late final _maplibre_native_release_retired_slots =
-      _maplibre_native_release_retired_slotsPtr
-          .asFunction<void Function(int, int)>();
-
-  bool maplibre_native_resize_gpu_texture(
-    int engine_id,
-    int texture_id,
-    int width,
-    int height,
-    ffi.Pointer<MaplibreNativeGpuSlot> out_slots,
-    int slot_capacity,
-    ffi.Pointer<ffi.Char> error,
-    int error_size,
-  ) {
-    return _maplibre_native_resize_gpu_texture(
-      engine_id,
-      texture_id,
-      width,
-      height,
-      out_slots,
-      slot_capacity,
-      error,
-      error_size,
-    );
-  }
-
-  late final _maplibre_native_resize_gpu_texturePtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Bool Function(
-            ffi.Int64,
-            ffi.Int64,
-            ffi.Uint32,
-            ffi.Uint32,
-            ffi.Pointer<MaplibreNativeGpuSlot>,
-            ffi.Uint32,
-            ffi.Pointer<ffi.Char>,
-            ffi.Size,
-          )
-        >
-      >('maplibre_native_resize_gpu_texture');
-  late final _maplibre_native_resize_gpu_texture =
-      _maplibre_native_resize_gpu_texturePtr
-          .asFunction<
-            bool Function(
-              int,
-              int,
-              int,
-              int,
-              ffi.Pointer<MaplibreNativeGpuSlot>,
-              int,
-              ffi.Pointer<ffi.Char>,
-              int,
-            )
           >();
 
   bool maplibre_native_update_pixel_texture(
@@ -371,51 +295,4 @@ class MaplibreNativeDesktopBindings {
               int,
             )
           >();
-}
-
-final class MaplibreNativeGpuSlot extends ffi.Struct {
-  @ffi.Uint64()
-  external int image;
-
-  @ffi.Uint64()
-  external int view;
-
-  static ffi.Pointer<MaplibreNativeGpuSlot> $allocate(
-    ffi.Allocator $allocator, {
-    required int image,
-    required int view,
-  }) => $allocator<MaplibreNativeGpuSlot>()
-    ..ref.image = image
-    ..ref.view = view;
-}
-
-final class MaplibreNativeVulkanContext extends ffi.Struct {
-  @ffi.Uint64()
-  external int instance;
-
-  @ffi.Uint64()
-  external int physical_device;
-
-  @ffi.Uint64()
-  external int device;
-
-  @ffi.Uint64()
-  external int get_instance_proc_addr;
-
-  @ffi.Uint64()
-  external int get_device_proc_addr;
-
-  static ffi.Pointer<MaplibreNativeVulkanContext> $allocate(
-    ffi.Allocator $allocator, {
-    required int instance,
-    required int physical_device,
-    required int device,
-    required int get_instance_proc_addr,
-    required int get_device_proc_addr,
-  }) => $allocator<MaplibreNativeVulkanContext>()
-    ..ref.instance = instance
-    ..ref.physical_device = physical_device
-    ..ref.device = device
-    ..ref.get_instance_proc_addr = get_instance_proc_addr
-    ..ref.get_device_proc_addr = get_device_proc_addr;
 }

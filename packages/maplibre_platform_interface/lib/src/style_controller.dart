@@ -372,9 +372,6 @@ abstract class StyleController implements Listenable {
   /// }));
   /// ```
   ///
-  /// Projections other than [MapProjection.mercator] are only supported on
-  /// web. On every other platform, the map stays on Mercator.
-  ///
   /// https://maplibre.org/maplibre-style-spec/projection/
   void setProjection(Expression<MapProjection> projection);
 

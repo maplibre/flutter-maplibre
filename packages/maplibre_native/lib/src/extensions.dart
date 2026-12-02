@@ -30,16 +30,6 @@ final mln.RuntimeEventFlag _baseEventMask =
     mln.RuntimeEventFlag.mapGlyphsError |
     mln.RuntimeEventFlag.mapSpriteError;
 
-/// Extension methods for [MapDebugOverlays].
-extension MapDebugOverlaysExt on MapDebugOverlays {
-  /// The debug flags of the C API. [MapDebugOverlays.renderingStats] is a
-  /// separate call.
-  mln.MapDebugFlag toMln() =>
-      (tileBorders ? mln.MapDebugFlag.tileBorders : mln.MapDebugFlag.none) |
-      (collisionBoxes ? mln.MapDebugFlag.collision : mln.MapDebugFlag.none) |
-      (overdraw ? mln.MapDebugFlag.overdraw : mln.MapDebugFlag.none);
-}
-
 /// Extension methods for [mln.LogSeverity].
 extension MlnLogSeverityExt on mln.LogSeverity {
   /// The [MapLogSeverity] of this severity.

@@ -10,15 +10,10 @@ void main() {
         all.tileBorders,
         all.collisionBoxes,
         all.overdraw,
-        all.renderingStats,
       ], everyElement(isTrue));
       const none = MapDebugOverlays.none(collisionBoxes: true);
       expect(none.collisionBoxes, isTrue);
-      expect([
-        none.tileBorders,
-        none.overdraw,
-        none.renderingStats,
-      ], everyElement(isFalse));
+      expect([none.tileBorders, none.overdraw], everyElement(isFalse));
     });
 
     test('are off in the default MapOptions', () {
