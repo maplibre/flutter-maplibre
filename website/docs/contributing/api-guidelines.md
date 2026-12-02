@@ -198,9 +198,12 @@ mln.LatLng _latLngOf(Geographic position) => ...;
   saying what it does.
 - Name platforms, never the engine behind them: write "only on web", "not on
   web" or a list of platforms, not "on MapLibre Native" or "native maps".
-  "Not on web" says that web lacks something; for behaviour that differs on
-  web, start with "except on web" ("Except on web, the icon shows a frame
-  later"), which can't be read as the feature missing on web.
+  "Not on web" says that web lacks something a developer could use there;
+  for behaviour that differs on web, start with "except on web" ("Except on
+  web, the icon shows a frame later"), which can't be read as the feature
+  missing on web. Name no platform for an internal improvement that has no
+  counterpart on the others, such as how a map handles the app going to the
+  background: say what it improves instead.
 - Don't mark features as experimental, and don't add status columns. A
   feature is either part of the API or not.
 - Show new features in the example app and document them on this website.
