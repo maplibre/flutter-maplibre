@@ -81,6 +81,36 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// Why the camera moves, from the start of the move on.
   CameraChangeReason _moveReason = CameraChangeReason.map;
 
+  /// Whether the app is hidden, which puts the renderer to sleep, see
+  /// [MapRenderer.setAsleep].
+  bool _appHidden = switch (WidgetsBinding.instance.lifecycleState) {
+    AppLifecycleState.hidden || AppLifecycleState.paused => true,
+    _ => false,
+  };
+
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: () {
+        _appHidden = true;
+        _syncSleep();
+      },
+      onShow: () {
+        _appHidden = false;
+        _syncSleep();
+      },
+    );
+  }
+
+  /// Sleeps while the app is hidden, see [MapRenderer.setAsleep].
+  void _syncSleep() {
+    if (_disposed) return;
+    _renderer?.setAsleep(asleep: _appHidden);
+  }
+
   /// Why the camera changes next. Runtime events arrive after the change was
   /// submitted, possibly after a short gesture already ended, so the reason
   /// is taken when the change is made.
@@ -175,7 +205,12 @@ class MapLibreMapStateNative extends MapLibreMapState {
         await renderer.dispose();
         return;
       }
-      _renderer = renderer..paused = isRenderingPaused;
+      _renderer = renderer
+        ..paused = isRenderingPaused
+        ..onTextureChanged = () {
+          if (mounted) setState(() {});
+        };
+      _syncSleep();
       setState(() {
         camera = _readCamera();
         isInitialized = true;
@@ -393,6 +428,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _disposed = true;
     _animation?.end(CameraAnimationResult.cancelled);
     _animation = null;
@@ -675,7 +711,10 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final previous = _loadingStyle ?? style;
     style?.dispose();
     style = null;
-    final styleController = StyleControllerNative(map);
+    final styleController = StyleControllerNative(
+      map,
+      onTransitionOptionsSet: () => _renderer?.transitionOptionsSet(),
+    );
     _loadingStyle = styleController;
     // Before the style JSON is read, so that the first frames of the style
     // already show the values.
@@ -738,22 +777,27 @@ class MapLibreMapStateNative extends MapLibreMapState {
 
   @override
   Future<double> getClusterExpansionZoom(String sourceId, int clusterId) async {
-    final session = _session;
-    if (session == null) {
-      throw StateError('No cluster $clusterId in the source "$sourceId".');
+    final zoom = await _querySession(
+      (session) => session.getClusterExpansionZoom(sourceId, clusterId),
+    );
+    if (zoom == null) {
+      throw StateError(
+        'The map has no renderer to ask for the cluster $clusterId of '
+        '"$sourceId": it was disposed, or the app is in the background.',
+      );
     }
-    return (await session.getClusterExpansionZoom(
-      sourceId,
-      clusterId,
-    )).toDouble();
+    return zoom.toDouble();
   }
 
   @override
   Future<List<SourceFeature>> getClusterChildren(
     String sourceId,
     int clusterId,
-  ) async =>
-      _clusterFeatures(await _session?.getClusterChildren(sourceId, clusterId));
+  ) async => _clusterFeatures(
+    await _querySession<Object?>(
+      (session) => session.getClusterChildren(sourceId, clusterId),
+    ),
+  );
 
   @override
   Future<List<SourceFeature>> getClusterLeaves(
@@ -762,20 +806,30 @@ class MapLibreMapStateNative extends MapLibreMapState {
     int limit = 10,
     int offset = 0,
   }) async => _clusterFeatures(
-    await _session?.getClusterLeaves(sourceId, clusterId, limit, offset),
+    await _querySession<Object?>(
+      (session) => session.getClusterLeaves(sourceId, clusterId, limit, offset),
+    ),
   );
 
   @override
   Future<void> dumpDebugLogs() async {
     final map = _map;
     if (_disposed || map == null) return;
-    await Future.wait([map.dumpDebugLogs(), ?_session?.dumpDebugLogs()]);
+    await Future.wait([
+      map.dumpDebugLogs(),
+      ?_renderer?.querySession((session) => session.dumpDebugLogs()),
+    ]);
   }
 
-  /// The render session that answers cluster queries, or null once the map
-  /// is disposed.
-  mln.RenderSessionHandle? get _session =>
-      _disposed ? null : _renderer?.session;
+  /// Asks the render session, which answers cluster queries, or returns null
+  /// once the map is disposed and while the app is in the background.
+  Future<T?> _querySession<T>(
+    Future<T> Function(mln.RenderSessionHandle session) query,
+  ) async {
+    final renderer = _renderer;
+    if (renderer == null || _disposed) return null;
+    return renderer.querySession(query);
+  }
 
   static List<SourceFeature> _clusterFeatures(Object? result) => [
     for (final feature in switch (result) {

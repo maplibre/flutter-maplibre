@@ -24,10 +24,11 @@ final class _SurfaceTarget extends FrameTarget {
 
   late final SurfaceTexture _texture;
 
+  /// The attached session, or null while the map sleeps.
   RenderSessionHandle? _session;
 
-  /// Whether the Surface accepts frames. Flutter takes it away while the app
-  /// is in the background.
+  /// Whether the Surface accepts frames: false from [_onSurfaceCleanup] until
+  /// [_onSurfaceAvailable].
   var _surfaceAvailable = true;
 
   @override
@@ -86,26 +87,42 @@ final class _SurfaceTarget extends FrameTarget {
         ),
       );
 
-  /// The Surface goes away, e.g. when the app moves to the background: the
-  /// session lets go of it, and frames pause until it is back. The session
-  /// keeps its own reference to the window, so a frame in flight finishes.
+  /// The Surface callbacks act on the session that is attached when their
+  /// turn on the GPU queue comes, so none reaches a released one.
+  @override
+  Future<void> endSession(RenderSessionHandle session) {
+    if (identical(session, _session)) _session = null;
+    return super.endSession(session);
+  }
+
+  /// The Surface goes away: the session lets go of it, and frames pause until
+  /// it is back. The session keeps its own reference to the window, so a frame
+  /// in flight finishes.
+  ///
+  /// Flutter keeps the Surface of a SurfaceProducer with the `manual`
+  /// lifecycle, which `createSurfaceProducer()` gives, also while the app is
+  /// in the background: it calls this only for a `resetInBackground` one,
+  /// when Android asks the app to trim memory. Here it is a guard.
   void _onSurfaceCleanup() {
     _surfaceAvailable = false;
     final host = this.host;
-    final session = _session;
-    if (host == null || host.disposed || session == null) return;
-    host.onGpuQueue(session.releaseTarget).ignore();
+    if (host == null || host.disposed) return;
+    host.onGpuQueue(() async {
+      await _session?.releaseTarget();
+    }).ignore();
   }
 
   /// The Surface is back, maybe as a new one: the session presents to it and
-  /// rendering resumes.
+  /// rendering resumes. Without a session, as while the map sleeps, the next
+  /// [attach] takes the current Surface.
   void _onSurfaceAvailable() {
     final host = this.host;
-    final session = _session;
-    if (host == null || host.disposed || session == null) return;
+    if (host == null || host.disposed) return;
     host.onGpuQueue(() async {
       if (host.disposed) return;
-      await _setSurface(session, host.extent);
+      if (_session case final session?) {
+        await _setSurface(session, host.extent);
+      }
       _surfaceAvailable = true;
       host.demandFrame();
     }).ignore();

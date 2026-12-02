@@ -13,11 +13,15 @@ void main() {
 
 void runTests() {
   group('Paused rendering', () {
-    /// Shows the map of [map] again, paused or not.
-    Future<void> setPaused(TestMap map, {required bool paused}) async {
+    /// Shows the map of [map] again with [options], paused or not.
+    Future<void> setPaused(
+      TestMap map, {
+      required bool paused,
+      MapOptions? options,
+    }) async {
       await map.tester.pumpWidget(
         MapApp(
-          options: offlineOptions(),
+          options: options ?? offlineOptions(),
           onEvent: map.events.add,
           paused: paused,
         ),
@@ -99,6 +103,70 @@ void runTests() {
       await tester.pumpWidget(app(0));
       await tester.pump();
       expect(events.map((e) => e.paused), [true, false]);
+    });
+
+    // A paused map can still be on screen, such as a page of a TabBarView
+    // during a swipe, so only the app in the background takes its texture
+    // away (background_test.dart).
+    testWidgets('keeps its texture and last frame on screen', (tester) async {
+      final map = await pumpMap(tester);
+      int textureId() => tester
+          .widget<Texture>(
+            find.descendant(of: map.finder, matching: find.byType(Texture)),
+          )
+          .textureId;
+      // The grey background of the offline style.
+      bool grey(List<int> pixel) =>
+          pixel.take(3).every((channel) => (channel - 221).abs() <= 8);
+      var pixel = await map.pixelAtCenter();
+      final deadline = DateTime.now().add(defaultTimeout);
+      while (!grey(pixel)) {
+        if (DateTime.now().isAfter(deadline)) {
+          fail('The map never showed its background, last: $pixel');
+        }
+        await tester.pump(const Duration(milliseconds: 100));
+        pixel = await map.pixelAtCenter();
+      }
+      final shown = textureId();
+
+      await setPaused(map, paused: true);
+      await tester.pump(const Duration(seconds: 1));
+      pixel = await map.pixelAtCenter();
+      expect(grey(pixel), isTrue, reason: '$pixel');
+      expect(textureId(), shown);
+    });
+
+    testWidgets('answers queries while paused', (tester) async {
+      final options = offlineOptions(zoom: 10);
+      final map = await pumpMap(tester, options: options);
+      final clusterId = await addCluster(map);
+      await setPaused(map, paused: true, options: options);
+
+      final controller = map.controller;
+      expect(
+        await controller.queryRenderedFeatures(
+          .point(map.center),
+          layerIds: ['clusters'],
+        ),
+        isNotEmpty,
+      );
+      expect(await controller.querySourceFeatures('clustered'), isNotEmpty);
+      expect(
+        await controller.getClusterChildren('clustered', clusterId),
+        isNotEmpty,
+      );
+      expect(
+        await controller.getClusterLeaves('clustered', clusterId),
+        hasLength(3),
+      );
+      expect(
+        await controller.getClusterExpansionZoom('clustered', clusterId),
+        greaterThan(10),
+      );
+      await map.pumpFuture(
+        controller.dumpDebugLogs(),
+        reason: 'dumpDebugLogs never completed',
+      );
     });
   }, skip: kIsWeb);
 }

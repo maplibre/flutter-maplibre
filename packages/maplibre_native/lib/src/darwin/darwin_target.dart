@@ -19,9 +19,19 @@ FrameTarget createDarwinTarget(
 /// Flutter samples the surface of the frame on screen directly, so frames
 /// are held until their slots are free.
 final class _IoSurfaceRingTarget extends LibraryRingTarget {
-  _IoSurfaceRingTarget(super.textureId, this._localIdeographFontFamily);
+  _IoSurfaceRingTarget(super.textureId, this._localIdeographFontFamily)
+    : _textureId = textureId;
 
   final String? _localIdeographFontFamily;
+
+  /// The registered texture, which changes when the map wakes.
+  int _textureId;
+
+  /// Whether [textureId] is registered with Flutter.
+  var _registered = true;
+
+  @override
+  int get textureId => _textureId;
 
   @override
   bool get holdsFrames => true;
@@ -60,6 +70,23 @@ final class _IoSurfaceRingTarget extends LibraryRingTarget {
   @override
   bool slotInUse(int slot) => DarwinPlugin.slotInUse(textureId, slot);
 
+  /// Unregisters the texture, as Flutter keeps every surface it sampled
+  /// while the texture is registered; see `apple.md`.
   @override
-  void disposeTexture() => DarwinPlugin.disposeTexture(textureId);
+  void releaseTexture() => disposeTexture();
+
+  /// Registers a new texture for the next session.
+  @override
+  void restoreTexture() {
+    if (_registered) return;
+    _textureId = DarwinPlugin.createGpuTexture();
+    _registered = true;
+  }
+
+  @override
+  void disposeTexture() {
+    if (!_registered) return;
+    _registered = false;
+    DarwinPlugin.disposeTexture(textureId);
+  }
 }

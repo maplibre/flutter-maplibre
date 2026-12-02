@@ -1,7 +1,7 @@
 ---
 title: 'Map & Camera'
 icon: lucide/locate
-description: 'Map options, camera updates and animations, gestures, feature queries and paused rendering.'
+description: 'Map options, camera updates and animations, gestures, feature queries, paused rendering and maps in the background.'
 ---
 
 # Map & Camera
@@ -242,6 +242,20 @@ MapLibreMap(
 `MapController.isRenderingPaused` and the `onRenderingChanged` callback tell
 whether the map renders. On web, the browser already skips hidden maps, so
 `paused` has no effect there.
+
+## In the background
+
+While the app is in the background, every map, paused or not, releases its
+renderer and the GPU memory it holds, so iOS can freeze the app instead of
+terminating it. Not on web. The map keeps its style, sources and camera.
+When the app comes back, the map shows the background color of its style for
+a moment, and then its tiles and labels as it draws them again. A map that is
+only `paused` keeps its renderer and its last frame.
+
+Until the map renders again, it has no renderer to ask:
+`queryRenderedFeatures`, `querySourceFeatures`, `getClusterChildren` and
+`getClusterLeaves` return an empty list, `getClusterExpansionZoom` throws a
+`StateError`, and `dumpDebugLogs` logs the map without its renderer.
 
 ## Capture the map
 

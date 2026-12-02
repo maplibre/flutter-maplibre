@@ -15,6 +15,8 @@
   network. Not on web.
 - Debugging: `MapOptions.debugOverlays`, `MapLibreLog.onMessage` for the map
   log (not on web) and `MapController.dumpDebugLogs`.
+- A map releases its GPU memory while the app is in the background. Not on
+  web.
 
 ### Bug Fixes
 

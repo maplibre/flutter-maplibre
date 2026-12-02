@@ -100,3 +100,18 @@
   `onRenderFrame` listens. Runtime events arrive through
   `RuntimeHandle.setEventHandler`, which the binding calls on the isolate.
   Events that arrive before the first frame demand are kept until then.
+- **A map sleeps while the app is hidden, and only then.**
+  `MapRenderer.setAsleep` releases the render session, which frees the
+  renderer's GPU memory, and the target gives up its texture where the
+  platform keeps memory for it; why that matters on iOS is in `apple.md`.
+  The map keeps its style, sources and camera, and a new session attaches
+  when the app shows again. Sleep is a wanted state that the renderer
+  settles to on its GPU queue, so the last call wins however queued
+  transitions interleave; a wake that fails is logged and leaves the
+  renderer asleep for the next wake to retry. `paused` keeps the session and
+  the texture, as a paused map can still be on screen, such as a page of a
+  `TabBarView` during a swipe. So a woken map renders until its first
+  complete frame even while paused, as its texture may hold no frame yet.
+  Asleep, the map has no session to query: feature and cluster queries
+  answer as for a disposed map. The woken session's labels need a
+  workaround, see `ffi-gaps.md`.

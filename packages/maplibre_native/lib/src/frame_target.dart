@@ -80,6 +80,15 @@ abstract base class FrameTarget {
   /// there was none to hand over.
   Future<bool> present(RenderSessionHandle session);
 
+  /// Gives up the texture while the map sleeps, once the session is
+  /// released, where the platform keeps memory for it; see
+  /// `MapRenderer.setAsleep`. The other targets keep their texture.
+  void releaseTexture() {}
+
+  /// Gets a texture for the next session after [releaseTexture], under a new
+  /// [textureId] where the texture went.
+  void restoreTexture() {}
+
   /// Releases the session. A core-worker session detaches from its target
   /// there, off the UI thread, and the returned future completes once no
   /// library thread touches the target's graphics objects anymore.
@@ -229,6 +238,14 @@ abstract base class LibraryRingTarget extends RingTarget {
 
   /// The number of the session's current ring.
   int ring = 0;
+
+  /// The next session, after a sleep, allocates a ring of its own.
+  @override
+  Future<void> endSession(RenderSessionHandle session) {
+    final ended = super.endSession(session);
+    ring++;
+    return ended;
+  }
 
   @override
   Future<void> resizeRing(
