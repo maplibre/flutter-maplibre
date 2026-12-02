@@ -21,16 +21,6 @@
   came since its read, right after the check, so an app call after it wins
   by order. Remove this once a new session can keep the placement or place
   without fading.
-- `maplibre_native_ffi` has no local font option, although MapLibre Native's
-  renderer takes a local font family. On iOS and macOS the local glyph
-  rasterizer also reads the `MLNIdeographicFontFamilyName` user default,
-  which `localIdeographFontFamily` sets before each session attaches. The
-  renderer reads it at the session's first frame, and it is the process's,
-  so a map that attaches with different fonts before another map's first
-  frame gives that map its fonts. It is registered in the registration
-  domain, so a value the app stores under that key, or passes as a launch
-  argument, overrides the option. Android, Windows and Linux draw the
-  style's glyphs.
 - MapLibre Native moves to the style's camera on load only while no camera
   change happened, and `mln_map_set_bounds` counts as one (it always passes
   bounds, even `unbounded`). The C API has no getter for the style's camera.
@@ -56,22 +46,24 @@
   still `jsonEncode`s it, so `GeoJsonData.text` is decoded in Dart and
   encoded again. Newer data cancels data that isn't ready yet, which
   `setGeoJsonData` treats as done.
-- The C API has no setter for the offline tile count limit and no automatic
-  database packing, so `setOfflineTileCountLimit` and
-  `runPackDatabaseAutomatically` were removed from the `OfflineManager`.
-- Missing on native: the globe and vertical perspective projections and
-  video sources. MapLibre Native implements none of them, and the C API has
-  no setting for them (`mln_map_set_projection_mode` only sets axonometric
-  and skew; `MLN_STYLE_SOURCE_TYPE_VIDEO` only names the type).
-  `setProjection` with anything but Mercator logs once and keeps Mercator,
-  so pages that ask for a globe still show a map; adding a `VideoSource` throws an `UnsupportedError`, as a layer on it
-  could not render.
-- iOS and macOS pass the integration tests on an arm64 Mac (Xcode 27.1,
-  macOS 27.0.1, iPhone 17 simulator on iOS 27.0) against the 0.202610.2
-  release library, but have not run on an iOS device. 0.202610.3 adds a
-  macOS x64 library, so Intel Macs build; none has run the tests.
-- Linux passes the integration tests in WSL2 (WSLg, Mesa llvmpipe and
-  lavapipe, Flutter 3.47.9) and under Xvfb, on zero-copy and on CPU readback.
+- The C API has no automatic database packing, so
+  `runPackDatabaseAutomatically` was removed from the `OfflineManager`.
+- Video sources are missing on native: the C API only names the type
+  (`MLN_STYLE_SOURCE_TYPE_VIDEO`). Adding a `VideoSource` throws an
+  `UnsupportedError`, as a layer on it could not render.
+- mln-rs has no debug flags (tile borders, collision boxes, overdraw,
+  rendering stats), so `MapOptions.debugOverlays` is only on web and
+  `MapDebugOverlays.renderingStats` was removed.
+- `addCustomLayer` takes native GPU callbacks on the render thread, which
+  Dart can't serve, so there are no custom layers.
+- iOS and macOS passed the integration tests on an arm64 Mac (Xcode 27.1,
+  macOS 27.0.1, iPhone 17 simulator on iOS 27.0) against 0.202610.2, before
+  the move to mln-rs, but have not run on an iOS device. Intel Macs build;
+  none has run the tests.
+- Linux passed the integration tests in WSL2 (WSLg, Mesa llvmpipe and
+  lavapipe, Flutter 3.47.9) and under Xvfb, on zero-copy and on CPU readback,
+  with the plugin's own ring; the library's exported opaque-fd ring passes
+  `run_gl_texture_test.sh` on lavapipe and the tests under Xvfb.
   Not checked on a desktop with a GPU, where Flutter's OpenGL ES context may
   lack `GL_EXT_memory_object_fd`; Wayland compositors share frames as
   dma-buf EGLImages instead, which would be the alternative. Painting a map before its first frame crashed the
@@ -80,15 +72,8 @@
 - x86_64 iOS simulators have no published C library (0.202610.3 publishes a
   macOS x64 one).
 - The C library targets macOS 14.3, above Flutter 3.47's minimum of 12.0,
-  so apps must raise their macOS target. MapLibre Native itself requires
-  14.3 (its `CMakeLists.txt` fails below it), so `maplibre_native_ffi`
-  can't lower it.
-- The macOS presets also offer Vulkan and OpenGL. Selecting either with
-  `backend.macos` makes a macOS map throw `UnsupportedError`, since the
-  plugin only integrates Metal.
-- The zero-copy Metal path passed on macOS and the iOS simulator with the
-  plugin's own ring, with MapLibre rendering into the one free slot; the
-  library's IOSurface ring has only run in CI. Not checked: iOS devices, and
+  so apps must raise their macOS target.
+- The library's IOSurface ring of mln-rs has only run in CI. Not checked: iOS devices, and
   whether a GPU read of Flutter outlasts the two slots the ring holds for it
   (tearing; none seen).
 - The DXGI shared texture ring has not run with a GPU: CI's lavapipe has no

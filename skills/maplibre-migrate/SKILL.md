@@ -17,7 +17,8 @@ the guide:
 
 | The app depends on                                      | Guide                                                                                       |
 |---------------------------------------------------------|---------------------------------------------------------------------------------------------|
-| `maplibre` 0.3.x                                        | https://maplibre.org/flutter-maplibre/docs/migrate/upgrade-from-v0.3.x.md                   |
+| `maplibre` 0.4.x                                        | https://maplibre.org/flutter-maplibre/docs/migrate/upgrade-from-v0.4.x.md                   |
+| `maplibre` 0.3.x                                        | https://maplibre.org/flutter-maplibre/docs/migrate/upgrade-from-v0.3.x.md, then the 0.4.x guide |
 | `maplibre` 0.2.x or older                               | The older guides listed in https://maplibre.org/flutter-maplibre/llms.txt, oldest first, then the 0.3.x guide |
 | `maplibre_gl`                                           | https://maplibre.org/flutter-maplibre/docs/migrate/maplibre_gl.md                           |
 | `flutter_map`                                           | https://maplibre.org/flutter-maplibre/docs/migrate/flutter_map.md                           |

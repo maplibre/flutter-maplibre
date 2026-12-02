@@ -104,20 +104,11 @@
 - **`MapOptions.localIdeographFontFamily` is a per-map CSS font-family list,
   as gl-js's option, and defaults to `'sans-serif'`, as gl-js and MapLibre's
   iOS and Android SDKs draw CJK locally by default.** Null (`false` to
-  gl-js) or an empty string draws the style's glyphs on every platform. On
-  iOS and macOS the C library's local glyph rasterizer reads its fonts from
-  the `MLNIdeographicFontFamilyName` user default when the session's
-  renderer is created, on its first frame (the C API passes none, see
-  `ffi-gaps.md`), so the Darwin target registers a value just before every session
-  attaches, in the registration domain, which is the process's and never
-  written to disk: the names, or `@NO` for null, since the rasterizer reads
-  the key with `stringArrayForKey:` and is on for any array, even an empty
-  one. A map without the fonts thus never inherits another map's. A generic
-  sans-serif family stands for the system font's family, as MapLibre's iOS
-  and macOS SDKs pass it by default, and the plugin reads it through Core
-  Text, which any thread may call; other generic families reach Core Text
-  as literal names. The rasterizer puts the layer's `text-font` names before
-  these. The other native platforms have no local rasterizer.
+  gl-js) or an empty string draws the style's glyphs on every platform. Off
+  web, any name turns on the map option `localIdeographsEnabled`, which
+  draws CJK with the system's fonts that the platform's font matcher picks;
+  the names are not used there, as the C API takes font files, not
+  families.
 - **An app drives the camera through the named constructor
   `MapLibreMap.withCamera(camera: …)`, not an optional `camera` parameter of
   the default constructor.** The user found a parameter too prominent for an

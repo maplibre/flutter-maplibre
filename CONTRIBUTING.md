@@ -11,7 +11,7 @@ documentation and code are all welcome.
 - For a larger feature or a breaking change, open an issue first so we can
   agree on the design before you spend time on it.
 - Make sure the feature can be built on both
-  [MapLibre Native](https://github.com/maplibre/maplibre-native) (through
+  [mln-rs](https://github.com/maplibre/mln-rs) (through
   [maplibre-native-ffi](https://github.com/maplibre/maplibre-native-ffi)) and
   [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js).
 - If you're unsure whether a bug comes from this package, try to reproduce it
@@ -25,7 +25,7 @@ The repository is a [pub workspace](https://dart.dev/tools/pub/workspaces):
 |----------------------------------------|-------------------------------------------------------------|
 | `packages/maplibre`                    | The app-facing package                                      |
 | `packages/maplibre_platform_interface` | Shared API, style classes and gesture recognizer            |
-| `packages/maplibre_native`             | Every platform except web, on the MapLibre Native C API     |
+| `packages/maplibre_native`             | Every platform except web, on mln-rs through its C API      |
 | `packages/maplibre_web`                | Web, on MapLibre GL JS                                      |
 | `packages/maplibre_geolocator`         | Adapter from `geolocator` to `UserLocationLayer`            |
 | `examples`                             | Example app and integration tests (`examples/integration_test`) |
@@ -84,9 +84,9 @@ request descriptions, disclose it in your contribution. You are responsible
 for every change you submit and must understand it. Follow the
 [MapLibre AI policy](https://github.com/maplibre/maplibre/blob/main/AI_POLICY.md).
 
-## Building the MapLibre Native C library locally
+## Building the C library locally
 
-`maplibre_native` uses the MapLibre Native C API through
+`maplibre_native` uses the maplibre-native-ffi C API through
 [maplibre_native_ffi](https://pub.dev/packages/maplibre_native_ffi), whose
 build hook downloads a prebuilt library for each target. You only need a local
 build to work on the C library itself.

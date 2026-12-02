@@ -1,17 +1,20 @@
 # Linux
 
 - **Frames reach Flutter as an `FlTextureGL` that samples the ring slots
-  directly. MapLibre renders through Vulkan into a ring of RGBA8 images with
-  exportable memory, which the plugin allocates on the library's device; `populate` imports each slot's opaque file descriptor
-  once (`GL_EXT_memory_object_fd`) and returns the latest presented slot's
-  texture.** Flutter 3.47 renders in EGL contexts of its own
+  directly. MapLibre renders through Vulkan into the library's exported ring
+  of RGBA8 images with opaque-fd memory; Dart hands each frame's ring number,
+  slot, file descriptor, size and dedicated flag to
+  `maplibre_native_present_gpu_texture`, the plugin keeps a duplicate of the
+  descriptor the first time it sees a slot of a ring, and `populate` imports
+  it once (`GL_EXT_memory_object_fd`) and returns the latest presented
+  slot's texture.** Flutter 3.47 renders in EGL contexts of its own
   (`FlOpenGLManager`) that share nothing with any context a plugin can
   create, and `populate` is the only code that runs with one current, so
   every OpenGL call of the texture runs there. Opaque memory needs one GPU
   and driver on both sides: the library creates its Vulkan device on the
-  OpenGL device UUID, the plugin checks the device and driver UUIDs, and checks the extensions,
-  OpenGL ES 3.0 and the UUIDs again in Flutter's context on the first
-  `populate`. If that fails, it logs a warning and the map shows nothing;
+  OpenGL device UUID, and the plugin checks the extensions, OpenGL ES 3.0 and
+  the device UUID again in Flutter's context on the first `populate`. The
+  driver UUID is not compared, as the plugin has no Vulkan access. If that fails, it logs a warning and the map shows nothing;
   otherwise failures fall back to an `FlPixelBufferTexture`, as on Windows.
 - **A slot is in use while it is the front or shown slot, or until a fence
   says Flutter's draws that sampled it are done.** Flutter takes no fence for
@@ -21,12 +24,13 @@
   for older fences, which are a frame old, so that at most one slot
   waits for its fence and a ring of three always has one to render into.
   `maplibre_native_gpu_texture_slot_in_use` reports this to Dart.
-- **OpenGL objects are deleted in a later `populate`.** A resize moves the old
-  ring's textures, memory objects and fences to a list that the texture's next
-  `populate` deletes; a disposed texture hands them to a plugin-wide list that
-  any texture's `populate` deletes. The objects of the last map stay until the
-  process ends. Vulkan frees its side right away; the OpenGL memory objects
-  keep the allocations alive.
+- **OpenGL objects are deleted in a later `populate`.** A frame of a new ring
+  (after a resize or a sleep) moves the old ring's textures, memory objects
+  and fences to a list that the texture's next `populate` deletes; a disposed
+  texture hands them to a plugin-wide list that any texture's `populate`
+  deletes. The objects of the last map stay until the process ends. The
+  library frees its side when it likes; the OpenGL memory objects keep the
+  allocations alive.
 - **The GPU IDs are read from an EGL context like Flutter's, once, when
   Dart first calls the plugin on the GTK main thread.** The plugin creates
   an OpenGL ES 2 context on the window's display (X11 or Wayland, as

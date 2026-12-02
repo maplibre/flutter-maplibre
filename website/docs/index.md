@@ -7,8 +7,8 @@ description: 'What the maplibre package does and where to find each part of its 
 
 This is the documentation of [maplibre](https://pub.dev/packages/maplibre),
 MapLibre Flutter. It renders maps with
-[MapLibre Native](https://github.com/maplibre/maplibre-native) on Android,
-iOS, macOS, Windows and Linux, and with
+[mln-rs](https://github.com/maplibre/mln-rs) on Android, iOS, macOS,
+Windows and Linux, and with
 [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) on web.
 
 !!! info "Version 0.4"

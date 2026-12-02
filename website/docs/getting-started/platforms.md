@@ -51,21 +51,6 @@ first, optional steps are collapsed below them. See [Installation](setup.md) for
     that need it in a
     [network security config](https://developer.android.com/privacy-and-security/security-config).
 
-??? note "Optional: render with Vulkan"
-
-    Maps render with OpenGL ES 3.0 by default. To render with Vulkan instead,
-    which needs a device with Vulkan 1.1, select the Vulkan build of the C
-    library in the root `pubspec.yaml` of your app, or of your workspace if your
-    app is part of one:
-
-    ```yaml title="pubspec.yaml"
-    hooks:
-      user_defines:
-        maplibre_native_ffi:
-          backend:
-            android: vulkan
-    ```
-
 ## iOS
 
 **Required:**

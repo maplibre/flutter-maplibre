@@ -7,7 +7,7 @@ description: 'How the packages fit together, and how maps render, take gestures 
 
 `maplibre` is a [federated plugin](https://docs.flutter.dev/packages-and-plugins/developing-packages#federated-plugins)
 with two implementations: `maplibre_web` uses MapLibre GL JS in the browser,
-and `maplibre_native` uses MapLibre Native through its C API on every other
+and `maplibre_native` uses mln-rs through the maplibre-native-ffi C API on every other
 platform. Both implement the same interface, so apps only use `maplibre`.
 
 ## Packages
@@ -21,7 +21,7 @@ flowchart TB
     Web["<b>maplibre_web</b><br/>MapLibreMapStateWeb"]
     Native["<b>maplibre_native</b><br/>MapLibreMapStateNative"]
     GLJS[("MapLibre GL JS<br/>loaded from a CDN")]
-    FFI[("maplibre_native_ffi<br/>MapLibre Native C API")]
+    FFI[("maplibre_native_ffi<br/>C API on mln-rs")]
 
     App --> Main
     App -.-> Geo
@@ -58,8 +58,9 @@ flowchart TB
 ```
 
 - **Gestures** are recognized once, in `MapGestureDetector`, for every
-  platform. It hands screen-space camera steps to a `GestureCameraSink`, which
-  each platform implements with its own camera engine. Widgets in `children`
+  platform. It hands screen-space camera steps to a `GestureCameraSink`. On
+  web it applies them to gl-js; elsewhere it passes them to the gesture
+  recognizer of mln-rs, which also glides after a fling. Widgets in `children`
   sit above it, so they receive their own pointers first.
 - **Annotation layers** in `MapLibreMap.layers` are turned into GeoJSON
   sources and style layers by the `LayerManager`, which only updates what
@@ -70,7 +71,7 @@ flowchart TB
 
 ## Native rendering
 
-On Android, iOS, macOS, Windows and Linux, MapLibre Native renders each map
+On Android, iOS, macOS, Windows and Linux, mln-rs renders each map
 off screen into a GPU texture, and Flutter shows it with a `Texture` widget.
 Maps therefore compose with other widgets like any other part of the widget
 tree.
@@ -80,8 +81,8 @@ flowchart TB
     State["MapLibreMapStateNative"]
     Renderer["MapRenderer<br/>asks for frames when the map changes"]
     Target["FrameTarget<br/>one per platform"]
-    C[("MapLibre Native C API<br/>native asset of maplibre_native_ffi")]
-    Plugin["Platform plugin and GPU texture<br/>Windows: Vulkan → D3D11<br/>Linux: Vulkan → OpenGL<br/>Android: OpenGL ES or Vulkan → SurfaceProducer<br/>iOS, macOS: Metal → IOSurface"]
+    C[("maplibre-native-ffi C API on mln-rs<br/>native asset of maplibre_native_ffi")]
+    Plugin["Platform plugin and GPU texture<br/>Windows: Vulkan → D3D11<br/>Linux: Vulkan → OpenGL<br/>Android: OpenGL ES → SurfaceProducer<br/>iOS, macOS: Metal → IOSurface"]
     Tex["Flutter Texture widget"]
 
     State --> Renderer
@@ -94,7 +95,7 @@ flowchart TB
 
 1. `MapRenderer` owns the map and its render session in the C library, and
    asks for a frame whenever the map changed.
-2. MapLibre Native renders the frame on its own thread into the render target
+2. mln-rs renders the frame on its own thread into the render target
    of the platform.
 3. The `FrameTarget` of the platform hands the frame to its plugin, which
    marks the Flutter texture as updated. Where the platform allows it, the

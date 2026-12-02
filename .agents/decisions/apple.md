@@ -8,7 +8,7 @@
   the example's iOS and macOS projects have no Podfile. The Flutter minimum
   of 3.47 means apps need no `flutter config` step.
 - **Sessions render into the library's ring of three BGRA8 IOSurfaces
-  (`attachIoSurfaceRing`), which the plugin wraps in pixel buffers
+  (an `exportedRing` target with `ioSurface`), which the plugin wraps in pixel buffers
   (`CVPixelBufferCreateWithIOSurface`, once per ring), and the
   `FlutterTexture` returns the presented slot's buffer from
   `copyPixelBuffer`, without a copy or a wait.** BGRA8 is what Flutter's

@@ -4,23 +4,23 @@
   for everything else.** One C API serves every native platform, so the
   per-platform packages (android, ios, webview) were removed.
 - **The C API comes from the `maplibre_native_ffi` package on pub.dev
-  (0.202611.0), whose build hook downloads the prebuilt C library of its
+  (0.202612.0, on the mln-rs engine), whose build hook downloads the prebuilt C library of its
   release, checked against digests pinned in the package.** No submodule and
   no local C build are needed; `local_build` (see `build-ci.md`) points the
   hook at one when the C library changes.
 - **Rendering goes only through the texture registry, never platform views.**
   This keeps Flutter composition, transforms, and overlays working.
-- **Windows and Linux render through Vulkan. Android renders through OpenGL
-  ES by default, and through Vulkan when the app selects the Vulkan build.
-  iOS and macOS render through Metal.** WGL and GLX/EGL need one pinned
-  thread, which Dart can't guarantee, and the binding's texture APIs are
-  Vulkan-first. On Android, OpenGL ES runs on every device,
+- **Windows and Linux render through Vulkan, Android through OpenGL ES, iOS
+  and macOS through Metal.** Windows and Linux share Vulkan images with
+  Flutter's D3D11 and OpenGL; D3D12, the Windows fallback, needs a DXC
+  runtime that apps would have to bundle. On Android, OpenGL ES runs on every device,
   while Vulkan 1.1 drivers are missing or unreliable on many older ones.
-- **The C library carries one backend, and Dart follows it at runtime.** The
-  binding's build hook picks it per target (OpenGL ES on Android, Metal on
-  iOS and macOS, Vulkan on Windows and Linux) unless
-  `hooks.user_defines.maplibre_native_ffi.backend.<os>` names one, and `mln_supported_render_backend_mask()` tells `MapRenderer`
-  which path to take. The workspace sets no backend.
+- **The backend is chosen at run time by the `GpuDeviceHandle` that each
+  target creates, and apps get no option for it.** The C library carries
+  every backend of its platform. Windows and Linux create a Vulkan device,
+  Android an OpenGL ES device, and iOS and macOS attach without a device,
+  which gives Metal. A public backend option would multiply the paths to
+  test, and none of the others integrates better with Flutter's textures.
 - **Dart reaches the platform plugins through ffigen (Windows, Linux, iOS,
   macOS) and jnigen (Android), never method channels.** Calls are synchronous
   and typed, with no message encoding. The Windows and Linux plugin libraries
@@ -51,26 +51,26 @@
   Flutter samples its slot (`holdsFrames`), and release it once the plugin
   reports the slot free. A resize releases the held frames first, as the
   session refuses to resize while it has a frame acquired.
-- **The C library allocates the ring where it can (`LibraryRingTarget`:
-  DXGI shared textures on Windows, IOSurfaces on iOS and macOS), and on
-  Android presents to the Surface with a graphics context of its own.**
-  Plugins then only hand frames to Flutter, with no Vulkan, Metal, EGL or JNI
-  code. A resize is a session resize, after which the library hands out new
-  images for the same slots, so Dart counts rings and the plugins open or
-  wrap each image once per ring. Linux keeps a plugin-owned ring that the
-  session borrows (`BorrowedRingTarget`): the library's dma-buf ring needs a
-  DRM device that CI, WSL2 and software rendering lack, while opaque Vulkan
-  memory works there.
+- **The C library allocates and exports the ring (`LibraryRingTarget`, an
+  `exportedRing` target): DXGI shared textures on Windows, opaque-fd Vulkan
+  memory on Linux, IOSurfaces on iOS and macOS. On Android it presents to
+  the Surface's `ANativeWindow`.** Plugins then only hand frames to Flutter,
+  with no Vulkan, Metal or EGL rendering code. A resize is a session resize,
+  after which the library hands out new images for the same slots, so Dart
+  counts rings and the plugins open, import or wrap each image once per ring.
+  Linux uses opaque-fd memory, not dma-buf: dma-buf needs a DRM device that
+  CI, WSL2 and software rendering lack.
 - **Windows and Linux render on a Vulkan device that the C library creates
-  (`VulkanDeviceHandle.create`) on Flutter's GPU**, which the plugin names
+  (`GpuDeviceHandle.create`) on Flutter's GPU**, which the plugin names
   through `maplibre_native_gpu_id`: the adapter LUID on Windows, the OpenGL
-  device UUID on Linux. The device lives as long as the process and enables
-  the external memory extensions the GPU has. On Linux the plugin allocates
-  its ring images on it through the functions of its context.
-- **One process-wide VkDevice and VkQueue are shared by every map on
-  Windows and Linux, without a queue lock.** The C library serializes every
-  session's submits and presents per queue (`vulkan_queue_access.cpp`). A
-  lock is only needed if host code uses the queue, and none does.
+  device UUID on Linux. The device lives as long as the process. A map uses
+  zero-copy only when its `exportKinds` holds the ring's kind; otherwise,
+  and for CPU readback, an `offscreen` target on the same device reads each
+  frame back.
+- **One process-wide GPU device is shared by every map on Windows, Linux
+  and Android, without a queue lock.** The C library serializes every
+  session's submits on the device's queue. A lock is only needed if host
+  code uses the queue, and none does.
 - **Widgets over the map follow the frame on screen, not the latest camera.**
   Each rendered frame result carries the view it drew; when Flutter can show
   that frame, the renderer creates its projection (`mapProjectionCreate`) and

@@ -1,0 +1,44 @@
+---
+title: 'Upgrade to 0.5'
+icon: lucide/arrow-up-right
+description: 'Every breaking change of 0.5 and how to update code written for 0.4.'
+---
+
+# Upgrade from 0.4.x to 0.5
+
+In 0.5, Android, iOS, macOS, Windows and Linux render with
+[mln-rs](https://github.com/maplibre/mln-rs), through version 0.202612.0 of
+[maplibre-native-ffi](https://github.com/maplibre/maplibre-native-ffi). Web
+still uses MapLibre GL JS. The
+[changelog](https://pub.dev/packages/maplibre/changelog) lists every change.
+
+## 1. Update the dependency
+
+```yaml title="pubspec.yaml"
+dependencies:
+  maplibre: ^0.5.0
+```
+
+Remove `hooks.user_defines.maplibre_native_ffi.backend` from your
+`pubspec.yaml` if you set it. The C library now picks its backend at run
+time: Vulkan on Windows and Linux, OpenGL ES on Android, and Metal on iOS and
+macOS.
+
+## 2. Removed API
+
+| 0.4                                  | 0.5                                                   |
+|--------------------------------------|-------------------------------------------------------|
+| `MapDebugOverlays(renderingStats: …)` | Removed. The other overlays are only on web.          |
+| `OfflineTileCountLimitException`     | Removed. Regions have no tile count limit.            |
+
+## 3. Behavior changes
+
+- `StyleController.setProjection` (globe, vertical perspective) and
+  `StyleController.light` now work on every platform, not only on web.
+- Off web, `MapOptions.localIdeographFontFamily` now draws CJK labels with
+  the device's fonts on every platform, not only on iOS and macOS. Off web,
+  only whether the option is set matters: the font names aren't used. Set it
+  to `null` to draw the style's glyphs.
+- After a fling, the map glides with the momentum of mln-rs on every
+  platform, including web. A bearing that ends within 7° of north snaps to
+  north. A scroll wheel zooms in eased steps off web.

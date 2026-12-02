@@ -1,14 +1,16 @@
 # Android
 
-- **MapLibre presents to the Surface of a Flutter `SurfaceProducer` through
-  `attachAndroidSurface`, with a graphics context that the C library
-  creates: an EGL context on the default display (OpenGL ES build) or a
-  Vulkan device and swapchain (Vulkan build), on the session's core
-  worker.** This is zero-copy, works with Impeller and the ImageReader
-  backend, and leaves the plugin without native code: Dart passes the
-  Surface as a `jobject` with its thread's `JNIEnv*` (read through the
-  JavaVM's `GetEnv`, as `package:jni` exposes neither publicly), and
-  `initAndroid` gets the application context once. This replaced a JNI shim
+- **MapLibre presents to the `ANativeWindow` of a Flutter `SurfaceProducer`'s
+  Surface (an `androidWindow` target), on an OpenGL ES device that the C
+  library creates once for the process, on the session's core worker.**
+  This is zero-copy, works with Impeller and the ImageReader backend, and
+  leaves the plugin without native code: Dart gets the window from
+  `ANativeWindow_fromSurface` of `libandroid.so` with its thread's `JNIEnv*`
+  (read through the JavaVM's `GetEnv`, as `package:jni` exposes neither
+  publicly), releases its reference once the session took its own, and
+  `initAndroid` gets the application context once. OpenGL ES, not Vulkan:
+  it runs on every device, while Vulkan 1.1 drivers are missing or
+  unreliable on many older ones. This replaced a JNI shim
   with its own EGL setup, Vulkan device and a render thread for
   caller-graphics-thread EGL sessions.
 - **`onSurfaceCleanup` releases the session's target and pauses frame
@@ -23,7 +25,7 @@
   turn on the renderer's GPU queue comes: a sleeping map (see
   `architecture.md`) has none, and its next session attaches to the current
   Surface. A resize that makes Flutter hand out a new Surface moves
-  the session there with `setAndroidSurfaceTarget`; otherwise it is a
+  the session there with `setTarget`; otherwise it is a
   session resize.
 - **Sessions end with `RenderSessionHandle.release()`, not `abandon()`.**
   Release detaches a core-worker session off the UI thread and completes once

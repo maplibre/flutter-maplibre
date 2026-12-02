@@ -1,7 +1,7 @@
 # Windows
 
 - **The session renders into the library's ring of three DXGI shared
-  textures (`attachDxgiSharedTextureRing`), and the plugin copies each frame
+  textures (an `exportedRing` target with `dxgiSharedHandle`), and the plugin copies each frame
   into one of three textures that Flutter shows as a DXGI GPU surface
   texture.** The plugin opens each ring texture once with
   `OpenSharedResource1` on its D3D11 device on Flutter's adapter. Flutter

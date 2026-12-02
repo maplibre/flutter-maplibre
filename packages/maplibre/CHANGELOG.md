@@ -1,3 +1,22 @@
+## Unreleased
+
+### Breaking Changes
+
+- Android, iOS, macOS, Windows and Linux render with mln-rs through
+  maplibre-native-ffi 0.202612.0. The `maplibre_native_ffi` backend user
+  define is gone. See the
+  [migration guide](https://maplibre.org/flutter-maplibre/docs/migrate/upgrade-from-v0.4.x/).
+- `MapDebugOverlays.renderingStats` and `OfflineTileCountLimitException` were
+  removed, and debug overlays are only on web.
+
+### Features
+
+- The globe and vertical perspective projections and the style's light on
+  every platform.
+- Local CJK glyphs (`MapOptions.localIdeographFontFamily`) on every platform.
+- Flings glide with the same momentum on every platform and snap the bearing
+  to north when they end close to it.
+
 ## 0.4.1
 
 ### Features

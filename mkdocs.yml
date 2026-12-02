@@ -43,12 +43,13 @@ nav:
           - Click and Hover: docs/style-layers/click-and-hover.md
           - Feature State: docs/style-layers/feature-state.md
       - Migrate:
-          - Upgrade to 0.4: docs/migrate/upgrade-from-v0.3.x.md
+          - Upgrade to 0.5: docs/migrate/upgrade-from-v0.4.x.md
           - From maplibre_gl: docs/migrate/maplibre_gl.md
           - From flutter_map: docs/migrate/flutter_map.md
           - From google_maps_flutter: docs/migrate/google_maps_flutter.md
           - From mapbox_maps_flutter: docs/migrate/mapbox_maps_flutter.md
           - Older versions:
+              - Upgrade from 0.3.x: docs/migrate/upgrade-from-v0.3.x.md
               - Upgrade from 0.2.x: docs/migrate/upgrade-from-v0.2.x.md
               - Upgrade from 0.1.x: docs/migrate/upgrade-from-v0.1.x.md
               - Upgrade from 0.0.x: docs/migrate/upgrade-from-v0.0.x.md

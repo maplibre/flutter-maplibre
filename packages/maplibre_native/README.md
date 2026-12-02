@@ -1,10 +1,11 @@
 # maplibre_native
 
-MapLibre Native implementation for [maplibre](https://pub.dev/packages/maplibre).
+The implementation of [maplibre](https://pub.dev/packages/maplibre) for
+Android, iOS, macOS, Windows and Linux.
 
-It renders through the experimental
-[MapLibre Native C API](https://github.com/maplibre/maplibre-native-ffi)
-through its Dart binding
+It renders with [mln-rs](https://github.com/maplibre/mln-rs) through the
+[maplibre-native-ffi C API](https://github.com/maplibre/maplibre-native-ffi)
+and its Dart binding
 [maplibre_native_ffi](https://pub.dev/packages/maplibre_native_ffi), whose
 build hook downloads the prebuilt C library, and shows each map as a Flutter
 `Texture`.

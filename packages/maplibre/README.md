@@ -81,15 +81,15 @@ for the steps each platform needs.
 
 | Platform | Package           | Rendering                              |
 |----------|-------------------|----------------------------------------|
-| Android  | `maplibre_native` | OpenGL ES 3.0 (default) or Vulkan      |
+| Android  | `maplibre_native` | OpenGL ES 3.0                          |
 | iOS      | `maplibre_native` | Metal                                  |
 | macOS    | `maplibre_native` | Metal                                  |
 | Windows  | `maplibre_native` | Vulkan, shared with Flutter via D3D11  |
 | Linux    | `maplibre_native` | Vulkan, shared with Flutter via OpenGL |
 | Web      | `maplibre_web`    | WebGL 2 (maplibre-gl-js)               |
 
-`maplibre_native` uses the
-[C API of MapLibre Native](https://github.com/maplibre/maplibre-native-ffi)
+`maplibre_native` renders with [mln-rs](https://github.com/maplibre/mln-rs)
+through the [maplibre-native-ffi C API](https://github.com/maplibre/maplibre-native-ffi)
 through the [maplibre_native_ffi](https://pub.dev/packages/maplibre_native_ffi)
 binding. `maplibre_web` uses
 [maplibre-gl-js](https://github.com/maplibre/maplibre-gl-js). You only add

@@ -11,8 +11,8 @@
 - **Offline downloads report their progress through the offline manager's
   runtime events.** A download observes its region and sets it active; the
   stream reports `offlineRegionStatusChanged` as progress, response errors
-  as `OfflineResourceException`s, which the download retries, and an
-  exceeded tile count limit as an `OfflineTileCountLimitException`.
+  as `OfflineResourceException`s, which the download retries. mln-rs has no
+  tile count limit, so `OfflineTileCountLimitException` was removed.
   Cancelling the subscription sets the region inactive, and
   `resumeDownload` continues it. Metadata is UTF-8 JSON (#581).
 - **Offline regions mirror the C API's definitions.**
