@@ -121,8 +121,8 @@ onStyleLoaded: (style) async {
   await style.sources.add(
     const RasterDemSource.url(
       id: 'dem',
-      url: 'https://demotiles.maplibre.org/terrain-tiles/tiles.json',
-      tileSize: 256,
+      url: 'pmtiles://https://download.mapterhorn.com/planet.pmtiles',
+      encoding: RasterDemTerrariumEncoding(),
     ),
   );
   style.setTerrain(const StyleTerrain(sourceId: 'dem', exaggeration: 1.5));

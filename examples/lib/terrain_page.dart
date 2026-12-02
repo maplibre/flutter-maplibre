@@ -63,7 +63,7 @@ class _TerrainPageState extends State<TerrainPage> {
                 style: MapStyle.url(
                   'https://tiles.versatiles.org/assets/styles/satellite/style.json',
                 ),
-                // Innsbruck and the Alps, which the elevation tiles cover.
+                // Innsbruck and the Alps.
                 initCamera: CameraUpdate.position(
                   center: Geographic(lon: 11.39085, lat: 47.27574),
                   zoom: 11,
@@ -85,11 +85,14 @@ class _TerrainPageState extends State<TerrainPage> {
   }
 
   Future<void> _onStyleLoaded(StyleController style) async {
+    // Mapterhorn's global archive of Terrarium heights, up to zoom level 12.
     await style.sources.add(
       const RasterDemSource.url(
         id: _demSourceId,
-        url: 'https://demotiles.maplibre.org/terrain-tiles/tiles.json',
-        tileSize: 256,
+        url: 'pmtiles://https://download.mapterhorn.com/planet.pmtiles',
+        encoding: RasterDemTerrariumEncoding(),
+        attribution:
+            '<a href="https://mapterhorn.com/attribution">© Mapterhorn</a>',
       ),
     );
     _style = style;
