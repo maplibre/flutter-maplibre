@@ -30,6 +30,7 @@ macOS.
 |--------------------------------------|-------------------------------------------------------|
 | `MapDebugOverlays(renderingStats: …)` | Removed. The other overlays are only on web.          |
 | `OfflineTileCountLimitException`     | Removed. Regions have no tile count limit.            |
+| `MapLibreNativeView` (`maplibre_native`) | Removed. Use `MapLibreMap`.                      |
 
 ## 3. Behavior changes
 

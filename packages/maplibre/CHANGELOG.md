@@ -8,6 +8,8 @@
   [migration guide](https://maplibre.org/flutter-maplibre/docs/migrate/upgrade-from-v0.4.x/).
 - `MapDebugOverlays.renderingStats` and `OfflineTileCountLimitException` were
   removed, and debug overlays are only on web.
+- The unused `MapLibreNativeView` widget of `maplibre_native` was removed;
+  use `MapLibreMap`.
 
 ### Features
 
