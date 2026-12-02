@@ -385,6 +385,10 @@ abstract class StyleController implements Listenable {
   /// https://maplibre.org/maplibre-style-spec/terrain/
   void setTerrain(StyleTerrain? terrain);
 
+  /// The 3D terrain of the style: the one that the style JSON defines, until
+  /// [setTerrain] changes it. Null when the map draws no terrain.
+  StyleTerrain? get terrain;
+
   /// Detaches the controller from the style it belongs to, and cleans up
   /// resources. Implementations call `super.dispose()` last.
   ///
@@ -433,6 +437,10 @@ final class StyleTerrain {
 
   @override
   int get hashCode => Object.hash(sourceId, exaggeration);
+
+  @override
+  String toString() =>
+      'StyleTerrain(sourceId: $sourceId, exaggeration: $exaggeration)';
 }
 
 /// The map projections of the style spec.

@@ -332,6 +332,36 @@ void main() {
     });
   });
 
+  group('terrain', () {
+    test('reads the style terrain and sends changes', () {
+      final style = _Style(backend)
+        ..loadStyleState({
+          'terrain': {'source': 'dem', 'exaggeration': 2},
+        });
+      expect(
+        style.terrain,
+        const StyleTerrain(sourceId: 'dem', exaggeration: 2),
+      );
+      style.setTerrain(const StyleTerrain(sourceId: 'other'));
+      expect(style.terrain, const StyleTerrain(sourceId: 'other'));
+      style.setTerrain(null);
+      expect(style.terrain, isNull);
+      expect(backend.calls, [
+        'setStyleTerrain {source: other, exaggeration: 1.0}',
+        'setStyleTerrain null',
+      ]);
+    });
+
+    test('a replaced style takes no change', () {
+      final style = _Style(backend)
+        ..loadStyleState(const {})
+        ..markStyleStateReplaced()
+        ..setTerrain(const StyleTerrain(sourceId: 'dem'));
+      expect(style.terrain, isNull);
+      expect(backend.calls, isEmpty);
+    });
+  });
+
   test('MapOptions compare global state deeply', () {
     // Built at run time, so that they are not identical.
     MapOptions options() => MapOptions(globalState: {'a': List.filled(1, 1)});
@@ -357,6 +387,10 @@ class _Style extends StyleController with StyleStateMixin {
 
   @override
   void setLight(Map<String, Object?> json) => backend.setLight(json);
+
+  @override
+  void setStyleTerrain(Map<String, Object?>? json) =>
+      backend.setStyleTerrain(json);
 
   @override
   void setTransition(StyleTransition transition) =>

@@ -83,6 +83,10 @@ abstract interface class StyleBackend {
   /// Replaces the light of the style with the light JSON [json].
   void setLight(Map<String, Object?> json);
 
+  /// Replaces the terrain of the style with the terrain JSON [json], or
+  /// removes it if [json] is null.
+  void setStyleTerrain(Map<String, Object?>? json);
+
   /// Sets the default transition of paint property changes.
   void setTransition(StyleTransition transition);
 }

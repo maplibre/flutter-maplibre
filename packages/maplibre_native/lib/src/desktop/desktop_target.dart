@@ -66,7 +66,7 @@ FrameTarget createDesktopTarget() {
 }
 
 /// A ring of images on [device] that the plugin texture [textureId] shows.
-abstract base class _DesktopRingTarget extends LibraryRingTarget {
+abstract base class _DesktopRingTarget extends RingTarget {
   _DesktopRingTarget(super.textureId, GpuDeviceHandle super.device);
 
   @override

@@ -435,6 +435,38 @@ void runTests() {
       expect(after.pitch, closeTo(before.pitch, 0.01));
     });
 
+    testWidgets('a slow turn that ends close to north snaps to north', (
+      tester,
+    ) async {
+      final map = await pumpMap(tester, options: _options());
+      final since = map.events.length;
+      final gesture = await tester.startGesture(
+        map.toGlobal(map.center + const Offset(0, 100)),
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      // 5 px at 0.8 degrees per pixel, too slow to glide.
+      for (var i = 0; i < 5; i++) {
+        await gesture.moveBy(const Offset(1, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      double fromNorth(CameraPosition camera) =>
+          (camera.bearing + 180) % 360 - 180;
+      expect(fromNorth(map.controller.getCamera()), closeTo(4, 0.5));
+      await gesture.up();
+      await map.waitForCamera((camera) => fromNorth(camera).abs() < 1e-3);
+      await map.waitForEvent<MapEventCameraMoveEnd>(since: since);
+      // The snap is part of the gesture's move.
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(
+        map.events
+            .skip(since)
+            .whereType<MapEventCameraMoveStart>()
+            .map((event) => event.reason),
+        [CameraChangeReason.gesture],
+      );
+    });
+
     testWidgets('right drag above the center lowers the bearing', (
       tester,
     ) async {

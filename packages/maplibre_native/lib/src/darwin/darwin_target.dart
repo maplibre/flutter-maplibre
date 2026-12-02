@@ -11,7 +11,7 @@ FrameTarget createDarwinTarget() =>
 
 /// Flutter samples the surface of the frame on screen directly, so frames
 /// are held until their slots are free.
-final class _IoSurfaceRingTarget extends LibraryRingTarget {
+final class _IoSurfaceRingTarget extends RingTarget {
   _IoSurfaceRingTarget(super.textureId) : _textureId = textureId;
 
   /// The registered texture, which changes when the map wakes.

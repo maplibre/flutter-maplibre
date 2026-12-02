@@ -558,9 +558,9 @@ class StyleControllerWeb extends StyleController
   }
 
   @override
-  void setTerrain(StyleTerrain? terrain) {
+  void setStyleTerrain(Map<String, Object?>? json) {
     if (_replaced) return;
-    _map.setTerrain(terrain?.toJson().jsify() as JSObject?);
+    _map.setTerrain(json.jsify() as JSObject?);
   }
 }
 

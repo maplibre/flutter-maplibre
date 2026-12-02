@@ -53,6 +53,9 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// locations, as a new extent does, while the camera stays.
   mln.ProjectionDefinition? _shownViewProjection;
 
+  /// The terrain of the frame that Flutter shows, see [_onFrameShown].
+  StyleTerrain? _shownTerrain;
+
   /// The camera of the last camera event, to report each change once.
   CameraPosition? _eventCamera;
 
@@ -62,6 +65,13 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// part of it.
   void _endFling() {
     if (_gestureCamera.stopFling()) _onCameraIdle();
+  }
+
+  /// Ends a running fling and stops the eases of discrete deltas, as their
+  /// own move, before a camera change of the app.
+  void _endGestureMotion() {
+    final steps = _gestureCamera.stopSteps();
+    if (_gestureCamera.stopFling() || steps) _onCameraIdle();
   }
 
   var _cameraMoving = false;
@@ -382,7 +392,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final map = _map;
     if (map == null) return;
     _cancelAnimation();
-    _endFling();
+    _endGestureMotion();
     _nextChangeReason = CameraChangeReason.programmatic;
     map.discarding.updateCamera(
       mln.CameraUpdate(camera: camera.toCameraUpdate().toMln()),
@@ -442,14 +452,15 @@ class MapLibreMapStateNative extends MapLibreMapState {
         _onCameraChanged();
         // A gesture publishes one change per pointer update and ends with
         // the gesture instead, and an animation changes the camera once per
-        // transition until its last one ended. A glide ends with the last
-        // change of its momentum.
+        // transition until its last one ended. The recognizer's gesture
+        // lasts through its glide and the snap to north after it.
         final snapshot = _map?.getSnapshot();
-        if (snapshot == null || snapshot.transitionInProgress) return;
-        if (event.payload case mln.RuntimeEventPayloadCameraChange(:final value)
-            when value.source == mln.CameraChangeSource.momentum) {
-          _endFling();
+        if (snapshot == null ||
+            snapshot.transitionInProgress ||
+            snapshot.gestureInProgress) {
+          return;
         }
+        _endFling();
         _onCameraSettled();
       case mln.RuntimeEventType.mapStyleLoaded:
         unawaited(_onStyleLoaded());
@@ -608,11 +619,16 @@ class MapLibreMapStateNative extends MapLibreMapState {
     _shownProjection?.release();
     _shownProjection = projection;
     final shown = frame.view.camera.toCameraPosition();
+    final terrain = style?.terrain;
+    // Over terrain, every frame may draw heights that its tiles just loaded.
     final viewChanged =
         frame.generation != _shownExtentGeneration ||
-        frame.view.projection != _shownViewProjection;
+        frame.view.projection != _shownViewProjection ||
+        terrain != null ||
+        terrain != _shownTerrain;
     _shownExtentGeneration = frame.generation;
     _shownViewProjection = frame.view.projection;
+    _shownTerrain = terrain;
     if (shown == camera && !viewChanged) return;
     setState(() {
       camera = shown;
@@ -642,7 +658,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
     mln.MapHandle map,
     mln.CameraUpdate update,
   ) async {
-    _endFling();
+    _endGestureMotion();
     _nextChangeReason = CameraChangeReason.programmatic;
     final animates =
         update.mode != mln.CameraUpdateMode.jump && !isRenderingPaused;
@@ -1141,11 +1157,33 @@ class _NativeGestureCamera implements GestureCameraSink {
   double get _now => _clock.elapsedMicroseconds / 1000;
 
   /// Hands [input] to the recognizer, which the map creates once it exists.
-  void _handle(mln.GestureInput input) {
+  /// A [discrete] delta eases until the recognizer asks for no more frames.
+  void _handle(mln.GestureInput input, {bool discrete = false}) {
     final map = _state._map;
     if (map == null || _state._disposed) return;
-    final recognizer = _recognizer ??= map.gestureRecognizerCreate();
+    final recognizer = _recognizer ??= map.gestureRecognizerCreate(
+      options: gestureOptions(),
+    );
+    if (discrete) _easing = true;
     _schedule(recognizer.handle(input, _now));
+  }
+
+  /// Stops the eases of discrete deltas where they are, before a camera
+  /// change that isn't part of them. Returns whether they ran.
+  bool stopSteps() {
+    if (!_easing) return false;
+    _easing = false;
+    _tickTimer?.cancel();
+    _tickTimer = null;
+    if (_frameTick case final id?) {
+      SchedulerBinding.instance.cancelFrameCallbackWithId(id);
+      _frameTick = null;
+    }
+    final recognizer = _recognizer;
+    if (recognizer != null && !_state._disposed) {
+      recognizer.handle(const mln.GestureInput.deltaCancel(), _now);
+    }
+    return true;
   }
 
   /// Ticks the recognizer when [result] asks for it: on the next frame
@@ -1248,17 +1286,36 @@ class _NativeGestureCamera implements GestureCameraSink {
         ),
       ),
     );
-    if (velocity.isZero) {
+    if (velocity.isZero && !_maySnap) {
       _state._onCameraSettled();
       return;
     }
-    // The glide's last change ends the move. A release too slow to glide
-    // makes no change of the momentum, so the move ends after a while.
+    // The last change of the glide or snap ends the move. A release too slow
+    // to glide makes no change, so the move ends once the map reports the
+    // gesture over.
     _flinging = true;
+    _awaitGestureEnd();
+  }
+
+  /// Whether the recognizer may snap the bearing to north after a release.
+  bool get _maySnap {
+    final bearing = _state._readCamera()?.bearing;
+    if (bearing == null) return false;
+    final fromNorth = (bearing + 180) % 360 - 180;
+    return fromNorth != 0 && fromNorth.abs() <= northSnapDegrees;
+  }
+
+  /// Ends the fling once the map's gesture ended without a camera change
+  /// that would end it.
+  void _awaitGestureEnd() {
     _flingTimeout?.cancel();
     _flingTimeout = Timer(const Duration(milliseconds: 250), () {
       final snapshot = _state._map?.getSnapshot();
-      if (snapshot != null && snapshot.transitionInProgress) return;
+      if (snapshot != null &&
+          (snapshot.transitionInProgress || snapshot.gestureInProgress)) {
+        _awaitGestureEnd();
+        return;
+      }
       _state._endFling();
     });
   }
@@ -1271,7 +1328,6 @@ class _NativeGestureCamera implements GestureCameraSink {
       .._cancelAnimation()
       .._endFling()
       .._nextChangeReason = CameraChangeReason.gesture;
-    _easing = true;
     _handle(
       mln.GestureInput.delta(
         mln.GestureDelta(
@@ -1281,6 +1337,7 @@ class _NativeGestureCamera implements GestureCameraSink {
           zoom: levels,
         ),
       ),
+      discrete: true,
     );
   }
 }

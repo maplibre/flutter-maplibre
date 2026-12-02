@@ -122,12 +122,13 @@ void runTests() {
       tester,
     ) async {
       final map = await pumpMltMap(tester, fastPfor: false);
-      // Idle once the tile has arrived and been parsed.
       await map.pumpUntil(
         () => server.tiles > 0,
         reason: () => 'waiting for the tile request',
       );
-      await map.waitForEvent<MapEventIdle>(since: map.events.length);
+      // The map is idle only once the tile has arrived and been parsed, which
+      // can happen before the request above is seen.
+      await map.waitForEvent<MapEventIdle>();
       expect(
         await map.controller.queryRenderedFeatures(
           const .viewport(),

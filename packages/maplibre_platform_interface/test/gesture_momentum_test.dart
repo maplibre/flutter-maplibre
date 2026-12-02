@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:maplibre_web/src/gesture_momentum.dart';
+import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
 void main() {
   group('GestureMomentum.glide', () {

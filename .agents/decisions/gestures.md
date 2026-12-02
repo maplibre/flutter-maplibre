@@ -111,16 +111,22 @@
   and merges with quick followers (a scroll wheel), and `gestureEnd` a delta
   end whose fling carries the Dart release velocity. The recognizer applies
   them with the core's projection-aware camera math, glides with its
-  momentum (friction with a 140 ms half-life; pan from 200 px/s, capped at
-  10000; zoom at most 2.5 levels; bearing from 60°/s) and snaps a bearing
-  that ends within 7° to north. Raw pointers would bypass Flutter's gesture
+  momentum and snaps a bearing that ends within 7° to north. The momentum,
+  snap and delta easing are the constants of `gesture_momentum.dart` and
+  `step_ease.dart` in the platform interface, which native passes as the
+  recognizer's options and web uses itself, so both behave alike (friction
+  with a 140 ms half-life; pan from 200 px/s, capped at 10000; zoom at most
+  2.5 levels; bearing from 60°/s). Raw pointers would bypass Flutter's gesture
   arena, `preventDefault` and annotation dragging, so recognition stays in
   `MapGestureDetector`. The sink ticks the recognizer on the next frame or
   at the time its result asks for, and the move ends once no gesture, glide
-  or ease runs: a glide ends with a camera change whose source is
-  `momentum`, and a release too slow to glide after 250 ms. A camera change
-  that isn't part of the glide (a gesture start, `zoomBy`, `moveCamera`,
-  `animateCamera`) ends the glide's move at once.
+  or ease runs: with the first camera change after which the map's snapshot
+  reports neither `gestureInProgress` (which lasts through the glide and
+  snap) nor a transition, or, when no change follows, once a 250 ms check
+  finds both over. A camera change that isn't part of the glide (a gesture
+  start, `zoomBy`, `moveCamera`, `animateCamera`) ends the glide's move at
+  once, and `moveCamera` and `animateCamera` cancel the eases of discrete
+  deltas (`GestureInput.deltaCancel`).
 - **On a Mercator map, web pans by working out the camera center in Dart**
   (`mercator_pan.dart`, as gl-js's own `setLocationAtPoint`) and jumps to
   it. gl-js's `easeTo` with a `center` and an `offset` constrains the
@@ -161,13 +167,14 @@
   at its current speed, so a quick run of wheel notches merges into one
   ease that speeds up. A frame callback applies each frame's share through
   the same exact-around step. A pointer that goes down stops the ease, a
-  pointer gesture that ends while it runs leaves the end of the move to it,
-  and `moveCamera` and `animateCamera` stop it.
-  A release glides with the recognizer's momentum, ported to Dart in
-  `gesture_momentum.dart` (the same friction, minimum and maximum speeds,
-  and north snap), in one `easeTo` whose easing follows the friction curve
-  and whose zoom and bearing target comes from the same exact-around step,
-  so a fling ends where it would on native.
+  pointer gesture that ends while it runs glides on once it ends, and
+  `moveCamera` and `animateCamera` stop it.
+  A release glides with the recognizer's momentum from
+  `gesture_momentum.dart`, in one `easeTo` whose easing follows the
+  friction curve and whose zoom and bearing target comes from the same
+  exact-around step, so a fling ends where it would on native. A gesture
+  that turned the map snaps to north as native does: within the glide, or
+  in a 300 ms ease of its own when nothing glides.
 - **Globe on web needs no forwarding to gl-js handlers.** Measured with
   gl-js 5.24 at 1024×768: the grabbed point stays within 0.1 px at zoom 2 and
   above, also at 80° N and pitched 45°. At zoom 1 a drag from the center to

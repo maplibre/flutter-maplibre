@@ -183,6 +183,24 @@ void main() {
       expect(right.dx, greaterThan(0));
     });
 
+    testWidgets('shows a marker at a pole', (tester) async {
+      await pumpLayer(tester, [
+        const Marker(
+          point: Geographic(lon: 0, lat: 90),
+          size: Size.square(50),
+          flat: true,
+          child: SizedBox.square(dimension: 50),
+        ),
+      ]);
+      final offstage = tester.widget<Offstage>(
+        find.descendant(
+          of: find.byType(WidgetLayer),
+          matching: find.byType(Offstage),
+        ),
+      );
+      expect(offstage.offstage, isFalse);
+    });
+
     testWidgets('hides a marker on the far side of a globe', (tester) async {
       await pumpLayer(tester, [
         marker(),

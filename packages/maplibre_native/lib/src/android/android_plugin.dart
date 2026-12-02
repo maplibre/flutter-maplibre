@@ -133,8 +133,7 @@ final class AndroidPlugin {
     try {
       final window = _windowFromSurface(
         Pointer.fromAddress(jniEnv.address),
-        // ignore: invalid_use_of_internal_member
-        surface.reference.pointer,
+        Pointer.fromAddress(_pointer(surface).address),
       );
       if (window == nullptr) {
         throw StateError('The Surface has no native window.');

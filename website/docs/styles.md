@@ -129,7 +129,8 @@ onStyleLoaded: (style) async {
 },
 ```
 
-A newly loaded style has its own terrain, or none.
+`StyleController.terrain` reads the terrain that the style defines or that
+`setTerrain` set. A newly loaded style has its own terrain, or none.
 
 ## Default transition
 

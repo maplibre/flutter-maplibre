@@ -51,7 +51,7 @@
   Flutter samples its slot (`holdsFrames`), and release it once the plugin
   reports the slot free. A resize releases the held frames first, as the
   session refuses to resize while it has a frame acquired.
-- **The C library allocates and exports the ring (`LibraryRingTarget`, an
+- **The C library allocates and exports the ring (`RingTarget`, an
   `exportedRing` target): DXGI shared textures on Windows, opaque-fd Vulkan
   memory on Linux, IOSurfaces on iOS and macOS. On Android it presents to
   the Surface's `ANativeWindow`.** Plugins then only hand frames to Flutter,

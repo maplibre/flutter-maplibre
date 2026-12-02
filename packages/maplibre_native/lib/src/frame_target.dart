@@ -107,7 +107,11 @@ abstract base class FrameTarget {
 }
 
 /// A target whose texture shows a ring of [gpuSlotCount] images that the
-/// session renders into, as on Windows, Linux, iOS, and macOS.
+/// session renders into, as on Windows, Linux, iOS, and macOS. The C library
+/// allocates the ring and exports it as [exportKind], on [device] or,
+/// without one, on a device of the session's own. A resize has the session
+/// allocate a new ring, which [ring] counts, so the plugin knows when the
+/// images of a slot change.
 ///
 /// Where the plugin copies each finished frame on the GPU before
 /// [presentFrame] returns (Windows), the frame is released right after. Where
@@ -117,10 +121,19 @@ abstract base class FrameTarget {
 /// [slotInUse] reports its slot free.
 abstract base class RingTarget extends FrameTarget {
   /// Creates a target for the plugin texture [textureId].
-  RingTarget(this.textureId);
+  RingTarget(this.textureId, [this.device]);
 
   @override
   final int textureId;
+
+  /// The device the session renders on.
+  final GpuDeviceHandle? device;
+
+  /// How the ring shares its images with the plugin.
+  GpuExportKindFlag get exportKind;
+
+  /// The number of the session's current ring.
+  int ring = 0;
 
   /// Whether Flutter samples the presented image itself, so that a frame
   /// stays acquired while its slot is in use.
@@ -137,30 +150,40 @@ abstract base class RingTarget extends FrameTarget {
   /// Whether Flutter may still sample [slot]. Only asked when [holdsFrames].
   bool slotInUse(int slot) => false;
 
-  /// Gives the session a ring of images at [extent]. Every frame was
-  /// released before.
-  Future<void> resizeRing(RenderSessionHandle session, LogicalExtent extent);
-
   /// Has the plugin unregister the texture.
   void disposeTexture();
 
   /// Frames are complete on the GPU once acquired, so the plugin can copy or
   /// sample them without waiting.
   @override
-  RenderSessionAttachOptions attachOptions(Wake frameWake) =>
-      RenderSessionAttachOptions(
-        driver: RenderDriverKind.coreWorker,
-        producerSyncKinds: GpuSyncKindFlag.cpuComplete,
-        frameWake: frameWake,
-      );
+  RenderSessionHandle attach(
+    MapHandle map,
+    LogicalExtent extent,
+    Wake frameWake,
+  ) => map.attach(
+    RenderTarget.exportedRing(
+      ExportedRingTarget(
+        logicalSize: logicalSize(extent),
+        textureCount: gpuSlotCount,
+        exportKinds: exportKind,
+      ),
+    ),
+    RenderSessionAttachOptions(
+      driver: RenderDriverKind.coreWorker,
+      producerSyncKinds: GpuSyncKindFlag.cpuComplete,
+      frameWake: frameWake,
+    ),
+    device: device,
+  );
 
   /// The session resizes only while it has no frame acquired, so the held
   /// frames go first. Flutter keeps showing the old ring's image until a
   /// frame of the new one arrives.
   @override
-  Future<void> resize(RenderSessionHandle session, LogicalExtent extent) {
+  Future<void> resize(RenderSessionHandle session, LogicalExtent extent) async {
     _releaseHeld(all: true);
-    return resizeRing(session, extent);
+    await session.resize(extent);
+    ring++;
   }
 
   /// The frame's GPU writes completed before it became acquirable, so the
@@ -224,68 +247,18 @@ abstract base class RingTarget extends FrameTarget {
     });
   }
 
+  /// The next session, after a sleep, allocates a ring of its own.
   @override
   Future<void> endSession(RenderSessionHandle session) {
     _recycler?.cancel();
     _recycler = null;
     _releaseHeld(all: true);
-    return super.endSession(session);
-  }
-
-  /// The session no longer touches the ring.
-  @override
-  void dispose() => disposeTexture();
-}
-
-/// A [RingTarget] whose ring of [gpuSlotCount] images the C library
-/// allocates and exports as [exportKind], on [device] or, without one, on a
-/// device of the session's own. A resize has the session allocate a new
-/// ring, which [ring] counts, so the plugin knows when the images of a slot
-/// change.
-abstract base class LibraryRingTarget extends RingTarget {
-  /// Creates a target for the plugin texture [textureId].
-  LibraryRingTarget(super.textureId, [this.device]);
-
-  /// The device the session renders on.
-  final GpuDeviceHandle? device;
-
-  /// How the ring shares its images with the plugin.
-  GpuExportKindFlag get exportKind;
-
-  /// The number of the session's current ring.
-  int ring = 0;
-
-  @override
-  RenderSessionHandle attach(
-    MapHandle map,
-    LogicalExtent extent,
-    Wake frameWake,
-  ) => map.attach(
-    RenderTarget.exportedRing(
-      ExportedRingTarget(
-        logicalSize: logicalSize(extent),
-        textureCount: gpuSlotCount,
-        exportKinds: exportKind,
-      ),
-    ),
-    attachOptions(frameWake),
-    device: device,
-  );
-
-  /// The next session, after a sleep, allocates a ring of its own.
-  @override
-  Future<void> endSession(RenderSessionHandle session) {
     final ended = super.endSession(session);
     ring++;
     return ended;
   }
 
+  /// The session no longer touches the ring.
   @override
-  Future<void> resizeRing(
-    RenderSessionHandle session,
-    LogicalExtent extent,
-  ) async {
-    await session.resize(extent);
-    ring++;
-  }
+  void dispose() => disposeTexture();
 }

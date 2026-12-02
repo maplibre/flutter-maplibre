@@ -126,6 +126,10 @@ class RecordingStyleBackend implements StyleBackend {
   void setLight(Map<String, Object?> json) => calls.add('setLight $json');
 
   @override
+  void setStyleTerrain(Map<String, Object?>? json) =>
+      calls.add('setStyleTerrain $json');
+
+  @override
   void setTransition(StyleTransition transition) => calls.add(
     'setTransition ${transition.duration.inMilliseconds} '
     '${transition.delay.inMilliseconds}',

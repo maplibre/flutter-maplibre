@@ -1403,11 +1403,6 @@ void runTests() {
           localIdeographFontFamily: localIdeographFontFamily,
         );
 
-    final darwin =
-        !kIsWeb &&
-        (defaultTargetPlatform == TargetPlatform.iOS ||
-            defaultTargetPlatform == TargetPlatform.macOS);
-
     testWidgets('draws CJK labels with the device fonts by default', (
       tester,
     ) async {
@@ -1417,7 +1412,7 @@ void runTests() {
         (features) => features.isNotEmpty,
         layerIds: ['label'],
       );
-    }, skip: !(kIsWeb || darwin));
+    });
 
     testWidgets('loads CJK glyphs from the style without local fonts', (
       tester,
@@ -1430,7 +1425,7 @@ void runTests() {
       await map.waitForEvent<MapEventError>(
         where: (event) => event.kind == MapErrorKind.glyphs,
       );
-    }, skip: !darwin);
+    });
 
     testWidgets('turns label placement transitions off and on', (tester) async {
       // Native fades labels over the style's transition duration, long

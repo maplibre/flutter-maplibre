@@ -1,11 +1,11 @@
 import 'dart:math';
 
-/// How long a discrete step, such as a scroll wheel notch, eases, as the
-/// native gesture recognizer's default.
+/// How long a discrete step, such as a scroll wheel notch, eases, in
+/// milliseconds. Every platform eases with it, see `gestures.md`.
 const stepEaseDuration = 200.0;
 
-/// The most zoom levels a step ease moves in one frame, as the native
-/// gesture recognizer's default.
+/// The most zoom levels a step ease moves in one frame. Every platform eases
+/// with it.
 const maxStepZoom = 1.0;
 
 /// The control points of CSS's `ease`, the curve of the eases. A retargeted

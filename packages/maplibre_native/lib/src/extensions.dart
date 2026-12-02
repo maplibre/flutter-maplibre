@@ -477,3 +477,42 @@ extension RequestHeadersExt on RequestHeaders {
     ],
   );
 }
+
+/// Extension methods for the [GestureMomentum] record.
+extension GestureMomentumMlnExt on GestureMomentum {
+  /// This momentum as the friction decay of the gesture recognizer. Infinite
+  /// limits stay at the recognizer's default, which has none.
+  mln.MomentumDecay toMln() => mln.MomentumDecay(
+    model: mln.MomentumDecayModel.friction,
+    halfLifeMs: frictionHalfLife.inMicroseconds / 1000,
+    stopSpeed: stopSpeed,
+    minSpeed: minSpeed,
+    maxSpeed: maxSpeed.isFinite ? maxSpeed : null,
+    maxDistance: maxDistance.isFinite ? maxDistance : null,
+  );
+}
+
+/// The options of the gesture recognizer: the momentum, north snap and step
+/// eases that every platform shares, see `gestures.md`.
+mln.GestureOptions gestureOptions() => mln.GestureOptions(
+  axes: mln.GestureAxes(
+    pan: mln.GesturePanOptions(momentum: panMomentum.toMln()),
+    zoom: mln.GestureAxisOptions(momentum: zoomMomentum.toMln()),
+    bearing: mln.GestureAxisOptions(
+      momentum: bearingMomentum.toMln(),
+      snap: mln.MomentumSnap(
+        spacing: 360,
+        offset: 0,
+        tolerance: northSnapDegrees,
+        durationMs: northSnapDuration.inMicroseconds / 1000,
+      ),
+    ),
+    pitch: mln.GestureAxisOptions(momentum: pitchMomentum.toMln()),
+  ),
+  gestures: const mln.GestureBehaviorOptions(
+    deltas: mln.GestureDeltaOptions(
+      stepDurationMs: stepEaseDuration,
+      maxStepZoom: maxStepZoom,
+    ),
+  ),
+);

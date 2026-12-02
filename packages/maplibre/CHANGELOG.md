@@ -15,7 +15,7 @@
 
 - The globe and vertical perspective projections and the style's light on
   every platform.
-- 3D terrain with `StyleController.setTerrain`.
+- 3D terrain with `StyleController.setTerrain` and `terrain`.
 - Local CJK glyphs (`MapOptions.localIdeographFontFamily`) on every platform.
 - Flings glide with the same momentum on every platform and snap the bearing
   to north when they end close to it.

@@ -31,31 +31,27 @@ class WidgetLayer extends StatelessWidget {
     final camera = CameraPosition.maybeOf(context);
     if (controller == null || camera == null) return const SizedBox.shrink();
 
-    // Each marker's location, and a step east and north of it, which show
+    // Each marker's location, and steps east and north of it, which show
     // how the map draws the ground there: its bearing, pitch and roll, and
-    // the curve of a globe.
+    // the curve of a globe. At a pole, where east has no length, the steps
+    // start a little off it.
     final step = _stepPixels * 360 / (512 * pow(2, camera.zoom));
     final points = <Geographic>[
       for (final marker in markers) ...[
         marker.point,
-        Geographic(
-          lon: marker.point.lon + _eastStep(marker.point.lon, step),
-          lat: marker.point.lat,
-        ),
-        Geographic(
-          lon: marker.point.lon,
-          lat: marker.point.lat + _northStep(marker.point.lat, step),
-        ),
+        ..._steps(marker.point, step),
       ],
     ];
     final offsets = controller.toScreenLocations(points);
 
     final children = <Widget>[];
     for (final (i, m) in markers.indexed) {
-      final offset = offsets[i * 3];
+      final offset = offsets[i * 4];
+      final base = offsets[i * 4 + 1];
+      final lat = _stepLatitude(m.point.lat);
       final matrix = _markerMatrix(
-        (offsets[i * 3 + 1] - offset) * _eastStep(m.point.lon, step).sign,
-        (offsets[i * 3 + 2] - offset) * _northStep(m.point.lat, step).sign,
+        (offsets[i * 4 + 2] - base) * _eastStep(m.point.lon, step).sign,
+        (offsets[i * 4 + 3] - base) * _northStep(lat, step).sign,
         flat: m.flat,
         rotate: m.rotate,
       );
@@ -91,17 +87,32 @@ class WidgetLayer extends StatelessWidget {
 /// camera's zoom on a flat map.
 const _stepPixels = 10;
 
+/// The latitude that the steps of a marker at [lat] start from: off the
+/// poles, where a step east doesn't move.
+double _stepLatitude(double lat) => lat.clamp(-89, 89);
+
+/// Where the steps of a marker at [point] start, and end after [step]
+/// degrees east and the same distance north.
+List<Geographic> _steps(Geographic point, double step) {
+  final lat = _stepLatitude(point.lat);
+  return [
+    Geographic(lon: point.lon, lat: lat),
+    Geographic(lon: point.lon + _eastStep(point.lon, step), lat: lat),
+    Geographic(lon: point.lon, lat: lat + _northStep(lat, step)),
+  ];
+}
+
 /// The step east of a location at [lon], [step] degrees long. It points
 /// west in the eastern half of the world, so that it never crosses the
 /// antimeridian, where a projection may draw it in another copy of the
 /// world.
 double _eastStep(double lon, double step) => lon > 0 ? -step : step;
 
-/// The step north of a location at [lat], for a step of [lon] degrees
+/// The step north of a location at [lat], for a step of [east] degrees
 /// east: the same distance on the ground. It points south near the north
 /// pole, which has nothing north of it.
-double _northStep(double lat, double lon) {
-  final step = lon * cos(lat * degree2Radian);
+double _northStep(double lat, double east) {
+  final step = east * cos(lat * degree2Radian);
   return lat + step > 89 ? -step : step;
 }
 

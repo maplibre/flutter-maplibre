@@ -79,7 +79,7 @@ final class StyleGlobalState extends UnmodifiableMapBase<String, Object?> {
 }
 
 /// The parts of a style that every platform keeps in Dart alike: its
-/// [light], its [globalState] and its default [transition]. Platforms mix
+/// [light], its [terrain], its [globalState] and its default [transition]. Platforms mix
 /// it into their [StyleController] and call [loadStyleState],
 /// [applyGlobalState] and [markStyleStateReplaced].
 mixin StyleStateMixin on StyleController implements StyleBackend {
@@ -93,6 +93,17 @@ mixin StyleStateMixin on StyleController implements StyleBackend {
   StyleTransition get transition => _transition;
   var _transition = const StyleTransition();
 
+  @override
+  StyleTerrain? get terrain => _terrain;
+  StyleTerrain? _terrain;
+
+  @override
+  void setTerrain(StyleTerrain? terrain) {
+    if (_stateReplaced) return;
+    _terrain = terrain;
+    setStyleTerrain(terrain?.toJson());
+  }
+
   var _stateReplaced = false;
 
   @override
@@ -101,10 +112,11 @@ mixin StyleStateMixin on StyleController implements StyleBackend {
     if (!_stateReplaced) setTransition(value);
   }
 
-  /// Reads the light, the defaults of the global state and the transition
-  /// from the JSON of the style that the map loaded.
+  /// Reads the light, the terrain, the defaults of the global state and the
+  /// transition from the JSON of the style that the map loaded.
   void loadStyleState(Map<String, Object?> style) {
     light.load(style['light']);
+    _terrain = _terrainOf(style['terrain']);
     globalState._load(style['state']);
     if (style['transition'] case final Map<String, Object?> transition) {
       _transition = StyleTransition.fromJson(transition);
@@ -140,3 +152,11 @@ mixin StyleStateMixin on StyleController implements StyleBackend {
     globalState._replaced = true;
   }
 }
+
+/// The terrain of the style JSON [json], or null if it has none.
+StyleTerrain? _terrainOf(Object? json) => switch (json) {
+  {'source': final String sourceId, 'exaggeration': final num exaggeration} =>
+    StyleTerrain(sourceId: sourceId, exaggeration: exaggeration.toDouble()),
+  {'source': final String sourceId} => StyleTerrain(sourceId: sourceId),
+  _ => null,
+};

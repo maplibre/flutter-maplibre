@@ -511,12 +511,18 @@ class StyleControllerNative extends StyleController
   List<String> get attributions => _cachedAttributions;
 
   @override
-  void setProjection(Expression<MapProjection> projection) => _map.discarding
-      .setStyleRootProperty('projection', {'type': projection.toJson()});
+  void setProjection(Expression<MapProjection> projection) {
+    if (_replaced) return;
+    _map.discarding.setStyleRootProperty('projection', {
+      'type': projection.toJson(),
+    });
+  }
 
   @override
-  void setTerrain(StyleTerrain? terrain) =>
-      _map.discarding.setStyleRootProperty('terrain', terrain?.toJson());
+  void setStyleTerrain(Map<String, Object?>? json) {
+    if (_replaced) return;
+    _map.discarding.setStyleRootProperty('terrain', json);
+  }
 
   @override
   void dispose() {

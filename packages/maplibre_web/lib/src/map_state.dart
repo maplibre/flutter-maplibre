@@ -18,12 +18,10 @@ import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 import 'package:maplibre_web/src/camera_padding_reset.dart';
 import 'package:maplibre_web/src/extensions.dart';
 import 'package:maplibre_web/src/frame_sync.dart';
-import 'package:maplibre_web/src/gesture_momentum.dart';
 import 'package:maplibre_web/src/interop/interop.dart' as interop;
 import 'package:maplibre_web/src/interop/json.dart';
 import 'package:maplibre_web/src/loader.dart';
 import 'package:maplibre_web/src/mercator_pan.dart';
-import 'package:maplibre_web/src/step_ease.dart';
 import 'package:web/web.dart' hide PointerEvent;
 
 part 'style_controller.dart';
@@ -217,6 +215,11 @@ final class MapLibreMapStateWeb extends MapLibreMapState {
             style?.checkAttributions();
           }
           if (event.sourceDataType == 'metadata') style?.refreshTileJson();
+          // A tile of the terrain lifts the ground under the widgets.
+          if (style?.terrain case final terrain?
+              when event.sourceId == terrain.sourceId) {
+            _onViewChanged();
+          }
         }.toJS,
       );
       _map.on(
@@ -336,6 +339,12 @@ final class MapLibreMapStateWeb extends MapLibreMapState {
               },
             ),
           );
+        }.toJS,
+      );
+      _map.on(
+        interop.MapEventType.terrain,
+        (interop.MapLibreEvent _) {
+          _onViewChanged();
         }.toJS,
       );
       _map.on(
@@ -1105,12 +1114,21 @@ class _WebGestureCamera implements GestureCameraSink {
   /// Whether a pointer gesture runs, which the step eases join.
   var _pointerGesture = false;
 
+  /// Whether the pointer gesture turned the map, which then snaps to north
+  /// when it ends close to it.
+  var _rotated = false;
+
+  /// The velocity of a pointer gesture released while the step eases run,
+  /// which glides on once they end.
+  GestureVelocity? _pendingFling;
+
   @override
   void gestureStart() {
     if (!_state._mapCreated) return;
     // A pointer takes over from the step eases, and starts a move of its own.
     stopSteps();
     _pointerGesture = true;
+    _rotated = false;
     _state._endAnimation(CameraAnimationResult.cancelled);
     // Catches a fling, whose end then reports the end of its move.
     _map.stop();
@@ -1122,6 +1140,7 @@ class _WebGestureCamera implements GestureCameraSink {
   @override
   void gestureUpdate(GestureCameraUpdate update) {
     if (!_state._mapCreated) return;
+    if (update.rotateBy != 0) _rotated = true;
     if (update.pans) {
       // Puts the location under the pointer where the pointer is now, which
       // keeps it under the pointer in every projection.
@@ -1233,8 +1252,17 @@ class _WebGestureCamera implements GestureCameraSink {
   void gestureEnd({GestureVelocity velocity = GestureVelocity.zero}) {
     _pointerGesture = false;
     if (!_state._gestureMoving) return;
-    // Steps still easing finish their ease, which ends the move.
-    if (_zoomEase != null) return;
+    // Steps still easing finish their ease, and the release glides on after
+    // them.
+    if (_zoomEase != null) {
+      _pendingFling = velocity;
+      return;
+    }
+    _release(velocity);
+  }
+
+  /// Ends the move of a released pointer gesture, or glides on.
+  void _release(GestureVelocity velocity) {
     _state._gestureMoving = false;
     if (!_state._gestureMoveStarted) return;
     if (!_fling(velocity)) {
@@ -1243,15 +1271,14 @@ class _WebGestureCamera implements GestureCameraSink {
   }
 
   /// Pans, zooms and rotates on after a release at [velocity] with the
-  /// momentum of the native gesture recognizer, slowing down, and snaps the
-  /// bearing to north when it ends close to it. The fling's end reports the
-  /// end of the move.
+  /// momentum of the native gesture recognizer, slowing down. A gesture that
+  /// turned the map snaps to north when it ends close to it, as the glide
+  /// ends or right away. The fling's end reports the end of the move.
   bool _fling(GestureVelocity velocity) {
     final pan = panMomentum.glide(velocity.pan.distance);
     final zoom = zoomMomentum.glide(velocity.zoom.abs());
     final rotate = bearingMomentum.glide(velocity.rotate.abs());
-    final seconds = max(pan.seconds, max(zoom.seconds, rotate.seconds));
-    if (seconds == 0) return false;
+    var seconds = max(pan.seconds, max(zoom.seconds, rotate.seconds));
     var target = zoom.distance == 0 && rotate.distance == 0
         ? _camera()
         : _cameraAround(
@@ -1259,14 +1286,19 @@ class _WebGestureCamera implements GestureCameraSink {
             zoomBy: zoom.distance * velocity.zoom.sign,
             rotateBy: (rotate.distance * velocity.rotate.sign).clamp(-179, 179),
           );
-    if (rotate.distance != 0) {
-      target = (
-        center: target.center,
-        zoom: target.zoom,
-        bearing: snapToNorth(target.bearing.toDouble()),
-        pitch: target.pitch,
-      );
-    }
+    final bearing = target.bearing.toDouble();
+    final snapped = _rotated ? snapToNorth(bearing) : bearing;
+    final snaps = snapped != bearing;
+    if (seconds == 0 && !snaps) return false;
+    target = (
+      center: target.center,
+      zoom: target.zoom,
+      bearing: snapped,
+      pitch: target.pitch,
+    );
+    // A snap without a glide eases on its own.
+    final glides = seconds > 0;
+    if (!glides) seconds = northSnapDuration.inMicroseconds / 1e6;
     // The move already started with the gesture.
     _state
       .._gestureMoving = true
@@ -1280,7 +1312,7 @@ class _WebGestureCamera implements GestureCameraSink {
             ? null
             : (velocity.pan / velocity.pan.distance * pan.distance).toJs(),
         duration: seconds * 1000,
-        easing: frictionCurve(seconds).toJS,
+        easing: glides ? frictionCurve(seconds).toJS : null,
         essential: true,
       ),
     );
@@ -1341,7 +1373,13 @@ class _WebGestureCamera implements GestureCameraSink {
       return;
     }
     _zoomEase = null;
-    if (!_pointerGesture) _endStepMove();
+    if (_pointerGesture) return;
+    if (_pendingFling case final velocity?) {
+      _pendingFling = null;
+      if (_state._gestureMoving) _release(velocity);
+      return;
+    }
+    _endStepMove();
   }
 
   /// Ends the move of the steps.
@@ -1358,6 +1396,7 @@ class _WebGestureCamera implements GestureCameraSink {
       SchedulerBinding.instance.cancelFrameCallbackWithId(id);
       _frameTick = null;
     }
+    _pendingFling = null;
     if (_zoomEase == null) return;
     _zoomEase = null;
     if (!_pointerGesture) _endStepMove();
