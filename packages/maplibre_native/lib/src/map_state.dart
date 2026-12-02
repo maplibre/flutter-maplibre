@@ -1107,13 +1107,17 @@ class _NativeGestureCamera implements GestureCameraSink {
 
   /// The timer of a tick at a time, see [_schedule].
   Timer? _tickTimer;
-  var _frameTickScheduled = false;
+  int? _frameTick;
+
+  /// Whether a discrete delta of [zoomBy] eases, until the recognizer asks
+  /// for no more frames.
+  var _easing = false;
 
   /// Ends a fling that the recognizer started no glide for.
   Timer? _flingTimeout;
 
-  /// Whether the recognizer still moves the camera, as while it eases
-  /// discrete deltas, and needs ticks for that.
+  /// Whether the recognizer still eases discrete deltas, which moves the
+  /// camera on every tick.
   bool busy = false;
 
   double get _now => _clock.elapsedMicroseconds / 1000;
@@ -1132,16 +1136,18 @@ class _NativeGestureCamera implements GestureCameraSink {
     _tickTimer?.cancel();
     _tickTimer = null;
     final wasBusy = busy;
-    busy = result.nextTick != mln.GestureNextTick.none;
+    // Frames also come while a glide may reach a notch, which the glide's
+    // own camera changes end.
+    _easing = _easing && result.nextTick == mln.GestureNextTick.frame;
+    busy = _easing;
     if (result.nextTick == mln.GestureNextTick.frame) {
-      if (!_frameTickScheduled) {
-        _frameTickScheduled = true;
-        SchedulerBinding.instance
-          ..scheduleFrameCallback((_) {
-            _frameTickScheduled = false;
-            _tick();
-          })
-          ..scheduleFrame();
+      if (_frameTick == null) {
+        final scheduler = SchedulerBinding.instance;
+        _frameTick = scheduler.scheduleFrameCallback((_) {
+          _frameTick = null;
+          _tick();
+        });
+        scheduler.scheduleFrame();
       }
     } else if (result.nextTick == mln.GestureNextTick.at) {
       final delay = max(0, result.nextTickMs - _now);
@@ -1159,6 +1165,10 @@ class _NativeGestureCamera implements GestureCameraSink {
   /// Releases the recognizer with the map.
   void dispose() {
     _tickTimer?.cancel();
+    if (_frameTick case final id?) {
+      SchedulerBinding.instance.cancelFrameCallbackWithId(id);
+      _frameTick = null;
+    }
     _flingTimeout?.cancel();
     _recognizer?.release();
     _recognizer = null;
@@ -1248,6 +1258,7 @@ class _NativeGestureCamera implements GestureCameraSink {
       .._cancelAnimation()
       .._endFling()
       .._nextChangeReason = CameraChangeReason.gesture;
+    _easing = true;
     _handle(
       mln.GestureInput.delta(
         mln.GestureDelta(
