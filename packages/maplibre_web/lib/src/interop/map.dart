@@ -130,6 +130,12 @@ extension type JsMap._(Camera _) implements Camera {
   /// Update the max zoom level.
   external void setMaxZoom(double? maxZoom);
 
+  /// The min zoom level.
+  external num getMinZoom();
+
+  /// The max zoom level.
+  external num getMaxZoom();
+
   /// Update the min camera pitch / tilt.
   external void setMinPitch(double? minPitch);
 

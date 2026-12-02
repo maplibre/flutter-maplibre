@@ -18,6 +18,8 @@
 - Local CJK glyphs (`MapOptions.localIdeographFontFamily`) on every platform.
 - Flings glide with the same momentum on every platform and snap the bearing
   to north when they end close to it.
+- Scroll wheel and double tap zoom ease the same way on every platform, and
+  quick wheel notches merge into one smooth zoom.
 
 ## 0.4.1
 

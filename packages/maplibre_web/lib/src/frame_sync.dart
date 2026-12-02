@@ -50,9 +50,6 @@ final class FrameAlignedGestureCamera implements GestureCameraSink {
       _queue(() => _sink.gestureEnd(velocity: velocity));
 
   @override
-  void zoomBy(
-    double levels,
-    Offset around, {
-    Duration duration = Duration.zero,
-  }) => _queue(() => _sink.zoomBy(levels, around, duration: duration));
+  void zoomBy(double levels, Offset around) =>
+      _queue(() => _sink.zoomBy(levels, around));
 }

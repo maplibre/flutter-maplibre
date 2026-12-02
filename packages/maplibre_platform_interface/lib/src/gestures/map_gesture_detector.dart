@@ -16,8 +16,6 @@ const double _wheelZoomRate = 1 / 450;
 const _rotateDegreesPerPixel = 0.8;
 const _pitchDegreesPerPixel = 0.5;
 
-const _doubleTapZoomDuration = Duration(milliseconds: 300);
-
 /// Logical pixels of vertical drag per zoom level in a double-tap-and-drag
 /// zoom.
 const _quickZoomPixelsPerLevel = 150.0;
@@ -467,7 +465,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
           (event?.defaultPrevented ?? false)) {
         return;
       }
-      _camera.zoomBy(1, position, duration: _doubleTapZoomDuration);
+      _camera.zoomBy(1, position);
     }
 
     if (pending == null) {

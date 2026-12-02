@@ -1256,11 +1256,7 @@ class _NativeGestureCamera implements GestureCameraSink {
   /// Zooms by a discrete step, which the recognizer eases and merges with
   /// the steps that follow quickly, as of a scroll wheel.
   @override
-  void zoomBy(
-    double levels,
-    Offset around, {
-    Duration duration = Duration.zero,
-  }) {
+  void zoomBy(double levels, Offset around) {
     _state
       .._cancelAnimation()
       .._endFling()

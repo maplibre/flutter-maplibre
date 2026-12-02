@@ -15,7 +15,7 @@ const _center = Offset(400, 300);
 class _RecordingCamera implements GestureCameraSink {
   final calls = <String>[];
   final updates = <GestureCameraUpdate>[];
-  final zooms = <(double, Offset, Duration)>[];
+  final zooms = <(double, Offset)>[];
   GestureVelocity? endVelocity;
 
   @override
@@ -34,13 +34,9 @@ class _RecordingCamera implements GestureCameraSink {
   }
 
   @override
-  void zoomBy(
-    double levels,
-    Offset around, {
-    Duration duration = Duration.zero,
-  }) {
+  void zoomBy(double levels, Offset around) {
     calls.add('zoomBy');
-    zooms.add((levels, around, duration));
+    zooms.add((levels, around));
   }
 
   Offset get panned => updates
@@ -454,11 +450,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       await tester.tapAt(_center);
       await tester.pumpAndSettle();
-      expect(camera.zooms.single, (
-        1.0,
-        _center,
-        const Duration(milliseconds: 300),
-      ));
+      expect(camera.zooms.single, (1.0, _center));
       expect(events.whereType<MapEventDoubleClick>(), hasLength(1));
     });
 

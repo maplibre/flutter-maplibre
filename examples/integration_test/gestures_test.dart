@@ -361,7 +361,7 @@ void runTests() {
       final levels = kIsWeb && defaultTargetPlatform != TargetPlatform.macOS
           ? tester.view.devicePixelRatio
           : 1.0;
-      // Off web, the step eases in.
+      // The step eases in.
       final after = await map.waitForCamera(
         (camera) => camera.zoom > before.zoom + levels - 0.05,
       );

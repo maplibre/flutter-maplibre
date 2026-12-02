@@ -151,11 +151,18 @@
   cursor in a corner), so zoom, rotation and pitch around a point don't use
   it: the web sink changes the camera, puts the location back with the pan
   step, reads the result and restores the camera, all without reporting
-  events, and then applies the result in one `jumpTo`, or one animated
-  `easeTo` for a double tap. Wheel, pinch and double-tap zoom then keep the
-  location under the cursor within 0.01 px on the globe and on Mercator.
-  One gesture reports one camera move, although gl-js fires
-  movestart/moveend per step.
+  events, and then applies the result in one `jumpTo`. Wheel, pinch and
+  double-tap zoom then keep the location under the cursor within 0.01 px on
+  the globe and on Mercator. One gesture reports one camera move, although
+  gl-js fires movestart/moveend per step.
+  `zoomBy` eases as the recognizer eases discrete deltas, ported to Dart in
+  `step_ease.dart`: over 200 ms on CSS's `ease` curve, within the zoom
+  range, at most 1 level per frame, and a step during an ease retargets it
+  at its current speed, so a quick run of wheel notches merges into one
+  ease that speeds up. A frame callback applies each frame's share through
+  the same exact-around step. A pointer that goes down stops the ease, a
+  pointer gesture that ends while it runs leaves the end of the move to it,
+  and `moveCamera` and `animateCamera` stop it.
   A release glides with the recognizer's momentum, ported to Dart in
   `gesture_momentum.dart` (the same friction, minimum and maximum speeds,
   and north snap), in one `easeTo` whose easing follows the friction curve

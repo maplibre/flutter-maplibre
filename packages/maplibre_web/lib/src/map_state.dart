@@ -11,6 +11,7 @@ import 'dart:ui_web';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
@@ -22,6 +23,7 @@ import 'package:maplibre_web/src/interop/interop.dart' as interop;
 import 'package:maplibre_web/src/interop/json.dart';
 import 'package:maplibre_web/src/loader.dart';
 import 'package:maplibre_web/src/mercator_pan.dart';
+import 'package:maplibre_web/src/step_ease.dart';
 import 'package:web/web.dart' hide PointerEvent;
 
 part 'style_controller.dart';
@@ -75,11 +77,13 @@ final class MapLibreMapStateWeb extends MapLibreMapState {
     event.preventDefault();
   }).toJS;
 
+  late final _gestureCamera = _WebGestureCamera(this);
+
   @override
   late final GestureCameraSink gestureCamera =
       FrameAlignedGestureCamera.isNeeded
-      ? FrameAlignedGestureCamera(_WebGestureCamera(this))
-      : _WebGestureCamera(this);
+      ? FrameAlignedGestureCamera(_gestureCamera)
+      : _gestureCamera;
 
   /// Get the [MapOptions] from [MapLibreMap.options].
   @override
@@ -548,6 +552,7 @@ final class MapLibreMapStateWeb extends MapLibreMapState {
   @override
   void dispose() {
     _endAnimation(CameraAnimationResult.cancelled);
+    _gestureCamera.dispose();
     document.removeEventListener('contextmenu', _onContextMenu);
     _contextMenuTimer?.cancel();
     // Pending annotation work must not reach the map once it is gone.
@@ -635,6 +640,7 @@ final class MapLibreMapStateWeb extends MapLibreMapState {
 
   @override
   Future<void> moveCamera(CameraUpdate update) async {
+    _gestureCamera.stopSteps();
     final target = _targetReplacing(update, CameraAnimationResult.cancelled);
     // A move stops a running animation, even if there is nowhere to move.
     if (target == null) return stopCamera();
@@ -678,6 +684,7 @@ final class MapLibreMapStateWeb extends MapLibreMapState {
     CameraUpdate update, {
     CameraAnimation animation = const CameraAnimation.ease(),
   }) async {
+    _gestureCamera.stopSteps();
     // A later animation takes over, which completes the running one.
     final target = _targetReplacing(update, CameraAnimationResult.completed);
     if (target == null) return CameraAnimationResult.cancelled;
@@ -1063,9 +1070,27 @@ class _WebGestureCamera implements GestureCameraSink {
 
   interop.JsMap get _map => _state._map;
 
+  /// The clock of the step eases, in milliseconds.
+  final _clock = Stopwatch()..start();
+
+  double get _now => _clock.elapsedMicroseconds / 1000;
+
+  /// The ease of the zoom steps of [zoomBy], and where it is anchored.
+  StepEase? _zoomEase;
+  Offset _zoomAnchor = Offset.zero;
+
+  /// The frame callback that steps [_zoomEase].
+  int? _frameTick;
+
+  /// Whether a pointer gesture runs, which the step eases join.
+  var _pointerGesture = false;
+
   @override
   void gestureStart() {
     if (!_state._mapCreated) return;
+    // A pointer takes over from the step eases, and starts a move of its own.
+    stopSteps();
+    _pointerGesture = true;
     _state._endAnimation(CameraAnimationResult.cancelled);
     // Catches a fling, whose end then reports the end of its move.
     _map.stop();
@@ -1186,7 +1211,10 @@ class _WebGestureCamera implements GestureCameraSink {
 
   @override
   void gestureEnd({GestureVelocity velocity = GestureVelocity.zero}) {
+    _pointerGesture = false;
     if (!_state._gestureMoving) return;
+    // Steps still easing finish their ease, which ends the move.
+    if (_zoomEase != null) return;
     _state._gestureMoving = false;
     if (!_state._gestureMoveStarted) return;
     if (!_fling(velocity)) {
@@ -1240,27 +1268,88 @@ class _WebGestureCamera implements GestureCameraSink {
     return true;
   }
 
+  /// Zooms by a discrete step, eased as the native gesture recognizer eases
+  /// it: over 200 ms, merged with the steps that follow quickly, and within
+  /// the zoom range.
   @override
-  void zoomBy(
-    double levels,
-    Offset around, {
-    Duration duration = Duration.zero,
-  }) {
-    if (!_state._mapCreated) return;
-    // Ends a running animation before working out the target, so that its
-    // end is reported.
-    _state._endAnimation(CameraAnimationResult.cancelled);
-    _map.stop();
-    final target = _cameraAround(around, zoomBy: levels);
-    _state._nextMoveByUser = true;
-    _map.easeTo(
-      interop.EaseToOptions(
-        center: target.center,
-        zoom: target.zoom,
-        duration: duration.inMilliseconds,
-        essential: true,
+  void zoomBy(double levels, Offset around) {
+    if (!_state._mapCreated || levels == 0 || !levels.isFinite) return;
+    if (!_state._gestureMoving) {
+      // Ends a running animation or fling as its own move, and starts a move
+      // of the steps.
+      _state._endAnimation(CameraAnimationResult.cancelled);
+      _map.stop();
+      _state
+        .._gestureMoving = true
+        .._gestureMoveStarted = false;
+    }
+    final zoom = _map.getZoom();
+    _zoomAnchor = around;
+    _zoomEase = StepEase.retarget(
+      _zoomEase,
+      levels,
+      _now,
+      limit: (distance) => distance.clamp(
+        min(_map.getMinZoom() - zoom, 0).toDouble(),
+        max(_map.getMaxZoom() - zoom, 0).toDouble(),
       ),
     );
+    _scheduleStep();
+  }
+
+  void _scheduleStep() {
+    if (_frameTick != null) return;
+    final scheduler = SchedulerBinding.instance;
+    _frameTick = scheduler.scheduleFrameCallback((_) {
+      _frameTick = null;
+      _step();
+    });
+    scheduler.scheduleFrame();
+  }
+
+  /// Applies what the zoom ease moved since the last frame.
+  void _step() {
+    final ease = _zoomEase;
+    if (ease == null || !_state._mapCreated) return;
+    final now = _now;
+    final levels = ease.step(now, limit: maxStepZoom);
+    if (levels != 0) {
+      _map.jumpTo(_cameraAround(_zoomAnchor, zoomBy: levels).options);
+    }
+    if (!ease.isDone(now)) {
+      _scheduleStep();
+      return;
+    }
+    _zoomEase = null;
+    if (!_pointerGesture) _endStepMove();
+  }
+
+  /// Ends the move of the steps.
+  void _endStepMove() {
+    if (!_state._gestureMoving) return;
+    _state._gestureMoving = false;
+    if (_state._gestureMoveStarted) _state._onCameraMoveEnd();
+  }
+
+  /// Stops the step eases where they are, before a camera change that isn't
+  /// part of them.
+  void stopSteps() {
+    if (_frameTick case final id?) {
+      SchedulerBinding.instance.cancelFrameCallbackWithId(id);
+      _frameTick = null;
+    }
+    if (_zoomEase == null) return;
+    _zoomEase = null;
+    if (!_pointerGesture) _endStepMove();
+  }
+
+  /// Stops the step eases with the map.
+  void dispose() {
+    if (_frameTick case final id?) {
+      SchedulerBinding.instance.cancelFrameCallbackWithId(id);
+      _frameTick = null;
+    }
+    _zoomEase = null;
   }
 
   Offset get _mapCenter {

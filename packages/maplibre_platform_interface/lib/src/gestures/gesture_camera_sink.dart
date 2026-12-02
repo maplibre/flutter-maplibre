@@ -21,14 +21,9 @@ abstract interface class GestureCameraSink {
   void gestureEnd({GestureVelocity velocity = GestureVelocity.zero});
 
   /// Zooms in by [levels] (out if negative) around [around] outside of a
-  /// continuous gesture, as for a scroll wheel or a double tap, animated over
-  /// [duration] on web. The other platforms ease the step with the gesture
-  /// recognizer of the map.
-  void zoomBy(
-    double levels,
-    Offset around, {
-    Duration duration = Duration.zero,
-  });
+  /// continuous gesture, as for a scroll wheel or a double tap. The step
+  /// eases, and merges with the steps that follow quickly.
+  void zoomBy(double levels, Offset around);
 }
 
 /// One step of a continuous map gesture, in logical pixels of the map.

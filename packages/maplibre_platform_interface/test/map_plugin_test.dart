@@ -40,11 +40,7 @@ class _Camera implements GestureCameraSink {
   void gestureEnd({GestureVelocity velocity = GestureVelocity.zero}) {}
 
   @override
-  void zoomBy(
-    double levels,
-    Offset around, {
-    Duration duration = Duration.zero,
-  }) => zoomed += levels;
+  void zoomBy(double levels, Offset around) => zoomed += levels;
 }
 
 class _State extends MapLibreMapState {
