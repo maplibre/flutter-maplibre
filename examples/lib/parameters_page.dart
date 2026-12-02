@@ -15,7 +15,7 @@ class _ParametersPageState extends State<ParametersPage> {
   double _minZoom = 0;
   double _maxZoom = 22;
   double _minPitch = 0;
-  double _maxPitch = 85;
+  double _maxPitch = 60;
   GeoBox _lngLatBounds = const GeoBox(
     west: -180,
     east: 179,
@@ -47,7 +47,7 @@ class _ParametersPageState extends State<ParametersPage> {
                   label: 'Pitch',
                   start: _minPitch,
                   end: _maxPitch,
-                  max: 85,
+                  max: 180,
                   onChanged: (range) => setState(() {
                     _minPitch = range.start;
                     _maxPitch = range.end;

@@ -10,8 +10,6 @@
   removed, and debug overlays are only on web.
 - The unused `MapLibreNativeView` widget of `maplibre_native` was removed;
   use `MapLibreMap`.
-- `MapOptions.maxPitch` defaults to 85° and accepts up to 180° on every
-  platform.
 
 ### Features
 
@@ -23,6 +21,7 @@
   to north when they end close to it.
 - Scroll wheel and double tap zoom ease the same way on every platform, and
   quick wheel notches merge into one smooth zoom.
+- `MapOptions.minPitch` and `maxPitch` accept up to 180° on every platform.
 
 ## 0.4.1
 
