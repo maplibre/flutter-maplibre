@@ -63,7 +63,7 @@ class _TerrainPageState extends State<TerrainPage> {
                 style: MapStyle.url(
                   'https://tiles.versatiles.org/assets/styles/satellite/style.json',
                 ),
-                maxPitch: 85,
+                maxPitch: 90,
                 // Innsbruck and the Alps.
                 initCamera: CameraUpdate.position(
                   center: Geographic(lon: 11.39085, lat: 47.27574),
