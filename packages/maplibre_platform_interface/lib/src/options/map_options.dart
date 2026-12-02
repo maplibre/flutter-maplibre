@@ -20,7 +20,7 @@ class MapOptions {
     this.minZoom = 0,
     this.maxZoom = 22,
     this.minPitch = 0,
-    this.maxPitch = 60,
+    this.maxPitch = 85,
     this.maxBounds,
     this.movements = const MapMovements(),
     this.gestures = const MapGestures(),
@@ -64,14 +64,12 @@ class MapOptions {
   /// The maximum zoom level. Allowed values are 0-24. Defaults to 22.
   final double maxZoom;
 
-  /// The minimum camera pitch / tilt. Allowed values on web are 0-85. Allowed
-  /// values on other platforms are 0-60, bigger values will get ignored.
-  ///
+  /// The minimum camera pitch / tilt in degrees. Allowed values are 0-180.
   /// Defaults to 0.
   final double minPitch;
 
-  /// The maximum camera pitch / tilt. Allowed values on web are 0-85. Allowed
-  /// values on other platforms are 0-60, bigger values will get ignored.
+  /// The maximum camera pitch / tilt in degrees. Allowed values are 0-180.
+  /// Defaults to 85, where the camera looks almost along the ground.
   final double maxPitch;
 
   /// The area that the whole view stays in. No constraints are in place if

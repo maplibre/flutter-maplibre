@@ -67,7 +67,7 @@ class _TerrainPageState extends State<TerrainPage> {
                 initCamera: CameraUpdate.position(
                   center: Geographic(lon: 11.39085, lat: 47.27574),
                   zoom: 11,
-                  pitch: 60,
+                  pitch: 75,
                   bearing: -20,
                 ),
               ),

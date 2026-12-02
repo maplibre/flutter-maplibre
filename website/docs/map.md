@@ -22,7 +22,7 @@ MapLibreMap(
     ),
     minZoom: 3,
     maxZoom: 18,
-    maxPitch: 60,
+    maxPitch: 70,
     maxBounds: GeoBox(west: 5, south: 45, east: 17, north: 55),
     movements: MapMovements(pitch: false),
   ),

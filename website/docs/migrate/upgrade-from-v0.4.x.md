@@ -44,3 +44,5 @@ macOS.
   platform, including web. A bearing that ends within 7° of north snaps to
   north. A scroll wheel or a double tap zooms in eased steps, and quick wheel
   notches merge into one zoom, on every platform.
+- `MapOptions.maxPitch` defaults to 85° instead of 60°, and accepts up to
+  180° on every platform. Set `maxPitch: 60` to keep the old limit.

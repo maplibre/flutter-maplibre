@@ -15,7 +15,7 @@ class _ParametersPageState extends State<ParametersPage> {
   double _minZoom = 0;
   double _maxZoom = 22;
   double _minPitch = 0;
-  double _maxPitch = 60;
+  double _maxPitch = 85;
   GeoBox _lngLatBounds = const GeoBox(
     west: -180,
     east: 179,
