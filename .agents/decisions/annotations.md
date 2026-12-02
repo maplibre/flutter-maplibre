@@ -70,3 +70,11 @@
   per feature styling and keeps the layers `const`. `==` works as expressions
   compare deeply. Colors keep their alpha in the CSS color, so `opacity` is a
   field of its own that multiplies it.
+- **`WidgetLayer` reads how the map draws the ground at each marker from
+  `toScreenLocations` of the marker and of short steps east and north of
+  it,** instead of from the camera's bearing and pitch. The steps give the
+  bearing, pitch, roll and the curve of a globe on every platform, and a
+  mirrored pair (east left of north) marks the far side of a globe, where
+  the marker hides but stays in the tree to keep its state. Platforms raise
+  `viewRevision` when screen locations move while the camera stays (a new
+  projection or size), so widgets that depend on the camera rebuild.

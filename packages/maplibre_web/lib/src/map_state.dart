@@ -11,7 +11,7 @@ import 'dart:ui_web';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/scheduler.dart' show SchedulerBinding;
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
@@ -323,6 +323,7 @@ final class MapLibreMapStateWeb extends MapLibreMapState {
       _map.on(
         interop.MapEventType.projectionTransition,
         (interop.MapProjectionEvent event) {
+          _onViewChanged();
           final projection = event.newProjection.dartify();
           effectiveWidget.onProjectionChanged?.call(
             MapEventProjectionChanged(
@@ -335,6 +336,12 @@ final class MapLibreMapStateWeb extends MapLibreMapState {
               },
             ),
           );
+        }.toJS,
+      );
+      _map.on(
+        interop.MapEventType.resize,
+        (interop.MapLibreEvent _) {
+          _onViewChanged();
         }.toJS,
       );
       _updateRenderListener();
@@ -538,6 +545,19 @@ final class MapLibreMapStateWeb extends MapLibreMapState {
       url: transformed,
       headers: headers.jsify(),
     );
+  }
+
+  /// Rebuilds the widgets over the map, whose screen locations moved while
+  /// the camera stayed.
+  void _onViewChanged() {
+    if (!mounted) return;
+    final scheduler = SchedulerBinding.instance;
+    // gl-js may report it while Flutter builds or lays out the map.
+    if (scheduler.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      scheduler.addPostFrameCallback((_) => _onViewChanged());
+      return;
+    }
+    setState(() => viewRevision++);
   }
 
   void _resizeMap() {

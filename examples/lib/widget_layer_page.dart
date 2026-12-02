@@ -12,18 +12,37 @@ class WidgetLayerPage extends StatefulWidget {
 }
 
 class _WidgetLayerPageState extends State<WidgetLayerPage> {
+  StyleController? _style;
+  var _globe = false;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Widget Layer')),
-      body: const MapLibreMap(
-        options: MapOptions(
+      appBar: AppBar(
+        title: const Text('Widget Layer'),
+        actions: [
+          const Text('Globe'),
+          Switch(
+            value: _globe,
+            onChanged: (value) {
+              setState(() => _globe = value);
+              _applyProjection();
+            },
+          ),
+        ],
+      ),
+      body: MapLibreMap(
+        options: const MapOptions(
           initCamera: CameraUpdate.position(
             zoom: 3,
             center: Geographic(lon: 0, lat: -10),
           ),
         ),
-        children: [
+        onStyleLoaded: (style) {
+          _style = style;
+          _applyProjection();
+        },
+        children: const [
           WidgetLayer(
             markers: [
               // A 3D marker
@@ -63,4 +82,8 @@ class _WidgetLayerPageState extends State<WidgetLayerPage> {
       ),
     );
   }
+
+  void _applyProjection() => _style?.setProjection(
+    .literal(_globe ? MapProjection.globe : MapProjection.mercator),
+  );
 }

@@ -82,6 +82,9 @@ abstract class MapEventType {
 
   /// Fired when the map switches its projection.
   static const projectionTransition = 'projectiontransition';
+
+  /// Fired after the map was resized.
+  static const resize = 'resize';
 }
 
 /// An error event of the map, see [MapEventType.error].

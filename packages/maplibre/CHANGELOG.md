@@ -22,6 +22,8 @@
 - Scroll wheel and double tap zoom ease the same way on every platform, and
   quick wheel notches merge into one smooth zoom.
 - `MapOptions.minPitch` and `maxPitch` accept up to 180° on every platform.
+- `WidgetLayer` markers follow the camera roll and the globe, and hide on its
+  far side.
 
 ## 0.4.1
 

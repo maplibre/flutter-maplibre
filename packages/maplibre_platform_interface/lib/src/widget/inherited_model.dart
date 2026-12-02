@@ -28,6 +28,7 @@ class MapLibreInheritedModel extends InheritedModel<MapLibreAspect> {
     this.options,
     this.style,
     this.styleRevision = 0,
+    this.viewRevision = 0,
     this.renderingPaused = false,
     this.plugins,
     super.key,
@@ -50,6 +51,11 @@ class MapLibreInheritedModel extends InheritedModel<MapLibreAspect> {
   /// Counts the notifications of [style], so that the widgets that depend on
   /// the style rebuild when its layers, sources or attributions change.
   final int styleRevision;
+
+  /// Counts the changes of how the map draws the camera's view other than
+  /// the camera's own, such as a new projection or size, so that the widgets
+  /// that depend on the camera rebuild when screen locations change.
+  final int viewRevision;
 
   /// [MapController.isRenderingPaused] when this model was built.
   final bool renderingPaused;
@@ -99,7 +105,8 @@ class MapLibreInheritedModel extends InheritedModel<MapLibreAspect> {
       styleRevision != oldWidget.styleRevision;
 
   bool _cameraChanged(MapLibreInheritedModel oldWidget) =>
-      cameraPosition != oldWidget.cameraPosition;
+      cameraPosition != oldWidget.cameraPosition ||
+      viewRevision != oldWidget.viewRevision;
 
   @override
   bool updateShouldNotify(covariant MapLibreInheritedModel oldWidget) =>

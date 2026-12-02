@@ -73,6 +73,7 @@ void runTests() {
           zoom: 5,
           bearing: 30,
           pitch: 20,
+          roll: 10,
         ),
       );
       final camera = map.controller.getCamera();
@@ -81,6 +82,7 @@ void runTests() {
       expect(camera.zoom, closeTo(5, 1e-6));
       expect(camera.bearing, closeTo(30, 1e-6));
       expect(camera.pitch, closeTo(20, 1e-6));
+      expect(camera.roll, closeTo(10, 1e-6));
       expect(map.controller.camera, isNotNull);
     });
 

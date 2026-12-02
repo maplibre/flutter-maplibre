@@ -53,6 +53,62 @@ void runTests() {
       await expectOnPoint();
     });
 
+    testWidgets('WidgetLayer follows the roll and the curve of a globe', (
+      tester,
+    ) async {
+      const near = Key('near');
+      const far = Key('far');
+      final map = await pumpMap(
+        tester,
+        options: offlineOptions(zoom: 2, pitch: 30, roll: 20),
+        children: [
+          WidgetLayer(
+            markers: [
+              for (final (key, lon) in [(near, 20.0), (far, 180.0)])
+                Marker(
+                  point: Geographic(lon: lon, lat: 10),
+                  size: const Size.square(20),
+                  flat: true,
+                  rotate: true,
+                  child: Container(key: key, color: Colors.red),
+                ),
+            ],
+          ),
+        ],
+      );
+      Offstage offstage(Key key) => tester.widget<Offstage>(
+        find
+            .ancestor(
+              of: find.byKey(key, skipOffstage: false),
+              matching: find.byType(Offstage, skipOffstage: false),
+            )
+            .first,
+      );
+      expect(offstage(far).offstage, isFalse);
+
+      map.style.setProjection(const .literal(.globe));
+      await map.pumpUntil(
+        () => offstage(far).offstage,
+        reason: () => 'the marker on the far side never hid',
+      );
+      expect(offstage(near).offstage, isFalse);
+      // The marker's right points east on the screen.
+      final matrix = tester
+          .widget<Transform>(
+            find.ancestor(
+              of: find.byKey(near),
+              matching: find.byType(Transform),
+            ),
+          )
+          .transform;
+      final [center, east] = map.controller.toScreenLocations(const [
+        Geographic(lon: 20, lat: 10),
+        Geographic(lon: 20.1, lat: 10),
+      ]);
+      final right = Offset(matrix.entry(0, 0), matrix.entry(1, 0));
+      expect(right.direction, closeTo((east - center).direction, 0.02));
+    });
+
     testWidgets('MapScalebar matches the scale of the map', (tester) async {
       final map = await pumpMap(tester, children: const [MapScalebar()]);
       final scalebar = find.descendant(

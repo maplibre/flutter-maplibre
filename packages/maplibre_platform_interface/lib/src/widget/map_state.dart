@@ -47,6 +47,13 @@ abstract class MapLibreMapState extends State<MapLibreMap>
   @override
   CameraPosition? camera;
 
+  /// Counts the changes of how the map draws the view of [camera] other
+  /// than the camera's own, see [MapLibreInheritedModel.viewRevision].
+  /// Platforms raise it, in a `setState`, when screen locations change
+  /// while the camera stays, such as with a new projection or size.
+  @protected
+  int viewRevision = 0;
+
   /// Set to true once the map is initialized and a [MapController.camera]
   /// is set.
   bool isInitialized = false;
@@ -1114,6 +1121,7 @@ abstract class MapLibreMapState extends State<MapLibreMap>
                     options: options,
                     style: style,
                     styleRevision: styleRevision,
+                    viewRevision: viewRevision,
                     renderingPaused: _renderingPaused,
                     plugins: _plugins,
                     child: children!,

@@ -26,6 +26,7 @@ MapOptions offlineOptions({
   double zoom = 4,
   double bearing = 0,
   double pitch = 0,
+  double roll = 0,
   double minZoom = 0,
   double maxZoom = 22,
   MapGestures gestures = const MapGestures(),
@@ -43,6 +44,7 @@ MapOptions offlineOptions({
     zoom: zoom,
     bearing: bearing,
     pitch: pitch,
+    roll: roll,
   ),
 );
 

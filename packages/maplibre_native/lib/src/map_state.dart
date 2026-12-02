@@ -49,6 +49,10 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// move with the extent even while the camera stays.
   int? _shownExtentGeneration;
 
+  /// The style's projection in the frame on screen, which moves screen
+  /// locations, as a new extent does, while the camera stays.
+  mln.ProjectionDefinition? _shownViewProjection;
+
   /// The camera of the last camera event, to report each change once.
   CameraPosition? _eventCamera;
 
@@ -604,10 +608,16 @@ class MapLibreMapStateNative extends MapLibreMapState {
     _shownProjection?.release();
     _shownProjection = projection;
     final shown = frame.view.camera.toCameraPosition();
-    final resized = frame.generation != _shownExtentGeneration;
+    final viewChanged =
+        frame.generation != _shownExtentGeneration ||
+        frame.view.projection != _shownViewProjection;
     _shownExtentGeneration = frame.generation;
-    if (shown == camera && !resized) return;
-    setState(() => camera = shown);
+    _shownViewProjection = frame.view.projection;
+    if (shown == camera && !viewChanged) return;
+    setState(() {
+      camera = shown;
+      if (viewChanged) viewRevision++;
+    });
   }
 
   /// Ends the move once neither a gesture, its glide, nor the gesture
