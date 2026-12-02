@@ -42,4 +42,5 @@ macOS.
   to `null` to draw the style's glyphs.
 - After a fling, the map glides with the momentum of mln-rs on every
   platform, including web. A bearing that ends within 7° of north snaps to
-  north. A scroll wheel zooms in eased steps off web.
+  north. A scroll wheel or a double tap zooms in eased steps, and quick wheel
+  notches merge into one zoom, on every platform.

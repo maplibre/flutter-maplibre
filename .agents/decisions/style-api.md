@@ -20,6 +20,10 @@
   globe that shows Mercator at the current zoom; the event maps it to
   `mercator`. The C API's `ProjectionMode` (axonometric, skew) is a render
   transform, not a projection, and is not exposed.
+- **`setTerrain` takes a `StyleTerrain` value or null**, imperative like
+  `setProjection`, as the terrain is a root property of the style: native
+  writes it with `setStyleRootProperty('terrain', …)` (null resets it),
+  web with gl-js's `setTerrain`.
 - **Image options are a shared `StyleImageOptions` next to `pixelRatio`**,
   which stays its own parameter because `addImageFromCanvas`,
   `addImageFromIconData` and `addImageFromWidget` derive it. Their option

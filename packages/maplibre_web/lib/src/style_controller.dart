@@ -556,6 +556,12 @@ class StyleControllerWeb extends StyleController
       interop.ProjectionSpecification(type: projection.toJson().jsify()!),
     );
   }
+
+  @override
+  void setTerrain(StyleTerrain? terrain) {
+    if (_replaced) return;
+    _map.setTerrain(terrain?.toJson().jsify() as JSObject?);
+  }
 }
 
 /// A transparent PNG of one pixel, the image of an image source until its

@@ -110,6 +110,27 @@ onStyleLoaded: (style) {
 
 A newly loaded style has its own light.
 
+## 3D terrain
+
+`StyleController.setTerrain` draws the map on the heights of a
+[raster DEM source](sources/tiles.md), and `null` draws it flat again.
+`exaggeration` scales the heights:
+
+```dart
+onStyleLoaded: (style) async {
+  await style.sources.add(
+    const RasterDemSource.url(
+      id: 'dem',
+      url: 'https://demotiles.maplibre.org/terrain-tiles/tiles.json',
+      tileSize: 256,
+    ),
+  );
+  style.setTerrain(const StyleTerrain(sourceId: 'dem', exaggeration: 1.5));
+},
+```
+
+A newly loaded style has its own terrain, or none.
+
 ## Default transition
 
 Paint properties without a transition of their own, such as

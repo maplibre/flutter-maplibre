@@ -199,6 +199,12 @@ extension type JsMap._(Camera _) implements Camera {
   /// https://maplibre.org/maplibre-style-spec/projection/
   external void setProjection(ProjectionSpecification projection);
 
+  /// Draws the map on the terrain [terrain], a terrain specification, or flat
+  /// with null.
+  ///
+  /// https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/#setterrain
+  external void setTerrain(JSObject? terrain);
+
   /// Get a Source by its id.
   external SourceSpecification? getSource(String id);
 

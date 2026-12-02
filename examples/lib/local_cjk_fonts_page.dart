@@ -17,9 +17,7 @@ class LocalCjkFontsPage extends StatelessWidget {
         children: [
           const Padding(
             padding: EdgeInsets.only(left: 16, right: 16, bottom: 8),
-            child: Text(
-              "The device's fonts draw the Japanese labels (iOS, macOS, web).",
-            ),
+            child: Text("The device's fonts draw the Japanese labels."),
           ),
           Expanded(
             child: MapLibreMap(

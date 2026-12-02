@@ -209,6 +209,7 @@ export 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
         StyleLight,
         StyleLoadedCallback,
         StyleSources,
+        StyleTerrain,
         StyleTransition,
         SymbolHeightAnchor,
         SymbolPlacement,

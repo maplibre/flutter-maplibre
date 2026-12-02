@@ -375,6 +375,16 @@ abstract class StyleController implements Listenable {
   /// https://maplibre.org/maplibre-style-spec/projection/
   void setProjection(Expression<MapProjection> projection);
 
+  /// Draws the map on 3D terrain of a [RasterDemSource], or flat with null.
+  ///
+  /// ```dart
+  /// await style.sources.add(const RasterDemSource.url(id: 'dem', url: …));
+  /// style.setTerrain(const StyleTerrain(sourceId: 'dem', exaggeration: 1.5));
+  /// ```
+  ///
+  /// https://maplibre.org/maplibre-style-spec/terrain/
+  void setTerrain(StyleTerrain? terrain);
+
   /// Detaches the controller from the style it belongs to, and cleans up
   /// resources. Implementations call `super.dispose()` last.
   ///
@@ -392,6 +402,39 @@ abstract class StyleController implements Listenable {
   void dispose() => _attributionsChanged.dispose();
 }
 
+/// The 3D terrain of a style, which [StyleController.setTerrain] sets.
+///
+/// https://maplibre.org/maplibre-style-spec/terrain/
+///
+/// {@category Basic}
+@immutable
+final class StyleTerrain {
+  /// Creates the terrain of the [RasterDemSource] [sourceId], with its
+  /// heights scaled by [exaggeration].
+  const StyleTerrain({required this.sourceId, this.exaggeration = 1});
+
+  /// The id of the [RasterDemSource] that the terrain's heights come from.
+  final String sourceId;
+
+  /// The factor that the heights are scaled by. Defaults to 1.
+  final double exaggeration;
+
+  /// The terrain as style JSON.
+  Map<String, Object?> toJson() => {
+    'source': sourceId,
+    'exaggeration': exaggeration,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is StyleTerrain &&
+      sourceId == other.sourceId &&
+      exaggeration == other.exaggeration;
+
+  @override
+  int get hashCode => Object.hash(sourceId, exaggeration);
+}
+
 /// The map projections of the style spec.
 ///
 /// https://maplibre.org/maplibre-style-spec/types/#projectiondefinition
@@ -402,11 +445,10 @@ enum MapProjection implements StyleEnum {
   mercator('mercator'),
 
   /// The world as seen from a point in space above the center of the map.
-  /// Only supported on web.
   verticalPerspective('vertical-perspective'),
 
   /// The globe, which is [verticalPerspective] at low zoom levels and
-  /// [mercator] from zoom level 12. Only supported on web.
+  /// [mercator] from zoom level 12.
   globe('globe');
 
   const MapProjection(this.value);

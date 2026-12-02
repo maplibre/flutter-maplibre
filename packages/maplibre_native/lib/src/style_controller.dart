@@ -515,6 +515,10 @@ class StyleControllerNative extends StyleController
       .setStyleRootProperty('projection', {'type': projection.toJson()});
 
   @override
+  void setTerrain(StyleTerrain? terrain) =>
+      _map.discarding.setStyleRootProperty('terrain', terrain?.toJson());
+
+  @override
   void dispose() {
     _disposed = true;
     _cachedAttributions = const [];
