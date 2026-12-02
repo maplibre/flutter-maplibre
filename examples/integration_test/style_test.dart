@@ -1425,7 +1425,8 @@ void runTests() {
       await map.waitForEvent<MapEventError>(
         where: (event) => event.kind == MapErrorKind.glyphs,
       );
-    });
+      // gl-js reports no error event when a glyph range fails to load.
+    }, skip: kIsWeb);
 
     testWidgets('turns label placement transitions off and on', (tester) async {
       // Native fades labels over the style's transition duration, long
