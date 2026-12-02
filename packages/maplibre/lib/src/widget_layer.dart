@@ -38,7 +38,10 @@ class WidgetLayer extends StatelessWidget {
     final points = <Geographic>[
       for (final marker in markers) ...[
         marker.point,
-        Geographic(lon: marker.point.lon + step, lat: marker.point.lat),
+        Geographic(
+          lon: marker.point.lon + _eastStep(marker.point.lon, step),
+          lat: marker.point.lat,
+        ),
         Geographic(
           lon: marker.point.lon,
           lat: marker.point.lat + _northStep(marker.point.lat, step),
@@ -51,7 +54,7 @@ class WidgetLayer extends StatelessWidget {
     for (final (i, m) in markers.indexed) {
       final offset = offsets[i * 3];
       final matrix = _markerMatrix(
-        offsets[i * 3 + 1] - offset,
+        (offsets[i * 3 + 1] - offset) * _eastStep(m.point.lon, step).sign,
         (offsets[i * 3 + 2] - offset) * _northStep(m.point.lat, step).sign,
         flat: m.flat,
         rotate: m.rotate,
@@ -87,6 +90,12 @@ class WidgetLayer extends StatelessWidget {
 /// How many pixels the steps east and north of a marker span, at the
 /// camera's zoom on a flat map.
 const _stepPixels = 10;
+
+/// The step east of a location at [lon], [step] degrees long. It points
+/// west in the eastern half of the world, so that it never crosses the
+/// antimeridian, where a projection may draw it in another copy of the
+/// world.
+double _eastStep(double lon, double step) => lon > 0 ? -step : step;
 
 /// The step north of a location at [lat], for a step of [lon] degrees
 /// east: the same distance on the ground. It points south near the north

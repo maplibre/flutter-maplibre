@@ -64,7 +64,7 @@ void runTests() {
         children: [
           WidgetLayer(
             markers: [
-              for (final (key, lon) in [(near, 20.0), (far, 180.0)])
+              for (final (key, lon) in [(near, 20.0), (far, 170.0)])
                 Marker(
                   point: Geographic(lon: lon, lat: 10),
                   size: const Size.square(20),

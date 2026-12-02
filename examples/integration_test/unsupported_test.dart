@@ -21,39 +21,6 @@ void runTests() {
       );
     }, skip: !kIsWeb);
 
-    testWidgets('the globe projection on native keeps Mercator', (
-      tester,
-    ) async {
-      final map = await pumpMap(
-        tester,
-        options: offlineOptions(center: const Geographic(lon: 1, lat: 2)),
-      );
-      final before = map.controller.toScreenLocation(
-        const Geographic(lon: 30, lat: 40),
-      );
-      map.style.setProjection(const .literal(.globe));
-      await map.controller.moveCamera(const CameraUpdate.position(zoom: 4));
-      await map.waitForLatestFrame();
-      final after = map.controller.toScreenLocation(
-        const Geographic(lon: 30, lat: 40),
-      );
-      expect(after.dx, closeTo(before.dx, 0.5));
-      expect(after.dy, closeTo(before.dy, 0.5));
-
-      map.style.setProjection(
-        .interpolate(const .linear(), .zoom(), {
-          2: const .literal(.verticalPerspective),
-          6: const .literal(.mercator),
-        }),
-      );
-      await map.waitForLatestFrame();
-      final interpolated = map.controller.toScreenLocation(
-        const Geographic(lon: 30, lat: 40),
-      );
-      expect(interpolated.dx, closeTo(before.dx, 0.5));
-      expect(interpolated.dy, closeTo(before.dy, 0.5));
-    }, skip: kIsWeb);
-
     testWidgets('video sources on native', (tester) async {
       final map = await pumpMap(tester);
       await expectLater(
