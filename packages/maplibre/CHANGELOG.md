@@ -3,7 +3,7 @@
 ### Breaking Changes
 
 - Android, iOS, macOS, Windows and Linux render with mln-rs through
-  maplibre-native-ffi 0.202612.0. The `maplibre_native_ffi` backend user
+  maplibre-native-ffi 0.202612.1. The `maplibre_native_ffi` backend user
   define is gone. See the
   [migration guide](https://maplibre.org/flutter-maplibre/docs/migrate/upgrade-from-v0.4.x/).
 - `MapDebugOverlays.renderingStats` and `OfflineTileCountLimitException` were
