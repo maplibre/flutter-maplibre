@@ -17,7 +17,6 @@ layer for the areas and outlines of the same polygons.
 | [`RasterSource`](tiles.md#raster-tiles)                    | Image tiles, such as satellite imagery                | Raster layer                      |
 | [`RasterDemSource`](tiles.md#raster-dem-tiles)             | Elevation tiles                                       | Hillshade and color relief layers |
 | [`ImageSource`](media.md#image)                            | One image at four coordinates                         | Raster layer                      |
-| [`VideoSource`](media.md#video)                            | One video at four coordinates, only on web            | Raster layer                      |
 
 Every source has a named constructor for its input, such as
 `GeoJsonSource.url` and `GeoJsonSource.data`. Add sources once the style has

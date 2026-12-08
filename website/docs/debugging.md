@@ -1,34 +1,9 @@
 ---
 icon: lucide/bug
-description: 'Debug overlays for tiles, collisions and overdraw, the map log in Dart, and a dump of the map state for bug reports.'
+description: 'The map log in Dart, and a dump of the map state for bug reports.'
 ---
 
 # Debugging
-
-## Debug overlays
-
-`MapOptions.debugOverlays` draws debug information over the map, only on web.
-Like every option, it is declarative: change it with `setState` and the map
-turns the overlays on or off.
-
-```dart
-MapLibreMap(
-  options: MapOptions(
-    style: .url(styleUrl),
-    // Show why labels are hidden.
-    debugOverlays: MapDebugOverlays.none(collisionBoxes: true),
-  ),
-);
-```
-
-| Overlay          | Shows                                                       |
-|------------------|-------------------------------------------------------------|
-| `tileBorders`    | The border of each tile, to find out why a tile is missing.  |
-| `collisionBoxes` | The boxes that symbol placement checks. A red box belongs to a label or icon that is hidden because it collides with another one. |
-| `overdraw`       | How often each pixel is drawn; the brighter, the more layers draw it. |
-
-`MapDebugOverlays.none()` turns every overlay off and is the default;
-`MapDebugOverlays()` turns every overlay on.
 
 ## The map log
 

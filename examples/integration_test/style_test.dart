@@ -241,24 +241,6 @@ void runTests() {
           id: 'vector-url',
           url: 'https://example.invalid/tiles.json',
         ),
-        // MapLibre Native has no video sources.
-        if (kIsWeb) ...[
-          const VideoSource.urls(
-            id: 'video',
-            urls: ['https://example.invalid/video.mp4'],
-            coordinates: _quad,
-          ),
-          VideoSource.bytes(
-            id: 'video-bytes',
-            bytes: markerBytes,
-            coordinates: _quad,
-          ),
-          const VideoSource.asset(
-            id: 'video-asset',
-            asset: _markerAsset,
-            coordinates: _quad,
-          ),
-        ],
       ];
       for (final source in sources) {
         await map.style.sources.add(source);

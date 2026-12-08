@@ -93,9 +93,6 @@ class StyleControllerNative extends StyleController
     if (source is ImageSourceBytes || source is ImageSourceProvider) {
       return _addImageSourceImage(source as ImageSource);
     }
-    if (source is VideoSource) {
-      throw UnsupportedError('Video sources are only supported on web.');
-    }
     final json = source.toJson();
     if (json == null) {
       throw UnimplementedError(

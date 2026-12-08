@@ -3,8 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:maplibre/maplibre.dart';
 
-import 'shared/test_map.dart';
-
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   runTests();
@@ -20,24 +18,5 @@ void runTests() {
         throwsA(isA<UnsupportedError>()),
       );
     }, skip: !kIsWeb);
-
-    testWidgets('video sources on native', (tester) async {
-      final map = await pumpMap(tester);
-      await expectLater(
-        map.style.sources.add(
-          const VideoSource.urls(
-            id: 'video',
-            urls: ['https://example.com/video.mp4'],
-            coordinates: LngLatQuad(
-              bottomLeft: Geographic(lon: -10, lat: -10),
-              bottomRight: Geographic(lon: 10, lat: -10),
-              topLeft: Geographic(lon: -10, lat: 10),
-              topRight: Geographic(lon: 10, lat: 10),
-            ),
-          ),
-        ),
-        throwsA(isA<UnsupportedError>()),
-      );
-    }, skip: kIsWeb);
   });
 }

@@ -9,8 +9,10 @@
 - `MapDebugOverlays.renderingStats` and `OfflineTileCountLimitException` were
   removed.
 - Web renders with mln-rs, the engine of the other platforms, instead of
-  maplibre-gl-js. The `window.flutterMapLibre` options changed, debug
-  overlays are gone, and the first map downloads about 2.8 MB.
+  maplibre-gl-js. The `window.flutterMapLibre` options changed, and the
+  first map downloads about 2.8 MB. The web-only `VideoSource`,
+  `MapOptions.debugOverlays`, `onContextLost`, `onContextRestored` and
+  `onProjectionChanged` were removed.
 - The unused `MapLibreNativeView` widget of `maplibre_native` was removed;
   use `MapLibreMap`.
 

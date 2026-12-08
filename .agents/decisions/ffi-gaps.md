@@ -48,11 +48,9 @@
   `setGeoJsonData` treats as done.
 - The C API has no automatic database packing, so the `OfflineManager`
   offers none.
-- Video sources are missing on native: the C API only names the type
-  (`MLN_STYLE_SOURCE_TYPE_VIDEO`). Adding a `VideoSource` throws an
-  `UnsupportedError`, as a layer on it could not render.
-- mln-rs has no debug flags (tile borders, collision boxes, overdraw,
-  rendering stats), so `MapOptions.debugOverlays` is only on web.
+- The C API has no video sources (it only names `MLN_STYLE_SOURCE_TYPE_VIDEO`)
+  and mln-rs no debug flags (tile borders, collision boxes, overdraw), so
+  there is no `VideoSource` and no debug overlays.
 - `addCustomLayer` takes native GPU callbacks on the render thread, which
   Dart can't serve, so there are no custom layers.
 - iOS and macOS run the integration tests only in CI (iOS simulator,

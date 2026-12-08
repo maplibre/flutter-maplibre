@@ -28,7 +28,9 @@ macOS.
 
 | 0.4                                  | 0.5                                                   |
 |--------------------------------------|-------------------------------------------------------|
-| `MapDebugOverlays(renderingStats: …)` | Removed, with the other overlays.                     |
+| `MapOptions.debugOverlays`, `MapDebugOverlays` | Removed.                                    |
+| `VideoSource`                        | Removed.                                              |
+| `onContextLost`, `onContextRestored`, `onProjectionChanged` | Removed.                       |
 | `window.flutterMapLibre` gl-js and PMTiles options | Replaced by `nativeFfiBaseUrl` and `nativeFfiRuntimeBaseUrl`, see [Platform setup](../getting-started/platforms.md#web). |
 | `OfflineTileCountLimitException`     | Removed. Regions have no tile count limit.            |
 | `MapLibreNativeView` (`maplibre_native`) | Removed. Use `MapLibreMap`.                      |

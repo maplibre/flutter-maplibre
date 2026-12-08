@@ -43,9 +43,6 @@ class MapLibreMap extends StatefulWidget {
     this.onSprite,
     this.onRenderingChanged,
     this.onResize,
-    this.onContextLost,
-    this.onContextRestored,
-    this.onProjectionChanged,
     this.layers = const [],
     this.children = const [],
     this.paused = false,
@@ -88,9 +85,6 @@ class MapLibreMap extends StatefulWidget {
     this.onSprite,
     this.onRenderingChanged,
     this.onResize,
-    this.onContextLost,
-    this.onContextRestored,
-    this.onProjectionChanged,
     this.layers = const [],
     this.children = const [],
     this.paused = false,
@@ -251,7 +245,7 @@ class MapLibreMap extends StatefulWidget {
   /// Called when the style, a source, glyphs or a sprite fail to load, or
   /// the map fails to render.
   ///
-  /// Except on web, errors are printed to the log while this is not set.
+  /// Errors are printed to the log while this is not set.
   final MapEventCallback<MapEventError>? onError;
 
   /// Called when a layer uses an image that the style doesn't have. Add it
@@ -263,48 +257,37 @@ class MapLibreMap extends StatefulWidget {
   /// returned [Future], and calls [onStyleImageMissing] only if the image is
   /// still missing. Errors it throws are reported to [FlutterError.onError].
   ///
-  /// Except on web, the frame that needs the image is drawn without it, and the
-  /// icon shows once the image is added.
+  /// The frame that needs the image is drawn without it, and the icon shows
+  /// once the image is added.
   final StyleImageResolver? resolveStyleImage;
 
   /// Called when the map starts to load a style.
   final MapEventCallback<MapEventLoadingStarted>? onLoadingStarted;
 
   /// Called when the map has loaded its style and everything the view needs,
-  /// once per style. On the web it is the first [onIdle] after the style
-  /// changed.
+  /// once per style.
   final MapEventCallback<MapEventLoadingFinished>? onLoadingFinished;
 
   /// Called when a source of the style changes, such as when its TileJSON
-  /// arrives or its GeoJSON data is replaced. On the web only when a
-  /// source's metadata, such as its TileJSON, arrives.
+  /// arrives or its GeoJSON data is replaced.
   final MapEventCallback<MapEventSourceChanged>? onSourceChanged;
 
   /// Called when a tile moves to another step of loading.
-  ///
-  /// Not on web.
   final MapEventCallback<MapEventTile>? onTile;
 
-  /// Called whenever the map rendered a frame. Except on web, it holds the
-  /// frame's statistics.
+  /// Called whenever the map rendered a frame, with the frame's statistics.
   final MapEventCallback<MapEventRenderFrame>? onRenderFrame;
 
   /// Called when the map finished rendering a view, partially while tiles
   /// still load, or fully.
-  ///
-  /// Not on web.
   final MapEventCallback<MapEventRenderMap>? onRenderMap;
 
   /// Called when the map requests or loads glyphs of a font. Failures go to
   /// [onError].
-  ///
-  /// Not on web.
   final MapEventCallback<MapEventGlyphs>? onGlyphs;
 
   /// Called when the map requests or loads a sprite. Failures go to
   /// [onError].
-  ///
-  /// Not on web.
   final MapEventCallback<MapEventSprite>? onSprite;
 
   /// Called when the map stops or resumes rendering, see [paused].
@@ -312,23 +295,6 @@ class MapLibreMap extends StatefulWidget {
 
   /// Called when the map changed its size after its first layout.
   final MapEventCallback<MapEventResize>? onResize;
-
-  /// Called when the browser takes the map's WebGL context away, for
-  /// example after a GPU reset. The map is blank until [onContextRestored].
-  ///
-  /// Only on web.
-  final MapEventCallback<MapEventContextLost>? onContextLost;
-
-  /// Called when the browser gives the map's WebGL context back.
-  ///
-  /// Only on web.
-  final MapEventCallback<MapEventContextRestored>? onContextRestored;
-
-  /// Called when the map switched its projection, see
-  /// [StyleController.setProjection].
-  ///
-  /// Only on web. On every other platform, the map always uses Mercator.
-  final MapEventCallback<MapEventProjectionChanged>? onProjectionChanged;
 
   /// Declarative layers that get displayed.
   final List<Layer> layers;
@@ -349,9 +315,6 @@ class MapLibreMap extends StatefulWidget {
   /// [PageView] or `TabBarView` while another page shows.
   /// [MapController.isRenderingPaused] and [onRenderingChanged] tell
   /// whether the map renders.
-  ///
-  /// On the web the browser already skips hidden maps, and the map only
-  /// renders when it changes, so the flag has no effect there.
   final bool paused;
 
   /// Loads the map library in the background, so that the first map shows

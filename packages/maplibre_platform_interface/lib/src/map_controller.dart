@@ -176,8 +176,6 @@ abstract interface class MapController {
   /// [MapLibreLog.onMessage] shortly after, so keep it set instead of
   /// reading the log right after the `await`. While the app is in the
   /// background, the map has no renderer to log.
-  ///
-  /// Not on web, where it has no effect.
   Future<void> dumpDebugLogs();
 
   /// Captures the map as it is shown, encoded as a PNG image.
