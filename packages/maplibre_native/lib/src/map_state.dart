@@ -199,7 +199,6 @@ class MapLibreMapStateNative extends MapLibreMapState {
       final renderer = await MapRenderer.create(
         extent: extent,
         eventMask: _eventMask = effectiveWidget.eventMask,
-        fastPforEnabled: options.fastPforEnabled,
         localIdeographs: options.localIdeographFontFamily?.isNotEmpty ?? false,
         setUp: _setUp,
         onEvent: _onRuntimeEvent,

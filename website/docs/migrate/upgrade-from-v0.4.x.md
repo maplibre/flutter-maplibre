@@ -7,7 +7,7 @@ description: 'Every breaking change of 0.5 and how to update code written for 0.
 # Upgrade from 0.4.x to 0.5
 
 In 0.5, Android, iOS, macOS, Windows and Linux render with
-[mln-rs](https://github.com/maplibre/mln-rs), through version 0.202612.1 of
+[mln-rs](https://github.com/maplibre/mln-rs), through version 0.202612.2 of
 [maplibre-native-ffi](https://github.com/maplibre/maplibre-native-ffi). Web
 still uses MapLibre GL JS. The
 [changelog](https://pub.dev/packages/maplibre/changelog) lists every change.
@@ -31,6 +31,7 @@ macOS.
 | `MapDebugOverlays(renderingStats: …)` | Removed. The other overlays are only on web.          |
 | `OfflineTileCountLimitException`     | Removed. Regions have no tile count limit.            |
 | `MapLibreNativeView` (`maplibre_native`) | Removed. Use `MapLibreMap`.                      |
+| `MapOptions(fastPforEnabled: …)`     | Removed. MLT tiles that use FastPFOR always decode.   |
 
 ## 3. Behavior changes
 
