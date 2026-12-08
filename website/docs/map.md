@@ -8,8 +8,8 @@ description: 'Map options, camera updates and animations, gestures, feature quer
 
 ## Map options
 
-`MapOptions` configures a `MapLibreMap`. Every option except `initCamera`,
-`fastPforEnabled` and `localIdeographFontFamily` can change at any time, for
+`MapOptions` configures a `MapLibreMap`. Every option except `initCamera` and
+`localIdeographFontFamily` can change at any time, for
 example with `setState()`, and the map follows:
 
 ```dart
@@ -38,7 +38,6 @@ MapLibreMap(
 | `maxBounds`             | The area the whole view stays in. Ignored while the map is drawn as a globe (only on web). |
 | `movements`             | What the user may change, see [Gestures](#gestures).                            |
 | `gestures`              | Which gestures move the map, see [Gestures](#gestures).                         |
-| `fastPforEnabled`       | Decode MLT tiles that use FastPFOR, see [Sources](sources/tiles.md#maplibre-tiles-mlt). Only read once. Always on for web. |
 | `localIdeographFontFamily` | Draw CJK ideographs, kana and Hangul with the device's fonts, a CSS font-family list, instead of downloading the style's glyphs. Defaults to `'sans-serif'`; `null` draws the style's glyphs. Only read once. |
 
 ## Initial camera

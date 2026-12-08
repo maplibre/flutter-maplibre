@@ -100,7 +100,7 @@ has no map-wide padding: pass `padding` with each camera update that should
 keep clear of an overlay, including every bounds fit.
 
 Options of `MapOptions` can change at any time with `setState()`, except
-`initCamera` and `fastPforEnabled`, which are read once.
+`initCamera` and `localIdeographFontFamily`, which are read once.
 
 ## 4. Camera
 
