@@ -3,12 +3,27 @@
 - **Two platform packages: `maplibre_web` for the browser and `maplibre_native`
   for everything else.** One C API serves every native platform, so the
   per-platform packages (android, ios, webview) were removed.
+- **`maplibre_web` renders with the WebAssembly build of maplibre-native-ffi
+  (`@maplibre/native-ffi` and `@maplibre/native-ffi-runtime-webgl` from
+  npm), not maplibre-gl-js.** Both packages then run the same engine with the
+  same behaviour, and `maplibre_web` copies the map state, style controller
+  and extensions of `maplibre_native`. Its `dart:js_interop` binding in
+  `lib/src/mln/` keeps the names of `maplibre_native_ffi`: the value classes
+  are the Dart package's own, copied, and `tool/codegen/mln_web.py` generates
+  their JS conversions and the handle classes from the Dart package and the
+  TypeScript declarations. The runtime loads with the first map, or earlier
+  with `MapLibreMap.preload`, from jsDelivr at the exact version the binding
+  was generated from.
+- **On web the map draws into a canvas that an `HtmlElementView` shows, with
+  `pointer-events: none`.** Flutter has no API to draw a WebGL texture of
+  another context in its own frame, so the browser composites the two
+  canvases; Flutter hit-tests every pointer.
 - **The C API comes from the `maplibre_native_ffi` package on pub.dev
   (0.202612.1, on the mln-rs engine), whose build hook downloads the prebuilt C library of its
   release, checked against digests pinned in the package.** No submodule and
   no local C build are needed; `local_build` (see `build-ci.md`) points the
   hook at one when the C library changes.
-- **Rendering goes only through the texture registry, never platform views.**
+- **Off web, rendering goes only through the texture registry, never platform views.**
   This keeps Flutter composition, transforms, and overlays working.
 - **Windows and Linux render through Vulkan, Android through OpenGL ES, iOS
   and macOS through Metal.** Windows and Linux share Vulkan images with

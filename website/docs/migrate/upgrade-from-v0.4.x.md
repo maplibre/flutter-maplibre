@@ -28,11 +28,16 @@ macOS.
 
 | 0.4                                  | 0.5                                                   |
 |--------------------------------------|-------------------------------------------------------|
-| `MapDebugOverlays(renderingStats: …)` | Removed. The other overlays are only on web.          |
+| `MapDebugOverlays(renderingStats: …)` | Removed, with the other overlays.                     |
+| `window.flutterMapLibre` gl-js and PMTiles options | Replaced by `nativeFfiBaseUrl` and `nativeFfiRuntimeBaseUrl`, see [Platform setup](../getting-started/platforms.md#web). |
 | `OfflineTileCountLimitException`     | Removed. Regions have no tile count limit.            |
 | `MapLibreNativeView` (`maplibre_native`) | Removed. Use `MapLibreMap`.                      |
 
 ## 3. Behavior changes
+
+- Web renders with mln-rs, as every other platform does, instead of
+  maplibre-gl-js. Maps behave the same on every platform. The first map
+  downloads about 2.8 MB, which `MapLibreMap.preload()` can start earlier.
 
 - `StyleController.setProjection` (globe, vertical perspective) and
   `StyleController.light` now work on every platform, not only on web.

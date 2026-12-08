@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:maplibre/maplibre.dart';
@@ -49,11 +48,6 @@ void runTests() {
         map.controller.dumpDebugLogs(),
         reason: 'dumpDebugLogs never completed',
       );
-      if (kIsWeb) {
-        // gl-js has no log.
-        expect(messages, isEmpty);
-        return;
-      }
       await map.pumpUntil(
         () => messages.isNotEmpty,
         reason: () => 'no log message arrived',

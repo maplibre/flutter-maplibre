@@ -8,6 +8,7 @@ library;
 
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
+import 'dart:typed_data';
 
 import 'package:maplibre_web/src/mln/stubs.dart';
 import 'package:maplibre_web/src/mln/values.dart';

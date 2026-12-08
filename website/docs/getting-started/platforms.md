@@ -11,37 +11,53 @@ first, optional steps are collapsed below them. See [Installation](setup.md) for
 
 ## Web
 
-??? note "Optional: choose the version or host maplibre-gl-js yourself"
+The first map loads the map library, about 2.8 MB compressed, from the
+[jsDelivr](https://www.jsdelivr.com/) CDN. Browsers cache it after that.
 
-    The first map loads the latest
-    [maplibre-gl-js](https://github.com/maplibre/maplibre-gl-js) v6 and
-    [PMTiles](https://github.com/protomaps/PMTiles) v4 from the
-    [jsDelivr](https://www.jsdelivr.com/) CDN. To change that, set `window.flutterMapLibre` in the `<head>` tag of
-    your `web/index.html` file. Every option is optional:
+??? note "Optional: load the map library before the first map"
 
-    ```html title="web/index.html" hl_lines="5-12"
+    Call `MapLibreMap.preload()` at app start, without awaiting it, so that the
+    library downloads while the app shows other pages:
+
+    ```dart title="lib/main.dart"
+    void main() {
+      unawaited(MapLibreMap.preload());
+      runApp(const MyApp());
+    }
+    ```
+
+    To start the download while Flutter itself loads, also preload the
+    WebAssembly file in the `<head>` tag of your `web/index.html` file:
+
+    ```html title="web/index.html"
+    <link rel="preload" as="fetch" crossorigin
+      href="https://cdn.jsdelivr.net/npm/@maplibre/native-ffi-runtime-webgl@0.202612.2/maplibre_native_ffi_bg.wasm">
+    ```
+
+??? note "Optional: host the map library yourself"
+
+    Set `window.flutterMapLibre` in the `<head>` tag of your `web/index.html`
+    file. Both options are optional:
+
+    ```html title="web/index.html" hl_lines="5-10"
     <!DOCTYPE html>
     <html>
     <head>
         <!-- other html -->
         <script>
           window.flutterMapLibre = {
-            // An npm version or version range of maplibre-gl-js.
-            maplibreGlVersion: '~6.16.0',
-            // An npm version or version range of PMTiles.
-            pmtilesVersion: '4.5.0',
+            nativeFfiBaseUrl: '/mln/native-ffi/dist',
+            nativeFfiRuntimeBaseUrl: '/mln/native-ffi-runtime-webgl',
           };
         </script>
     </head>
     </html>
     ```
 
-    | Option              | Default    | Description                                                                                  |
-    |---------------------|------------|----------------------------------------------------------------------------------------------|
-    | `maplibreGlVersion` | `^6.0.0`   | The [npm version range](https://docs.npmjs.com/cli/v10/configuring-npm/package-json#dependencies) of maplibre-gl-js, for example `6.16.0`, `~6.16.0` or `>=6.10.0 <6.15.0`. Only v6 is supported. |
-    | `maplibreGlBaseUrl` | jsDelivr   | The URL of a folder with `maplibre-gl.mjs`, `maplibre-gl-worker.mjs` and `maplibre-gl.css` of the same version, for example the `dist` folder of the npm package on your own server. Takes precedence over `maplibreGlVersion`. |
-    | `pmtilesVersion`    | `^4.0.0`   | The npm version range of PMTiles.                                                            |
-    | `pmtilesBaseUrl`    | jsDelivr   | The URL of a folder with `pmtiles.js`. Takes precedence over `pmtilesVersion`.               |
+    | Option                    | Default  | Description                                                                                                      |
+    |---------------------------|----------|------------------------------------------------------------------------------------------------------------------|
+    | `nativeFfiBaseUrl`        | jsDelivr | The URL of the `dist` folder of the npm package `@maplibre/native-ffi`, version 0.202612.2.                      |
+    | `nativeFfiRuntimeBaseUrl` | jsDelivr | The URL of the folder of the npm package `@maplibre/native-ffi-runtime-webgl`, version 0.202612.2, with its `.wasm` files. |
 
 ## Android
 

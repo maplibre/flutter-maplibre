@@ -275,7 +275,8 @@ final class MapRenderer {
   /// The canvas as a PNG, or null if the browser can't read it back.
   Future<Uint8List?> takeSnapshot() async {
     final blob = Completer<web.Blob?>();
-    _canvas.toBlob(blob.complete.toJS, 'image/png');
+    void onBlob(web.Blob? data) => blob.complete(data);
+    _canvas.toBlob(onBlob.toJS, 'image/png');
     final data = await blob.future;
     if (data == null) return null;
     final buffer = await data.arrayBuffer().toDart;

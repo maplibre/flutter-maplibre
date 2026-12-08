@@ -10,7 +10,6 @@ import 'package:integration_test/integration_test.dart';
 import 'package:maplibre/maplibre.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'shared/frame_pixels.dart';
 import 'shared/test_map.dart';
 
 void main() {
@@ -696,18 +695,7 @@ void runTests() {
       final image = (await map.style.getImage('square'))!;
       expect((image.width, image.height), (32, 32));
       expect(image.pixelRatio, 2);
-      // Web always keeps its images.
-      expect(
-        image.options,
-        kIsWeb
-            ? const StyleImageOptions(
-                stretchX: [(4, 8)],
-                stretchY: [(2, 6)],
-                content: Rect.fromLTRB(2, 2, 10, 10),
-                textFitWidth: .stretchOnly,
-              )
-            : options,
-      );
+      expect(image.options, options);
       expect(image.pixels.sublist(0, 4), [255, 0, 0, 255]);
 
       // Straight alpha on every platform, although native keeps the pixels
@@ -1455,14 +1443,11 @@ void runTests() {
       );
 
       final map = await pumpMap(tester, options: options('background'));
-      // maplibre-gl-js fades labels only after the map's first idle.
       await map.waitForEvent<MapEventIdle>();
-      if (kIsWeb) addTearDown(startFramePixels());
       final bytes = Uint8List.sublistView(await rootBundle.load(_markerAsset));
 
       // The center's colors in the frames until it shows the color that
-      // [done] accepts: every frame on web, as often as Flutter can read
-      // them elsewhere. The icon is red, with green 57, over the grey
+      // [done] accepts, as often as Flutter can read them. The icon is red, with green 57, over the grey
       // background, with green 221. A map that already shows that color may
       // render no further frame.
       List<int>? shown;
@@ -1474,7 +1459,7 @@ void runTests() {
             fail('The center never changed, frames: $frames');
           }
           await tester.pump(const Duration(milliseconds: 16));
-          final read = kIsWeb ? takeFramePixels() : [await map.pixelAtCenter()];
+          final read = [await map.pixelAtCenter()];
           frames.addAll(read);
           shown = read.lastOrNull ?? shown;
         }
@@ -1516,7 +1501,6 @@ void runTests() {
       // The frames from zooming in until the icon at the center is drawn in
       // full, and back out until it is hidden.
       Future<List<List<int>>> showIcon() async {
-        if (kIsWeb) takeFramePixels();
         await map.controller.moveCamera(const CameraUpdate.position(zoom: 4.9));
         final frames = await framesUntil((green) => green <= 70);
         await map.controller.moveCamera(const CameraUpdate.position(zoom: 4));

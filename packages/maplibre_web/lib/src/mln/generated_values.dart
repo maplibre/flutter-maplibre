@@ -5347,12 +5347,13 @@ final class ProjectedMeters extends _Value {
 ///
 /// See `mln_log_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
-typedef LogCallback = void Function(
-  LogSeverity severity,
-  LogEvent event,
-  int code,
-  String message,
-);
+typedef LogCallback =
+    void Function(
+      LogSeverity severity,
+      LogEvent event,
+      int code,
+      String message,
+    );
 
 /// A log callback, for `setLogCallback()`.
 ///
@@ -7794,8 +7795,9 @@ final class StyleImageInfo extends _Value {
     this.pixelRatio = 0,
     this.sdf = false,
     this.keepUnused = false,
-  }) : pixels = Uint8List.fromList(pixels ?? const <int>[])
-           .asUnmodifiableView(),
+  }) : pixels = Uint8List.fromList(
+         pixels ?? const <int>[],
+       ).asUnmodifiableView(),
        stretchX = List.unmodifiable(stretchX),
        stretchY = List.unmodifiable(stretchY);
   final int width;
@@ -8701,10 +8703,8 @@ final class PluginTileFetchInfo extends _Value {
 ///
 /// See `mln_plugin_source_fetch_tile_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-typedef PluginSourceFetchTileCallback = void Function(
-  PluginTileFetchInfo info,
-  TileRequestHandle request,
-);
+typedef PluginSourceFetchTileCallback =
+    void Function(PluginTileFetchInfo info, TileRequestHandle request);
 
 /// Details of a tile fetch cancelled by the map.
 ///
@@ -8740,9 +8740,8 @@ final class PluginTileCancelInfo extends _Value {
 ///
 /// See `mln_plugin_source_cancel_tile_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-typedef PluginSourceCancelTileCallback = void Function(
-  PluginTileCancelInfo info,
-);
+typedef PluginSourceCancelTileCallback =
+    void Function(PluginTileCancelInfo info);
 
 /// Callback registration for a plugin source type, passed to
 /// `RegistryBuilderHandle.registerSourceType()`.
@@ -9681,8 +9680,9 @@ final class OfflineRegionInfo extends _Value {
     this.id = 0,
     required this.definition,
     Uint8List? metadata,
-  }) : metadata = Uint8List.fromList(metadata ?? const <int>[])
-           .asUnmodifiableView();
+  }) : metadata = Uint8List.fromList(
+         metadata ?? const <int>[],
+       ).asUnmodifiableView();
   final int id;
   final OfflineRegionDefinition definition;
   final Uint8List metadata;
@@ -10320,8 +10320,9 @@ final class ResourceRequestInfo extends _Value {
     this.priorExpiresUnixMs,
     this.priorEtag = '',
     Uint8List? priorData,
-  }) : priorData = Uint8List.fromList(priorData ?? const <int>[])
-           .asUnmodifiableView();
+  }) : priorData = Uint8List.fromList(
+         priorData ?? const <int>[],
+       ).asUnmodifiableView();
 
   /// The URL as the style names it.
   final String requestedUrl;
@@ -10384,10 +10385,8 @@ final class ResourceRequestInfo extends _Value {
 ///
 /// See `mln_resource_provider_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-typedef ResourceProviderCallback = void Function(
-  ResourceRequestInfo request,
-  ResourceRequestHandle handle,
-);
+typedef ResourceProviderCallback =
+    void Function(ResourceRequestInfo request, ResourceRequestHandle handle);
 
 /// The requests that a resource provider serves.
 ///
@@ -10449,11 +10448,12 @@ final class ResourceProvider {
 ///
 /// See `mln_resource_transform_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-typedef ResourceTransformCallback = void Function(
-  ResourceKind kind,
-  String url,
-  ResourceTransformRequestHandle request,
-);
+typedef ResourceTransformCallback =
+    void Function(
+      ResourceKind kind,
+      String url,
+      ResourceTransformRequestHandle request,
+    );
 
 /// A query parameter that a resource transform rule adds to a URL.
 ///
@@ -11023,7 +11023,7 @@ const int diagnosticMessageCapacity = 4096;
 ///
 /// See `MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-const int frameDemandTokenStillImage = 0xFFFFFFFFFFFFFFFF;
+const int frameDemandTokenStillImage = -1;
 
 /// The most events that one input or tick reports.
 ///

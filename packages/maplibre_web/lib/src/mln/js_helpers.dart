@@ -65,3 +65,14 @@ JSAny encodeBigInt(int value) => _big(value);
 
 /// Decodes an int that the JS binding gives as a number or `bigint`.
 int decodeInt(JSAny? value) => _int(value);
+
+@JS('JSON.stringify')
+external JSString? _stringify(JSAny? value);
+
+/// Decodes a JSON value of JS as `jsonDecode` does, with `Map<String,
+/// Object?>` objects, or null when it is absent.
+Object? decodeJson(JSAny? value) {
+  if (value.isUndefinedOrNull) return null;
+  final json = _stringify(value);
+  return json == null ? null : jsonDecode(json.toDart);
+}
