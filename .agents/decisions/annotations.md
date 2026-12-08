@@ -87,5 +87,5 @@
   widget would reach over the horizon. A left-out marker leaves the tree,
   so that markers off the map cost no build, layout or paint, and loses
   its state; each marker is keyed by its index, so the others keep theirs.
-  Not yet decided by the user: keeping the state with `Offstage` instead,
-  which still builds and lays out every marker.
+  User decision (2026-12-08): drop them rather than keep their state with
+  `Offstage`, which would still build and lay out every marker.
