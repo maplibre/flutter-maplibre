@@ -37,9 +37,6 @@ class _MltServer {
   final HttpServer _server;
   final Uint8List _tile;
 
-  /// Tile requests answered.
-  int tiles = 0;
-
   String get style => jsonEncode({
     'version': 8,
     'sources': {
@@ -69,7 +66,6 @@ class _MltServer {
   Future<void> _serve(HttpRequest request) async {
     final response = request.response;
     if (request.uri.path == '/tiles/0/0/0') {
-      tiles++;
       response.headers.contentType = ContentType(
         'application',
         'vnd.maplibre-tile',
