@@ -76,3 +76,7 @@ Object? decodeJson(JSAny? value) {
   final json = _stringify(value);
   return json == null ? null : jsonDecode(json.toDart);
 }
+
+/// [bytes] as a JS `Uint8Array`. Values hold unmodifiable views, which
+/// `toJS` rejects in DDC, so the bytes are copied.
+JSUint8Array _bytes(Uint8List bytes) => Uint8List.fromList(bytes).toJS;

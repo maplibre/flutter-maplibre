@@ -1315,8 +1315,8 @@ GpuDeviceD3d12ContextResult decodeGpuDeviceD3d12ContextResult(JSAny? a) {
 JSObject encodeGpuDeviceOptions(GpuDeviceOptions v) => _object({
   'backend': v.backend == null ? null : v.backend!.rawValue.toJS,
   'adapterIndex': v.adapterIndex == null ? null : v.adapterIndex!.toJS,
-  'adapterUuid': v.adapterUuid == null ? null : v.adapterUuid!.toJS,
-  'adapterLuid': v.adapterLuid == null ? null : v.adapterLuid!.toJS,
+  'adapterUuid': v.adapterUuid == null ? null : _bytes(v.adapterUuid!),
+  'adapterLuid': v.adapterLuid == null ? null : _bytes(v.adapterLuid!),
   'openGlClientApi': v.openGlClientApi == null
       ? null
       : v.openGlClientApi!.rawValue.toJS,
@@ -2089,7 +2089,7 @@ OfflineRegionExpiry decodeOfflineRegionExpiry(JSAny? a) {
 JSObject encodeOfflineRegionInfo(OfflineRegionInfo v) => _object({
   'id': _big(v.id),
   'definition': encodeOfflineRegionDefinition(v.definition),
-  'metadata': v.metadata.toJS,
+  'metadata': _bytes(v.metadata),
 });
 
 OfflineRegionInfo decodeOfflineRegionInfo(JSAny? a) {
@@ -2389,8 +2389,10 @@ PluginSourceTypeOptions decodePluginSourceTypeOptions(JSAny? a) {
   );
 }
 
-JSObject encodePluginTileBytes(PluginTileBytes v) =>
-    _object({'bytes': v.bytes.toJS, 'times': encodePluginTileTimes(v.times)});
+JSObject encodePluginTileBytes(PluginTileBytes v) => _object({
+  'bytes': _bytes(v.bytes),
+  'times': encodePluginTileTimes(v.times),
+});
 
 PluginTileBytes decodePluginTileBytes(JSAny? a) {
   final o = a! as JSObject;
@@ -2489,7 +2491,7 @@ JSObject encodePremultipliedRgba8Image(PremultipliedRgba8Image v) => _object({
   'width': v.width.toJS,
   'height': v.height.toJS,
   'stride': v.stride.toJS,
-  'pixels': v.pixels.toJS,
+  'pixels': _bytes(v.pixels),
 });
 
 PremultipliedRgba8Image decodePremultipliedRgba8Image(JSAny? a) {
@@ -2827,7 +2829,7 @@ JSObject encodeResourceRequestInfo(ResourceRequestInfo v) => _object({
       ? null
       : _big(v.priorExpiresUnixMs!),
   'priorEtag': v.priorEtag.toJS,
-  'priorData': v.priorData.toJS,
+  'priorData': _bytes(v.priorData),
 });
 
 ResourceRequestInfo decodeResourceRequestInfo(JSAny? a) {
@@ -2871,7 +2873,7 @@ ResourceRequestInfo decodeResourceRequestInfo(JSAny? a) {
 JSObject encodeResourceResponse(ResourceResponse v) => _object({
   'status': v.status.rawValue.toJS,
   'errorReason': v.errorReason.rawValue.toJS,
-  'bytes': v.bytes.toJS,
+  'bytes': _bytes(v.bytes),
   'errorMessage': v.errorMessage.toJS,
   'mustRevalidate': v.mustRevalidate.toJS,
   'modifiedUnixMs': v.modifiedUnixMs == null ? null : _big(v.modifiedUnixMs!),
@@ -3401,7 +3403,7 @@ StyleExpressionType decodeStyleExpressionType(JSAny? a) {
 JSObject encodeStyleImageInfo(StyleImageInfo v) => _object({
   'width': v.width.toJS,
   'height': v.height.toJS,
-  'pixels': v.pixels.toJS,
+  'pixels': _bytes(v.pixels),
   'stretchX': [for (final e in v.stretchX) encodeImageStretch(e)].toJS,
   'stretchY': [for (final e in v.stretchY) encodeImageStretch(e)].toJS,
   'content': v.content == null ? null : encodeImageContent(v.content!),
@@ -3639,7 +3641,7 @@ TextureImageInfo decodeTextureImageInfo(JSAny? a) {
 }
 
 JSObject encodeTextureReadbackResult(TextureReadbackResult v) =>
-    _object({'data': v.data.toJS, 'info': encodeTextureImageInfo(v.info)});
+    _object({'data': _bytes(v.data), 'info': encodeTextureImageInfo(v.info)});
 
 TextureReadbackResult decodeTextureReadbackResult(JSAny? a) {
   final o = a! as JSObject;

@@ -41,7 +41,7 @@ final class RuntimeHandle {
     final r = await _await(
       _call(js, 'createOfflineRegion', [
         encodeOfflineRegionDefinition(definition),
-        metadata.toJS,
+        _bytes(metadata),
       ]),
     );
     return decodeOfflineRegionInfo(r);
@@ -181,7 +181,7 @@ final class RuntimeHandle {
     final r = await _await(
       _call(js, 'updateOfflineRegionMetadata', [
         encodeBigInt(regionId),
-        metadata.toJS,
+        _bytes(metadata),
       ]),
     );
     return decodeOfflineRegionInfo(r);
