@@ -23,6 +23,9 @@
   release, checked against digests pinned in the package.** No submodule and
   no local C build are needed; `local_build` (see `build-ci.md`) points the
   hook at one when the C library changes.
+  `maplibre_native` stays below 0.202612.2 until it moves to it: that
+  release removed `MapOptions.fastPforEnabled`, which
+  `MapOptions.fastPforEnabled` of this plugin sets.
 - **Off web, rendering goes only through the texture registry, never platform views.**
   This keeps Flutter composition, transforms, and overlays working.
 - **Windows and Linux render through Vulkan, Android through OpenGL ES, iOS
