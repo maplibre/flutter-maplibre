@@ -1,0 +1,173 @@
+/// A `dart:js_interop` binding of `@maplibre/native-ffi`, the browser build of
+/// maplibre-native-ffi, under the names of the `maplibre_native_ffi` package.
+///
+/// The handle classes in `runtime.g.dart` are generated from the Dart
+/// package's operations and the TypeScript declarations; this file holds the
+/// module loading, errors and the members that the generator leaves out.
+library;
+
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+
+import 'package:maplibre_web/src/mln/stubs.dart';
+import 'package:maplibre_web/src/mln/values.dart';
+import 'package:web/web.dart' as web;
+
+export 'package:maplibre_web/src/mln/stubs.dart' show NativePointer;
+export 'package:maplibre_web/src/mln/values.dart';
+
+part 'runtime.g.dart';
+
+JSObject? _module;
+
+/// The loaded `@maplibre/native-ffi` browser module.
+JSObject get mlnModule =>
+    _module ?? (throw StateError('maplibre-native-ffi is not loaded'));
+
+/// Whether [loadMlnModule] has finished.
+bool get isMlnModuleLoaded => _module != null;
+
+/// Imports the ES module at [bindingUrl] (`@maplibre/native-ffi`'s
+/// `dist/browser.mjs`) and loads the runtime at [runtimeUrl] (the
+/// `maplibre_native_ffi.js` of a `@maplibre/native-ffi-runtime-*` package).
+Future<void> loadMlnModule(String bindingUrl, String runtimeUrl) async {
+  if (_module != null) return;
+  final module = await importModule(bindingUrl.toJS).toDart;
+  await _await(module.callMethod('loadModule'.toJS, runtimeUrl.toJS));
+  _module = module;
+}
+
+/// The error of a failed call, as `maplibre_native_ffi` throws it.
+class MaplibreException implements Exception {
+  /// Creates an error with [status] and [diagnostic].
+  const MaplibreException(this.status, this.diagnostic, {this.generation = 0});
+
+  /// The status of the failed call.
+  final Status status;
+
+  /// The diagnostic message, which may be empty.
+  final String diagnostic;
+
+  /// The map snapshot generation that a failed map command published.
+  final int generation;
+
+  @override
+  String toString() => diagnostic.isEmpty ? '$status' : '$status: $diagnostic';
+}
+
+/// The generations that a command published.
+final class CommandCompletion {
+  /// Creates a completion.
+  const CommandCompletion({
+    required this.generation,
+    required this.renderUpdateGeneration,
+  });
+
+  /// The map snapshot generation that a map command published.
+  final int generation;
+
+  /// The first map render update that includes the command.
+  final int renderUpdateGeneration;
+}
+
+Never _rethrow(Object error, StackTrace stack) {
+  final js = error as JSAny?;
+  if (js.isA<JSObject>() && (js! as JSObject).has('status')) {
+    final error = js as JSObject;
+    throw MaplibreException(
+      Status.fromRawValue(decodeInt(error['status'])),
+      (error['diagnostic'] as JSString?)?.toDart ?? '',
+      generation: error.has('generation') ? decodeInt(error['generation']) : 0,
+    );
+  }
+  Error.throwWithStackTrace(error, stack);
+}
+
+JSAny? _call(JSObject target, String method, List<JSAny?> args) {
+  try {
+    return target.callMethodVarArgs(method.toJS, args);
+  } on Object catch (error, stack) {
+    _rethrow(error, stack);
+  }
+}
+
+Future<JSAny?> _await(JSAny? promise) async {
+  try {
+    return await (promise! as JSPromise<JSAny?>).toDart;
+  } on Object catch (error, stack) {
+    _rethrow(error, stack);
+  }
+}
+
+/// Creates a runtime, as `RuntimeHandle.create` does.
+RuntimeHandle createRuntime({RuntimeOptions? options}) {
+  final runtimeClass = mlnModule['RuntimeHandle']! as JSObject;
+  return RuntimeHandle._(
+    _call(runtimeClass, 'create', [
+          if (options != null) encodeRuntimeOptions(options),
+        ])!
+        as JSObject,
+  );
+}
+
+/// The handle of [object] in the runtime's object table (`WebObject`), as a
+/// `NativePointer` for a `WebCanvasTarget`. Close the returned handle once
+/// the call that takes it returns.
+({NativePointer pointer, void Function() close}) webObjectOf(JSObject object) {
+  final webObjectClass = mlnModule['WebObject']! as JSObject;
+  final webObject = _call(webObjectClass, 'of', [object])! as JSObject;
+  return (
+    pointer: NativePointer(decodeInt(webObject['handle'])),
+    close: () => _call(webObject, 'close', []),
+  );
+}
+
+/// Sets the log callback of the library.
+void setLogCallback(LogHandler handler) =>
+    _call(mlnModule, 'setLogCallback', [encodeLogHandler(handler)]);
+
+/// Clears the log callback of the library.
+void clearLogCallback() => _call(mlnModule, 'clearLogCallback', []);
+
+/// A GPU device; on the web the runtime creates its own.
+final class GpuDeviceHandle {
+  GpuDeviceHandle._(this.js);
+
+  /// The JS handle.
+  final JSObject js;
+}
+
+/// A frame acquired from a render session; not used on the web.
+final class AcquiredFrameHandle {
+  AcquiredFrameHandle._(this.js);
+
+  /// The JS handle.
+  final JSObject js;
+}
+
+/// A tile request of a plugin source; not used on the web.
+final class TileRequestHandle {}
+
+/// A registry of plugin sources; not used on the web.
+final class RegistryHandle {}
+
+/// A resource request; not used on the web.
+final class ResourceRequestHandle {}
+
+/// A resource transform request; not used on the web.
+final class ResourceTransformRequestHandle {}
+
+/// The asynchronous readiness of a map.
+extension MapHandleReady on MapHandle {
+  /// Completes once the map can render.
+  Future<void> get ready => _await(js['ready']);
+}
+
+/// The asynchronous readiness of a render session.
+extension RenderSessionHandleReady on RenderSessionHandle {
+  /// Completes once the session renders to its target.
+  Future<void> get ready => _await(js['ready']);
+}
+
+/// Keeps `package:web` in the import graph for the canvas types.
+typedef HtmlCanvas = web.HTMLCanvasElement;

@@ -354,6 +354,12 @@ class MapLibreMap extends StatefulWidget {
   /// renders when it changes, so the flag has no effect there.
   final bool paused;
 
+  /// Loads the map library in the background, so that the first map shows
+  /// sooner. Only on web, where the library otherwise loads with the first
+  /// map; call it at app start, for example before `runApp`, without
+  /// awaiting it. A failed load is tried again by the next map.
+  static Future<void> preload() => MapLibrePlatform.instance.preload();
+
   @override
   State<MapLibreMap> createState() =>
       // ignore: no_logic_in_create_state

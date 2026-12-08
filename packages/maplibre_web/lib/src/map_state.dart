@@ -1,917 +1,724 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:js_interop';
-import 'dart:js_interop_unsafe';
 import 'dart:math';
-import 'dart:typed_data' show Uint8ClampedList, Uint8List;
-import 'dart:ui';
-import 'dart:ui' as ui;
-import 'dart:ui_web';
+import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show listEquals;
-import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart';
-import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
-import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
-import 'package:maplibre_web/src/camera_padding_reset.dart';
 import 'package:maplibre_web/src/extensions.dart';
-import 'package:maplibre_web/src/frame_sync.dart';
-import 'package:maplibre_web/src/interop/interop.dart' as interop;
-import 'package:maplibre_web/src/interop/json.dart';
-import 'package:maplibre_web/src/loader.dart';
-import 'package:maplibre_web/src/mercator_pan.dart';
-import 'package:web/web.dart' hide PointerEvent;
+import 'package:maplibre_web/src/map_renderer.dart';
+import 'package:maplibre_web/src/mln/runtime.dart' as mln;
+import 'package:maplibre_web/src/style_controller.dart';
 
-part 'style_controller.dart';
+/// MapLibre Native, rendered by the WebAssembly build of its C API into a
+/// canvas that an [HtmlElementView] shows.
+class MapLibreMapStateWeb extends MapLibreMapState {
+  MapRenderer? _renderer;
 
-/// Matches a CSS font-family list without names: only commas, quotes and
-/// whitespace.
-final _noFontNames = RegExp(r'''^[\s,'"]*$''');
+  /// The events that the map queues, see `MapLibreMapExt.eventMask`.
+  mln.RuntimeEventFlag? _eventMask;
 
-/// The web specific implementation of the [MapLibreMap] widget.
-final class MapLibreMapStateWeb extends MapLibreMapState {
-  late HTMLDivElement _htmlElement;
-  late interop.JsMap _map;
-
-  /// The milliseconds that label placement changes fade over while their
-  /// transitions are on: the map's own value, read once [_map] exists.
-  late num _placementFadeDuration;
-
-  /// maplibre-gl-js is loaded, so the platform view can create [_map].
-  var _jsLoaded = false;
-
-  /// The platform view created [_map].
-  var _mapCreated = false;
-
-  /// The running [animateCamera], whose moves carry its id.
-  _WebCameraAnimation? _animation;
-  var _animationIds = 0;
-  final _cameraPaddingReset = CameraPaddingReset();
-  bool _nextGestureCausedByController = false;
-
-  /// The attributions that the widgets in [MapLibreMap.children] last saw.
-
-  /// A gesture or its fling moves the camera; [_gestureMoveStarted] once it
-  /// has reported the start of the move.
-  var _gestureMoving = false;
-  var _gestureMoveStarted = false;
-
-  /// The next camera move comes from a scroll wheel or double tap.
-  var _nextMoveByUser = false;
-
-  /// Camera writes that only work out a gesture's target camera, and that
-  /// the camera events don't report.
-  var _silentCamera = false;
-
-  /// A pointer that may open the browser's context menu went down on the
-  /// map, which rotates and tilts with it instead.
-  var _suppressContextMenu = false;
-  Timer? _contextMenuTimer;
-  late final JSFunction _onContextMenu = ((Event event) {
-    if (!_suppressContextMenu) return;
-    _suppressContextMenu = false;
-    event.preventDefault();
-  }).toJS;
-
-  late final _gestureCamera = _WebGestureCamera(this);
+  /// The map, from its creation on, before [_renderer] exists.
+  mln.MapHandle? _map;
+  Future<void>? _creating;
+  var _disposed = false;
 
   @override
-  late final GestureCameraSink gestureCamera =
-      FrameAlignedGestureCamera.isNeeded
-      ? FrameAlignedGestureCamera(_gestureCamera)
-      : _gestureCamera;
+  StyleControllerNative? style;
 
-  /// Get the [MapOptions] from [MapLibreMap.options].
-  @override
-  MapOptions get options => widget.options;
+  /// Whether the camera constraints of [MapOptions] wait for the first
+  /// style, see [_setUp].
+  var _constraintsAfterStyle = false;
 
-  @override
-  StyleControllerWeb? style;
+  /// The core constrains the whole view to the bounds instead of only the
+  /// camera center, see [_applyOptions].
+  var _constrainScreen = false;
 
-  /// Completes with [style] once the style that loads has loaded, and is
-  /// replaced by [_setStyle] while another style loads.
-  var _styleReady = Completer<StyleControllerWeb>();
+  /// A projection of the latest published camera. Closed whenever the camera
+  /// or extent changes, because a projection never sees later map changes.
+  mln.MapProjectionHandle? _projection;
 
-  /// The [MapLibreMap.resolveStyleImage] calls in progress, by the
-  /// [_styleReady] of their style and the image id.
-  final _resolvingImages = <(Object, String), Future<void>>{};
+  /// The projection of the map frame on screen. The map image trails the
+  /// latest camera by a frame or two, so [camera] and screen locations follow
+  /// this one, and widgets over the map stay on what they mark.
+  mln.MapProjectionHandle? _shownProjection;
 
-  /// The images that gl-js is about to report for a style that was replaced
-  /// while they resolved, with the number of reports to skip.
-  final _replacedMissingImages = <String, int>{};
+  /// The session extent generation of the frame on screen. Screen locations
+  /// move with the extent even while the camera stays.
+  int? _shownExtentGeneration;
 
-  /// Runs [MapLibreMap.resolveStyleImage] for [id]. Tiles ask for images
-  /// before the style controller exists, and after setStyle until the new
-  /// style loads, so this waits for the controller of the loading style.
-  Future<void> _resolveStyleImage(String id) => _styleReady.future
-      .then((style) {
-        final resolve = effectiveWidget.resolveStyleImage;
-        if (resolve == null || !mounted) return null;
-        return resolve(style, id);
-      })
-      // gl-js ignores a failed resolver, so its error is reported here.
-      .catchError((Object error, StackTrace stack) {
-        FlutterError.reportError(
-          FlutterErrorDetails(
-            exception: error,
-            stack: stack,
-            library: 'maplibre_web',
-            context: ErrorDescription('while resolving the style image "$id"'),
-          ),
-        );
-      });
+  /// The style's projection in the frame on screen, which moves screen
+  /// locations, as a new extent does, while the camera stays.
+  mln.ProjectionDefinition? _shownViewProjection;
+
+  /// The terrain of the frame that Flutter shows, see [_onFrameShown].
+  StyleTerrain? _shownTerrain;
+
+  /// The camera of the last camera event, to report each change once.
+  CameraPosition? _eventCamera;
+
+  var _gestureActive = false;
+
+  /// Ends a running fling as its own move, before a camera change that isn't
+  /// part of it.
+  void _endFling() {
+    if (_gestureCamera.stopFling()) _onCameraIdle();
+  }
+
+  /// Ends a running fling and stops the eases of discrete deltas, as their
+  /// own move, before a camera change of the app.
+  void _endGestureMotion() {
+    final steps = _gestureCamera.stopSteps();
+    if (_gestureCamera.stopFling() || steps) _onCameraIdle();
+  }
+
+  var _cameraMoving = false;
+
+  /// The running camera animation, to jump to its target when the map
+  /// pauses and to report whether it was cancelled.
+  _CameraAnimationRun? _animation;
+
+  /// Why the camera moves, from the start of the move on.
+  CameraChangeReason _moveReason = CameraChangeReason.map;
+
+  /// Whether the app is hidden, which puts the renderer to sleep, see
+  /// [MapRenderer.setAsleep].
+  bool _appHidden = switch (WidgetsBinding.instance.lifecycleState) {
+    AppLifecycleState.hidden || AppLifecycleState.paused => true,
+    _ => false,
+  };
+
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
-    platformViewRegistry.registerViewFactory(viewName, (
-      int viewId, [
-      dynamic params,
-    ]) {
-      _htmlElement = HTMLDivElement()
-        ..style.padding = '0'
-        ..style.margin = '0'
-        ..style.height = '100%'
-        ..style.width = '100%'
-        // Flutter hit-tests every pointer and recognizes the gestures, so
-        // widgets over the map keep theirs.
-        ..style.pointerEvents = 'none';
-
-      final mapOptions = interop.MapOptions(
-        container: _htmlElement,
-        style: _jsStyle(options.style),
-        attributionControl: false,
-        // MapGestureDetector handles the input.
-        interactive: false,
-        transformRequest: _transformRequest.toJS,
-      );
-      // gl-js draws the style's glyphs for `false`. A list without names,
-      // such as `''`, would otherwise turn local drawing on with no font.
-      final fontFamily = options.localIdeographFontFamily?.trim();
-      mapOptions.localIdeographFontFamily =
-          fontFamily == null || _noFontNames.hasMatch(fontFamily)
-          ? false.toJS
-          : fontFamily.toJS;
-      _map = interop.JsMap(mapOptions);
-      // gl-js's default if its private field is gone.
-      _placementFadeDuration = _map.fadeDuration ?? 300;
-      _mapCreated = true;
-
-      document.body?.appendChild(_htmlElement);
-      // Invoke the onMapCreated callback async to avoid getting it called
-      // during the widget build.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        // The map has the size of its platform view only now, so bounds are
-        // fitted again for it.
-        if (initialCamera case final CameraUpdateFit initCamera) {
-          _resizeMap();
-          _applyInitialCamera(initCamera);
-        }
-        effectiveWidget.onMapCreated?.call(this);
-        _onLoadingStarted();
-        setState(() => isInitialized = true);
-      });
-      _resizeMap();
-
-      // set options
-      _map.setMinZoom(options.minZoom);
-      _map.setMaxZoom(options.maxZoom);
-      _map.setMinPitch(options.minPitch);
-      _map.setMaxPitch(options.maxPitch);
-      _map.setMaxBounds(options.maxBounds?.toJs());
-      _applyDebugOverlays(options.debugOverlays, const .none());
-      // Without an initial camera, the map takes the style's camera once it
-      // loads.
-      if (initialCamera case final initCamera?) {
-        _applyInitialCamera(initCamera);
-      }
-
-      // add callbacks
-      // style.load, not load: load waits for the tiles of the first viewport,
-      // and those wait for the images of the resolver, which waits for the
-      // style controller.
-      _map.on(
-        interop.MapEventType.styleLoad,
-        (JSAny _) {
-          _onStyleLoaded();
-        }.toJS,
-      );
-      _map.on(
-        interop.MapEventType.data,
-        (interop.MapDataEvent event) {
-          if (event.dataType == 'source' &&
-              event.sourceDataType == 'metadata') {
-            if (event.sourceId case final sourceId?) {
-              effectiveWidget.onSourceChanged?.call(
-                MapEventSourceChanged(sourceId: sourceId),
-              );
-            }
-          }
-          // The events on which the gl-js attribution control updates.
-          if (event.dataType == 'style' ||
-              event.sourceDataType == 'metadata' ||
-              event.sourceDataType == 'visibility') {
-            style?.checkAttributions();
-          }
-          if (event.sourceDataType == 'metadata') style?.refreshTileJson();
-          // A tile of the terrain lifts the ground under the widgets.
-          if (style?.terrain case final terrain?
-              when event.sourceId == terrain.sourceId) {
-            _onViewChanged();
-          }
-        }.toJS,
-      );
-      _map.on(
-        interop.MapEventType.idle,
-        (interop.MapMouseEvent event) {
-          effectiveWidget.onIdle?.call(const MapEventIdle());
-          if (_loading) {
-            _loading = false;
-            effectiveWidget.onLoadingFinished?.call(
-              const MapEventLoadingFinished(),
-            );
-          }
-        }.toJS,
-      );
-      _map.on(
-        interop.MapEventType.error,
-        (interop.MapErrorEvent event) {
-          final error = event.error;
-          final message = switch (error) {
-            final error? => (error as interop.JsError).message ?? '$error',
-            null => 'Unknown error',
-          };
-          final sourceId = event.sourceId;
-          final onError = effectiveWidget.onError;
-          if (onError == null) {
-            debugPrint('maplibre_web: $message');
-            return;
-          }
-          onError(
-            MapEventError(
-              kind: sourceId == null ? MapErrorKind.other : MapErrorKind.source,
-              message: message,
-              sourceId: sourceId,
-            ),
-          );
-        }.toJS,
-      );
-      // gl-js awaits the resolver, then fires styleimagemissing for the
-      // images that are still missing.
-      _map.setMissingStyleImageResolver(
-        ((String id) {
-          if (effectiveWidget.resolveStyleImage == null) return null;
-          // gl-js asks once per tile batch, so the requests of one image share
-          // a resolve, until it completes or the style changes.
-          final ready = _styleReady;
-          final styleObject = _map.styleObject;
-          final key = (ready, id);
-          final resolving = _resolvingImages[key] ??= _resolveStyleImage(id)
-              .whenComplete(() {
-                // Not returned: whenComplete would wait for this very future.
-                _resolvingImages.remove(key);
-              });
-          return resolving.then((_) {
-            // gl-js reports the image right after this request, also when
-            // the style was replaced meanwhile, as a diffed setStyle keeps
-            // its style object. The image of a replaced style isn't reported.
-            // A style rebuilt from scratch is a new style object, and the
-            // report of the old one never reaches the map.
-            if (ready != _styleReady &&
-                _map.styleObject == styleObject &&
-                !_map.hasImage(id)) {
-              _replacedMissingImages.update(
-                id,
-                (count) => count + 1,
-                ifAbsent: () => 1,
-              );
-            }
-          }).toJS;
-        }).toJS,
-      );
-      _map.on(
-        interop.MapEventType.styleImageMissing,
-        (interop.MapStyleImageMissingEvent event) {
-          final id = event.id;
-          switch (_replacedMissingImages[id]) {
-            case null:
-              break;
-            case 1:
-              _replacedMissingImages.remove(id);
-              return;
-            case final count:
-              _replacedMissingImages[id] = count - 1;
-              return;
-          }
-          effectiveWidget.onStyleImageMissing?.call(
-            MapEventStyleImageMissing(id: id),
-          );
-        }.toJS,
-      );
-      _map.on(
-        interop.MapEventType.webglContextLost,
-        (interop.MapLibreEvent event) {
-          effectiveWidget.onContextLost?.call(const MapEventContextLost());
-        }.toJS,
-      );
-      _map.on(
-        interop.MapEventType.webglContextRestored,
-        (interop.MapLibreEvent event) {
-          effectiveWidget.onContextRestored?.call(
-            const MapEventContextRestored(),
-          );
-        }.toJS,
-      );
-      _map.on(
-        interop.MapEventType.projectionTransition,
-        (interop.MapProjectionEvent event) {
-          _onViewChanged();
-          final projection = event.newProjection.dartify();
-          effectiveWidget.onProjectionChanged?.call(
-            MapEventProjectionChanged(
-              // gl-js reports a globe that shows Mercator at the current
-              // zoom level as `globe-mercator`.
-              projection: switch (projection) {
-                'globe' => MapProjection.globe,
-                'vertical-perspective' => MapProjection.verticalPerspective,
-                _ => MapProjection.mercator,
-              },
-            ),
-          );
-        }.toJS,
-      );
-      _map.on(
-        interop.MapEventType.terrain,
-        (interop.MapLibreEvent _) {
-          _onViewChanged();
-        }.toJS,
-      );
-      _map.on(
-        interop.MapEventType.resize,
-        (interop.MapLibreEvent _) {
-          _onViewChanged();
-        }.toJS,
-      );
-      _updateRenderListener();
-      _map.on(
-        interop.MapEventType.moveStart,
-        (interop.MapLibreEvent event) {
-          if (!_cameraPaddingReset.shouldForward(event)) return;
-          if (_silentCamera) return;
-          // A gesture moves the camera in many steps but reports one move.
-          if (_gestureMoving) {
-            if (_gestureMoveStarted) return;
-            _gestureMoveStarted = true;
-          }
-          final CameraChangeReason reason;
-          if (_gestureMoving || _nextMoveByUser) {
-            _nextMoveByUser = false;
-            reason = CameraChangeReason.gesture;
-          } else if (_nextGestureCausedByController) {
-            _nextGestureCausedByController = false;
-            reason = CameraChangeReason.programmatic;
-          } else {
-            reason = CameraChangeReason.map;
-          }
-          _moveReason = reason;
-          _report(
-            () => effectiveWidget.onCameraMoveStart?.call(
-              MapEventCameraMoveStart(reason: reason),
-            ),
-          );
-        }.toJS,
-      );
-      _map.on(
-        interop.MapEventType.move,
-        (interop.MapLibreEvent event) {
-          if (!_cameraPaddingReset.shouldForward(event)) return;
-          if (_silentCamera) return;
-          final mapCamera = getCamera();
-          setState(() => camera = mapCamera);
-          final reason = _moveReason;
-          _report(
-            () => effectiveWidget.onCameraMove?.call(
-              MapEventCameraMove(camera: mapCamera, reason: reason),
-            ),
-          );
-        }.toJS,
-      );
-      _map.on(
-        interop.MapEventType.moveEnd,
-        (interop.MapLibreEvent event) {
-          if (!_cameraPaddingReset.shouldForward(event)) return;
-          final animation = _animation;
-          if (animation != null &&
-              _CameraAnimationEventData._(event).flutterMapLibreAnimation ==
-                  animation.id) {
-            _endAnimation(CameraAnimationResult.completed);
-          }
-          if (_silentCamera || _gestureMoving) return;
-          _onCameraMoveEnd();
-        }.toJS,
-      );
-
-      return _htmlElement;
-    });
-    document.addEventListener('contextmenu', _onContextMenu);
     super.initState();
-    _jsLoaded = isMapLibreGlJsLoaded;
-    if (_jsLoaded) return;
-    loadMapLibreGlJs().then(
-      (_) {
-        if (mounted) setState(() => _jsLoaded = true);
+    _lifecycle = AppLifecycleListener(
+      onHide: () {
+        _appHidden = true;
+        _syncSleep();
       },
-      onError: (Object error, StackTrace stackTrace) =>
-          FlutterError.reportError(
-            FlutterErrorDetails(
-              exception: error,
-              stack: stackTrace,
-              library: 'maplibre_web',
-              context: ErrorDescription('while loading maplibre-gl-js'),
-            ),
-          ),
+      onShow: () {
+        _appHidden = false;
+        _syncSleep();
+      },
     );
   }
 
-  /// Draws a frame and reads the canvas it was drawn in, scaled when
-  /// another pixel ratio was asked for.
+  /// Sleeps while the app is hidden, see [MapRenderer.setAsleep].
+  void _syncSleep() {
+    if (_disposed) return;
+    _renderer?.setAsleep(asleep: _appHidden);
+  }
+
+  /// Why the camera changes next. Runtime events arrive after the change was
+  /// submitted, possibly after a short gesture already ended, so the reason
+  /// is taken when the change is made.
+  CameraChangeReason? _nextChangeReason;
+
+  late final _gestureCamera = _NativeGestureCamera(this);
+
+  @override
+  GestureCameraSink get gestureCamera => _gestureCamera;
+
+  @override
+  Widget buildPlatformWidget(BuildContext context) {
+    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final extent = mln.LogicalExtent(
+          width: constraints.maxWidth.isFinite
+              ? constraints.maxWidth.floor().clamp(1, 16384)
+              : 256,
+          height: constraints.maxHeight.isFinite
+              ? constraints.maxHeight.floor().clamp(1, 16384)
+              : 256,
+          scaleFactor: pixelRatio,
+        );
+        final renderer = _renderer;
+        if (renderer == null) {
+          _creating ??= _create(extent, pixelRatio);
+          return const SizedBox.expand();
+        }
+        if (renderer.extent != extent) {
+          renderer.resize(extent);
+          _invalidateProjection();
+        }
+        return Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: (_) => _map?.discarding.cancelCameraTransitions(),
+          // Flutter hit-tests every pointer and recognizes the gestures; an
+          // opaque platform view would win every pointer the arena sweeps.
+          child: HtmlElementView(
+            viewType: renderer.viewType,
+            hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Future<Uint8List?> takeSnapshot({double? pixelRatio}) async {
     assert(
       pixelRatio == null || (pixelRatio > 0 && pixelRatio.isFinite),
       'pixelRatio must be finite and > 0',
     );
-    // A capture from MapLibreMap.onRenderFrame reads the canvas of the frame
-    // being reported. Any other capture draws a frame, but gl-js reports
-    // camera, idle and load events from inside a frame, where a redraw
-    // starts a frame within the frame and throws, so it first waits for a
-    // microtask, which runs once gl-js has returned.
-    final inFrame = _reportingFrame;
-    if (!inFrame) await Future<void>.value();
-    if (!mounted || !_mapCreated) return null;
-    // context.size throws for a map that has yet to be laid out, which a
-    // map that is built off screen has not been.
-    final box = context.findRenderObject();
-    if (box is! RenderBox || !box.hasSize || box.size.isEmpty) return null;
-    final size = box.size;
-    final ratio = pixelRatio ?? MediaQuery.devicePixelRatioOf(context);
-    // The same size as a capture of the map's layer on the other platforms.
-    final width = (size.width * ratio).ceil();
-    final height = (size.height * ratio).ceil();
-    // The browser clears the canvas of the map once it has shown the frame,
-    // so the map draws one here and the pixels are copied below, in the same
-    // task: an await before the copy would read a canvas that was cleared.
-    // Drawing a frame from onRenderFrame would report it and call back here.
-    if (!inFrame) _map.redraw();
-    final canvas = _map.getCanvas();
-    // The canvas has the resolution the browser draws the map in, so it is
-    // scaled for another pixel ratio.
-    if (width == canvas.width && height == canvas.height) return _png(canvas);
-    final scaled = (document.createElement('canvas') as HTMLCanvasElement)
-      ..width = width
-      ..height = height;
-    (scaled.getContext('2d')! as CanvasRenderingContext2D).drawImage(
-      canvas,
-      0,
-      0,
-      width,
-      height,
-    );
-    final png = await _png(scaled);
-    // Releases the pixels of the canvas now rather than at a collection.
-    scaled
-      ..width = 0
-      ..height = 0;
-    return png;
+    if (!mounted) return null;
+    return _renderer?.takeSnapshot();
   }
 
-  /// The pixels of [canvas], encoded as a PNG image. `toBlob` copies them
-  /// when it is called and encodes them off the main thread, where
-  /// `toDataURL` would encode on it and go through base64.
-  static Future<Uint8List?> _png(HTMLCanvasElement canvas) async {
-    final encoded = Completer<Blob?>();
-    void onEncoded(Blob? blob) => encoded.complete(blob);
-    canvas.toBlob(onEncoded.toJS, 'image/png');
-    final blob = await encoded.future;
-    if (blob == null) return null;
-    final buffer = await blob.arrayBuffer().toDart;
-    return buffer.toDart.asUint8List();
-  }
-
-  @override
-  Widget buildPlatformWidget(BuildContext context) => Listener(
-    behavior: HitTestBehavior.opaque,
-    onPointerDown: _onPointerDown,
-    onPointerUp: _onPointerEnd,
-    onPointerCancel: _onPointerEnd,
-    // An opaque platform view joins the gesture arena first and wins every
-    // pointer the arena sweeps, as a single tap is, so taps would never reach
-    // the map's gesture detector.
-    // The platform view creates the map, which needs maplibre-gl-js.
-    child: _jsLoaded
-        ? HtmlElementView(
-            viewType: viewName,
-            hitTestBehavior: PlatformViewHitTestBehavior.transparent,
-          )
-        : const SizedBox.expand(),
-  );
-
-  /// The browser opens its context menu for a right click, or Ctrl + click
-  /// on macOS, which rotate and tilt the map instead.
-  void _onPointerDown(PointerDownEvent event) {
-    _contextMenuTimer?.cancel();
-    _suppressContextMenu =
-        event.kind == PointerDeviceKind.mouse &&
-        (event.buttons & kSecondaryMouseButton != 0 ||
-            HardwareKeyboard.instance.isControlPressed);
-  }
-
-  /// Some platforms open the context menu on the release.
-  void _onPointerEnd(PointerEvent _) {
-    _contextMenuTimer?.cancel();
-    _contextMenuTimer = Timer(
-      const Duration(milliseconds: 500),
-      () => _suppressContextMenu = false,
-    );
-  }
-
-  /// Applies [MapLibreNetwork] to a request, read anew for each one, so
-  /// that changes reach the maps that exist. Returns undefined to leave the
-  /// request as it is.
-  static interop.RequestParameters? _transformRequest(
-    String url,
-    String? resourceType,
-  ) {
-    final kind = resourceType.toMapResourceKind();
-    final transformed = MapLibreNetwork.transformUrl(url, kind);
-    final headers = MapLibreNetwork.headersFor(transformed, kind);
-    if (transformed == url && headers == null) return null;
-    // A `headers: null` makes fetch throw, so it is left out without
-    // headers.
-    if (headers == null) return interop.RequestParameters(url: transformed);
-    return interop.RequestParameters(
-      url: transformed,
-      headers: headers.jsify(),
-    );
-  }
-
-  /// Rebuilds the widgets over the map, whose screen locations moved while
-  /// the camera stayed.
-  void _onViewChanged() {
-    if (!mounted) return;
-    final scheduler = SchedulerBinding.instance;
-    // gl-js may report it while Flutter builds or lays out the map.
-    if (scheduler.schedulerPhase == SchedulerPhase.persistentCallbacks) {
-      scheduler.addPostFrameCallback((_) => _onViewChanged());
-      return;
+  Future<void> _create(mln.LogicalExtent extent, double pixelRatio) async {
+    try {
+      // The map takes its options, camera, and style before the session
+      // renders, so its first frame shows them.
+      final renderer = await MapRenderer.create(
+        extent: extent,
+        eventMask: _eventMask = effectiveWidget.eventMask,
+        localIdeographs: options.localIdeographFontFamily?.isNotEmpty ?? false,
+        setUp: _setUp,
+        onEvent: _onRuntimeEvent,
+        onFrameShown: _onFrameShown,
+      );
+      if (_disposed) {
+        await renderer.dispose();
+        return;
+      }
+      _renderer = renderer..paused = isRenderingPaused;
+      _syncSleep();
+      setState(() {
+        camera = _readCamera();
+        isInitialized = true;
+      });
+      effectiveWidget.onMapCreated?.call(this);
+      // Events that arrived meanwhile, such as the style load, follow
+      // onMapCreated.
+      renderer.start();
+    } on Object catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'maplibre_web',
+          context: ErrorDescription('while creating the map'),
+        ),
+      );
     }
-    setState(() => viewRevision++);
   }
 
-  void _resizeMap() {
-    final jsContainer = _map.getContainer();
-    final jsCanvas = _map.getCanvas();
-    final matchWidth = jsCanvas.clientWidth == jsContainer.clientWidth;
-    final matchHeight = jsCanvas.clientHeight == jsContainer.clientHeight;
-    if (matchWidth && matchHeight) return;
-    _map.resize();
+  /// Completes with [style] once it is set, and is replaced while another
+  /// style loads, see [_styleLoading].
+  var _styleReady = Completer<StyleControllerNative>();
+
+  /// Makes [_onStyleImageMissing] wait for the style that loads: until then
+  /// [style] is the replaced style, or null.
+  void _styleLoading() {
+    if (_styleReady.isCompleted) _styleReady = Completer();
   }
 
-  @override
-  void dispose() {
-    _endAnimation(CameraAnimationResult.cancelled);
-    _gestureCamera.dispose();
-    document.removeEventListener('contextmenu', _onContextMenu);
-    _contextMenuTimer?.cancel();
-    // Pending annotation work must not reach the map once it is gone.
-    detachAnnotations();
-    style?.dispose();
-    if (_mapCreated) {
-      _map.remove();
-      _htmlElement.remove();
+  /// The [MapLibreMap.resolveStyleImage] calls in progress, by the
+  /// [_styleReady] of their style and the image id.
+  final _resolvingImages = <(Object, String), Future<StyleControllerNative?>>{};
+
+  /// Runs [MapLibreMap.resolveStyleImage], then calls
+  /// [MapLibreMap.onStyleImageMissing] if the style still lacks the image.
+  Future<void> _onStyleImageMissing(String id) async {
+    if (effectiveWidget.resolveStyleImage != null) {
+      // The runtime may ask again while the image resolves. The first event
+      // resolves it and reports it if it is still missing.
+      final key = (_styleReady, id);
+      if (_resolvingImages.containsKey(key)) return;
+      final resolving = _resolvingImages[key] = _resolveStyleImage(id);
+      final StyleControllerNative? style;
+      try {
+        style = await resolving;
+      } finally {
+        unawaited(_resolvingImages.remove(key));
+      }
+      // An image of a style that was replaced meanwhile is not reported: the
+      // replaced controller no longer has the images of the map.
+      bool current() => !_disposed && identical(style, this.style);
+      if (style == null || !current()) return;
+      if (await style.hasImage(id) || !current()) return;
     }
-    super.dispose();
+    effectiveWidget.onStyleImageMissing?.call(
+      MapEventStyleImageMissing(id: id),
+    );
   }
 
-  /// maplibre-gl-js renders only when the map changes, and the browser skips
-  /// hidden elements, so a hidden map costs little.
+  /// Waits for the style that loads and runs [MapLibreMap.resolveStyleImage]
+  /// on it. Returns the style, or null once the map is disposed.
+  Future<StyleControllerNative?> _resolveStyleImage(String id) async {
+    final style = await _styleReady.future;
+    if (_disposed) return null;
+    final resolve = effectiveWidget.resolveStyleImage;
+    if (resolve == null) return style;
+    try {
+      await resolve(style, id);
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'maplibre_web',
+          context: ErrorDescription('while resolving the style image "$id"'),
+        ),
+      );
+    }
+    return style;
+  }
+
+  /// Submits the options, initial camera, and style of a new [map].
+  Future<void> _setUp(mln.MapHandle map) async {
+    _map = map;
+    // The callbacks may have changed while the map was being created.
+    final eventMask = effectiveWidget.eventMask;
+    if (eventMask != _eventMask) {
+      _eventMask = eventMask;
+      map.discarding.setEventMask(eventMask);
+    }
+    final initCamera = initialCamera;
+    // Without an initial camera, MapLibre Native moves to the camera of the
+    // style once it loads, but only while no camera change happened. Setting
+    // camera constraints is one, so they follow the first style.
+    _constraintsAfterStyle = initCamera == null;
+    await Future.wait([
+      if (initCamera != null) ...[
+        _applyOptions(),
+        _applyInitialCamera(map, initCamera),
+      ],
+      _setStyle(options.style),
+    ]);
+  }
+
+  Future<void> _applyInitialCamera(
+    mln.MapHandle map,
+    CameraUpdate initCamera,
+  ) async {
+    final camera = await _cameraOptions(map, initCamera);
+    await map.updateCamera(mln.CameraUpdate(camera: camera));
+  }
+
+  /// Applies the camera constraints of [MapOptions].
+  Future<void> _applyOptions() async {
+    final map = _map;
+    if (map == null || _constraintsAfterStyle) return;
+    final options = this.options;
+    final maxBounds = options.maxBounds;
+    // Keeps the whole viewport inside maxBounds, as on web, instead of only
+    // the camera center. A map without bounds keeps the core's default
+    // `heightOnly` and gets no command for it.
+    final constrainScreen = maxBounds != null;
+    if (constrainScreen != _constrainScreen) {
+      _constrainScreen = constrainScreen;
+      map.discarding.setViewportOptions(
+        mln.MapViewportOptions(
+          constrainMode: constrainScreen
+              ? mln.ConstrainMode.screen
+              : mln.ConstrainMode.heightOnly,
+        ),
+      );
+    }
+    await map.setBounds(
+      mln.BoundOptions(
+        bounds: maxBounds?.toMln(),
+        unbounded: maxBounds == null,
+        minZoom: options.minZoom,
+        maxZoom: options.maxZoom,
+        minPitch: options.minPitch,
+        maxPitch: options.maxPitch,
+      ),
+    );
+  }
+
   @override
-  bool get canPauseRendering => false;
+  void setRenderingPaused({required bool paused}) {
+    _renderer?.paused = paused;
+    // Camera animations advance only while the map renders. One that runs
+    // now ends at its target, so its caller does not wait for the resume.
+    final animation = _animation;
+    final map = _map;
+    if (!paused || animation == null || map == null) return;
+    _animation = null;
+    unawaited(map.updateCamera(mln.CameraUpdate(camera: animation.target)));
+  }
 
   @override
   void didUpdateWidget(covariant MapLibreMap oldWidget) {
-    // The map takes the options of the widget once it is created.
-    if (!_mapCreated) return super.didUpdateWidget(oldWidget);
-    if (options.minZoom != oldWidget.options.minZoom) {
-      _map.setMinZoom(options.minZoom);
-    }
-    if (options.maxZoom != oldWidget.options.maxZoom) {
-      _map.setMaxZoom(options.maxZoom);
-    }
-    if (options.minPitch != oldWidget.options.minPitch) {
-      _map.setMinPitch(options.minPitch);
-    }
-    if (options.maxPitch != oldWidget.options.maxPitch) {
-      _map.setMaxPitch(options.maxPitch);
-    }
-    if (options.maxBounds != oldWidget.options.maxBounds) {
-      _map.setMaxBounds(options.maxBounds?.toJs());
-    }
-    _applyDebugOverlays(options.debugOverlays, oldWidget.options.debugOverlays);
-    if (options.style != oldWidget.options.style) {
-      _setStyle(options.style);
-    } else if (options.globalState != oldWidget.options.globalState) {
+    final options = widget.options;
+    if (oldWidget.options != options) unawaited(_applyOptions());
+    if (oldWidget.options.style != options.style) {
+      unawaited(_setStyle(options.style));
+    } else if (oldWidget.options.globalState != options.globalState) {
       style?.applyGlobalState(options.globalState);
+      _loadingStyle?.applyGlobalState(options.globalState);
     }
     super.didUpdateWidget(oldWidget);
   }
 
-  /// Sets the debug overlays that differ from [previous]. gl-js has no
-  /// rendering stats overlay.
-  void _applyDebugOverlays(
-    MapDebugOverlays overlays,
-    MapDebugOverlays previous,
-  ) {
-    if (overlays.tileBorders != previous.tileBorders) {
-      _map.showTileBoundaries = overlays.tileBorders;
-    }
-    if (overlays.collisionBoxes != previous.collisionBoxes) {
-      _map.showCollisionBoxes = overlays.collisionBoxes;
-    }
-    if (overlays.overdraw != previous.overdraw) {
-      _map.showOverdrawInspector = overlays.overdraw;
-    }
+  /// Submits [camera] without waiting, so the map renders it next, in
+  /// order with every later command.
+  @override
+  void applyCamera(CameraPosition camera) {
+    final map = _map;
+    if (map == null) return;
+    _cancelAnimation();
+    _endGestureMotion();
+    _nextChangeReason = CameraChangeReason.programmatic;
+    map.discarding.updateCamera(
+      mln.CameraUpdate(camera: camera.toCameraUpdate().toMln()),
+    );
   }
 
   @override
   void didUpdateCallbacks() {
-    if (_mapCreated) _updateRenderListener();
-  }
-
-  @override
-  Geographic toLngLat(Offset screenLocation) =>
-      _map.unproject(screenLocation.toJs()).toGeographic();
-
-  @override
-  List<Geographic> toLngLats(List<Offset> screenLocations) => screenLocations
-      .map((offset) => _map.unproject(offset.toJs()).toGeographic())
-      .toList(growable: false);
-
-  @override
-  Offset toScreenLocation(Geographic lngLat) =>
-      _map.project(lngLat.toJs()).toOffset();
-
-  @override
-  List<Offset> toScreenLocations(List<Geographic> lngLats) => lngLats
-      .map((lngLat) => _map.project(lngLat.toJs()).toOffset())
-      .toList(growable: false);
-
-  @override
-  Future<void> moveCamera(CameraUpdate update) async {
-    _gestureCamera.stopSteps();
-    final target = _targetReplacing(update, CameraAnimationResult.cancelled);
-    // A move stops a running animation, even if there is nowhere to move.
-    if (target == null) return stopCamera();
-    _nextGestureCausedByController = true;
-    _map.jumpTo(target as interop.JumpToOptions);
-  }
-
-  /// Jumps to [camera] while the widget builds, so that GL JS draws it in
-  /// the browser frame that shows this build: with multi-threaded skwasm,
-  /// both show in the next browser frame, as GL JS draws a camera change
-  /// made within a frame in the next one. CanvasKit and single-threaded
-  /// skwasm show the build in the current browser frame, so GL JS redraws
-  /// after the Flutter frame, still in the same browser frame. The redraw
-  /// waits for the frame because it fires `render`, `load` and `idle`
-  /// synchronously, whose callbacks must not run while the widget builds.
-  @override
-  void applyCamera(CameraPosition camera) {
-    if (!_mapCreated) return;
-    final target = _targetReplacing(
-      camera.toCameraUpdate(),
-      CameraAnimationResult.cancelled,
-    );
-    if (target == null) return;
-    _nextGestureCausedByController = true;
-    _applyingCamera = true;
-    try {
-      _map.jumpTo(target as interop.JumpToOptions);
-    } finally {
-      _applyingCamera = false;
+    final eventMask = effectiveWidget.eventMask;
+    final handle = _map;
+    if (eventMask != _eventMask && handle != null) {
+      _eventMask = eventMask;
+      handle.discarding.setEventMask(eventMask);
     }
-    if (FrameAlignedGestureCamera.isNeeded || _redrawScheduled) return;
-    _redrawScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _redrawScheduled = false;
-      if (mounted && _mapCreated) _map.redraw();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _disposed = true;
+    _animation?.end(CameraAnimationResult.cancelled);
+    _animation = null;
+    // Pending annotation work must not reach the map once it is gone.
+    detachAnnotations();
+    _gestureCamera.dispose();
+    style?.dispose();
+    _loadingStyle?.dispose();
+    _invalidateProjection();
+    _shownProjection?.release();
+    _shownProjection = null;
+    _map = null;
+    unawaited(_renderer?.dispose());
+    super.dispose();
+  }
+
+  // Events
+
+  void _onRuntimeEvent(mln.RuntimeEvent event) {
+    if (_disposed) return;
+    switch (event.type) {
+      case mln.RuntimeEventType.mapCameraWillChange:
+        if (_cameraMoving) return;
+        _cameraMoving = true;
+        final reason =
+            _nextChangeReason ??
+            (_gestureActive
+                ? CameraChangeReason.gesture
+                : CameraChangeReason.map);
+        _nextChangeReason = null;
+        _moveReason = reason;
+        effectiveWidget.onCameraMoveStart?.call(
+          MapEventCameraMoveStart(reason: reason),
+        );
+      case mln.RuntimeEventType.mapCameraIsChanging:
+        _onCameraChanged();
+      case mln.RuntimeEventType.mapCameraDidChange:
+        _onCameraChanged();
+        // A gesture publishes one change per pointer update and ends with
+        // the gesture instead, and an animation changes the camera once per
+        // transition until its last one ended. The recognizer's gesture
+        // lasts through its glide and the snap to north after it.
+        final snapshot = _map?.getSnapshot();
+        if (snapshot == null ||
+            snapshot.transitionInProgress ||
+            snapshot.gestureInProgress) {
+          return;
+        }
+        _endFling();
+        _onCameraSettled();
+      case mln.RuntimeEventType.mapStyleLoaded:
+        unawaited(_onStyleLoaded());
+      case mln.RuntimeEventType.mapIdle:
+        effectiveWidget.onIdle?.call(const MapEventIdle());
+      case mln.RuntimeEventType.mapSourceChanged:
+        // A source learns its attribution once its tile set loads.
+        unawaited(style?.refreshAttributions());
+        final onSourceChanged = effectiveWidget.onSourceChanged;
+        if (onSourceChanged == null) return;
+        if (event.payload case mln.RuntimeEventPayloadSourceChanged(
+          :final value,
+        )) {
+          onSourceChanged(MapEventSourceChanged(sourceId: value.sourceId));
+        }
+      case mln.RuntimeEventType.mapLoadingFailed:
+        _onError(MapErrorKind.style, event.message);
+      case mln.RuntimeEventType.mapRenderError:
+        _onError(MapErrorKind.render, event.message);
+      case mln.RuntimeEventType.mapGlyphsError:
+        _onError(MapErrorKind.glyphs, event.message);
+      case mln.RuntimeEventType.mapSpriteError:
+        _onError(MapErrorKind.sprite, event.message);
+      case mln.RuntimeEventType.mapLoadingStarted:
+        effectiveWidget.onLoadingStarted?.call(const MapEventLoadingStarted());
+      case mln.RuntimeEventType.mapLoadingFinished:
+        effectiveWidget.onLoadingFinished?.call(
+          const MapEventLoadingFinished(),
+        );
+      case mln.RuntimeEventType.mapStyleImageMissing:
+        if (event.payload case mln.RuntimeEventPayloadStyleImage(
+          :final value,
+        )) {
+          unawaited(_onStyleImageMissing(value.imageId));
+        }
+      case mln.RuntimeEventType.mapTileAction:
+        final onTile = effectiveWidget.onTile;
+        final action = switch (event.payload) {
+          mln.RuntimeEventPayloadTileAction(:final value) => value,
+          _ => null,
+        };
+        final operation = action?.operation.toMapTileOperation();
+        if (onTile == null || action == null || operation == null) return;
+        final tile = action.tileId;
+        onTile(
+          MapEventTile(
+            operation: operation,
+            sourceId: action.sourceId,
+            z: tile.canonicalZ,
+            x: tile.canonicalX,
+            y: tile.canonicalY,
+            overscaledZ: tile.overscaledZ,
+            wrap: tile.wrap,
+          ),
+        );
+      case mln.RuntimeEventType.mapRenderFrameFinished:
+        final onRenderFrame = effectiveWidget.onRenderFrame;
+        final frame = switch (event.payload) {
+          mln.RuntimeEventPayloadRenderFrame(:final value) => value,
+          _ => null,
+        };
+        if (onRenderFrame == null || frame == null) return;
+        final stats = frame.stats;
+        onRenderFrame(
+          MapEventRenderFrame(
+            fullyRendered: frame.mode == mln.RenderMode.full,
+            stats: MapRenderingStats(
+              encodingTime: _milliseconds(stats.encodingTimeMs),
+              renderingTime: _milliseconds(stats.renderingTimeMs),
+              drawCalls: stats.drawCallCount,
+            ),
+          ),
+        );
+      case mln.RuntimeEventType.mapRenderMapFinished:
+        // The C API reports only fully rendered maps here.
+        effectiveWidget.onRenderMap?.call(
+          const MapEventRenderMap(fullyRendered: true),
+        );
+      case mln.RuntimeEventType.mapGlyphsRequested ||
+          mln.RuntimeEventType.mapGlyphsLoaded:
+        final onGlyphs = effectiveWidget.onGlyphs;
+        final glyphs = switch (event.payload) {
+          mln.RuntimeEventPayloadGlyphs(:final value) => value,
+          _ => null,
+        };
+        if (onGlyphs == null || glyphs == null) return;
+        onGlyphs(
+          MapEventGlyphs(
+            state: event.type == mln.RuntimeEventType.mapGlyphsLoaded
+                ? MapResourceState.loaded
+                : MapResourceState.requested,
+            fontStack: glyphs.fontStack,
+            first: glyphs.first,
+            last: glyphs.last,
+          ),
+        );
+      case mln.RuntimeEventType.mapSpriteRequested ||
+          mln.RuntimeEventType.mapSpriteLoaded:
+        final onSprite = effectiveWidget.onSprite;
+        final sprite = switch (event.payload) {
+          mln.RuntimeEventPayloadSprite(:final value) => value,
+          _ => null,
+        };
+        if (onSprite == null || sprite == null) return;
+        onSprite(
+          MapEventSprite(
+            state: event.type == mln.RuntimeEventType.mapSpriteLoaded
+                ? MapResourceState.loaded
+                : MapResourceState.requested,
+            id: sprite.id,
+            url: sprite.url,
+          ),
+        );
+      default:
+        break;
+    }
+  }
+
+  /// Reports an error to [MapLibreMap.onError], or prints it while no
+  /// callback is set, so it is never lost.
+  void _onError(MapErrorKind kind, String message) {
+    final onError = effectiveWidget.onError;
+    if (onError == null) {
+      debugPrint('maplibre_native: $message');
+      return;
+    }
+    onError(MapEventError(kind: kind, message: message));
+  }
+
+  static Duration _milliseconds(double milliseconds) => Duration(
+    microseconds: (milliseconds * Duration.microsecondsPerMillisecond).round(),
+  );
+
+  /// Reports the map's latest camera. [camera] instead follows the frame on
+  /// screen, see [_onFrameShown].
+  void _onCameraChanged() {
+    _invalidateProjection();
+    final newCamera = _readCamera();
+    if (newCamera == null || newCamera == _eventCamera) return;
+    _eventCamera = newCamera;
+    effectiveWidget.onCameraMove?.call(
+      MapEventCameraMove(camera: newCamera, reason: _moveReason),
+    );
+  }
+
+  /// Moves [camera] and screen locations to the frame that Flutter shows
+  /// next, so widgets over the map rebuild in the same frame as the map.
+  void _onFrameShown(
+    mln.MapProjectionHandle projection,
+    mln.RenderFrameResult frame,
+  ) {
+    if (_disposed) {
+      projection.release();
+      return;
+    }
+    _shownProjection?.release();
+    _shownProjection = projection;
+    final shown = frame.view.camera.toCameraPosition();
+    final terrain = style?.terrain;
+    // Over terrain, every frame may draw heights that its tiles just loaded.
+    final viewChanged =
+        frame.generation != _shownExtentGeneration ||
+        frame.view.projection != _shownViewProjection ||
+        terrain != null ||
+        terrain != _shownTerrain;
+    _shownExtentGeneration = frame.generation;
+    _shownViewProjection = frame.view.projection;
+    _shownTerrain = terrain;
+    if (shown == camera && !viewChanged) return;
+    setState(() {
+      camera = shown;
+      if (viewChanged) viewRevision++;
     });
   }
 
-  @override
-  Future<CameraAnimationResult> animateCamera(
-    CameraUpdate update, {
-    CameraAnimation animation = const CameraAnimation.ease(),
-  }) async {
-    _gestureCamera.stopSteps();
-    // A later animation takes over, which completes the running one.
-    final target = _targetReplacing(update, CameraAnimationResult.completed);
-    if (target == null) return CameraAnimationResult.cancelled;
-    target['easing'] = animation.curve.transform.toJS;
-    switch (animation) {
-      case CameraAnimationEase(:final duration):
-        target['duration'] = (duration.inMicroseconds / 1000).toJS;
-      case CameraAnimationFly(:final duration, :final speed, :final peakZoom):
-        if (duration != null) {
-          target['duration'] = (duration.inMicroseconds / 1000).toJS;
-        }
-        target['speed'] = speed.toJS;
-        if (peakZoom != null) target['minZoom'] = peakZoom.toJS;
-    }
-    final run = _animation = _WebCameraAnimation(++_animationIds);
-    final eventData = _CameraAnimationEventData(
-      flutterMapLibreAnimation: run.id,
+  /// Ends the move once neither a gesture, its glide, nor the gesture
+  /// recognizer's eases move the camera.
+  void _onCameraSettled() {
+    if (_gestureActive || _gestureCamera.moves) return;
+    _onCameraIdle();
+  }
+
+  void _onCameraIdle() {
+    if (!_cameraMoving) return;
+    _cameraMoving = false;
+    final onCameraMoveEnd = effectiveWidget.onCameraMoveEnd;
+    final camera = _readCamera();
+    if (onCameraMoveEnd == null || camera == null) return;
+    onCameraMoveEnd(MapEventCameraMoveEnd(camera: camera, reason: _moveReason));
+  }
+
+  /// Submits [update] and waits until its transitions end: they complete,
+  /// another change replaces or cancels them, or the map closes.
+  Future<CameraAnimationResult> _submitCamera(
+    mln.MapHandle map,
+    mln.CameraUpdate update,
+  ) async {
+    _endGestureMotion();
+    _nextChangeReason = CameraChangeReason.programmatic;
+    final animates =
+        update.mode != mln.CameraUpdateMode.jump && !isRenderingPaused;
+    // A later camera write replaces the animation, whether or not it animates.
+    final run = _CameraAnimationRun(update.camera);
+    _animation = animates ? run : null;
+    await map.updateCamera(
+      update.copyWith(
+        // A paused map does not advance animations, so it jumps.
+        mode: isRenderingPaused ? mln.CameraUpdateMode.jump : null,
+        animation: update.animation.copyWith(
+          endHandler: mln.CameraTransitionHandler(
+            callback: (end) {
+              if (identical(_animation, run)) _animation = null;
+              run.end(
+                end.outcome == mln.CameraTransitionOutcome.completed
+                    ? CameraAnimationResult.completed
+                    : CameraAnimationResult.cancelled,
+              );
+            },
+          ),
+        ),
+      ),
     );
-    _nextGestureCausedByController = true;
-    // The animation ends synchronously when it jumps, for example if the
-    // browser prefers reduced motion, so [run] is set before it starts.
-    switch (animation) {
-      case CameraAnimationEase():
-        _map.easeTo(target as interop.EaseToOptions, eventData);
-      case CameraAnimationFly():
-        _map.flyTo(target as interop.FlyToOptions, eventData);
-    }
     return run.result;
   }
 
-  @override
-  Future<void> stopCamera() async {
-    if (_animation == null) return;
-    _endAnimation(CameraAnimationResult.cancelled);
-    _map.stop();
-  }
-
-  @override
-  Future<CameraPosition> cameraFor(CameraUpdate update) async {
-    final current = getCamera();
-    final target = _target(update, resetPadding: false);
-    if (target == null) return current;
-    T? field<T extends JSAny>(String name) =>
-        target.has(name) ? target[name] as T? : null;
-    final padding = field<interop.PaddingOptions>('padding');
-    return CameraPosition(
-      center: field<interop.LngLat>('center')?.toGeographic() ?? current.center,
-      zoom: field<JSNumber>('zoom')?.toDartDouble ?? current.zoom,
-      bearing: field<JSNumber>('bearing')?.toDartDouble ?? current.bearing,
-      pitch: field<JSNumber>('pitch')?.toDartDouble ?? current.pitch,
-      roll: field<JSNumber>('roll')?.toDartDouble ?? current.roll,
-      padding: padding?.toEdgeInsets() ?? current.padding,
-    );
-  }
-
-  /// The [_target] of [update], which ends the running animation with
-  /// [result]. If there is no target, the animation keeps running, unless
-  /// working out the target stopped it.
-  JSObject? _targetReplacing(
-    CameraUpdate update,
-    CameraAnimationResult result,
-  ) {
-    final previous = _animation;
-    // Moves that stop the running animation don't complete it as reaching
-    // its target.
-    _animation = null;
-    _targetStoppedCamera = false;
-    final target = _target(update);
-    if (target == null && !_targetStoppedCamera) {
-      _animation = previous;
-    } else {
-      // Nothing takes over when the padding reset stopped the camera but
-      // there is no target, so the running animation was cancelled.
-      previous?.end(target == null ? CameraAnimationResult.cancelled : result);
-    }
-    return target;
-  }
-
-  /// Whether the last [_target] reset the padding, which stops the camera.
-  var _targetStoppedCamera = false;
-
-  /// The gl-js camera options that move the map to [update], with only the
-  /// fields that change, or null if a fit target doesn't fit the map.
-  ///
-  /// With [resetPadding], the padding of earlier camera moves is reset
-  /// before a target is fitted, which stops a running animation.
-  JSObject? _target(CameraUpdate update, {bool resetPadding = true}) {
-    final options = JSObject();
-    switch (update) {
-      case CameraUpdatePosition(:final center, :final padding, :final anchor):
-        if (center != null) options['center'] = center.toJs();
-        if (update.zoom case final zoom?) options['zoom'] = zoom.toJS;
-        if (update.bearing case final bearing?) {
-          options['bearing'] = bearing.toJS;
-        }
-        if (update.pitch case final pitch?) options['pitch'] = pitch.toJS;
-        if (update.roll case final roll?) options['roll'] = roll.toJS;
-        if (padding != null) options['padding'] = padding.toJs();
-        if (anchor != null) {
-          options['around'] = _map.unproject(anchor.toJs());
-        }
-      case CameraUpdateFit():
-        final padding = update.padding.toJs();
-        if (resetPadding) {
-          // MapLibre GL JS fits bounds into the padding of earlier camera
-          // moves as well, so that padding is reset first.
-          final container = _map.getContainer();
-          if (!_cameraPaddingReset.runBeforeFitBounds(
-            camera: _map,
-            viewportWidth: container.clientWidth,
-            viewportHeight: container.clientHeight,
-            fitPadding: padding,
-          )) {
-            return null;
-          }
-          _targetStoppedCamera = true;
-        }
-        final pitch = update.pitch ?? _map.getPitch();
-        final camera = _map.cameraForBounds(
-          update.bounds.toJs(),
-          interop.FitBoundsOptions(
-            padding: padding,
-            bearing: update.bearing ?? _map.getBearing(),
-            pitch: pitch,
-            // An explicit null would reach gl-js as a max zoom of 0.
-            maxZoom: update.maxZoom ?? double.maxFinite,
-          ),
-        );
-        if (camera == null) return null;
-        options['center'] = camera.center;
-        options['zoom'] = camera.zoom.toJS;
-        options['bearing'] = camera.bearing.toJS;
-        options['pitch'] = (camera.pitch ?? pitch).toJS;
-    }
-    return options;
-  }
-
-  /// Ends the running [animateCamera] with [result].
-  void _endAnimation(CameraAnimationResult result) {
+  /// Cancels the running camera animation, for a gesture or [stopCamera].
+  void _cancelAnimation() {
     final animation = _animation;
+    if (animation == null) return;
     _animation = null;
-    animation?.end(result);
+    animation.cancelled = true;
+    _map?.discarding.cancelCameraTransitions();
   }
 
-  @override
-  CameraPosition getCamera() => CameraPosition(
-    center: _map.getCenter().toGeographic(),
-    zoom: _map.getZoom().toDouble(),
-    pitch: _map.getPitch().toDouble(),
-    bearing: _map.getBearing().toDouble(),
-    roll: _map.getRoll().toDouble(),
-    padding: _map.getPadding().toEdgeInsets(),
-  );
+  /// The style controller that [_onStyleLoaded] is filling, until it becomes
+  /// [style].
+  StyleControllerNative? _loadingStyle;
 
-  /// https://wiki.openstreetmap.org/wiki/Zoom_levels
-  @override
-  double getMetersPerPixelAtLatitude(double latitude) =>
-      earthCircumferenceWgs84 *
-      cos(latitude * degree2Radian) /
-      pow(2, _map.getZoom() + 9);
-
-  @override
-  GeoBox getVisibleBounds() {
-    final bounds = _map.getBounds();
-    return GeoBox(
-      west: bounds.getWest().toDouble(),
-      south: bounds.getSouth().toDouble(),
-      east: bounds.getEast().toDouble(),
-      north: bounds.getNorth().toDouble(),
-    );
-  }
-
-  @override
-  Future<List<RenderedFeature>> queryRenderedFeatures(
-    QueryGeometry geometry, {
-    List<String>? layerIds,
-    Expression<bool>? filter,
-  }) async {
-    if (!mounted) return const [];
-    // Only set fields go into the options, since gl-js reads an explicit
-    // null as a value.
-    final options = JSObject();
-    if (layerIds != null) {
-      options['layers'] = layerIds.map((l) => l.toJS).toList().toJS;
+  Future<void> _onStyleLoaded() async {
+    final map = _map;
+    if (map == null) return;
+    _styleLoading();
+    if (_constraintsAfterStyle) {
+      _constraintsAfterStyle = false;
+      await _applyOptions();
+      // dispose() released the styles; a new one would never be released.
+      if (_disposed) return;
     }
-    if (filter != null) options['filter'] = filter.toJson().jsify();
-    final features = switch (geometry) {
-      QueryGeometryPoint(:final point) => _map.queryRenderedFeatures(
-        point.toJs(),
-        options,
-      ),
-      QueryGeometryRect(:final rect) => _map.queryRenderedFeaturesRect(
-        [rect.bottomLeft.toJs(), rect.topRight.toJs()].toJS,
-        options,
-      ),
-      QueryGeometryViewport() => _map.queryRenderedFeaturesAll(options),
-    };
-    return [for (final f in features.toDart) f.toRenderedFeature()];
+    // The layers of MapLibreMap.layers go with the old style.
+    detachAnnotations();
+    // The style whose global state the map may still hold.
+    final previous = _loadingStyle ?? style;
+    style?.dispose();
+    style = null;
+    final styleController = StyleControllerNative(
+      map,
+      onTransitionOptionsSet: () => _renderer?.transitionOptionsSet(),
+    );
+    _loadingStyle = styleController;
+    // Before the style JSON is read, so that the first frames of the style
+    // already show the values.
+    styleController.applyGlobalState(options.globalState, previous: previous);
+    // The style is only handed out once its layers and sources are known.
+    await styleController.load();
+    // dispose() releases only the newest loading style, and this method the
+    // older ones.
+    if (_disposed && _loadingStyle == styleController) return;
+    // A style set while this one loaded leaves it empty and detached.
+    if (_loadingStyle != styleController || styleController.replaced) {
+      styleController.dispose();
+      return;
+    }
+    _loadingStyle = null;
+    style = styleController;
+    if (!_styleReady.isCompleted) _styleReady.complete(styleController);
+    effectiveWidget.onStyleLoaded?.call(styleController);
+    attachAnnotations(styleController);
+    // Refresh the widgets in MapLibreMap.children.
+    setState(() {});
+  }
+
+  CameraPosition? _readCamera() {
+    final map = _map;
+    if (map == null || _disposed) return null;
+    return map.getSnapshot().view.camera.toCameraPosition();
   }
 
   @override
@@ -920,45 +727,48 @@ final class MapLibreMapStateWeb extends MapLibreMapState {
     String? sourceLayer,
     Expression<bool>? filter,
   }) async {
-    // gl-js throws for a source that the style doesn't have.
-    if (!mounted || _map.getSource(sourceId) == null) return const [];
-    final options = JSObject();
-    if (sourceLayer != null) options['sourceLayer'] = sourceLayer.toJS;
-    if (filter != null) options['filter'] = filter.toJson().jsify();
-    return _map
-        .querySourceFeatures(sourceId, options)
-        .toDart
-        // gl-js leaves the source layer of source features unset, and all of
-        // them come from the queried one.
-        .map(
-          (f) => f.toSourceFeature(sourceLayer: f.sourceLayer ?? sourceLayer),
-        )
-        .toList(growable: false);
+    final renderer = _renderer;
+    if (renderer == null || _disposed) return const [];
+    final features = await renderer.querySourceFeatures(
+      sourceId,
+      sourceLayerIds: sourceLayer == null ? null : [sourceLayer],
+      filter: filter?.toJson(),
+    );
+    return [
+      for (final queried in features)
+        if (queried.feature case final Map<String, Object?> feature)
+          SourceFeature(
+            id: feature['id'],
+            properties: _properties(feature),
+            geometry: RenderedFeature.geometryFromJson(feature['geometry']),
+            sourceLayer: _nonEmpty(queried.sourceLayerId),
+          ),
+    ];
   }
 
   @override
   Future<double> getClusterExpansionZoom(String sourceId, int clusterId) async {
-    final source = _clusterSource(sourceId);
-    if (source == null) {
-      throw StateError('The map has no GeoJSON source "$sourceId".');
+    final zoom = await _querySession(
+      (session) => session.getClusterExpansionZoom(sourceId, clusterId),
+    );
+    if (zoom == null) {
+      throw StateError(
+        'The map has no renderer to ask for the cluster $clusterId of '
+        '"$sourceId": it was disposed, or the app is in the background.',
+      );
     }
-    return (await source.getClusterExpansionZoom(clusterId).toDart)
-        .toDartDouble;
+    return zoom.toDouble();
   }
 
   @override
   Future<List<SourceFeature>> getClusterChildren(
     String sourceId,
     int clusterId,
-  ) async {
-    final source = _clusterSource(sourceId);
-    if (source == null) return const [];
-    return [
-      for (final f
-          in (await source.getClusterChildren(clusterId).toDart).toDart)
-        f.toSourceFeature(),
-    ];
-  }
+  ) async => _clusterFeatures(
+    await _querySession<Object?>(
+      (session) => session.getClusterChildren(sourceId, clusterId),
+    ),
+  );
 
   @override
   Future<List<SourceFeature>> getClusterLeaves(
@@ -966,498 +776,562 @@ final class MapLibreMapStateWeb extends MapLibreMapState {
     int clusterId, {
     int limit = 10,
     int offset = 0,
-  }) async {
-    final source = _clusterSource(sourceId);
-    if (source == null) return const [];
-    final leaves = await source
-        .getClusterLeaves(clusterId, limit, offset)
-        .toDart;
-    return [for (final f in leaves.toDart) f.toSourceFeature()];
-  }
-
-  /// gl-js logs no internal state.
-  @override
-  Future<void> dumpDebugLogs() async {}
-
-  /// The GeoJSON source [sourceId], or null if the map is gone or has none.
-  interop.SourceSpecification? _clusterSource(String sourceId) {
-    if (!mounted) return null;
-    final source = _map.getSource(sourceId);
-    if (source == null || source.type != 'geojson') return null;
-    return source;
-  }
-
-  /// Moves the camera of the new map to [initCamera] before its first frame.
-  void _applyInitialCamera(CameraUpdate initCamera) {
-    final target = _target(initCamera, resetPadding: false);
-    if (target != null) _map.jumpTo(target as interop.JumpToOptions);
-  }
-
-  JSAny _jsStyle(MapStyle style) => switch (style) {
-    MapStyleJson(:final json) =>
-      (jsonDecode(json) as Map<String, dynamic>).jsify() ??
-          (throw StateError('Failed to convert style JSON to JS object.')),
-    MapStyleUrl(:final url) => url.toJS,
-    MapStyleAsset(:final asset) => AssetManager().getAssetUrl(asset).toJS,
-    MapStyleFile() => throw UnsupportedError(
-      'MapStyle.file is not supported on web, use MapStyle.url or '
-      'MapStyle.asset.',
+  }) async => _clusterFeatures(
+    await _querySession<Object?>(
+      (session) => session.getClusterLeaves(sourceId, clusterId, limit, offset),
     ),
-  };
+  );
 
-  /// Loads [style], see [MapOptions.style].
-  void _setStyle(MapStyle style) {
-    // The map's style commands reach the new style from here on.
-    this.style?.markReplaced();
-    if (_styleReady.isCompleted) _styleReady = Completer();
-    // The layers of MapLibreMap.layers go with the old style.
-    detachAnnotations();
-    // The style.load listener of initState calls _onStyleLoaded.
-    _map.setStyle(_jsStyle(style));
-    _onLoadingStarted();
+  @override
+  Future<void> dumpDebugLogs() async {
+    final map = _map;
+    if (_disposed || map == null) return;
+    await Future.wait([
+      map.dumpDebugLogs(),
+      ?_renderer?.querySession((session) => session.dumpDebugLogs()),
+    ]);
   }
 
-  /// Whether a style loads, until the next idle event, see
-  /// [MapLibreMap.onLoadingFinished].
-  var _loading = false;
-
-  void _onLoadingStarted() {
-    _loading = true;
-    effectiveWidget.onLoadingStarted?.call(const MapEventLoadingStarted());
+  /// Asks the render session, which answers cluster queries, or returns null
+  /// once the map is disposed and while the app is in the background.
+  Future<T?> _querySession<T>(
+    Future<T> Function(mln.RenderSessionHandle session) query,
+  ) async {
+    final renderer = _renderer;
+    if (renderer == null || _disposed) return null;
+    return renderer.querySession(query);
   }
 
-  /// Why the camera moves, from the start of the move on.
-  CameraChangeReason _moveReason = CameraChangeReason.map;
+  static List<SourceFeature> _clusterFeatures(Object? result) => [
+    for (final feature in switch (result) {
+      {'features': final List<Object?> features} => features,
+      final List<Object?> features => features,
+      _ => const <Object?>[],
+    })
+      if (feature case final Map<String, Object?> feature)
+        SourceFeature(
+          id: feature['id'],
+          properties: _properties(feature),
+          geometry: RenderedFeature.geometryFromJson(feature['geometry']),
+        ),
+  ];
 
-  void _onCameraMoveEnd() {
-    final event = MapEventCameraMoveEnd(
-      camera: getCamera(),
-      reason: _moveReason,
+  // MapController
+
+  /// The projection of the frame on screen, so that screen locations match
+  /// the map image, or of the latest camera before the first frame.
+  mln.MapProjectionHandle _currentProjection() {
+    final map = _map;
+    if (map == null) {
+      throw StateError('The map has not been created yet.');
+    }
+    return _shownProjection ??
+        (_projection ??= map.projectionCreate(view: map.getSnapshot().view));
+  }
+
+  void _invalidateProjection() {
+    _projection?.release();
+    _projection = null;
+  }
+
+  // The map's latest camera, so it reflects a completed moveCamera. [camera]
+  // instead follows the frame on screen, for widgets over the map.
+  @override
+  CameraPosition getCamera() =>
+      _readCamera() ??
+      camera ??
+      (throw StateError('The map has not been created yet.'));
+
+  @override
+  Offset toScreenLocation(Geographic lngLat) =>
+      toScreenLocations([lngLat]).single;
+
+  @override
+  Geographic toLngLat(Offset screenLocation) =>
+      toLngLats([screenLocation]).single;
+
+  @override
+  List<Offset> toScreenLocations(List<Geographic> lngLats) {
+    final projection = _currentProjection();
+    return [
+      for (final lngLat in lngLats)
+        projection.pixelForLatLng(lngLat.toMln()).toOffset(),
+    ];
+  }
+
+  @override
+  List<Geographic> toLngLats(List<Offset> screenLocations) {
+    final projection = _currentProjection();
+    return [
+      for (final screenLocation in screenLocations)
+        projection.latLngForPixel(screenLocation.toMln()).toGeographic(),
+    ];
+  }
+
+  @override
+  double getMetersPerPixelAtLatitude(double latitude) =>
+      _currentProjection().metersPerPixelAtLatitude(latitude);
+
+  @override
+  GeoBox getVisibleBounds() {
+    final size = context.size ?? Size.zero;
+    final corners = toLngLats([
+      Offset.zero,
+      Offset(size.width, 0),
+      Offset(0, size.height),
+      Offset(size.width, size.height),
+    ]);
+    return GeoBox(
+      west: corners.map((c) => c.lon).reduce(min),
+      east: corners.map((c) => c.lon).reduce(max),
+      south: corners.map((c) => c.lat).reduce(min),
+      north: corners.map((c) => c.lat).reduce(max),
     );
-    _report(() => effectiveWidget.onCameraMoveEnd?.call(event));
   }
 
-  /// Whether [applyCamera] moves the camera while the widget builds.
-  var _applyingCamera = false;
+  @override
+  Future<void> moveCamera(CameraUpdate update) async {
+    final map = _map;
+    if (map == null) return;
+    final camera = await _cameraOptions(map, update);
+    if (_map != map) return;
+    // A jump would replace a running animation, which then counts as
+    // completed, so it is cancelled first.
+    _cancelAnimation();
+    await _submitCamera(map, mln.CameraUpdate(camera: camera));
+  }
 
-  /// Whether a redraw of [applyCamera] waits for the end of the frame.
-  var _redrawScheduled = false;
+  @override
+  Future<CameraAnimationResult> animateCamera(
+    CameraUpdate update, {
+    CameraAnimation animation = const CameraAnimation.ease(),
+  }) async {
+    final map = _map;
+    if (map == null) return CameraAnimationResult.cancelled;
+    final camera = await _cameraOptions(map, update);
+    if (_map != map) return CameraAnimationResult.cancelled;
+    return _submitCamera(
+      map,
+      mln.CameraUpdate(
+        mode: switch (animation) {
+          CameraAnimationEase() => mln.CameraUpdateMode.ease,
+          CameraAnimationFly() => mln.CameraUpdateMode.fly,
+        },
+        camera: camera,
+        animation: animation.toMln(),
+      ),
+    );
+  }
 
-  /// Calls the camera callback [call] right away, or after the build while
-  /// [applyCamera] moves the camera, as callbacks may rebuild other widgets.
-  void _report(void Function() call) =>
-      _applyingCamera ? scheduleMicrotask(call) : call();
+  @override
+  Future<void> stopCamera() async => _cancelAnimation();
 
-  /// The listener of the render event, which fires for every frame, so it
-  /// is only registered while [MapLibreMap.onRenderFrame] is set.
-  JSExportedDartFunction? _renderListener;
+  @override
+  Future<CameraPosition> cameraFor(CameraUpdate update) async {
+    final map = _map;
+    if (map == null) {
+      throw StateError('The map has not been created yet.');
+    }
+    final current = getCamera();
+    final camera = await _cameraOptions(map, update);
+    final center = camera.center;
+    final padding = camera.padding;
+    return CameraPosition(
+      center: center?.toGeographic() ?? current.center,
+      zoom: camera.zoom ?? current.zoom,
+      bearing: camera.bearing ?? current.bearing,
+      pitch: camera.pitch ?? current.pitch,
+      roll: camera.roll ?? current.roll,
+      padding: padding?.toEdgeInsets() ?? current.padding,
+    );
+  }
 
-  /// Whether the map is reporting a frame it just drew, during which
-  /// [takeSnapshot] reads the canvas of that frame.
-  var _reportingFrame = false;
-
-  void _updateRenderListener() {
-    final listens = effectiveWidget.onRenderFrame != null;
-    if (listens == (_renderListener != null)) return;
-    if (listens) {
-      final listener = (interop.MapLibreEvent event) {
-        _reportingFrame = true;
-        try {
-          effectiveWidget.onRenderFrame?.call(const MapEventRenderFrame());
-        } finally {
-          _reportingFrame = false;
+  /// The native camera that [update] moves [map] to.
+  static Future<mln.CameraOptions> _cameraOptions(
+    mln.MapHandle map,
+    CameraUpdate update,
+  ) async {
+    switch (update) {
+      case CameraUpdatePosition():
+        return update.toMln();
+      case CameraUpdateFit():
+        final fitOptions = mln.CameraFitOptions(
+          padding: update.padding.toMln(),
+          bearing: update.bearing,
+          pitch: update.pitch,
+        );
+        final camera = await switch (update) {
+          CameraUpdateBounds(:final bounds) => map.cameraForLatLngBounds(
+            bounds.toMln(),
+            fitOptions: fitOptions,
+          ),
+          CameraUpdatePoints(:final points) =>
+            points.isEmpty
+                ? throw ArgumentError.value(
+                    points,
+                    'points',
+                    'must not be empty',
+                  )
+                : map.cameraForLatLngs([
+                    for (final point in points) point.toMln(),
+                  ], fitOptions: fitOptions),
+          CameraUpdateGeometry(:final geometry) => map.cameraForGeometry(
+            jsonDecode(geometry.toText()),
+            fitOptions: fitOptions,
+          ),
+        };
+        final maxZoom = update.maxZoom;
+        final zoom = camera.zoom;
+        if (maxZoom != null && zoom != null && zoom > maxZoom) {
+          return camera.copyWith(zoom: maxZoom);
         }
-      }.toJS;
-      _renderListener = listener;
-      _map.on(interop.MapEventType.render, listener);
-    } else {
-      _map.off(interop.MapEventType.render, _renderListener!);
-      _renderListener = null;
+        return camera;
     }
   }
 
-  void _onStyleLoaded() {
-    final previous = style?..dispose();
-    final styleCtrl = StyleControllerWeb(_map, _placementFadeDuration)
-      ..load()
-      ..applyGlobalState(options.globalState, previous: previous);
-    style = styleCtrl;
-    if (!_styleReady.isCompleted) _styleReady.complete(styleCtrl);
-    effectiveWidget.onStyleLoaded?.call(styleCtrl);
-    attachAnnotations(styleCtrl);
-    // setState is needed to refresh the flutter widgets used in MapLibreMap.children.
-    setState(() {});
+  /// Counts [_setStyle] calls, so a style that loads after a newer one was
+  /// set is dropped.
+  var _styleRequest = 0;
+
+  /// Starts to load [style], see [MapOptions.style]. Completes once the map
+  /// has the style load, without waiting for the style document, as later
+  /// commands run after it anyway.
+  Future<void> _setStyle(MapStyle style) async {
+    final map = _map;
+    if (map == null) return;
+    final request = ++_styleRequest;
+    bool stale() => _map != map || request != _styleRequest;
+    this.style?.markReplaced();
+    _loadingStyle?.markReplaced();
+    _styleLoading();
+    detachAnnotations();
+    final Future<mln.CommandCompletion> load;
+    switch (style) {
+      case MapStyleJson(:final json):
+        load = map.setStyleJson(jsonDecode(json));
+      case MapStyleUrl(:final url):
+        load = map.setStyleUrl(url);
+      case MapStyleFile(:final path):
+        load = map.setStyleUrl(Uri.file(path).toString());
+      case MapStyleAsset(:final asset):
+        final json = await DefaultAssetBundle.of(context).loadString(asset);
+        if (stale()) return;
+        load = map.setStyleJson(jsonDecode(json));
+    }
+    // A style that fails to load is reported by the map's loading failed
+    // event, and a newer style cancels this one.
+    load.ignore();
+  }
+
+  @override
+  Future<List<RenderedFeature>> queryRenderedFeatures(
+    QueryGeometry geometry, {
+    List<String>? layerIds,
+    Expression<bool>? filter,
+  }) async {
+    final renderer = _renderer;
+    // No layers to query matches nothing, as on web.
+    if (renderer == null ||
+        _disposed ||
+        (layerIds != null && layerIds.isEmpty)) {
+      return const [];
+    }
+    final features = await renderer.queryRenderedFeatures(
+      switch (geometry) {
+        QueryGeometryPoint(:final point) => mln.RenderedQueryGeometry.point(
+          point.toMln(),
+        ),
+        QueryGeometryRect(:final rect) => mln.RenderedQueryGeometry.box(
+          rect.toMln(),
+        ),
+        QueryGeometryViewport() => mln.RenderedQueryGeometry.box(
+          (Offset.zero &
+                  Size(
+                    renderer.extent.width.toDouble(),
+                    renderer.extent.height.toDouble(),
+                  ))
+              .toMln(),
+        ),
+      },
+      layerIds: layerIds,
+      filter: filter?.toJson(),
+    );
+    return [
+      for (final queried in features)
+        if (queried.feature case final Map<String, Object?> feature)
+          RenderedFeature(
+            id: feature['id'],
+            properties: _properties(feature),
+            geometry: RenderedFeature.geometryFromJson(feature['geometry']),
+            sourceId: _nonEmpty(queried.sourceId),
+            sourceLayer: _nonEmpty(queried.sourceLayerId),
+            layerId: _nonEmpty(queried.layerId),
+          ),
+    ];
   }
 }
 
-/// Applies gestures with MapLibre GL JS camera methods. Its own handlers are
-/// off, as Flutter recognizes the gestures.
-class _WebGestureCamera implements GestureCameraSink {
-  _WebGestureCamera(this._state);
+/// The properties of a GeoJSON [feature], or none.
+Map<String, Object?> _properties(Map<String, Object?> feature) =>
+    switch (feature['properties']) {
+      final Map<String, Object?> properties => properties,
+      _ => const {},
+    };
+
+/// [value], or null for the empty string that the C API reports as absent.
+String? _nonEmpty(String value) => value.isEmpty ? null : value;
+
+/// Applies gestures through the map's gesture recognizer, as camera deltas
+/// that move, scale, rotate and tilt around a screen point. The recognizer
+/// glides on after a release and eases discrete steps, such as a scroll
+/// wheel's, with the momentum and easing of the C library; see `gestures.md`.
+class _NativeGestureCamera implements GestureCameraSink {
+  _NativeGestureCamera(this._state);
 
   final MapLibreMapStateWeb _state;
 
-  interop.JsMap get _map => _state._map;
-
-  /// The clock of the step eases, in milliseconds.
+  /// The clock of the recognizer's inputs and ticks.
   final _clock = Stopwatch()..start();
+
+  mln.GestureRecognizerHandle? _recognizer;
+
+  /// The next tick at a time the recognizer asked for, see [_schedule].
+  Timer? _tickTimer;
+
+  /// The frame callback of the next tick on a frame.
+  int? _frameTick;
+
+  /// Whether a discrete delta of [zoomBy] eases, until the recognizer asks
+  /// for no more frames.
+  var _easing = false;
+
+  /// Whether a released gesture may still glide. The map applies gesture
+  /// deltas later than they're sent, so camera changes from the gesture's
+  /// last moves can arrive before its momentum starts. The move ends with the
+  /// momentum, see [gestureEnd].
+  var _flinging = false;
+
+  /// Ends a fling that the recognizer started no glide for.
+  Timer? _flingTimeout;
+
+  /// Whether a released gesture's glide or the eases of discrete deltas may
+  /// still move the camera.
+  bool get moves => _flinging || _easing;
+
+  /// Stops tracking a running fling. Returns whether there was one.
+  bool stopFling() {
+    if (!_flinging) return false;
+    _flinging = false;
+    _flingTimeout?.cancel();
+    _flingTimeout = null;
+    return true;
+  }
 
   double get _now => _clock.elapsedMicroseconds / 1000;
 
-  /// The ease of the zoom steps of [zoomBy], and where it is anchored.
-  StepEase? _zoomEase;
-  Offset _zoomAnchor = Offset.zero;
+  /// Hands [input] to the recognizer, which the map creates once it exists.
+  /// A [discrete] delta eases until the recognizer asks for no more frames.
+  void _handle(mln.GestureInput input, {bool discrete = false}) {
+    final map = _state._map;
+    if (map == null || _state._disposed) return;
+    final recognizer = _recognizer ??= map.gestureRecognizerCreate(
+      options: gestureOptions(),
+    );
+    if (discrete) _easing = true;
+    _schedule(recognizer.handle(input, _now));
+  }
 
-  /// The frame callback that steps [_zoomEase].
-  int? _frameTick;
+  /// Stops the eases of discrete deltas where they are, before a camera
+  /// change that isn't part of them. Returns whether they ran.
+  bool stopSteps() {
+    if (!_easing) return false;
+    _easing = false;
+    _tickTimer?.cancel();
+    _tickTimer = null;
+    if (_frameTick case final id?) {
+      SchedulerBinding.instance.cancelFrameCallbackWithId(id);
+      _frameTick = null;
+    }
+    final recognizer = _recognizer;
+    if (recognizer != null && !_state._disposed) {
+      recognizer.handle(const mln.GestureInput.deltaCancel(), _now);
+    }
+    return true;
+  }
 
-  /// Whether a pointer gesture runs, which the step eases join.
-  var _pointerGesture = false;
+  /// Ticks the recognizer when [result] asks for it: on the next frame
+  /// while it eases or glides, or at a time for the end of idle deltas.
+  void _schedule(mln.GestureResult result) {
+    _tickTimer?.cancel();
+    _tickTimer = null;
+    final wasEasing = _easing;
+    // Frames also come while a glide may reach a notch, which the glide's
+    // own camera changes end.
+    _easing = _easing && result.nextTick == mln.GestureNextTick.frame;
+    if (result.nextTick == mln.GestureNextTick.frame) {
+      if (_frameTick == null) {
+        final scheduler = SchedulerBinding.instance;
+        _frameTick = scheduler.scheduleFrameCallback((_) {
+          _frameTick = null;
+          _tick();
+        });
+        scheduler.scheduleFrame();
+      }
+    } else if (result.nextTick == mln.GestureNextTick.at) {
+      final delay = max(0, result.nextTickMs - _now);
+      _tickTimer = Timer(Duration(microseconds: (delay * 1000).round()), _tick);
+    }
+    if (wasEasing && !_easing) _state._onCameraSettled();
+  }
 
-  /// Whether the pointer gesture turned the map, which then snaps to north
-  /// when it ends close to it.
-  var _rotated = false;
+  void _tick() {
+    final recognizer = _recognizer;
+    if (recognizer == null || _state._disposed) return;
+    _schedule(recognizer.tick(_now));
+  }
 
-  /// The velocity of a pointer gesture released while the step eases run,
-  /// which glides on once they end.
-  GestureVelocity? _pendingFling;
+  /// Releases the recognizer with the map.
+  void dispose() {
+    _tickTimer?.cancel();
+    if (_frameTick case final id?) {
+      SchedulerBinding.instance.cancelFrameCallbackWithId(id);
+      _frameTick = null;
+    }
+    _flingTimeout?.cancel();
+    _recognizer?.release();
+    _recognizer = null;
+  }
 
   @override
   void gestureStart() {
-    if (!_state._mapCreated) return;
-    // A pointer takes over from the step eases, and starts a move of its own.
-    stopSteps();
-    _pointerGesture = true;
-    _rotated = false;
-    _state._endAnimation(CameraAnimationResult.cancelled);
-    // Catches a fling, whose end then reports the end of its move.
-    _map.stop();
+    // Ends a running camera animation or fling as its own move, so that the
+    // gesture starts a move of its own with the reason gesture. The runtime
+    // reports the end of the cancelled transition only later, once the
+    // gesture is active, which would otherwise keep the old move going.
     _state
-      .._gestureMoving = true
-      .._gestureMoveStarted = false;
+      .._cancelAnimation()
+      .._endFling()
+      .._onCameraIdle()
+      .._gestureActive = true
+      .._nextChangeReason = CameraChangeReason.gesture;
   }
 
   @override
   void gestureUpdate(GestureCameraUpdate update) {
-    if (!_state._mapCreated) return;
-    if (update.rotateBy != 0) _rotated = true;
-    if (update.pans) {
-      // Puts the location under the pointer where the pointer is now, which
-      // keeps it under the pointer in every projection.
-      _putLocationAt(_map.unproject(update.panFrom!.toJs()), update.panTo!);
-    }
-    if (update.zoomBy == 0 && update.rotateBy == 0 && update.pitchBy == 0) {
-      return;
-    }
     final around = update.around;
-    if (around == null) {
-      _map.jumpTo(
-        interop.JumpToOptions(
-          zoom: _map.getZoom() + update.zoomBy,
-          bearing: _map.getBearing() + update.rotateBy,
-          pitch: _map.getPitch() + update.pitchBy,
+    _handle(
+      mln.GestureInput.delta(
+        mln.GestureDelta(
+          hasAnchor: around != null,
+          anchor: around?.toMln() ?? const mln.ScreenPoint(),
+          pan: update.pans
+              ? (update.panTo! - update.panFrom!).toMln()
+              : const mln.ScreenPoint(),
+          zoom: update.zoomBy,
+          bearing: update.rotateBy,
+          pitch: update.pitchBy,
         ),
-      );
-      return;
-    }
-    _map.jumpTo(
-      _cameraAround(
-        around,
-        zoomBy: update.zoomBy,
-        rotateBy: update.rotateBy,
-        pitchBy: update.pitchBy,
-      ).options,
-    );
-  }
-
-  /// The camera after zooming, rotating and tilting by the given amounts
-  /// while the location at [around] stays there.
-  ///
-  /// GL JS's `around` drifts by hundreds of pixels on the globe. Changing the
-  /// camera first and then putting the location back with the pan step stays
-  /// exact in every projection. Those writes only work out the target and
-  /// are undone, so a step is one camera write and can be animated.
-  _WebCamera _cameraAround(
-    Offset around, {
-    double zoomBy = 0,
-    double rotateBy = 0,
-    double pitchBy = 0,
-  }) {
-    final location = _map.unproject(around.toJs());
-    final before = _camera();
-    _state._silentCamera = true;
-    try {
-      _map.jumpTo(
-        interop.JumpToOptions(
-          zoom: before.zoom + zoomBy,
-          bearing: before.bearing + rotateBy,
-          pitch: before.pitch + pitchBy,
-        ),
-      );
-      _putLocationAt(location, around);
-      return _camera();
-    } finally {
-      _map.jumpTo(before.options);
-      _state._silentCamera = false;
-    }
-  }
-
-  /// Moves the camera so that [location] is drawn at [point], with the
-  /// camera kept within its bounds.
-  ///
-  /// GL JS's `easeTo` with a `center` and an `offset` keeps that location,
-  /// not the camera center, within the bounds, so a location near the edge
-  /// of the view jumps by up to half a view near `maxBounds`. A map drawn in
-  /// Mercator works out the center first and constrains that. A map drawn
-  /// as a globe ignores `maxBounds` and keeps `easeTo`.
-  void _putLocationAt(interop.LngLat location, Offset point) {
-    if (!_drawsGlobe) {
-      final center = mercatorPanCenter(
-        center: _map.getCenter().toGeographic(),
-        from: location.toGeographic(),
-        to: _map.unproject(point.toJs()).toGeographic(),
-      );
-      _map.jumpTo(interop.JumpToOptions(center: center.toJs()));
-      return;
-    }
-    _map.easeTo(
-      interop.EaseToOptions(
-        center: location,
-        offset: (point - _mapCenter).toJs(),
-        duration: 0,
       ),
     );
   }
 
-  /// Whether GL JS draws the map as a globe now. A globe style that is
-  /// zoomed in is drawn in Mercator. GL JS has no public getter for this:
-  /// `style.projection.transitionState` is internal, and is above 0 only
-  /// while the map is drawn as a globe.
-  bool get _drawsGlobe {
-    final projection = _map.styleObject?.getProperty<JSObject?>(
-      'projection'.toJS,
-    );
-    final state = projection?.getProperty<JSNumber?>('transitionState'.toJS);
-    return state != null && state.toDartDouble > 0;
-  }
-
-  _WebCamera _camera() => (
-    center: _map.getCenter(),
-    zoom: _map.getZoom(),
-    bearing: _map.getBearing(),
-    pitch: _map.getPitch(),
-  );
-
+  /// Continues a flick with the recognizer's momentum, which slows each of
+  /// its pan, zoom and rotation on its own, snaps the bearing to north when
+  /// close, and which the next gesture stops. A release too slow for it
+  /// doesn't glide.
   @override
   void gestureEnd({GestureVelocity velocity = GestureVelocity.zero}) {
-    _pointerGesture = false;
-    if (!_state._gestureMoving) return;
-    // Steps still easing finish their ease, and the release glides on after
-    // them.
-    if (_zoomEase != null) {
-      _pendingFling = velocity;
-      return;
-    }
-    _release(velocity);
-  }
-
-  /// Ends the move of a released pointer gesture, or glides on.
-  void _release(GestureVelocity velocity) {
-    _state._gestureMoving = false;
-    if (!_state._gestureMoveStarted) return;
-    if (!_fling(velocity)) {
-      _state._onCameraMoveEnd();
-    }
-  }
-
-  /// Pans, zooms and rotates on after a release at [velocity] with the
-  /// momentum of the native gesture recognizer, slowing down. A gesture that
-  /// turned the map snaps to north when it ends close to it, as the glide
-  /// ends or right away. The fling's end reports the end of the move.
-  bool _fling(GestureVelocity velocity) {
-    final pan = panMomentum.glide(velocity.pan.distance);
-    final zoom = zoomMomentum.glide(velocity.zoom.abs());
-    final rotate = bearingMomentum.glide(velocity.rotate.abs());
-    var seconds = max(pan.seconds, max(zoom.seconds, rotate.seconds));
-    var target = zoom.distance == 0 && rotate.distance == 0
-        ? _camera()
-        : _cameraAround(
-            velocity.around ?? _mapCenter,
-            zoomBy: zoom.distance * velocity.zoom.sign,
-            rotateBy: (rotate.distance * velocity.rotate.sign).clamp(-179, 179),
-          );
-    final bearing = target.bearing.toDouble();
-    final snapped = _rotated ? snapToNorth(bearing) : bearing;
-    final snaps = snapped != bearing;
-    if (seconds == 0 && !snaps) return false;
-    target = (
-      center: target.center,
-      zoom: target.zoom,
-      bearing: snapped,
-      pitch: target.pitch,
-    );
-    // A snap without a glide eases on its own.
-    final glides = seconds > 0;
-    if (!glides) seconds = northSnapDuration.inMicroseconds / 1e6;
-    // The move already started with the gesture.
-    _state
-      .._gestureMoving = true
-      .._gestureMoveStarted = true;
-    _map.easeTo(
-      interop.EaseToOptions(
-        center: target.center,
-        zoom: target.zoom,
-        bearing: target.bearing,
-        // gl-js takes a null offset or easing as given, not as its default.
-        offset:
-            (pan.distance == 0
-                    ? Offset.zero
-                    : velocity.pan / velocity.pan.distance * pan.distance)
-                .toJs(),
-        duration: seconds * 1000,
-        easing: (glides ? frictionCurve(seconds) : Curves.ease.transform).toJS,
-        essential: true,
+    if (!_state._gestureActive) return;
+    _state._gestureActive = false;
+    final around = velocity.around;
+    _handle(
+      mln.GestureInput.deltaEnd(
+        mln.GestureDeltaEnd(
+          // A zero fling glides nowhere.
+          hasFling: true,
+          fling: mln.GestureFling(
+            hasAnchor: around != null,
+            anchor: around?.toMln() ?? const mln.ScreenPoint(),
+            pan: velocity.pan.toMln(),
+            zoom: velocity.zoom,
+            bearing: velocity.rotate,
+          ),
+        ),
       ),
     );
-    _state._gestureMoving = false;
-    return true;
+    if (velocity.isZero && !_maySnap) {
+      _state._onCameraSettled();
+      return;
+    }
+    // The last change of the glide or snap ends the move. A release too slow
+    // to glide makes no change, so the move ends once the map reports the
+    // gesture over.
+    _flinging = true;
+    _awaitGestureEnd();
   }
 
-  /// Zooms by a discrete step, eased as the native gesture recognizer eases
-  /// it: over 200 ms, merged with the steps that follow quickly, and within
-  /// the zoom range.
+  /// Whether the recognizer may snap the bearing to north after a release.
+  bool get _maySnap {
+    final bearing = _state._readCamera()?.bearing;
+    if (bearing == null) return false;
+    final fromNorth = (bearing + 180) % 360 - 180;
+    return fromNorth != 0 && fromNorth.abs() <= northSnapDegrees;
+  }
+
+  /// Ends the fling once the map's gesture ended without a camera change
+  /// that would end it.
+  void _awaitGestureEnd() {
+    _flingTimeout?.cancel();
+    _flingTimeout = Timer(const Duration(milliseconds: 250), () {
+      final snapshot = _state._map?.getSnapshot();
+      if (snapshot != null &&
+          (snapshot.transitionInProgress || snapshot.gestureInProgress)) {
+        _awaitGestureEnd();
+        return;
+      }
+      _state._endFling();
+    });
+  }
+
+  /// Zooms by a discrete step, which the recognizer eases and merges with
+  /// the steps that follow quickly, as of a scroll wheel.
   @override
   void zoomBy(double levels, Offset around) {
-    if (!_state._mapCreated || levels == 0 || !levels.isFinite) return;
-    if (!_state._gestureMoving) {
-      // Ends a running animation or fling as its own move, and starts a move
-      // of the steps.
-      _state._endAnimation(CameraAnimationResult.cancelled);
-      _map.stop();
-      _state
-        .._gestureMoving = true
-        .._gestureMoveStarted = false;
-    }
-    final zoom = _map.getZoom();
-    _zoomAnchor = around;
-    _zoomEase = StepEase.retarget(
-      _zoomEase,
-      levels,
-      _now,
-      limit: (distance) => distance.clamp(
-        min(_map.getMinZoom() - zoom, 0).toDouble(),
-        max(_map.getMaxZoom() - zoom, 0).toDouble(),
+    _state
+      .._cancelAnimation()
+      .._endFling()
+      .._nextChangeReason = CameraChangeReason.gesture;
+    _handle(
+      mln.GestureInput.delta(
+        mln.GestureDelta(
+          hasAnchor: true,
+          anchor: around.toMln(),
+          discrete: true,
+          zoom: levels,
+        ),
       ),
+      discrete: true,
     );
-    _scheduleStep();
-  }
-
-  void _scheduleStep() {
-    if (_frameTick != null) return;
-    final scheduler = SchedulerBinding.instance;
-    _frameTick = scheduler.scheduleFrameCallback((_) {
-      _frameTick = null;
-      _step();
-    });
-    scheduler.scheduleFrame();
-  }
-
-  /// Applies what the zoom ease moved since the last frame.
-  void _step() {
-    final ease = _zoomEase;
-    if (ease == null || !_state._mapCreated) return;
-    final now = _now;
-    final levels = ease.step(now, limit: maxStepZoom);
-    if (levels != 0) {
-      _map.jumpTo(_cameraAround(_zoomAnchor, zoomBy: levels).options);
-    }
-    if (!ease.isDone(now)) {
-      _scheduleStep();
-      return;
-    }
-    _zoomEase = null;
-    if (_pointerGesture) return;
-    if (_pendingFling case final velocity?) {
-      _pendingFling = null;
-      if (_state._gestureMoving) _release(velocity);
-      return;
-    }
-    _endStepMove();
-  }
-
-  /// Ends the move of the steps.
-  void _endStepMove() {
-    if (!_state._gestureMoving) return;
-    _state._gestureMoving = false;
-    if (_state._gestureMoveStarted) _state._onCameraMoveEnd();
-  }
-
-  /// Stops the step eases where they are, before a camera change that isn't
-  /// part of them.
-  void stopSteps() {
-    if (_frameTick case final id?) {
-      SchedulerBinding.instance.cancelFrameCallbackWithId(id);
-      _frameTick = null;
-    }
-    _pendingFling = null;
-    if (_zoomEase == null) return;
-    _zoomEase = null;
-    if (!_pointerGesture) _endStepMove();
-  }
-
-  /// Stops the step eases with the map.
-  void dispose() {
-    if (_frameTick case final id?) {
-      SchedulerBinding.instance.cancelFrameCallbackWithId(id);
-      _frameTick = null;
-    }
-    _zoomEase = null;
-  }
-
-  Offset get _mapCenter {
-    final canvas = _map.getCanvas();
-    return Offset(canvas.clientWidth / 2, canvas.clientHeight / 2);
   }
 }
 
-typedef _WebCamera = ({
-  interop.LngLat center,
-  num zoom,
-  num bearing,
-  num pitch,
-});
+/// A camera animation of [MapLibreMapStateWeb.animateCamera].
+class _CameraAnimationRun {
+  _CameraAnimationRun(this.target);
 
-extension on _WebCamera {
-  interop.JumpToOptions get options => interop.JumpToOptions(
-    center: center,
-    zoom: zoom,
-    bearing: bearing,
-    pitch: pitch,
-  );
-}
+  /// The camera that the animation ends at.
+  final mln.CameraOptions target;
 
-/// A running [MapLibreMapStateWeb.animateCamera], whose moves carry [id] in
-/// their event data.
-class _WebCameraAnimation {
-  _WebCameraAnimation(this.id);
+  /// Whether a gesture or [MapController.stopCamera] cancelled it, which the
+  /// map may report as completed.
+  bool cancelled = false;
 
-  final int id;
   final _result = Completer<CameraAnimationResult>();
 
   Future<CameraAnimationResult> get result => _result.future;
 
   void end(CameraAnimationResult result) {
-    if (!_result.isCompleted) _result.complete(result);
+    if (_result.isCompleted) return;
+    _result.complete(cancelled ? CameraAnimationResult.cancelled : result);
   }
-}
-
-/// The event data that tags the moves of an animation.
-@anonymous
-@JS()
-extension type _CameraAnimationEventData._(JSObject _) implements JSObject {
-  external factory _CameraAnimationEventData({
-    required int flutterMapLibreAnimation,
-  });
-
-  external int? get flutterMapLibreAnimation;
 }
