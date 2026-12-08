@@ -32,7 +32,7 @@ final class MapRenderer implements FrameTargetHost {
     this._session,
     this._target,
     this._extent,
-  ) {
+  ) : _scaleFactor = _extent.scaleFactor {
     _target.host = this;
   }
 
@@ -55,6 +55,10 @@ final class MapRenderer implements FrameTargetHost {
   LogicalExtent _extent;
   LogicalExtent? _pendingExtent;
   var _resizing = false;
+
+  /// The scale factor that the map renders at, which a resize sets and which
+  /// stays with the map while it sleeps.
+  double _scaleFactor;
 
   /// Serializes frame presentation and target changes, because a frame must
   /// not be acquired while the session replaces its target.
@@ -256,7 +260,9 @@ final class MapRenderer implements FrameTargetHost {
         _extent = extent;
         await onGpuQueue(() async {
           // A sleeping renderer takes the extent when it wakes.
-          if (!_disposed && !_asleep) await _target.resize(_session, extent);
+          if (_disposed || _asleep) return;
+          await _target.resize(_session, extent);
+          _scaleFactor = extent.scaleFactor;
         });
       }
     } on Object catch (error) {
@@ -332,6 +338,12 @@ final class MapRenderer implements FrameTargetHost {
       _target.restoreTexture();
       session = _target.attach(_map, extent, Wake(callback: _drainFrames));
       await session.ready;
+      // A target takes only the logical size, and the map keeps the scale
+      // factor it had, so a scale factor that changed during the sleep needs
+      // a resize.
+      if (extent.scaleFactor != _scaleFactor) {
+        await _target.resize(session, extent);
+      }
     } on Object catch (error) {
       _logError('waking the map failed: $error');
       if (session != null) {
@@ -348,6 +360,7 @@ final class MapRenderer implements FrameTargetHost {
     }
     _session = session;
     _extent = extent;
+    _scaleFactor = extent.scaleFactor;
     _pendingExtent = null;
     _asleep = false;
     _owesCompleteFrame = true;

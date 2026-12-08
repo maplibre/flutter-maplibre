@@ -65,6 +65,31 @@ void runTests() {
       await map.waitForColorAtCenter('blue', 2);
     }, skip: kIsWeb);
 
+    testWidgets('fills its texture after the pixel ratio changes', (
+      tester,
+    ) async {
+      // The first map of an app can be created before the platform reports
+      // the pixel ratio of the screen, which then changes in a later frame.
+      // A map that kept the first ratio drew only into the bottom left corner
+      // of its texture.
+      addTearDown(tester.view.reset);
+      final logicalSize =
+          tester.view.physicalSize / tester.view.devicePixelRatio;
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = logicalSize;
+      final map = await pumpMap(tester, options: _worldFill('#00ff00'));
+      await map.waitForColorAt(Alignment.topRight, 'green', 1);
+
+      tester.view
+        ..devicePixelRatio = 2
+        ..physicalSize = logicalSize * 2;
+      // A new color shows that the frame on screen has the new ratio.
+      await map.setOptions(_worldFill('#0000ff'));
+      await map.waitForColorAtCenter('blue', 2);
+      await map.waitForColorAt(Alignment.topRight, 'blue', 2);
+    }, skip: kIsWeb);
+
     testWidgets('starts at the camera of its options', (tester) async {
       final map = await pumpMap(
         tester,
@@ -612,6 +637,43 @@ Future<void> _pumpFrames(WidgetTester tester, Duration duration) async {
     await tester.pump(const Duration(milliseconds: 100));
   }
 }
+
+/// A map whose style fills the whole view with [color] through a fill layer,
+/// without a background layer, so that the area a frame leaves out stays
+/// clear.
+MapOptions _worldFill(String color) => MapOptions(
+  initCamera: const CameraUpdate.position(zoom: 4),
+  style: MapStyle.json(
+    jsonEncode({
+      'version': 8,
+      'sources': {
+        'world': {
+          'type': 'geojson',
+          'data': {
+            'type': 'Polygon',
+            'coordinates': [
+              [
+                [-180, -85],
+                [180, -85],
+                [180, 85],
+                [-180, 85],
+                [-180, -85],
+              ],
+            ],
+          },
+        },
+      },
+      'layers': [
+        {
+          'id': 'world',
+          'type': 'fill',
+          'source': 'world',
+          'paint': {'fill-color': color},
+        },
+      ],
+    }),
+  ),
+);
 
 /// A style without network resources that stores a camera.
 final String _styleWithCamera = jsonEncode({

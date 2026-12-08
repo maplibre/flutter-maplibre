@@ -25,6 +25,12 @@
 - `WidgetLayer` markers follow the camera roll and the globe, and hide on its
   far side.
 
+### Bug Fixes
+
+- A map fills its whole area after the screen's pixel ratio changes, such as
+  the first map of an Android app
+  ([#726](https://github.com/maplibre/flutter-maplibre/issues/726)).
+
 ## 0.4.1
 
 ### Features

@@ -229,14 +229,20 @@ class TestMap {
 
   /// The RGBA color of the pixel at the center of the map, as Flutter paints
   /// it on screen. Not on web, where the map is not in the layer tree.
-  Future<List<int>> pixelAtCenter() async {
+  Future<List<int>> pixelAtCenter() => pixelAt(Alignment.center);
+
+  /// The RGBA color of the pixel at [alignment] in the map, as Flutter paints
+  /// it on screen. Not on web, where the map is not in the layer tree.
+  Future<List<int>> pixelAt(Alignment alignment) async {
     final view = tester.binding.renderViews.first;
     final layer = view.debugLayer! as OffsetLayer;
     // The root layer scales by the device pixel ratio, so the image is in
     // physical pixels.
-    final center = tester.getCenter(finder) * tester.view.devicePixelRatio;
+    final rect = tester.getRect(finder);
+    final point =
+        alignment.withinRect(rect.deflate(1)) * tester.view.devicePixelRatio;
     final bytes = await tester.runAsync(() async {
-      final image = await layer.toImage(center & const Size(1, 1));
+      final image = await layer.toImage(point & const Size(1, 1));
       final data = await image.toByteData();
       image.dispose();
       return data!;
@@ -250,19 +256,28 @@ class TestMap {
     String name,
     int channel, {
     Duration timeout = defaultTimeout,
+  }) => waitForColorAt(Alignment.center, name, channel, timeout: timeout);
+
+  /// Waits until [alignment] in the map shows the color [name], whose RGB
+  /// [channel] is bright and whose other channels are dark.
+  Future<void> waitForColorAt(
+    Alignment alignment,
+    String name,
+    int channel, {
+    Duration timeout = defaultTimeout,
   }) async {
     bool shown(List<int> pixel) => Iterable.generate(
       3,
       (i) => i == channel ? pixel[i] >= 200 : pixel[i] <= 50,
     ).every((ok) => ok);
     final deadline = DateTime.now().add(timeout);
-    var pixel = await pixelAtCenter();
+    var pixel = await pixelAt(alignment);
     while (!shown(pixel)) {
       if (DateTime.now().isAfter(deadline)) {
-        fail('The map never showed $name at its center, last: $pixel');
+        fail('The map never showed $name at $alignment, last: $pixel');
       }
       await tester.pump(const Duration(milliseconds: 100));
-      pixel = await pixelAtCenter();
+      pixel = await pixelAt(alignment);
     }
   }
 

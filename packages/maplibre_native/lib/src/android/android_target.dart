@@ -59,14 +59,15 @@ final class _SurfaceTarget extends FrameTarget {
 
   /// Sizes the SurfaceProducer's buffers and the session. Flutter may hand
   /// out a new Surface for the new size, which the session then moves to.
+  /// A new target carries only the logical size, so the session is resized
+  /// after the move too, which sets the scale factor.
   @override
   Future<void> resize(RenderSessionHandle session, LogicalExtent extent) async {
     final (width, height) = physicalSize(extent);
     if (AndroidPlugin.resizeSurfaceTexture(textureId, width, height)) {
       await _setSurface(session, extent);
-    } else {
-      await session.resize(extent);
     }
+    await session.resize(extent);
   }
 
   /// The session presented the frame to the Surface, and Flutter takes the
