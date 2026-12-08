@@ -325,3 +325,7 @@ for cls in handles + ['MapHandleDiscarding', 'RenderSessionHandleDiscarding']:
             gen.append('  %s %s(%s) {\n    final r = %s;\n    return %s;\n  }\n' % (ret, name, full, call, result))
     gen.append('}\n')
 (out_dir / 'runtime.g.dart').write_text('\n'.join(gen).replace('_big(', 'encodeBigInt(').replace('_int(', 'decodeInt('))
+
+# The CI checks the format of every Dart file, generated ones too.
+import subprocess
+subprocess.run(['dart', 'format', str(out_dir)], check=True)
