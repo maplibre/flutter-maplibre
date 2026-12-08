@@ -64,7 +64,12 @@ Widget build(BuildContext context) {
 By default, widgets in the `WidgetLayer` stay upright on the screen when the
 map gets rotated, pitched or rolled. With `rotate`, a widget's top points
 north. With `flat`, a widget lies on the ground: it tilts with the pitch and
-curves away with a globe. Widgets on the far side of a globe hide.
+curves away with a globe.
+
+Only the widgets that show are built: a widget on the far side of a globe,
+or one whose `size` lies wholly outside of the map, leaves the widget tree
+and loses its state until it shows again. Set `size` to the size of the
+widget, so that the layer keeps every widget that is partly on the map.
 
 ## Update
 

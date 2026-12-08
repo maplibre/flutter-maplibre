@@ -26,6 +26,8 @@
 - `MapOptions.minPitch` and `maxPitch` accept up to 180° on every platform.
 - `WidgetLayer` markers follow the camera roll and the globe, and hide on its
   far side.
+- `WidgetLayer` builds only the markers that show on the map. A marker
+  that leaves the map loses its state.
 
 ### Bug Fixes
 

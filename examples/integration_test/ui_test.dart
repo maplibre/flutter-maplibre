@@ -58,15 +58,27 @@ void runTests() {
     ) async {
       const near = Key('near');
       const far = Key('far');
+      // At zoom 0, both markers show on a flat map, also on a narrow phone
+      // screen, and the far one lies more than 90° north of the center, on
+      // the far side of a globe that the camera looks at from the south.
+      const nearPoint = Geographic(lon: 10, lat: -10);
       final map = await pumpMap(
         tester,
-        options: offlineOptions(zoom: 2, pitch: 30, roll: 20),
+        options: offlineOptions(
+          center: const Geographic(lon: 0, lat: -20),
+          zoom: 0,
+          pitch: 30,
+          roll: 20,
+        ),
         children: [
           WidgetLayer(
             markers: [
-              for (final (key, lon) in [(near, 20.0), (far, 170.0)])
+              for (final (key, point) in [
+                (near, nearPoint),
+                (far, const Geographic(lon: 0, lat: 72)),
+              ])
                 Marker(
-                  point: Geographic(lon: lon, lat: 10),
+                  point: point,
                   size: const Size.square(20),
                   flat: true,
                   rotate: true,
@@ -76,22 +88,23 @@ void runTests() {
           ),
         ],
       );
-      Offstage offstage(Key key) => tester.widget<Offstage>(
-        find
-            .ancestor(
-              of: find.byKey(key, skipOffstage: false),
-              matching: find.byType(Offstage, skipOffstage: false),
-            )
-            .first,
-      );
-      expect(offstage(far).offstage, isFalse);
+      expect(find.byKey(far), findsOneWidget);
 
       map.style.setProjection(const .literal(.globe));
       await map.pumpUntil(
-        () => offstage(far).offstage,
+        () => find.byKey(far).evaluate().isEmpty,
         reason: () => 'the marker on the far side never hid',
       );
-      expect(offstage(near).offstage, isFalse);
+      expect(find.byKey(near), findsOneWidget);
+      // Closer, where the steps that the layer reads are short.
+      await map.controller.moveCamera(
+        const CameraUpdate.position(center: nearPoint, zoom: 2),
+      );
+      await map.pumpUntil(
+        () => (map.controller.camera?.zoom ?? 0) == 2,
+        reason: () => 'zoom 2 never showed',
+      );
+      await tester.pump();
       // The marker's right points east on the screen.
       final matrix = tester
           .widget<Transform>(
@@ -102,11 +115,51 @@ void runTests() {
           )
           .transform;
       final [center, east] = map.controller.toScreenLocations(const [
-        Geographic(lon: 20, lat: 10),
-        Geographic(lon: 20.1, lat: 10),
+        nearPoint,
+        Geographic(lon: 10.1, lat: -10),
       ]);
       final right = Offset(matrix.entry(0, 0), matrix.entry(1, 0));
       expect(right.direction, closeTo((east - center).direction, 0.02));
+    });
+
+    testWidgets('WidgetLayer leaves out markers outside of the map', (
+      tester,
+    ) async {
+      final markers = ValueNotifier<List<Marker>>([]);
+      addTearDown(markers.dispose);
+      final map = await pumpMap(
+        tester,
+        options: offlineOptions(pitch: 40, roll: 10),
+        children: [
+          ValueListenableBuilder(
+            valueListenable: markers,
+            builder: (context, markers, child) => WidgetLayer(markers: markers),
+          ),
+        ],
+      );
+      await tester.pump();
+      final size = tester.getSize(find.byType(MapLibreMap));
+      // Markers 40 pixels wide, centered 15 and 25 pixels right of the map.
+      final [partly, outside] = map.controller.toLngLats([
+        Offset(size.width + 15, size.height / 2),
+        Offset(size.width + 25, size.height / 2),
+      ]);
+      markers.value = [
+        for (final (id, point) in [('partly', partly), ('outside', outside)])
+          Marker(
+            point: point,
+            size: const Size.square(40),
+            child: Container(key: Key(id), color: Colors.red),
+          ),
+      ];
+      await tester.pump();
+      expect(find.byKey(const Key('partly')), findsOneWidget);
+      expect(find.byKey(const Key('outside')), findsNothing);
+      expect(
+        tester.getTopLeft(find.byKey(const Key('partly'))).dx -
+            map.toGlobal(Offset.zero).dx,
+        closeTo(size.width - 5, 1),
+      );
     });
 
     testWidgets('MapScalebar matches the scale of the map', (tester) async {

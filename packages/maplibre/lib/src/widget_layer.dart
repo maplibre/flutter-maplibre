@@ -7,7 +7,9 @@ import 'package:maplibre/src/translucent_pointer.dart';
 /// Use the [WidgetLayer] to display [Widget]s on the [MapLibreMap]
 /// by using it in [MapLibreMap.children].
 ///
-/// A marker on the far side of a globe hides.
+/// Only the markers that show on the map are built: a marker hides, and
+/// loses its state, while it lies on the far side of a globe or its
+/// [Marker.size] lies outside of the map.
 ///
 /// {@category Layers}
 class WidgetLayer extends StatelessWidget {
@@ -31,6 +33,27 @@ class WidgetLayer extends StatelessWidget {
     final camera = CameraPosition.maybeOf(context);
     if (controller == null || camera == null) return const SizedBox.shrink();
 
+    final layer = LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        // The map clips its children to its own size.
+        final view = size.isFinite ? Offset.zero & size : null;
+        return Stack(children: _children(controller, camera, view));
+      },
+    );
+
+    if (allowInteraction) return layer;
+    // The markers must not keep pointers from the map's gestures.
+    return TranslucentPointer(child: layer);
+  }
+
+  /// The markers that show in [view], the part of the screen that the map
+  /// covers, or all markers on the near side of a globe without a [view].
+  List<Widget> _children(
+    MapController controller,
+    CameraPosition camera,
+    Rect? view,
+  ) {
     // Each marker's location, and steps east and north of it, which show
     // how the map draws the ground there: its bearing, pitch and roll, and
     // the curve of a globe. At a pole, where east has no length, the steps
@@ -55,32 +78,42 @@ class WidgetLayer extends StatelessWidget {
         flat: m.flat,
         rotate: m.rotate,
       );
+      // A marker on the far side of a globe, or behind the camera, hides.
+      if (matrix == null) continue;
+      if (view != null && !view.overlaps(_markerBounds(m, offset, matrix))) {
+        continue;
+      }
       children.add(
         Positioned(
+          // Each marker keeps its state while others hide.
+          key: ValueKey(i),
           left: offset.dx - m.size.width / 2 * (m.alignment.x + 1),
           top: offset.dy - m.size.height / 2 * (m.alignment.y + 1),
           height: m.size.height,
           width: m.size.width,
-          // A marker on the far side of a globe stays in the tree, so that
-          // it keeps its state.
-          child: Offstage(
-            offstage: matrix == null,
-            child: Transform(
-              transform: matrix ?? Matrix4.identity(),
-              alignment: m.alignment,
-              child: m.child,
-            ),
+          child: Transform(
+            transform: matrix,
+            alignment: m.alignment,
+            child: m.child,
           ),
         ),
       );
     }
-    // TODO: filter markers that are completely outside of the visible screen.
-    final layer = Stack(children: children);
-
-    if (allowInteraction) return layer;
-    // The markers must not keep pointers from the map's gestures.
-    return TranslucentPointer(child: layer);
+    return children;
   }
+}
+
+/// The bounds on the screen of [marker], at [offset] and turned by
+/// [matrix] around its alignment.
+Rect _markerBounds(Marker marker, Offset offset, Matrix4 matrix) {
+  final size = marker.size;
+  final box = Rect.fromLTWH(
+    -size.width / 2 * (marker.alignment.x + 1),
+    -size.height / 2 * (marker.alignment.y + 1),
+    size.width,
+    size.height,
+  );
+  return MatrixUtils.transformRect(matrix, box).shift(offset);
 }
 
 /// How many pixels the steps east and north of a marker span, at the
@@ -118,17 +151,18 @@ double _northStep(double lat, double east) {
 
 /// The transform of a marker at a location where [east] and [north] are the
 /// screen offsets of equally long steps east and north, or null if the
-/// location is on the far side of a globe. A [flat] marker lies on the
-/// ground, at the size it has on a map that isn't tilted. A marker that
-/// doesn't [rotate] keeps its top towards the top of the screen, otherwise
-/// towards north.
+/// location is on the far side of a globe or behind the camera. A [flat]
+/// marker lies on the ground, at the size it has on a map that isn't
+/// tilted. A marker that doesn't [rotate] keeps its top towards the top of
+/// the screen, otherwise towards north.
 Matrix4? _markerMatrix(
   Offset east,
   Offset north, {
   required bool flat,
   required bool rotate,
 }) {
-  // The far side of a globe shows mirrored: its east is left of north.
+  // The far side of a globe shows mirrored: its east is left of north. So
+  // does the ground behind the camera, which a perspective turns over.
   final det = east.dx * north.dy - east.dy * north.dx;
   if (!(det < 0)) return null;
   if (!flat) {
@@ -184,7 +218,9 @@ class Marker {
   final Geographic point;
 
   /// The [Size] of the [Marker]. This needs to be set to the same dimensions
-  /// as the [child] Widget.
+  /// as the [child] Widget: the [WidgetLayer] leaves out a marker whose size
+  /// lies outside of the map, so anything the [child] paints beyond it may
+  /// disappear before the marker leaves the screen.
   final Size size;
 
   /// Set to true if the top of the marker should point north, which turns
