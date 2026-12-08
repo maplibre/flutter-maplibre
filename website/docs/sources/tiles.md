@@ -87,20 +87,8 @@ shown in a combination of circle, fill, line and symbol layers on the map.
 A vector source can also serve [MapLibre Tiles](https://maplibre.org/maplibre-tile-spec/)
 instead of MVT. Set `"encoding": "mlt"` on the source in the style JSON.
 
-Encoders such as [Martin](https://maplibre.org/martin/) compress integers with
-FastPFOR. Create the map with `fastPforEnabled` to decode them; without it,
-such tiles are dropped with the warning
-`MLT parse failed: FastPFOR decoding is not enabled`. It is not needed on web,
-where FastPFOR decoding is always enabled.
-
-```dart
-MapLibreMap(
-  options: MapOptions(
-    style: MapStyle.url('https://example.com/style-with-mlt.json'),
-    fastPforEnabled: true,
-  ),
-)
-```
+Tiles whose integers are compressed with FastPFOR, as
+[Martin](https://maplibre.org/martin/) encodes them, decode too.
 
 ## Update tiles
 

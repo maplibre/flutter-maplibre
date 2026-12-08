@@ -37,9 +37,6 @@ class _MltServer {
   final HttpServer _server;
   final Uint8List _tile;
 
-  /// Tile requests answered.
-  int tiles = 0;
-
   String get style => jsonEncode({
     'version': 8,
     'sources': {
@@ -69,7 +66,6 @@ class _MltServer {
   Future<void> _serve(HttpRequest request) async {
     final response = request.response;
     if (request.uri.path == '/tiles/0/0/0') {
-      tiles++;
       response.headers.contentType = ContentType(
         'application',
         'vnd.maplibre-tile',
@@ -91,20 +87,14 @@ void runTests() {
     setUp(() async => server = await _MltServer.start());
     tearDown(() => server.close());
 
-    Future<TestMap> pumpMltMap(WidgetTester tester, {required bool fastPfor}) =>
-        pumpMap(
-          tester,
-          options: MapOptions(
-            style: MapStyle.json(server.style),
-            initCamera: const CameraUpdate.position(zoom: 0.5),
-            fastPforEnabled: fastPfor,
-          ),
-        );
-
-    testWidgets('with FastPFOR integer streams decode when enabled', (
-      tester,
-    ) async {
-      final map = await pumpMltMap(tester, fastPfor: true);
+    testWidgets('with FastPFOR integer streams decode', (tester) async {
+      final map = await pumpMap(
+        tester,
+        options: MapOptions(
+          style: MapStyle.json(server.style),
+          initCamera: const CameraUpdate.position(zoom: 0.5),
+        ),
+      );
       final deadline = DateTime.now().add(defaultTimeout);
       var features = <RenderedFeature>[];
       while (features.isEmpty && DateTime.now().isBefore(deadline)) {
@@ -116,26 +106,6 @@ void runTests() {
       }
       expect(features, isNotEmpty);
       expect(features.first.sourceLayer, 'points');
-    });
-
-    testWidgets('with FastPFOR integer streams are dropped by default', (
-      tester,
-    ) async {
-      final map = await pumpMltMap(tester, fastPfor: false);
-      await map.pumpUntil(
-        () => server.tiles > 0,
-        reason: () => 'waiting for the tile request',
-      );
-      // The map is idle only once the tile has arrived and been parsed, which
-      // can happen before the request above is seen.
-      await map.waitForEvent<MapEventIdle>();
-      expect(
-        await map.controller.queryRenderedFeatures(
-          const .viewport(),
-          layerIds: ['points'],
-        ),
-        isEmpty,
-      );
     });
   }, skip: kIsWeb);
 }

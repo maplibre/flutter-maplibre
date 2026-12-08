@@ -91,9 +91,10 @@ instead of `LatLngBounds`.
 | `onCameraIdle`, `trackCameraPosition`       | `onCameraMoveEnd`, `onCameraMove`; the `camera` getter is always up to date |
 | `onMapIdle`                                 | `onIdle`                                                       |
 
-Every option of `MapOptions` except `initCamera` and `fastPforEnabled` can
-change with `setState()`; those two are read once when the map is created. A new `style` loads the style, and `onStyleLoaded` is called
-again.
+Every option of `MapOptions` except `initCamera` and
+`localIdeographFontFamily` can change with `setState()`; those two are read
+once when the map is created. A new `style` loads the style, and
+`onStyleLoaded` is called again.
 
 ## 3. Camera
 

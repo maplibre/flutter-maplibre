@@ -4,10 +4,15 @@
   for everything else.** One C API serves every native platform, so the
   per-platform packages (android, ios, webview) were removed.
 - **The C API comes from the `maplibre_native_ffi` package on pub.dev
-  (0.202612.1, on the mln-rs engine), whose build hook downloads the prebuilt C library of its
-  release, checked against digests pinned in the package.** No submodule and
-  no local C build are needed; `local_build` (see `build-ci.md`) points the
-  hook at one when the C library changes.
+  (0.202612.2, on the mln-rs engine), whose build hook downloads the prebuilt
+  C library of its release, checked against digests pinned in the package.**
+  No submodule and no local C build are needed; `local_build` (see
+  `build-ci.md`) points the hook at one when the C library changes.
+- **`maplibre_native` pins `maplibre_native_ffi` to one exact version.** Its
+  releases break the API within a caret range (0.202612.2 removed a map
+  option), which would break fresh builds of a published `maplibre`. Each
+  new ffi release gets a `maplibre` release that bumps the pin, which also
+  keeps the pub.dev score for up-to-date dependencies.
 - **Rendering goes only through the texture registry, never platform views.**
   This keeps Flutter composition, transforms, and overlays working.
 - **Windows and Linux render through Vulkan, Android through OpenGL ES, iOS
