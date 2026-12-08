@@ -58,17 +58,27 @@ void runTests() {
     ) async {
       const near = Key('near');
       const far = Key('far');
-      // At zoom 0, both markers show on a flat map, and the far one lies
-      // on the far side of a globe.
+      // At zoom 0, both markers show on a flat map, also on a narrow phone
+      // screen, and the far one lies more than 90° north of the center, on
+      // the far side of a globe that the camera looks at from the south.
+      const nearPoint = Geographic(lon: 10, lat: -10);
       final map = await pumpMap(
         tester,
-        options: offlineOptions(zoom: 0, pitch: 30, roll: 20),
+        options: offlineOptions(
+          center: const Geographic(lon: 0, lat: -20),
+          zoom: 0,
+          pitch: 30,
+          roll: 20,
+        ),
         children: [
           WidgetLayer(
             markers: [
-              for (final (key, lon) in [(near, 20.0), (far, 120.0)])
+              for (final (key, point) in [
+                (near, nearPoint),
+                (far, const Geographic(lon: 0, lat: 72)),
+              ])
                 Marker(
-                  point: Geographic(lon: lon, lat: 10),
+                  point: point,
                   size: const Size.square(20),
                   flat: true,
                   rotate: true,
@@ -87,7 +97,9 @@ void runTests() {
       );
       expect(find.byKey(near), findsOneWidget);
       // Closer, where the steps that the layer reads are short.
-      await map.controller.moveCamera(const CameraUpdate.position(zoom: 2));
+      await map.controller.moveCamera(
+        const CameraUpdate.position(center: nearPoint, zoom: 2),
+      );
       await map.pumpUntil(
         () => (map.controller.camera?.zoom ?? 0) == 2,
         reason: () => 'zoom 2 never showed',
@@ -103,8 +115,8 @@ void runTests() {
           )
           .transform;
       final [center, east] = map.controller.toScreenLocations(const [
-        Geographic(lon: 20, lat: 10),
-        Geographic(lon: 20.1, lat: 10),
+        nearPoint,
+        Geographic(lon: 10.1, lat: -10),
       ]);
       final right = Offset(matrix.entry(0, 0), matrix.entry(1, 0));
       expect(right.direction, closeTo((east - center).direction, 0.02));
