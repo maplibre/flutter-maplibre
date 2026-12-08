@@ -75,16 +75,17 @@
   it,** instead of from the camera's bearing and pitch. The steps give the
   bearing, pitch, roll and the curve of a globe on every platform, and a
   mirrored pair (east left of north) marks the far side of a globe and
-  ground behind the camera. Over terrain, both platforms convert on the
-  drawn ground, so markers stand on it. Platforms raise `viewRevision` when screen locations move while the camera stays (a new
-  projection or size), so widgets that depend on the camera rebuild.
+  ground behind the camera. Platforms raise `viewRevision` when screen
+  locations move while the camera stays (a new projection or size), so
+  widgets that depend on the camera rebuild.
 - **`WidgetLayer` builds only the markers that show: it leaves out a marker
   whose location lies on the far side of a globe, or whose `size`, turned
   by its transform around its alignment, lies wholly outside of the map.**
   The map's size comes from the layout constraints, and the map clips its
-  children to it, so a marker partly on the map always stays. Like
-  flutter_map's markers, a left-out marker leaves the tree (user request,
-  2026-12-08: skip them, so that markers off the map cost no build, layout
-  or paint), and loses its state; each marker is keyed by its index, so the others keep
-  theirs. A marker hides by its location on the far side, as in gl-js,
-  even if an upright widget would reach over the horizon.
+  children to it, so a marker partly on the map always stays. A marker
+  hides by its location on the far side, as in gl-js, even if an upright
+  widget would reach over the horizon. A left-out marker leaves the tree,
+  so that markers off the map cost no build, layout or paint, and loses
+  its state; each marker is keyed by its index, so the others keep theirs.
+  Not yet decided by the user: keeping the state with `Offstage` instead,
+  which still builds and lays out every marker.

@@ -104,8 +104,7 @@ class WidgetLayer extends StatelessWidget {
 }
 
 /// The bounds on the screen of [marker], at [offset] and turned by
-/// [matrix] around its alignment. Empty and off every screen if [offset]
-/// is not a number.
+/// [matrix] around its alignment.
 Rect _markerBounds(Marker marker, Offset offset, Matrix4 matrix) {
   final size = marker.size;
   final box = Rect.fromLTWH(
@@ -152,10 +151,10 @@ double _northStep(double lat, double east) {
 
 /// The transform of a marker at a location where [east] and [north] are the
 /// screen offsets of equally long steps east and north, or null if the
-/// location is on the far side of a globe or behind the camera. A [flat] marker lies on the
-/// ground, at the size it has on a map that isn't tilted. A marker that
-/// doesn't [rotate] keeps its top towards the top of the screen, otherwise
-/// towards north.
+/// location is on the far side of a globe or behind the camera. A [flat]
+/// marker lies on the ground, at the size it has on a map that isn't
+/// tilted. A marker that doesn't [rotate] keeps its top towards the top of
+/// the screen, otherwise towards north.
 Matrix4? _markerMatrix(
   Offset east,
   Offset north, {

@@ -270,36 +270,51 @@ void main() {
     testWidgets('keeps the state of a marker while another hides', (
       tester,
     ) async {
-      Marker at(double lon, Key key) => Marker(
+      Marker at(double lon, String name) => Marker(
         point: Geographic(lon: lon, lat: 0),
         size: const Size.square(50),
-        child: _Stateful(key: key),
+        child: _Stateful(name),
       );
-      final key = GlobalKey<State<_Stateful>>();
       await pumpLayer(tester, [
-        at(0, UniqueKey()),
-        at(1, key),
+        at(0, 'first'),
+        at(1, 'second'),
       ], projection: _projection(scale: 10));
-      final state = key.currentState;
-      expect(state, isNotNull);
+      final state = tester.state<_StatefulState>(
+        find.byWidgetPredicate((w) => w is _Stateful && w.name == 'second'),
+      );
+      expect(state.firstName, 'second');
       await pumpLayer(tester, [
-        at(-100, UniqueKey()),
-        at(1, key),
+        at(-100, 'first'),
+        at(1, 'second'),
       ], projection: _projection(scale: 10));
-      expect(find.byType(_Stateful), findsOneWidget);
-      expect(key.currentState, same(state));
+      // The state of the second marker, not the one of the first that it
+      // would update if the markers were matched by their place.
+      final after = tester.state<_StatefulState>(find.byType(_Stateful));
+      expect(after, same(state));
+      expect(after.firstName, 'second');
     });
   });
 }
 
 class _Stateful extends StatefulWidget {
-  const _Stateful({super.key});
+  const _Stateful(this.name);
+
+  final String name;
 
   @override
   State<_Stateful> createState() => _StatefulState();
 }
 
 class _StatefulState extends State<_Stateful> {
+  /// The name of the widget that created this state.
+  late final String firstName;
+
+  @override
+  void initState() {
+    super.initState();
+    firstName = widget.name;
+  }
+
   @override
   Widget build(BuildContext context) => const SizedBox.square(dimension: 50);
 }
