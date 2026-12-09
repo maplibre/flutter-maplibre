@@ -129,7 +129,7 @@ def enc(t, e, cls, field):
         return '_big(%s)' % e if is_big(cls, field) else '%s.toJS' % e
     if t == 'Uint8List':
         # Values hold unmodifiable views, which `toJS` rejects in DDC.
-        return '_bytes(%s)' % e
+        return 'encodeBytes(%s)' % e
     if t in ('double', 'bool', 'String'):
         return '%s.toJS' % e
     if t == 'NativePointer':
