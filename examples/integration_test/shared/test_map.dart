@@ -342,7 +342,7 @@ Future<TestMap> pumpMap(
   );
   final initialOptions = options ?? offlineOptions();
   await tester.pumpWidget(app(initialOptions, camera));
-  // On web, the first map waits for maplibre-gl-js to load, and is created
+  // On web, the first map waits for the runtime to load, and is created
   // in a later frame.
   final deadline = DateTime.now().add(defaultTimeout);
   while (!controller.isCompleted) {

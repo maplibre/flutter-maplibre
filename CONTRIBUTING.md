@@ -10,10 +10,10 @@ documentation and code are all welcome.
   that your bug or idea isn't covered yet. Planned work is tracked in issues.
 - For a larger feature or a breaking change, open an issue first so we can
   agree on the design before you spend time on it.
-- Make sure the feature can be built on both
-  [mln-rs](https://github.com/maplibre/mln-rs) (through
-  [maplibre-native-ffi](https://github.com/maplibre/maplibre-native-ffi)) and
-  [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js).
+- Make sure the feature can be built on
+  [mln-rs](https://github.com/maplibre/mln-rs) through
+  [maplibre-native-ffi](https://github.com/maplibre/maplibre-native-ffi), in
+  its native and its WebAssembly build.
 - If you're unsure whether a bug comes from this package, try to reproduce it
   with the [example app](examples).
 
@@ -26,7 +26,7 @@ The repository is a [pub workspace](https://dart.dev/tools/pub/workspaces):
 | `packages/maplibre`                    | The app-facing package                                      |
 | `packages/maplibre_platform_interface` | Shared API, style classes and gesture recognizer            |
 | `packages/maplibre_native`             | Every platform except web, on mln-rs through its C API      |
-| `packages/maplibre_web`                | Web, on MapLibre GL JS                                      |
+| `packages/maplibre_web`                | Web, on mln-rs in WebAssembly                               |
 | `packages/maplibre_geolocator`         | Adapter from `geolocator` to `UserLocationLayer`            |
 | `examples`                             | Example app and integration tests (`examples/integration_test`) |
 | `website`                              | Documentation website                                       |

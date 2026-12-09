@@ -4,8 +4,7 @@ part of 'source.dart';
 /// sets.
 ///
 /// The feature needs an id: the `id` of a GeoJSON feature, or the id of a
-/// feature in a vector tile. On web, the ids of GeoJSON features must be
-/// non-negative integers.
+/// feature in a vector tile.
 ///
 /// {@category Style}
 /// {@subCategory Style Sources}

@@ -87,10 +87,9 @@ class MapOptions {
   /// Defaults to `'sans-serif'`. Null, or a list without names such as an
   /// empty string, draws the style's glyphs.
   ///
-  /// On web, the browser draws them in these families. On the other
-  /// platforms, any name draws them with the device's own fonts, which the
-  /// system's font matcher picks for the character and the user's preferred
-  /// languages; the names themselves are not used there.
+  /// Any name draws them with the device's own fonts, which the system's
+  /// font matcher picks for the character and the user's preferred
+  /// languages; the names themselves are not used.
   ///
   /// Read once, when the map is created.
   final String? localIdeographFontFamily;

@@ -17,8 +17,8 @@ to attach data like points, lines or polygons, from a GeoJSON file with
 [SymbolStyleLayer](../style-layers/index.md#symbol).
 
 `GeoJsonData` takes geobase objects, or GeoJSON that you already have as text
-or as decoded JSON. Text skips building objects in Dart, which matters for large
-data: on web the browser parses it.
+or as decoded JSON. Both skip building geobase objects in Dart, which matters
+for large data.
 
 ```dart
 // geobase objects
@@ -81,4 +81,4 @@ await style.sources.updateGeoJsonUrl('points', 'https://example.com/data.geojson
 ```
 
 Large updates don't block the UI thread, as the map prepares the data in the
-background (not on web).
+background.

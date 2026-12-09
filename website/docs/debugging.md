@@ -22,10 +22,8 @@ MapLibreLog.onMessage = (message) {
 Each `MapLogMessage` has a `severity`, a `category` such as `httpRequest` or
 `parseStyle`, the text and, for some categories, a `code` such as the HTTP
 status. The messages still go to the platform's log too. The setting is
-static, as the log belongs to the whole app process.
-
-Not on web; errors reach
-[`onError`](events.md) on every platform.
+static, as the log belongs to the whole app process. Errors also reach
+[`onError`](events.md).
 
 ## Dump the map state
 
@@ -45,5 +43,3 @@ MapLibreLog.onMessage = (message) {
 // When the user reports a bug.
 await controller.dumpDebugLogs();
 ```
-
-Not on web, where it has no effect.

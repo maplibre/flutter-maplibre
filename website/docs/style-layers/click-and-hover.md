@@ -42,8 +42,7 @@ Future<void> _onStyleLoaded(StyleController style) async {
 - Each `StyleLayerFeatureEvent` holds the topmost `RenderedFeature` of the
   layer under the pointer, and where the pointer is as `point` and
   `screenPoint`.
-- Every layer under a tap reports it, not only the topmost one, like gl-js
-  `map.on('click', layerId, ...)`. `MapLibreMap.onClick` is called as well.
+- Every layer under a tap reports it, not only the topmost one. `MapLibreMap.onClick` is called as well.
 - Features with an id are told apart: moving from one onto another reports
   `onLeave` for the first and `onEnter` for the second. A layer of features
   without ids reports entering and leaving its features as a whole.

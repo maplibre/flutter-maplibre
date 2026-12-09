@@ -1,28 +1,27 @@
 # Map API: options, events, plugins, camera and queries
 
 - **Network settings are static, on `MapLibreNetwork`, not in
-  `MapOptions`.** On native the header rules and the URL transform belong to
+  `MapOptions`.** The header rules and the URL transform belong to
   a runtime, and the `OfflineManager` has a runtime of its own, so a per-map
   option couldn't reach its downloads. `createRuntime()` applies them to
-  every runtime and again on each change. On web, `transformRequest` reads
-  them per request. Headers are native header rules (glob URL, first match
-  wins) because the C API runs header callbacks synchronously on a library
-  thread, which Dart can't answer; web matches the same globs in Dart. The
-  URL transform is a Dart callback, set on native only while there is one,
+  every runtime and again on each change. Headers are the runtime's header
+  rules (glob URL, first match wins) because the C API runs header callbacks
+  synchronously on a library thread, which Dart can't answer. The
+  URL transform is a Dart callback, set only while there is one,
   as each request then waits for Dart. `offline` is the C library's network
   status, which is process-wide and outlives the isolate: the first runtime
   of an isolate reads it and turns `offline` true if the process is offline,
   so neither a second engine's default nor a hot restart leaves the setting
   and the process apart; later only changes are set. A change of one setting
-  doesn't send the others to the runtimes again. Not on web, as gl-js has no
-  equivalent. Resource providers are not exposed yet.
+  doesn't send the others to the runtimes again. `offline` has no effect on
+  web, where the browser owns the network. Resource providers are not
+  exposed yet.
 - **Events follow the "Events" rules of the [API guidelines](../../website/docs/contributing/api-guidelines.md).** The
   former `onEvent` took a sealed event, so every new event broke the
   exhaustive switches of apps. An unsubscribed callback costs nothing:
-  native maps leave it out of the event mask, web maps don't listen to
-  `render`, and the gesture detector registers no recognizer for it. The
-  events follow the ffi and
-  gl-js events; per-axis camera events (gl-js `zoomstart`, `rotate` …), raw
+  maps leave it out of the event mask, and the gesture detector registers
+  no recognizer for it. The events follow the ffi events; per-axis camera
+  events (`zoomstart`, `rotate` … in gl-js), raw
   pointer events, box zoom, `styledata` and `dataabort` are left out on
   purpose, and offline events stay on `OfflineManager`.
 - **Plugins are widgets in `MapLibreMap.children`; `MapPlugin` gives them
@@ -61,20 +60,15 @@
   one sealed `CameraAnimation` (ease, fly) for how.** Both platforms have
   jump, ease and fly modes, so there are no platform-prefixed parameters.
   `initCamera` is null by default: null keeps the style's camera; a set camera
-  replaces it as a whole, as both MapLibre Native and gl-js ignore the style
-  camera once the camera changed. Fit targets are fitted before the first
-  frame (native: `cameraFor*` in `setUp`; web: `cameraForBounds` + `jumpTo`
-  right after the map is created, and again in the first post-frame callback,
-  when the element has the size of its platform view). Native fits points
-  with `cameraForLatLngs` and geometries with `cameraForGeometry`; web fits
-  their bounding box. The ffi `CameraFitOptions` has no max zoom, so native
-  clamps the fitted zoom.
-- **`animateCamera` returns `completed` or `cancelled`.** Native reads the
-  outcome from the ffi `endHandler`, but marks a gesture, `moveCamera` or
-  `stopCamera` as cancelled itself, since the ffi counts a later camera write
-  as completed. Web tags each animation's moves with event data and completes
-  it on its `moveend`; a gesture, `moveCamera` or `stopCamera` cancels it
-  first. Projection names stay `toScreenLocation`/`toLngLat` (as in
+  replaces it as a whole, as mln-rs ignores the style camera once the camera
+  changed. Fit targets are fitted before the first frame, with `cameraFor*`
+  in `setUp`: points with `cameraForLatLngs` and geometries with
+  `cameraForGeometry`. The ffi `CameraFitOptions` has no max zoom, so the
+  fitted zoom is clamped in Dart.
+- **`animateCamera` returns `completed` or `cancelled`.** The outcome comes
+  from the ffi `endHandler`, but a gesture, `moveCamera` or `stopCamera` is
+  marked as cancelled in Dart, since the ffi counts a later camera write as
+  completed. Projection names stay `toScreenLocation`/`toLngLat` (as in
   maplibre-compose and the Android SDK); `project` would clash with
   `MapProjection`.
 - **Bounds are geobase's `GeoBox`, and only the geobase types of the API are
@@ -86,29 +80,24 @@
   carry their source and source layer but not their style layer, so
   `RenderedFeature` has `sourceId` and `sourceLayer`, and layer membership is
   queried with `layerIds`. Since 0.202610.3 query results also name their
-  style layer, `RenderedFeature.layerId`; on web it comes from the gl-js
-  feature's `layer.id`. The webview's `*Async` overloads went with the
+  style layer, `RenderedFeature.layerId`. The webview's `*Async` overloads went with the
   webview package.
 - **One `queryRenderedFeatures(QueryGeometry, {layerIds, filter})`, like
-  gl-js and the C API.** `QueryGeometry` is sealed: `.point`, `.rect` and
-  `.viewport`. The C API also queries along a screen line string, but gl-js
-  only takes a point or a box, so there is no `.line`. The C API has no
-  viewport geometry, so native queries a box of the map's extent; gl-js
-  queries without a geometry. `filter` is a typed `Expression<bool>`, the
+  the C API.** `QueryGeometry` is sealed: `.point`, `.rect` and
+  `.viewport`. The C API also queries along a screen line string, which is
+  not exposed. The C API has no viewport geometry, so `.viewport` queries a
+  box of the map's extent. `filter` is a typed `Expression<bool>`, the
   type of layer filters. `RenderedFeature.geometry` is a geobase `Geometry`,
   parsed from the GeoJSON that both platforms report, like sources and
   offline regions. `querySourceFeatures(sourceId, {sourceLayer, filter})`
-  takes one source layer like gl-js; native passes it as the C API's list.
-  Web returns no features for a missing source instead of letting gl-js
-  throw, as native does.
-- **`MapOptions.localIdeographFontFamily` is a per-map CSS font-family list,
-  as gl-js's option, and defaults to `'sans-serif'`, as gl-js and MapLibre's
-  iOS and Android SDKs draw CJK locally by default.** Null (`false` to
-  gl-js) or an empty string draws the style's glyphs on every platform. Off
-  web, any name turns on the map option `localIdeographsEnabled`, which
-  draws CJK with the system's fonts that the platform's font matcher picks;
-  the names are not used there, as the C API takes font files, not
-  families. Without it, glyphs that fail to load still come from the
+  takes one source layer and passes it as the C API's list. A missing
+  source returns no features.
+- **`MapOptions.localIdeographFontFamily` defaults to `'sans-serif'`, as
+  gl-js and MapLibre's iOS and Android SDKs draw CJK locally by default.**
+  Null or an empty string draws the style's glyphs. Any name turns on the
+  map option `localIdeographsEnabled`, which draws CJK with the system's
+  fonts that the platform's font matcher picks; the names are not used, as
+  the C API takes font files, not families. Without it, glyphs that fail to load still come from the
   system's fonts (the map option `systemFontsEnabled`, on by default).
 - **An app drives the camera through the named constructor
   `MapLibreMap.withCamera(camera: …)`, not an optional `camera` parameter of
@@ -117,14 +106,7 @@
   new camera is applied in `didUpdateWidget`, so it reaches the map while the
   widget builds: native submits it without waiting
   (`discarding.updateCamera`), and `CameraPosition.of` still follows the frame
-  on screen. On web it jumps in build. Multi-threaded skwasm shows a Flutter
-  frame one browser frame after it was built, and GL JS draws a change made
-  within a frame in the next one, so both match. CanvasKit and
-  single-threaded skwasm show the build in the current browser frame, so GL
-  JS redraws in a post-frame callback, which runs in the same rAF. Not in
-  build, because `redraw()` fires `render`, `load` and `idle` synchronously,
-  and their callbacks may rebuild other widgets. Camera callbacks fired by
-  the jump are deferred to a microtask for the same reason. The gestures
+  on screen. Web does the same. The gestures
   don't move the camera while it is set (movements are none); the
   controller still can, until the next change. Presenting frames in build
   through one texture per ring slot would close the remaining one-frame race
@@ -132,17 +114,14 @@
 - **Global state values are declarative, `MapOptions.globalState`; the
   style's `state` defaults and the merged result are read on
   `StyleController.globalState`.** The values are app state, toggled with
-  `setState`, and should outlive a style switch, as gl-js's `globalState`
-  map option does. So there is no imperative setter (a widget parameter has
+  `setState`, and should outlive a style switch. So there is no imperative setter (a widget parameter has
   no controller method for the same thing). `StyleGlobalState` sends only the
   keys that changed; a removed or null key goes back to the style default,
   which Dart sends itself as it knows the defaults from the style JSON
-  (gl-js resets on null, the C API is not documented to). Each newly loaded
+  (the C API is not documented to reset on null). Each newly loaded
   style gets every value right in its load callback, before the style JSON
-  is read, so its first frames already use them; web doesn't pass gl-js's
-  `globalState` option, so that both platforms apply the values the same way.
-  A map can keep global state across a style switch (gl-js's diffed
-  `setStyle` does), so the new style also resets the keys that the previous
+  is read, so its first frames already use them. A map can keep global
+  state across a style switch, so the new style also resets the keys that the previous
   one set and the options no longer have, once its defaults are read.
 - **The log is static, `MapLibreLog.onMessage`; the state dump is
   imperative, `MapController.dumpDebugLogs()`.** The C library's log callback belongs to the
@@ -165,25 +144,9 @@
   where a release build would reach `layer!` and throw. A map that has yet
   to paint, or has no size, gives null there, since waiting for a frame
   would deadlock a caller that drives the frames itself, such as a widget
-  test. Flutter cannot rasterize a web map, whose element is outside its
-  layer tree, so `MapLibreMapStateWeb` reads the map canvas instead, and
-  draws it into a canvas of its own when the size asked for is not the
-  canvas's, so a capture has the documented size on every platform. A
+  test. Flutter cannot rasterize a web map, whose canvas is outside its
+  layer tree, so `MapLibreMapStateWeb` copies the map canvas with `toBlob`
+  instead. A
   default implementation in `MapLibreMapState` would have wrapped every map
   in a repaint boundary, including the web maps that never draw one, so
   there is no default.
-- **The web capture draws a frame with `redraw()` and copies the canvas in
-  the same task, instead of an option that keeps the image of every frame.**
-  The browser clears the drawing buffer of a WebGL canvas once it has shown
-  the frame, so a capture reads an empty canvas unless it reads the canvas
-  where the frame was drawn. `redraw()` draws synchronously, and `toBlob`
-  copies the pixels when it is called, so the copy happens before the
-  browser clears anything, as long as nothing awaits in between. Before
-  that, the capture awaits a microtask, which runs once gl-js has returned:
-  gl-js reports camera, idle and load events from inside a frame, where
-  `redraw()` would run its render task queue a second time and throw. Only
-  a capture from `onRenderFrame` skips that wait and reads the frame being
-  reported. The alternative, a `preserveDrawingBuffer` option passed to the
-  map at its creation, would cost memory and speed on every frame of a map
-  that may never be captured, put a WebGL term in the shared `MapOptions`,
-  and make `takeSnapshot` throw where the option was not set.

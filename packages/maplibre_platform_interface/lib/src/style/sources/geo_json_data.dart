@@ -5,8 +5,7 @@ part of 'source.dart';
 ///
 /// Building geobase objects costs time for large data. GeoJSON that comes
 /// as text, such as from a file or a server, can go to the map as
-/// [GeoJsonData.text] without being decoded in Dart first: on web the browser
-/// parses it.
+/// [GeoJsonData.text] without building them.
 ///
 /// ```dart
 /// GeoJsonSource.data(

@@ -14,7 +14,7 @@ const _earthCircumference = 40075016.686;
 const _tileSize = 512.0;
 
 /// The highest zoom of the accuracy radius, where the radius stops
-/// growing. Layers can't show above it on web.
+/// growing, the highest zoom of a style layer.
 const _maxZoom = 24.0;
 
 /// The logical size of the heading image, for a dot of [_headingRadius].

@@ -245,8 +245,7 @@ See the
 `hasImage` and `getImage` read an image of the style, from its sprite or
 added with `addImage`. `updateImage` and `updateImageFromUiImage` replace the
 pixels of an image of the same size, for example to animate an icon.
-`StyleImageOptions(keepUnused: true)` keeps an image that no layer uses (not
-on web).
+`StyleImageOptions(keepUnused: true)` keeps an image that no layer uses.
 
 `MapLibreMap.resolveStyleImage` adds images when a layer first needs them:
 
@@ -259,7 +258,7 @@ MapLibreMap(
 );
 ```
 
-Except on web, the icon shows a frame later. See the
+The icon shows a frame later. See the
 [example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/style_images_page.dart).
 
 ## Background

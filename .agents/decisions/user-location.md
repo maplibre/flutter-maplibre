@@ -8,8 +8,7 @@
 - **The user location is drawn with style layers, styled by a
   `UserLocationStyle` (user decision on #689: one `style` object in the
   Flutter convention, no choice of renderer).** Style layers draw in the
-  map's own frame, where a widget trails gl-js camera animations on web
-  (every tracking `fly`) and can be a frame off on Android; the accuracy
+  map's own frame, where a widget can be a frame off; the accuracy
   circle (`circle-pitch-alignment/scale: map`) and the heading
   (`icon-pitch-alignment: map`) also lie flat on a tilted map. The Android
   SDK's default `LocationComponent` renderer uses a GeoJSON source and style

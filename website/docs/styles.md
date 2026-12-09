@@ -148,8 +148,7 @@ A newly loaded style has its own.
 ## Label placement transitions
 
 Labels fade in and out as their collisions with other labels change, over
-the style's `transition` duration on native (300 ms unless the style sets
-one) and over 300 ms on web. `setPlacementTransitions` turns the fade off, so
+the style's `transition` duration (300 ms unless the style sets one). `setPlacementTransitions` turns the fade off, so
 labels show and hide at once:
 
 ```dart
@@ -159,6 +158,3 @@ MapLibreMap(
 ```
 
 A newly loaded style has them on again.
-
-On web, turning it off also ends the crossfade of `*-pattern` and
-`line-dasharray` values between zoom levels.

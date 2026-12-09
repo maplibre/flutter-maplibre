@@ -58,9 +58,8 @@ abstract class _StyleLightBase with _JsonProperties {
       return;
     }
     _mapKeys.add(name);
-    // Both platforms take the whole light best: gl-js only has setLight.
-    // gl-js keeps the keys that are left out, so a removed key goes back to
-    // its default explicitly: the spec default for a value, an empty
+    // The map takes the whole light at once. A removed key goes back to its
+    // default explicitly: the spec default for a value, an empty
     // transition for the style's default transition.
     _backend.setLight({
       for (final key in _mapKeys) key: ?(_json[key] ?? _resetValue(key)),

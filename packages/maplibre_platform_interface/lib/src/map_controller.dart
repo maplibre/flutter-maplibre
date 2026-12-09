@@ -194,9 +194,7 @@ abstract interface class MapController {
   /// created: wait for [MapLibreMap.onRenderFrame] before capturing from
   /// [MapLibreMap.onMapCreated] or [MapLibreMap.onStyleLoaded], or the
   /// capture shows an empty map. The capture holds the frame that the map
-  /// last showed, except on web, where the map draws the frame of the
-  /// capture, so a change the map has yet to show is in a capture on web
-  /// alone.
+  /// last showed.
   ///
   /// Returns null while the map has no size, on web until the map is
   /// created, on every other platform until it has painted, once the map

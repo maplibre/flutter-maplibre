@@ -35,8 +35,8 @@ widgets can be placed at map coordinates.
 
 `maplibre` follows the principle that what can be done in Dart is done in
 Dart. Gestures, annotations and the UI widgets are written in Dart, so they
-behave the same everywhere. It calls MapLibre through FFI (and maplibre-gl-js
-through JS interop on web) instead of platform channels, so many values, such
+behave the same everywhere. It calls MapLibre through FFI (and JS interop
+on web) instead of platform channels, so many values, such
 as the camera and the style layers, can be read synchronously.
 
 ### Declarative annotations, typed styles

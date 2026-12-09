@@ -71,11 +71,9 @@
 - The DXGI shared texture ring has not run with a GPU: CI's lavapipe has no
   adapter LUID, so Windows CI reads frames back.
 - Touch tilt and double-tap-drag are not tested on Windows touchscreens.
-- Web lost gl-js's keyboard navigation and shift-drag box zoom, which the
-  shared recognizer doesn't offer, and its grab cursor.
 - No call lists the images of a style, so there is no `listImages`. The
   missing-image event arrives after the frame was drawn without the image,
-  so `resolveStyleImage` adds it a frame late on native.
+  so `resolveStyleImage` adds it a frame late.
 - No call tells whether a style has an image or reads its size and options
   alone, so `hasImage` and `updateImage` read the whole image back with
   `getStyleImage`, copying every pixel across FFI (and `StyleImageInfo`

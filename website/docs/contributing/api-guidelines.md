@@ -156,8 +156,7 @@ camera animations. An animation completes with a result
 - A feature exists once, for every platform. There are no parameters or
   classes prefixed with a platform (`androidX`, `webX`).
 - A feature needs a way to work on every platform before it is added: on
-  web through MapLibre GL JS, everywhere else through the C API of
-  `maplibre_native_ffi`.
+  through the C API of `maplibre_native_ffi`, or its browser build on web.
 - When a platform can't support something, document it, and fail in a
   documented way, for example with an `UnsupportedError`. A setting that
   only changes how a platform behaves, such as `MapLibreNetwork.offline`,
@@ -169,8 +168,7 @@ camera animations. An animation completes with a result
 
 ## Platform conversions
 
-Convert between the types of this plugin and those of a platform (`mln.*`,
-gl-js interop types) with extension methods in the platform package's
+Convert between the types of this plugin and those of a platform (`mln.*`) with extension methods in the platform package's
 `lib/src/extensions.dart`, not with static or top-level helpers or members of
 interop types.
 
