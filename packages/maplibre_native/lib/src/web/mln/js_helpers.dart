@@ -45,6 +45,14 @@ JSFunction _encodeLogCallback(LogCallback callback) =>
       message.toDart,
     )).toJS;
 
+JSFunction _encodeResourceTransformCallback(
+  ResourceTransformCallback callback,
+) => ((JSAny? kind, JSString url, JSObject request) => callback(
+  ResourceKind.fromRawValue(_int(kind)),
+  url.toDart,
+  ResourceTransformRequestHandle.fromJs(request),
+)).toJS;
+
 /// Decodes the `CommandCompletion` of a map command.
 CommandCompletion decodeCommandCompletion(JSAny? value) {
   if (value.isUndefinedOrNull) {

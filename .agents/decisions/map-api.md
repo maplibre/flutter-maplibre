@@ -3,8 +3,8 @@
 - **Network settings are static, on `MapLibreNetwork`, not in
   `MapOptions`.** The header rules and the URL transform belong to
   a runtime, and the `OfflineManager` has a runtime of its own, so a per-map
-  option couldn't reach its downloads. `createRuntime()` applies them to
-  every runtime and again on each change. Headers are the runtime's header
+  option couldn't reach its downloads. `useNetworkSettings()` (`network.dart`,
+  shared with web) applies them to every runtime and again on each change. Headers are the runtime's header
   rules (glob URL, first match wins) because the C API runs header callbacks
   synchronously on a library thread, which Dart can't answer. The
   URL transform is a Dart callback, set only while there is one,
@@ -145,8 +145,10 @@
   to paint, or has no size, gives null there, since waiting for a frame
   would deadlock a caller that drives the frames itself, such as a widget
   test. Flutter cannot rasterize a web map, whose canvas is outside its
-  layer tree, so the web renderer copies the map canvas with `toBlob`
-  instead. A
+  layer tree, so the web renderer asks for a repaint and copies the canvas
+  in the task that drew that frame, before the browser shows it: the canvas
+  keeps no drawing buffer, and a session on a web canvas can't read its
+  frames back. A
   default implementation in `MapLibreMapState` would have wrapped every map
   in a repaint boundary, including the web maps that never draw one, so
   there is no default.

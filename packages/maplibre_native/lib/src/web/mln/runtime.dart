@@ -155,8 +155,30 @@ final class RegistryHandle {}
 /// A resource request; not used on the web.
 final class ResourceRequestHandle {}
 
-/// A resource transform request; not used on the web.
-final class ResourceTransformRequestHandle {}
+/// A request that a resource transform answers with the URL to load.
+final class ResourceTransformRequestHandle {
+  /// Wraps the JS handle of a request.
+  ResourceTransformRequestHandle.fromJs(this.js);
+
+  /// The JS handle.
+  final JSObject js;
+
+  /// Answers the request with the URL to load instead.
+  void complete(String url) => _call(js, 'complete', [url.toJS]);
+
+  /// Fails the request without sending it.
+  void fail(ResourceTransformError error) =>
+      _call(js, 'fail', [encodeResourceTransformError(error)]);
+
+  /// Releases the request, which fails it without an answer.
+  void release() => _call(js, 'release', []);
+}
+
+/// Whether a runtime is released.
+extension RuntimeHandleClosed on RuntimeHandle {
+  /// Whether a release has ended the runtime.
+  bool get isClosed => (js['isClosed']! as JSBoolean).toDart;
+}
 
 /// The asynchronous readiness of a map.
 extension MapHandleReady on MapHandle {

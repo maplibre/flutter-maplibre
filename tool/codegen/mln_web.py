@@ -113,7 +113,8 @@ for name, (head, base, body) in blocks.items():
         records[name] = [(n, types[n], req, d) for n, req, d in params]
 
 callbacks = {'CameraTransitionEndCallback', 'WakeCallback',
-             'RuntimeEventCallback', 'LogCallback'}
+             'RuntimeEventCallback', 'LogCallback',
+             'ResourceTransformCallback'}
 
 
 def enc(t, e, cls, field):

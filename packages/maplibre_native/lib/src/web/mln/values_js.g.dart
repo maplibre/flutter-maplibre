@@ -2931,6 +2931,9 @@ ResourceRoute decodeResourceRoute(JSAny? a) {
 }
 
 JSObject encodeResourceTransform(ResourceTransform v) => _object({
+  'callback': v.callback == null
+      ? null
+      : _encodeResourceTransformCallback(v.callback!),
   'rules': [for (final e in v.rules) encodeResourceTransformRule(e)].toJS,
 });
 

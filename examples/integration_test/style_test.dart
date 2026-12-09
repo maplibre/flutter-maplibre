@@ -1399,10 +1399,8 @@ void runTests() {
     }, skip: kIsWeb);
 
     testWidgets('turns label placement transitions off and on', (tester) async {
-      // Native fades labels over the style's transition duration, long
-      // enough here for software renderers to show frames of the fade. Web
-      // fades them over the map's fade duration, 300 ms, and the test reads
-      // every frame there.
+      // The map fades labels over the style's transition duration, long
+      // enough here for software renderers to show frames of the fade.
       MapOptions options(String backgroundId) => MapOptions(
         style: MapStyle.json(
           jsonEncode({
@@ -1429,8 +1427,8 @@ void runTests() {
       final bytes = Uint8List.sublistView(await rootBundle.load(_markerAsset));
 
       // The center's colors in the frames until it shows the color that
-      // [done] accepts, as often as Flutter can read them. The icon is red, with green 57, over the grey
-      // background, with green 221. A map that already shows that color may
+      // [done] accepts, as often as they can be read. The icon is red, with
+      // green 57, over the grey background, with green 221. A map that already shows that color may
       // render no further frame.
       List<int>? shown;
       Future<List<List<int>>> framesUntil(bool Function(int green) done) async {

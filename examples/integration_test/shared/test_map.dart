@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/rendering.dart' show OffsetLayer;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre/maplibre.dart';
@@ -226,12 +227,14 @@ class TestMap {
       }, timeout: timeout);
 
   /// The RGBA color of the pixel at the center of the map, as Flutter paints
-  /// it on screen. Not on web, where the map is not in the layer tree.
+  /// it on screen, or on web as the map last rendered it.
   Future<List<int>> pixelAtCenter() => pixelAt(Alignment.center);
 
   /// The RGBA color of the pixel at [alignment] in the map, as Flutter paints
-  /// it on screen. Not on web, where the map is not in the layer tree.
+  /// it on screen, or on web, where the map is not in Flutter's layer tree,
+  /// as the map last rendered it.
   Future<List<int>> pixelAt(Alignment alignment) async {
+    if (kIsWeb) return _renderedPixelAt(alignment);
     final view = tester.binding.renderViews.first;
     final layer = view.debugLayer! as OffsetLayer;
     // The root layer scales by the device pixel ratio, so the image is in
@@ -246,6 +249,24 @@ class TestMap {
       return data!;
     });
     return Uint8List.sublistView(bytes!).toList();
+  }
+
+  Future<List<int>> _renderedPixelAt(Alignment alignment) async {
+    final png = await pumpFuture(
+      controller.takeSnapshot(pixelRatio: 1),
+      reason: 'capturing the map',
+    );
+    if (png == null) return const [0, 0, 0, 0];
+    final bytes = await tester.runAsync(() async {
+      final image = await decodeImageFromList(png);
+      final size = Size(image.width.toDouble(), image.height.toDouble());
+      final point = alignment.withinRect((Offset.zero & size).deflate(1));
+      final data = await image.toByteData();
+      final index = (point.dy.floor() * image.width + point.dx.floor()) * 4;
+      image.dispose();
+      return Uint8List.sublistView(data!, index, index + 4);
+    });
+    return bytes!.toList();
   }
 
   /// Waits until the center of the map shows the color [name], whose RGB

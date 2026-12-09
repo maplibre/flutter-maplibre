@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_native/src/logging.dart';
+import 'package:maplibre_native/src/mln.dart' as mln;
+import 'package:maplibre_native/src/network.dart';
 import 'package:maplibre_native/src/web/loader.dart';
 import 'package:maplibre_native/src/web/mln/runtime.dart';
 import 'package:web/web.dart' as web;
@@ -26,11 +28,10 @@ final class MapRenderer {
     this._extent,
   );
 
-  final web.HTMLCanvasElement _canvas;
-
   static var _nextViewId = 0;
 
   final RuntimeHandle _runtime;
+  final web.HTMLCanvasElement _canvas;
   final MapHandle _map;
   final RenderSessionHandle _session;
 
@@ -126,6 +127,9 @@ final class MapRenderer {
     ui_web.platformViewRegistry.registerViewFactory(viewType, (_) => canvas);
     try {
       runtime = createRuntime();
+      // `mln` is this binding on web; the cast only satisfies the analyzer,
+      // which resolves `mln` to the `dart:ffi` binding.
+      await useNetworkSettings(runtime as mln.RuntimeHandle);
       await runtime.setEventHandler(
         RuntimeEventHandler(
           callback: (events) => renderer?._started ?? false
@@ -251,6 +255,7 @@ final class MapRenderer {
     if (result == null) return;
     _pendingToken = null;
     if (result.disposition == RenderResult.rendered) {
+      _completeCaptures();
       _showFrame(result);
       demandFrame();
     } else if (result.disposition == RenderResult.targetNotReady) {
@@ -285,41 +290,75 @@ final class MapRenderer {
     hitTestBehavior: PlatformViewHitTestBehavior.transparent,
   );
 
-  /// The canvas as a PNG of [pixelRatio] image pixels per logical pixel, or
-  /// null if the browser can't read it back.
+  /// The captures that wait for the next frame.
+  final _captures = <Completer<web.HTMLCanvasElement?>>[];
+
+  /// Copies the frame that the canvas just received for the waiting
+  /// captures. The canvas keeps no drawing buffer, so its frame can only be
+  /// read until the browser shows it, in the task that drew it.
+  void _completeCaptures() {
+    if (_captures.isEmpty) return;
+    final copy = web.HTMLCanvasElement()
+      ..width = _canvas.width
+      ..height = _canvas.height;
+    (copy.getContext('2d')! as web.CanvasRenderingContext2D).drawImage(
+      _canvas,
+      0,
+      0,
+    );
+    for (final capture in _captures) {
+      capture.complete(copy);
+    }
+    _captures.clear();
+  }
+
+  /// The next frame of the map, as a PNG of [pixelRatio] image pixels per
+  /// logical pixel, or null if the map is disposed before it renders one.
   Future<Uint8List?> takeSnapshot(double pixelRatio) async {
-    // The canvas has no preserved drawing buffer, so only toBlob reads the
-    // frame on screen; drawing the canvas into another one reads nothing.
-    var blob = await _toBlob(_canvas);
+    if (_disposed) return null;
+    final capture = Completer<web.HTMLCanvasElement?>();
+    _captures.add(capture);
+    if (_pendingToken == null) {
+      // Paused, or between frames: a frame of its own.
+      final token = _nextToken++;
+      _pendingToken = token;
+      _session.demandFrame(
+        FrameDemand(flags: FrameDemandFlag.force, token: token),
+      );
+    } else {
+      // The pending demand waits for an update, which a repaint is.
+      unawaited(_map.requestRepaint());
+    }
+    final frame = await capture.future;
+    if (frame == null) return null;
     final width = (_extent.width * pixelRatio).ceil();
     final height = (_extent.height * pixelRatio).ceil();
-    if (blob != null && (_canvas.width != width || _canvas.height != height)) {
-      final bitmap = await web.window.createImageBitmap(blob).toDart;
-      final canvas = web.HTMLCanvasElement()
+    var canvas = frame;
+    if (frame.width != width || frame.height != height) {
+      canvas = web.HTMLCanvasElement()
         ..width = width
         ..height = height;
       (canvas.getContext('2d')! as web.CanvasRenderingContext2D)
         ..imageSmoothingQuality = 'high'
-        ..drawImage(bitmap, 0, 0, width, height);
-      bitmap.close();
-      blob = await _toBlob(canvas);
+        ..drawImage(frame, 0, 0, width, height);
     }
-    if (blob == null) return null;
-    final buffer = await blob.arrayBuffer().toDart;
-    return buffer.toDart.asUint8List();
-  }
-
-  static Future<web.Blob?> _toBlob(web.HTMLCanvasElement canvas) {
     final blob = Completer<web.Blob?>();
     void onBlob(web.Blob? data) => blob.complete(data);
     canvas.toBlob(onBlob.toJS, 'image/png');
-    return blob.future;
+    final png = await blob.future;
+    if (png == null) return null;
+    final buffer = await png.arrayBuffer().toDart;
+    return buffer.toDart.asUint8List();
   }
 
   /// Releases the session, map and runtime.
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    for (final capture in _captures) {
+      capture.complete(null);
+    }
+    _captures.clear();
     await _session.release();
     await _map.release();
     await _runtime.release();
