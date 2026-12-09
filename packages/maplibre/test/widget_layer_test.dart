@@ -11,14 +11,16 @@ import 'shared/ui_app.dart';
 /// A camera over a flat map around (0, 0): degrees as pixels, turned by
 /// [bearing], squashed by [pitch] and then turned by [roll] on the screen,
 /// all in degrees. [mirrored] draws the ground as the far side of a globe.
+/// [scale] gives the pixels of a degree.
 Offset Function(Geographic) _projection({
   double bearing = 0,
   double pitch = 0,
   double roll = 0,
   bool mirrored = false,
+  double scale = 1,
 }) => (point) {
-  var x = point.lon * (mirrored ? -1 : 1);
-  var y = -point.lat;
+  var x = point.lon * scale * (mirrored ? -1 : 1);
+  var y = -point.lat * scale;
   final b = -bearing * pi / 180;
   (x, y) = (x * cos(b) - y * sin(b), x * sin(b) + y * cos(b));
   y *= cos(pitch * pi / 180);
@@ -85,6 +87,11 @@ void main() {
       Offset(matrix.entry(0, 1), matrix.entry(1, 1)),
     );
   }
+
+  final markerBoxes = find.descendant(
+    of: find.byType(WidgetLayer),
+    matching: find.byType(Positioned),
+  );
 
   Matcher offsetCloseTo(Offset expected) => isA<Offset>()
       .having((o) => o.dx, 'dx', closeTo(expected.dx, 1e-6))
@@ -192,13 +199,7 @@ void main() {
           child: SizedBox.square(dimension: 50),
         ),
       ]);
-      final offstage = tester.widget<Offstage>(
-        find.descendant(
-          of: find.byType(WidgetLayer),
-          matching: find.byType(Offstage),
-        ),
-      );
-      expect(offstage.offstage, isFalse);
+      expect(find.byType(SizedBox), findsOneWidget);
     });
 
     testWidgets('hides a marker on the far side of a globe', (tester) async {
@@ -206,13 +207,114 @@ void main() {
         marker(),
         marker(flat: true, rotate: true),
       ], projection: _projection(mirrored: true));
-      final offstage = tester.widgetList<Offstage>(
-        find.descendant(
-          of: find.byType(WidgetLayer),
-          matching: find.byType(Offstage),
-        ),
+      expect(markerBoxes, findsNothing);
+    });
+
+    testWidgets('leaves out markers outside of the map', (tester) async {
+      // The map is 800 by 600 pixels, with (0, 0) at (200, 300) and 10
+      // pixels per degree. Each marker is 50 pixels wide and high, below
+      // its location.
+      Marker at(double lon, double lat, int id) => Marker(
+        point: Geographic(lon: lon, lat: lat),
+        size: const Size.square(50),
+        alignment: Alignment.topCenter,
+        child: SizedBox.square(key: ValueKey('marker $id'), dimension: 50),
       );
-      expect(offstage.map((o) => o.offstage), [true, true]);
+      await pumpLayer(tester, [
+        // Partly on the map, at each of its edges.
+        at(-22, 0, 1), // x -245 to -195
+        at(62, 0, 2), // x 595 to 645
+        at(0, 34, 3), // y -40 to 10
+        at(0, -29, 4), // y 590 to 640
+        // Just outside of each edge.
+        at(-23, 0, 5), // x -255 to -205
+        at(63, 0, 6), // x 605 to 655
+        at(0, 36, 7), // y -60 to -10
+        at(0, -30.5, 8), // y 605 to 655
+      ], projection: _projection(scale: 10));
+      for (final id in [1, 2, 3, 4]) {
+        expect(
+          find.byKey(ValueKey('marker $id')),
+          findsOneWidget,
+          reason: '$id',
+        );
+      }
+      for (final id in [5, 6, 7, 8]) {
+        expect(find.byKey(ValueKey('marker $id')), findsNothing, reason: '$id');
+      }
+    });
+
+    testWidgets('keeps a turned marker that reaches into the map', (
+      tester,
+    ) async {
+      // Turned upright by the bearing, the marker reaches 50 pixels up and
+      // down from its location, 40 pixels above the map. Unturned, it would
+      // lie 30 pixels above the map.
+      await pumpLayer(tester, [
+        const Marker(
+          point: Geographic(lon: 34, lat: 0),
+          size: Size(100, 20),
+          rotate: true,
+          child: SizedBox(key: ValueKey(1), width: 100, height: 20),
+        ),
+        const Marker(
+          point: Geographic(lon: 34, lat: 0),
+          size: Size(100, 20),
+          child: SizedBox(key: ValueKey(2), width: 100, height: 20),
+        ),
+      ], projection: _projection(bearing: 90, scale: 10));
+      expect(find.byKey(const ValueKey(1)), findsOneWidget);
+      expect(find.byKey(const ValueKey(2)), findsNothing);
+    });
+
+    testWidgets('keeps the state of a marker while another hides', (
+      tester,
+    ) async {
+      Marker at(double lon, String name) => Marker(
+        point: Geographic(lon: lon, lat: 0),
+        size: const Size.square(50),
+        child: _Stateful(name),
+      );
+      await pumpLayer(tester, [
+        at(0, 'first'),
+        at(1, 'second'),
+      ], projection: _projection(scale: 10));
+      final state = tester.state<_StatefulState>(
+        find.byWidgetPredicate((w) => w is _Stateful && w.name == 'second'),
+      );
+      expect(state.firstName, 'second');
+      await pumpLayer(tester, [
+        at(-100, 'first'),
+        at(1, 'second'),
+      ], projection: _projection(scale: 10));
+      // The state of the second marker, not the one of the first that it
+      // would update if the markers were matched by their place.
+      final after = tester.state<_StatefulState>(find.byType(_Stateful));
+      expect(after, same(state));
+      expect(after.firstName, 'second');
     });
   });
+}
+
+class _Stateful extends StatefulWidget {
+  const _Stateful(this.name);
+
+  final String name;
+
+  @override
+  State<_Stateful> createState() => _StatefulState();
+}
+
+class _StatefulState extends State<_Stateful> {
+  /// The name of the widget that created this state.
+  late final String firstName;
+
+  @override
+  void initState() {
+    super.initState();
+    firstName = widget.name;
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.square(dimension: 50);
 }

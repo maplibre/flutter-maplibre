@@ -3,7 +3,7 @@
 ### Breaking Changes
 
 - Android, iOS, macOS, Windows and Linux render with mln-rs through
-  maplibre-native-ffi 0.202612.1. The `maplibre_native_ffi` backend user
+  maplibre-native-ffi 0.202612.2. The `maplibre_native_ffi` backend user
   define is gone. See the
   [migration guide](https://maplibre.org/flutter-maplibre/docs/migrate/upgrade-from-v0.4.x/).
 - `MapDebugOverlays.renderingStats` and `OfflineTileCountLimitException` were
@@ -15,6 +15,8 @@
   `onProjectionChanged` were removed.
 - The unused `MapLibreNativeView` widget of `maplibre_native` was removed;
   use `MapLibreMap`.
+- `MapOptions.fastPforEnabled` was removed: MLT tiles that use FastPFOR
+  always decode.
 
 ### Features
 
@@ -30,6 +32,14 @@
 - `MapOptions.minPitch` and `maxPitch` accept up to 180° on every platform.
 - `WidgetLayer` markers follow the camera roll and the globe, and hide on its
   far side.
+- `WidgetLayer` builds only the markers that show on the map. A marker
+  that leaves the map loses its state.
+
+### Bug Fixes
+
+- A map fills its whole area after the screen's pixel ratio changes, such as
+  the first map of an Android app
+  ([#726](https://github.com/maplibre/flutter-maplibre/issues/726)).
 
 ## 0.4.1
 

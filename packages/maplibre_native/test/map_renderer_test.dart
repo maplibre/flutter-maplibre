@@ -98,6 +98,44 @@ void main() {
   Future<void> settled(MapRenderer renderer) =>
       renderer.onGpuQueue(() async {});
 
+  /// Waits until the map renders at [extent].
+  Future<void> rendersAt(MapRenderer renderer, LogicalExtent extent) async {
+    final deadline = DateTime.now().add(const Duration(seconds: 10));
+    var shown = renderer.map.getSnapshot().view.extent;
+    while (shown != extent) {
+      if (DateTime.now().isAfter(deadline)) {
+        fail('The map never rendered at $extent, last: $shown');
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      shown = renderer.map.getSnapshot().view.extent;
+    }
+  }
+
+  test('a resize sets the scale factor', () async {
+    final (renderer, _) = await create();
+    const extent = LogicalExtent(width: 32, height: 48, scaleFactor: 2);
+    renderer.resize(extent);
+    await settled(renderer);
+    await rendersAt(renderer, extent);
+  });
+
+  test(
+    'a woken map renders at the scale factor of a resize while asleep',
+    () async {
+      final (renderer, target) = await create();
+      renderer.setAsleep(asleep: true);
+      await settled(renderer);
+      const extent = LogicalExtent(width: 32, height: 48, scaleFactor: 2);
+      renderer
+        ..resize(extent)
+        ..setAsleep(asleep: false);
+      await settled(renderer);
+      expect(renderer.session, isNotNull);
+      expect(target.attached, 2);
+      await rendersAt(renderer, extent);
+    },
+  );
+
   test('a failed wake is logged, and the next wake tries again', () async {
     final messages = <MapLogMessage>[];
     MapLibreLog.onMessage = messages.add;

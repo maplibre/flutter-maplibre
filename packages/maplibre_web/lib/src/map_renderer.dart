@@ -101,7 +101,6 @@ final class MapRenderer {
     required LogicalExtent extent,
     required bool localIdeographs,
     RuntimeEventFlag? eventMask,
-    bool fastPforEnabled = false,
     Future<void> Function(MapHandle map)? setUp,
     void Function(RuntimeEvent event)? onEvent,
     void Function(MapProjectionHandle projection, RenderFrameResult frame)?

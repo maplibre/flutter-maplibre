@@ -23,7 +23,6 @@ class MapOptions {
     this.maxBounds,
     this.movements = const MapMovements(),
     this.gestures = const MapGestures(),
-    this.fastPforEnabled = false,
     this.localIdeographFontFamily = 'sans-serif',
     this.globalState = const {},
   });
@@ -80,18 +79,6 @@ class MapOptions {
   /// The gestures that move the camera.
   final MapGestures gestures;
 
-  /// Whether the map decodes MapLibre Tile (MLT) vector tiles that use
-  /// FastPFOR integer encodings. Defaults to false.
-  ///
-  /// Without it, the map drops each such tile with the warning
-  /// `MLT parse failed: FastPFOR decoding is not enabled`. Servers such as
-  /// Martin use FastPFOR when they encode MLT, so enable it for their tiles.
-  ///
-  /// Read once, when the map is created: changing it later has no effect.
-  ///
-  /// Not needed on web, where FastPFOR decoding is always enabled.
-  final bool fastPforEnabled;
-
   /// The fonts that draw CJK ideographs, kana and Hangul on the device
   /// instead of the style's glyphs, as a CSS font-family list such as
   /// `"'Hiragino Sans', sans-serif"`. The map then downloads only the glyph
@@ -139,7 +126,6 @@ class MapOptions {
           maxBounds == other.maxBounds &&
           movements == other.movements &&
           gestures == other.gestures &&
-          fastPforEnabled == other.fastPforEnabled &&
           localIdeographFontFamily == other.localIdeographFontFamily &&
           jsonEquals(globalState, other.globalState);
 
@@ -154,7 +140,6 @@ class MapOptions {
     maxBounds,
     movements,
     gestures,
-    fastPforEnabled,
     localIdeographFontFamily,
     jsonHash(globalState),
   );
