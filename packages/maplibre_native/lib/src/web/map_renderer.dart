@@ -3,9 +3,11 @@ import 'dart:js_interop';
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/foundation.dart';
-import 'package:maplibre_web/src/loader.dart';
-import 'package:maplibre_web/src/logging.dart';
-import 'package:maplibre_web/src/mln/runtime.dart';
+import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
+import 'package:flutter/widgets.dart';
+import 'package:maplibre_native/src/logging.dart';
+import 'package:maplibre_native/src/web/loader.dart';
+import 'package:maplibre_native/src/web/mln/runtime.dart';
 import 'package:web/web.dart' as web;
 
 /// Renders one MapLibre map into a canvas that an `HtmlElementView` shows.
@@ -205,7 +207,7 @@ final class MapRenderer {
         await _session.resize(extent);
       }
     } on Object catch (error) {
-      debugPrint('maplibre_web: resize failed: $error');
+      debugPrint('maplibre_native: resize failed: $error');
     } finally {
       _resizing = false;
     }
@@ -271,15 +273,47 @@ final class MapRenderer {
     events.forEach(onEvent);
   }
 
-  /// The canvas as a PNG, or null if the browser can't read it back.
-  Future<Uint8List?> takeSnapshot() async {
+  /// The canvas never changes, so the view never has to be rebuilt for it.
+  void Function()? onTextureChanged;
+
+  /// The widget that shows the map's canvas.
+  ///
+  /// Flutter hit-tests every pointer and recognizes the gestures; an opaque
+  /// platform view would win every pointer the arena sweeps.
+  Widget buildView() => HtmlElementView(
+    viewType: viewType,
+    hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+  );
+
+  /// The canvas as a PNG of [pixelRatio] image pixels per logical pixel, or
+  /// null if the browser can't read it back.
+  Future<Uint8List?> takeSnapshot(double pixelRatio) async {
+    // The canvas has no preserved drawing buffer, so only toBlob reads the
+    // frame on screen; drawing the canvas into another one reads nothing.
+    var blob = await _toBlob(_canvas);
+    final width = (_extent.width * pixelRatio).ceil();
+    final height = (_extent.height * pixelRatio).ceil();
+    if (blob != null && (_canvas.width != width || _canvas.height != height)) {
+      final bitmap = await web.window.createImageBitmap(blob).toDart;
+      final canvas = web.HTMLCanvasElement()
+        ..width = width
+        ..height = height;
+      (canvas.getContext('2d')! as web.CanvasRenderingContext2D)
+        ..imageSmoothingQuality = 'high'
+        ..drawImage(bitmap, 0, 0, width, height);
+      bitmap.close();
+      blob = await _toBlob(canvas);
+    }
+    if (blob == null) return null;
+    final buffer = await blob.arrayBuffer().toDart;
+    return buffer.toDart.asUint8List();
+  }
+
+  static Future<web.Blob?> _toBlob(web.HTMLCanvasElement canvas) {
     final blob = Completer<web.Blob?>();
     void onBlob(web.Blob? data) => blob.complete(data);
-    _canvas.toBlob(onBlob.toJS, 'image/png');
-    final data = await blob.future;
-    if (data == null) return null;
-    final buffer = await data.arrayBuffer().toDart;
-    return buffer.toDart.asUint8List();
+    canvas.toBlob(onBlob.toJS, 'image/png');
+    return blob.future;
   }
 
   /// Releases the session, map and runtime.

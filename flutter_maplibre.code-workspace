@@ -15,10 +15,6 @@
         {
             "name": "maplibre_platform_interface",
             "path": "./packages/maplibre_platform_interface"
-        },
-        {
-            "name": "maplibre_web",
-            "path": "./packages/maplibre_web"
         }
     ]
 }

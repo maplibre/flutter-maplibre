@@ -27,8 +27,7 @@ flutter run -d windows   # or macos, linux, chrome, an iOS simulator or an Andro
 |-----------------------------------------|--------------------------------------------------------|
 | `packages/maplibre`                     | The app-facing package                                 |
 | `packages/maplibre_platform_interface`  | The shared API, style classes and gesture recognizer   |
-| `packages/maplibre_web`                 | The web implementation on mln-rs in WebAssembly        |
-| `packages/maplibre_native`              | The implementation for every other platform            |
+| `packages/maplibre_native`              | The implementation for every platform                  |
 | `packages/maplibre_geolocator`          | The `geolocator` adapter for `UserLocationLayer`       |
 | `examples`                              | The example app, which also runs the integration tests |
 | `website`                               | This documentation                                     |

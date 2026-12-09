@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
-import 'package:maplibre_web/src/mln/runtime.dart' as mln;
+import 'package:maplibre_native/src/web/mln/runtime.dart' as mln;
 import 'package:web/web.dart';
 
-/// The version of `@maplibre/native-ffi` and its runtime that maplibre_web is
+/// The version of `@maplibre/native-ffi` and its runtime that maplibre_native is
 /// generated from. The binding follows the C API exactly, so the runtime must
 /// be this version.
 const nativeFfiVersion = '0.202612.2';

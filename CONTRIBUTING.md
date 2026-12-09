@@ -25,8 +25,7 @@ The repository is a [pub workspace](https://dart.dev/tools/pub/workspaces):
 |----------------------------------------|-------------------------------------------------------------|
 | `packages/maplibre`                    | The app-facing package                                      |
 | `packages/maplibre_platform_interface` | Shared API, style classes and gesture recognizer            |
-| `packages/maplibre_native`             | Every platform except web, on mln-rs through its C API      |
-| `packages/maplibre_web`                | Web, on mln-rs in WebAssembly                               |
+| `packages/maplibre_native`             | Every platform, on mln-rs through its C API                 |
 | `packages/maplibre_geolocator`         | Adapter from `geolocator` to `UserLocationLayer`            |
 | `examples`                             | Example app and integration tests (`examples/integration_test`) |
 | `website`                              | Documentation website                                       |

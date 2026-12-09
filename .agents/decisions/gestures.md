@@ -135,10 +135,9 @@
   wins every pointer the arena sweeps, so single and secondary taps (in real
   browsers too) never reached the tap recognizer. A right click or Ctrl +
   click that starts on the map suppresses the browser's context menu once.
-- **Widgets over the map need no `PointerInterceptor`, so `maplibre` and
-  `maplibre_web` dropped the package.** It only put an invisible HTML element
-  under its child, so the browser would not route the pointer to the map's
-  element; the map's element takes no pointers anymore. Non-interactive
+- **Widgets over the map need no `PointerInterceptor`.** It only puts an
+  invisible HTML element under its child, so that the browser doesn't route
+  the pointer to the map's element; the map's element takes no pointers. Non-interactive
   `WidgetLayer` markers still use `TranslucentPointer`, so drags that start
   on them pan the map on every platform.
 - **Double taps are only recognized while `onDoubleClick` is set or the

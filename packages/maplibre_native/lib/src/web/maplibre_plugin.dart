@@ -1,17 +1,17 @@
 import 'package:flutter_web_plugins/flutter_web_plugins.dart';
+import 'package:maplibre_native/src/map_state.dart';
+import 'package:maplibre_native/src/web/loader.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
-import 'package:maplibre_web/src/loader.dart';
-import 'package:maplibre_web/src/map_state.dart';
 
 /// Web implementation of the federated MapLibre plugin, on the WebAssembly
 /// build of maplibre-native-ffi.
-final class MapLibrePlugin extends MapLibrePlatform {
-  /// This static method registers [MapLibrePlugin] when running on web.
+final class MapLibrePluginWeb extends MapLibrePlatform {
+  /// Registers [MapLibrePluginWeb] as the MapLibre platform on web.
   static void registerWith(Registrar registrar) =>
-      MapLibrePlatform.instance = MapLibrePlugin();
+      MapLibrePlatform.instance = MapLibrePluginWeb();
 
   @override
-  MapLibreMapState createWidgetState() => MapLibreMapStateWeb();
+  MapLibreMapState createWidgetState() => MapLibreMapStateNative();
 
   @override
   Future<void> preload() => loadNativeFfi();

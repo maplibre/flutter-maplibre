@@ -10,12 +10,12 @@ import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
-import 'package:maplibre_web/src/mln/stubs.dart';
-import 'package:maplibre_web/src/mln/values.dart';
+import 'package:maplibre_native/src/web/mln/stubs.dart';
+import 'package:maplibre_native/src/web/mln/values.dart';
 import 'package:web/web.dart' as web;
 
-export 'package:maplibre_web/src/mln/stubs.dart' show NativePointer;
-export 'package:maplibre_web/src/mln/values.dart';
+export 'package:maplibre_native/src/web/mln/stubs.dart' show NativePointer;
+export 'package:maplibre_native/src/web/mln/values.dart';
 
 part 'runtime.g.dart';
 

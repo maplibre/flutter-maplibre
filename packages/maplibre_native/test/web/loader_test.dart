@@ -4,7 +4,7 @@ library;
 import 'dart:js_interop';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:maplibre_web/src/loader.dart';
+import 'package:maplibre_native/src/web/loader.dart';
 
 @JS('eval')
 external void _eval(String source);

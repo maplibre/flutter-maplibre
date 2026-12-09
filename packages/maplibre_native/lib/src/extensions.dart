@@ -10,9 +10,7 @@ import 'dart:ui';
 
 import 'package:flutter/widgets.dart' show EdgeInsets;
 import 'package:geobase/geobase.dart' show GeometryBuilder;
-import 'package:maplibre_native/src/offline_manager.dart'
-    show decodeRegionMetadata;
-import 'package:maplibre_native_ffi/maplibre_native_ffi.dart' as mln;
+import 'package:maplibre_native/src/mln.dart' as mln;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
 /// The map events that the state always handles. Others, such as the render
@@ -516,3 +514,16 @@ mln.GestureOptions gestureOptions() => mln.GestureOptions(
     ),
   ),
 );
+
+/// Decodes region metadata, which regions from other databases may store as
+/// anything but a JSON object.
+Map<String, Object?> decodeRegionMetadata(Uint8List bytes) {
+  if (bytes.isEmpty) return const {};
+  try {
+    final value = jsonDecode(utf8.decode(bytes));
+    if (value is Map<String, Object?>) return value;
+  } on FormatException {
+    // Not JSON.
+  }
+  return const {};
+}

@@ -1,14 +1,15 @@
 # maplibre_native
 
 The implementation of [maplibre](https://pub.dev/packages/maplibre) for
-Android, iOS, macOS, Windows and Linux.
+Android, iOS, macOS, Windows, Linux and web.
 
 It renders with [mln-rs](https://github.com/maplibre/mln-rs) through the
 [maplibre-native-ffi C API](https://github.com/maplibre/maplibre-native-ffi)
 and its Dart binding
 [maplibre_native_ffi](https://pub.dev/packages/maplibre_native_ffi), whose
 build hook downloads the prebuilt C library, and shows each map as a Flutter
-`Texture`.
+`Texture`. On web it runs the WebAssembly build of maplibre-native-ffi,
+loaded with the first map, and shows each map in a canvas.
 
 | Platform | Rendering                                                                   |
 |----------|-----------------------------------------------------------------------------|
@@ -17,6 +18,7 @@ build hook downloads the prebuilt C library, and shows each map as a Flutter
 | iOS      | Metal into IOSurfaces that Flutter samples                                  |
 | macOS    | Metal into IOSurfaces that Flutter samples                                  |
 | Linux    | Vulkan into exported memory that OpenGL imports for Flutter, or CPU readback |
+| Web      | WebGL 2 into a canvas that an `HtmlElementView` shows                       |
 
 ## Android
 

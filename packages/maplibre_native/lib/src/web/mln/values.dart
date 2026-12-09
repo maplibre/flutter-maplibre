@@ -13,8 +13,8 @@ import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
-import 'package:maplibre_web/src/mln/runtime.dart';
-import 'package:maplibre_web/src/mln/stubs.dart';
+import 'package:maplibre_native/src/web/mln/runtime.dart';
+import 'package:maplibre_native/src/web/mln/stubs.dart';
 
 part 'generated_values.dart';
 part 'js_helpers.dart';

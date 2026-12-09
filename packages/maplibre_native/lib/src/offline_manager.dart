@@ -238,16 +238,3 @@ final class _Download {
 /// ASCII (#581).
 Uint8List encodeRegionMetadata(Map<String, Object?> metadata) =>
     utf8.encode(jsonEncode(metadata));
-
-/// Decodes region metadata, which regions from other databases may store as
-/// anything but a JSON object.
-Map<String, Object?> decodeRegionMetadata(Uint8List bytes) {
-  if (bytes.isEmpty) return const {};
-  try {
-    final value = jsonDecode(utf8.decode(bytes));
-    if (value is Map<String, Object?>) return value;
-  } on FormatException {
-    // Not JSON.
-  }
-  return const {};
-}

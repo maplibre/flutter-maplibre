@@ -1,14 +1,23 @@
 # Architecture
 
-- **Two platform packages: `maplibre_web` for the browser and `maplibre_native`
-  for everything else.** One C API serves every native platform, so the
-  per-platform packages (android, ios, webview) were removed.
-- **`maplibre_web` renders with the WebAssembly build of maplibre-native-ffi
-  (`@maplibre/native-ffi` and `@maplibre/native-ffi-runtime-webgl` from
-  npm), not maplibre-gl-js.** Both packages then run the same engine with the
-  same behaviour, and `maplibre_web` copies the map state, style controller
-  and extensions of `maplibre_native`. Its `dart:js_interop` binding in
-  `lib/src/mln/` keeps the names of `maplibre_native_ffi`: the value classes
+- **One platform package, `maplibre_native`, implements every platform,
+  web included.** One engine and one C API serve them all, so the map
+  state, style controller, conversions and log are shared, and only the
+  binding, the renderer and the view differ. The packages of a federated
+  plugin are split so that they can have their own owners, releases and
+  dependencies; ours release together, and `maplibre` depended on every
+  platform package anyway. Another implementation can still replace it on
+  any platform, as an app's direct dependency or with
+  `MapLibrePlatform.instance`.
+- **On web, `maplibre_native` runs the WebAssembly build of
+  maplibre-native-ffi (`@maplibre/native-ffi` and
+  `@maplibre/native-ffi-runtime-webgl` from npm).** `lib/src/mln.dart`
+  exports `maplibre_native_ffi` or, on web (`dart.library.js_interop`), the
+  `dart:js_interop` binding in `lib/src/web/mln/`, and `map_state.dart`
+  picks the renderer of `lib/src/map_renderer.dart` or
+  `lib/src/web/map_renderer.dart` the same way. The analyzer only checks
+  the native side of these imports, so the web build in CI checks the
+  other. The web binding keeps the names of `maplibre_native_ffi`: the value classes
   are the Dart package's own, copied, and `tool/codegen/mln_web.py` generates
   their JS conversions and the handle classes from the Dart package and the
   TypeScript declarations. The runtime loads with the first map, or earlier

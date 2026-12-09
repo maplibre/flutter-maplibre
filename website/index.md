@@ -160,7 +160,7 @@ Every example runs in the <a href="demo/">live demo</a>, and its code is in the
 | macOS    | `maplibre_native` | Metal                                  |
 | Windows  | `maplibre_native` | Vulkan, shared with Flutter via D3D11  |
 | Linux    | `maplibre_native` | Vulkan, shared with Flutter via OpenGL |
-| Web      | `maplibre_web`    | WebGL 2 (mln-rs in WebAssembly)        |
+| Web      | `maplibre_native` | WebGL 2 (mln-rs in WebAssembly)        |
 
 </div>
 

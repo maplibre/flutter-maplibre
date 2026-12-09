@@ -145,7 +145,7 @@
   to paint, or has no size, gives null there, since waiting for a frame
   would deadlock a caller that drives the frames itself, such as a widget
   test. Flutter cannot rasterize a web map, whose canvas is outside its
-  layer tree, so `MapLibreMapStateWeb` copies the map canvas with `toBlob`
+  layer tree, so the web renderer copies the map canvas with `toBlob`
   instead. A
   default implementation in `MapLibreMapState` would have wrapped every map
   in a repaint boundary, including the web maps that never draw one, so

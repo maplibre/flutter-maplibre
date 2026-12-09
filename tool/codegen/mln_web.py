@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generates the js_interop value codec of maplibre_web.
+"""Generates the js_interop value codec of the web binding of maplibre_native.
 
 Copies `values.dart` and `generated_values.dart` of the maplibre_native_ffi
 package (pure Dart apart from three `.native` constructors) into
-`packages/maplibre_web/lib/src/mln/`, and writes `values_js.g.dart`, which
+`packages/maplibre_native/lib/src/web/mln/`, and writes `values_js.g.dart`, which
 converts every value, enum and union to and from the plain JS objects of
 `@maplibre/native-ffi`. The TypeScript declarations say which members are
 `bigint`.
@@ -16,7 +16,7 @@ from pathlib import Path
 
 ffi_dir = Path(sys.argv[1])
 dts = Path(sys.argv[2]).read_text()
-out_dir = Path(__file__).resolve().parents[2] / 'packages/maplibre_web/lib/src/mln'
+out_dir = Path(__file__).resolve().parents[2] / 'packages/maplibre_native/lib/src/web/mln'
 src = (ffi_dir / 'lib/src/generated_values.dart').read_text()
 values = (ffi_dir / 'lib/src/values.dart').read_text()
 
@@ -28,8 +28,8 @@ values = re.sub(r"import 'internal/callback/native_registration.dart';\n"
                 r"import 'render/native_pointer.dart';\n"
                 r"import 'runtime/runtime.dart';\n",
                 "import 'dart:convert';\nimport 'dart:js_interop';\nimport 'dart:js_interop_unsafe';\n\n"
-                "import 'package:maplibre_web/src/mln/runtime.dart';\n"
-                "import 'package:maplibre_web/src/mln/stubs.dart';\n", values)
+                "import 'package:maplibre_native/src/web/mln/runtime.dart';\n"
+                "import 'package:maplibre_native/src/web/mln/stubs.dart';\n", values)
 values = values.replace("part 'generated_values.dart';",
                         "part 'generated_values.dart';\npart 'js_helpers.dart';\npart 'values_js.g.dart';")
 (out_dir / 'values.dart').write_text(header + values)

@@ -86,13 +86,13 @@ for the steps each platform needs.
 | macOS    | `maplibre_native` | Metal                                  |
 | Windows  | `maplibre_native` | Vulkan, shared with Flutter via D3D11  |
 | Linux    | `maplibre_native` | Vulkan, shared with Flutter via OpenGL |
-| Web      | `maplibre_web`    | WebGL 2 (mln-rs in WebAssembly)        |
+| Web      | `maplibre_native` | WebGL 2 (mln-rs in WebAssembly)        |
 
 `maplibre_native` renders with [mln-rs](https://github.com/maplibre/mln-rs)
 through the [maplibre-native-ffi C API](https://github.com/maplibre/maplibre-native-ffi)
 through the [maplibre_native_ffi](https://pub.dev/packages/maplibre_native_ffi)
-binding. `maplibre_web` runs the same engine, built for WebAssembly, through
-the browser build of maplibre-native-ffi. You only add `maplibre` to your
+binding, and on web the same engine built for WebAssembly, through the
+browser build of maplibre-native-ffi. You only add `maplibre` to your
 app.
 
 ## 👀 Preview Images

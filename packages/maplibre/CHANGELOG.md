@@ -12,7 +12,8 @@
   maplibre-gl-js. The `window.flutterMapLibre` options changed, and the
   first map downloads about 2.8 MB. The web-only `VideoSource`,
   `MapOptions.debugOverlays`, `onContextLost`, `onContextRestored` and
-  `onProjectionChanged` were removed.
+  `onProjectionChanged` were removed. `maplibre_native` now implements web
+  too, and `maplibre_web` is discontinued.
 - The unused `MapLibreNativeView` widget of `maplibre_native` was removed;
   use `MapLibreMap`.
 - `MapOptions.fastPforEnabled` was removed: MLT tiles that use FastPFOR

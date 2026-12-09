@@ -41,6 +41,8 @@ macOS.
 - Web renders with mln-rs, as every other platform does, instead of
   maplibre-gl-js. Maps behave the same on every platform. The first map
   downloads about 2.8 MB, which `MapLibreMap.preload()` can start earlier.
+  `maplibre_native` implements web too, so remove `maplibre_web` if your
+  app depends on it directly.
 
 - `StyleController.setProjection` (globe, vertical perspective) and
   `StyleController.light` now work on every platform, not only on web.
