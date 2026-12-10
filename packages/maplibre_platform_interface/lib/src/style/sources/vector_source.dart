@@ -18,6 +18,7 @@ sealed class VectorSource extends Source {
     this.maxZoom = 22,
     this.attribution,
     this.volatile = false,
+    this.sparse = false,
   });
 
   factory VectorSource._fromJson(String id, Map<String, Object?> json) {
@@ -27,6 +28,7 @@ sealed class VectorSource extends Source {
     final maxZoom = _doubleOf(json['maxzoom']) ?? 22;
     final attribution = json['attribution'] as String?;
     final volatile = json['volatile'] as bool? ?? false;
+    final sparse = json['sparse'] as bool? ?? false;
     return switch (json['tiles']) {
       final List<Object?> tiles => VectorSourceTiles(
         id: id,
@@ -37,6 +39,7 @@ sealed class VectorSource extends Source {
         maxZoom: maxZoom,
         attribution: attribution,
         volatile: volatile,
+        sparse: sparse,
       ),
       _ => VectorSourceUrl(
         id: id,
@@ -47,6 +50,7 @@ sealed class VectorSource extends Source {
         maxZoom: maxZoom,
         attribution: attribution,
         volatile: volatile,
+        sparse: sparse,
       ),
     };
   }
@@ -63,6 +67,7 @@ sealed class VectorSource extends Source {
     double maxZoom,
     String? attribution,
     bool volatile,
+    bool sparse,
   }) = VectorSourceUrl;
 
   /// A vector source that loads its tiles from one or more [tiles] URLs, as
@@ -76,6 +81,7 @@ sealed class VectorSource extends Source {
     double maxZoom,
     String? attribution,
     bool volatile,
+    bool sparse,
   }) = VectorSourceTiles;
 
   /// An array containing the longitude and latitude of the southwest and
@@ -112,6 +118,14 @@ sealed class VectorSource extends Source {
   /// Defaults to false.
   final bool volatile;
 
+  /// Whether the tileset is sparse. When true, an empty tile response (HTTP
+  /// 204, or no tile data in an archive such as PMTiles) means the tileset
+  /// has no tile there at that zoom level, and the map shows a tile from a
+  /// lower zoom level in its place. When false, it means the tile is empty.
+  ///
+  /// Defaults to false.
+  final bool sparse;
+
   @override
   Map<String, Object?> toJson() => {
     'type': 'vector',
@@ -122,6 +136,7 @@ sealed class VectorSource extends Source {
     'maxzoom': maxZoom,
     'attribution': ?attribution,
     'volatile': volatile,
+    'sparse': sparse,
   };
 }
 
@@ -140,6 +155,7 @@ final class VectorSourceUrl extends VectorSource {
     super.maxZoom,
     super.attribution,
     super.volatile,
+    super.sparse,
   }) : super._();
 
   /// A URL to a TileJSON resource. Supported protocols are `http:` and
@@ -162,6 +178,7 @@ final class VectorSourceTiles extends VectorSource {
     super.maxZoom,
     super.attribution,
     super.volatile,
+    super.sparse,
   }) : super._();
 
   /// An array of one or more tile source URLs, as in the TileJSON spec.

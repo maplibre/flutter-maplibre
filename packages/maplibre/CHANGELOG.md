@@ -43,8 +43,8 @@
 - `RequestHeaders` can set `User-Agent`. Not on web.
 - The style API follows the style spec of mln-rs: `Expression.pitch`,
   `bearing`, `interpolateOklch` and `interpolateOklab`,
-  `FillStyleLayer.roundedCornerDistance`, `RasterStyleLayer.layerBlend` and
-  more blend modes.
+  `FillStyleLayer.roundedCornerDistance`, `RasterStyleLayer.layerBlend`,
+  more blend modes and `VectorSource.sparse`.
 
 ### Bug Fixes
 
