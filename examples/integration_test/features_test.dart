@@ -206,6 +206,28 @@ void runTests() {
       );
     });
 
+    testWidgets('a line query finds what a line crosses', (tester) async {
+      final map = await pumpMap(
+        tester,
+        options: offlineOptions(center: _center, zoom: 10),
+      );
+      await _addFixture(map);
+
+      expect(
+        await map.controller.queryRenderedFeatures(
+          .line(const [Offset(0, 1), Offset(10, 1)]),
+        ),
+        isEmpty,
+      );
+      final features = await map.controller.queryRenderedFeatures(
+        .line([
+          Offset(0, map.center.dy),
+          Offset(map.size.width, map.center.dy),
+        ]),
+      );
+      expect(_kinds(features), {'point', 'polygon'});
+    });
+
     testWidgets('a viewport query finds everything in the map', (tester) async {
       final map = await pumpMap(
         tester,

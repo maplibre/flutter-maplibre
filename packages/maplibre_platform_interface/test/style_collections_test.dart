@@ -290,6 +290,7 @@ void main() {
           'type': 'vector',
           'tiles': ['https://e'],
           'maxzoom': 10,
+          'sparse': true,
         },
         'image': {
           'type': 'image',
@@ -323,6 +324,11 @@ void main() {
         isA<RasterDemTerrariumEncoding>(),
       );
       expect((sources['vector']! as VectorSourceTiles).maxZoom, 10);
+      expect((sources['vector']! as VectorSourceTiles).sparse, isTrue);
+      expect(
+        const VectorSource.url(id: 'v', url: 'https://v').toJson()['sparse'],
+        isFalse,
+      );
       final image = sources['image']! as ImageSourceUrl;
       expect(image.coordinates.topLeft, const Geographic(lon: 0, lat: 1));
       expect(image.coordinates.bottomLeft, const Geographic(lon: 0, lat: 0));

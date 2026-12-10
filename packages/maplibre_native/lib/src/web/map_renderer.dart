@@ -3,7 +3,10 @@ import 'dart:js_interop';
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
+import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_native/src/logging.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
@@ -26,7 +29,9 @@ final class MapRenderer {
     this.viewType,
     this._canvas,
     this._extent,
-  );
+  ) {
+    web.window.addEventListener('contextmenu', _onContextMenu);
+  }
 
   static var _nextViewId = 0;
 
@@ -169,6 +174,7 @@ final class MapRenderer {
     } on Object {
       await map?.release();
       await runtime?.release();
+      _loseContext(canvas);
       rethrow;
     }
     return renderer =
@@ -285,10 +291,33 @@ final class MapRenderer {
   ///
   /// Flutter hit-tests every pointer and recognizes the gestures; an opaque
   /// platform view would win every pointer the arena sweeps.
-  Widget buildView() => HtmlElementView(
-    viewType: viewType,
-    hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+  ///
+  /// A right click on the map rotates it instead of opening the browser's
+  /// context menu. So does a Ctrl click, which opens the menu only on macOS:
+  /// elsewhere no `contextmenu` event would clear the flag.
+  Widget buildView() => Listener(
+    behavior: HitTestBehavior.translucent,
+    onPointerDown: (event) => _blocksContextMenu =
+        event.kind == PointerDeviceKind.mouse &&
+        (event.buttons & kSecondaryMouseButton != 0 ||
+            defaultTargetPlatform == TargetPlatform.macOS &&
+                HardwareKeyboard.instance.isControlPressed),
+    child: HtmlElementView(
+      viewType: viewType,
+      hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+    ),
   );
+
+  /// Whether the next `contextmenu` event of the page comes from a pointer
+  /// that went down on this map. Flutter receives the pointer before the
+  /// browser fires the event, which follows the press or the release.
+  var _blocksContextMenu = false;
+
+  late final JSFunction _onContextMenu = ((web.Event event) {
+    if (!_blocksContextMenu) return;
+    _blocksContextMenu = false;
+    event.preventDefault();
+  }).toJS;
 
   /// The captures that wait for the next frame.
   final _captures = <Completer<web.HTMLCanvasElement?>>[];
@@ -359,8 +388,22 @@ final class MapRenderer {
       capture.complete(null);
     }
     _captures.clear();
+    web.window.removeEventListener('contextmenu', _onContextMenu);
     await _session.release();
     await _map.release();
     await _runtime.release();
+    _loseContext(_canvas);
+  }
+
+  /// Releases the WebGL context of [canvas] now. Browsers allow a few live
+  /// WebGL contexts per page, and would keep it until the canvas is
+  /// collected.
+  static void _loseContext(web.HTMLCanvasElement canvas) {
+    final gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+    // WebGL 1 and 2 contexts share `getExtension`.
+    final extension = (gl as web.WebGL2RenderingContext?)?.getExtension(
+      'WEBGL_lose_context',
+    ) as web.WEBGL_lose_context?;
+    extension?.loseContext();
   }
 }

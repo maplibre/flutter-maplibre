@@ -272,6 +272,30 @@ void main() {
           '#000000',
         ],
       );
+      expectJson(
+        Expression.interpolateOklch(const .linear(), Expression.zoom(), {
+          1: const .literal(Color(0xFF000000)),
+        }),
+        [
+          'interpolate-oklch',
+          ['linear'],
+          ['zoom'],
+          1,
+          '#000000',
+        ],
+      );
+      expectJson(
+        Expression.interpolateOklab(const .linear(), Expression.zoom(), {
+          1: const .literal(Color(0xFF000000)),
+        }),
+        [
+          'interpolate-oklab',
+          ['linear'],
+          ['zoom'],
+          1,
+          '#000000',
+        ],
+      );
     });
   });
 
@@ -389,6 +413,8 @@ void main() {
       expectJson(Expression.geometryType(), ['geometry-type']);
       expectJson(Expression.id(), ['id']);
       expectJson(Expression.zoom(), ['zoom']);
+      expectJson(Expression.pitch(), ['pitch']);
+      expectJson(Expression.bearing(), ['bearing']);
       expectJson(Expression.heatmapDensity(), ['heatmap-density']);
       expectJson(Expression.elevation(), ['elevation']);
       expectJson(Expression.lineProgress(), ['line-progress']);

@@ -174,7 +174,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
       final renderer = await MapRenderer.create(
         extent: extent,
         eventMask: _eventMask = effectiveWidget.eventMask,
-        localIdeographs: options.localIdeographFontFamily?.isNotEmpty ?? false,
+        localIdeographs: options.localIdeographs,
         setUp: _setUp,
         onEvent: _onRuntimeEvent,
         onFrameShown: _onFrameShown,
@@ -1045,6 +1045,10 @@ class MapLibreMapStateNative extends MapLibreMapState {
         QueryGeometryRect(:final rect) => mln.RenderedQueryGeometry.box(
           rect.toMln(),
         ),
+        QueryGeometryLine(:final points) =>
+          mln.RenderedQueryGeometry.lineString(
+            mln.ScreenLineString(points: [for (final p in points) p.toMln()]),
+          ),
         QueryGeometryViewport() => mln.RenderedQueryGeometry.box(
           (Offset.zero &
                   Size(
@@ -1102,7 +1106,7 @@ class _NativeGestureCamera implements GestureCameraSink {
   /// The frame callback of the next tick on a frame.
   int? _frameTick;
 
-  /// Whether a discrete delta of [zoomBy] eases, until the recognizer asks
+  /// Whether a discrete delta of [stepBy] eases, until the recognizer asks
   /// for no more frames.
   var _easing = false;
 
@@ -1218,23 +1222,8 @@ class _NativeGestureCamera implements GestureCameraSink {
   }
 
   @override
-  void gestureUpdate(GestureCameraUpdate update) {
-    final around = update.around;
-    _handle(
-      mln.GestureInput.delta(
-        mln.GestureDelta(
-          hasAnchor: around != null,
-          anchor: around?.toMln() ?? const mln.ScreenPoint(),
-          pan: update.pans
-              ? (update.panTo! - update.panFrom!).toMln()
-              : const mln.ScreenPoint(),
-          zoom: update.zoomBy,
-          bearing: update.rotateBy,
-          pitch: update.pitchBy,
-        ),
-      ),
-    );
-  }
+  void gestureUpdate(GestureCameraUpdate update) =>
+      _handle(update.toMln(discrete: false));
 
   /// Continues a flick with the recognizer's momentum, which slows each of
   /// its pan, zoom and rotation on its own, snaps the bearing to north when
@@ -1294,25 +1283,15 @@ class _NativeGestureCamera implements GestureCameraSink {
     });
   }
 
-  /// Zooms by a discrete step, which the recognizer eases and merges with
+  /// Moves by a discrete step, which the recognizer eases and merges with
   /// the steps that follow quickly, as of a scroll wheel.
   @override
-  void zoomBy(double levels, Offset around) {
+  void stepBy(GestureCameraUpdate step) {
     _state
       .._cancelAnimation()
       .._endFling()
       .._nextChangeReason = CameraChangeReason.gesture;
-    _handle(
-      mln.GestureInput.delta(
-        mln.GestureDelta(
-          hasAnchor: true,
-          anchor: around.toMln(),
-          discrete: true,
-          zoom: levels,
-        ),
-      ),
-      discrete: true,
-    );
+    _handle(step.toMln(discrete: true), discrete: true);
   }
 }
 

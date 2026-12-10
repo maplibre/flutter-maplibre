@@ -187,25 +187,17 @@ void main() {
     });
 
     test('draws CJK with the device fonts by default, as gl-js', () {
-      expect(const MapOptions().localIdeographFontFamily, 'sans-serif');
+      expect(const MapOptions().localIdeographs, isTrue);
     });
 
-    test('compares the local ideograph fonts', () {
-      const local = MapOptions(localIdeographFontFamily: 'Hiragino Sans');
+    test('compares the local ideographs', () {
+      const glyphs = MapOptions(localIdeographs: false);
+      expect(glyphs, const MapOptions(localIdeographs: false));
       expect(
-        local,
-        const MapOptions(localIdeographFontFamily: 'Hiragino Sans'),
+        glyphs.hashCode,
+        const MapOptions(localIdeographs: false).hashCode,
       );
-      expect(
-        local.hashCode,
-        const MapOptions(localIdeographFontFamily: 'Hiragino Sans').hashCode,
-      );
-      expect(local, isNot(const MapOptions()));
-      expect(
-        const MapOptions(localIdeographFontFamily: null),
-        isNot(const MapOptions()),
-      );
-      expect(local, isNot(const MapOptions(localIdeographFontFamily: 'serif')));
+      expect(glyphs, isNot(const MapOptions()));
     });
   });
 
@@ -353,6 +345,8 @@ void main() {
         g.doubleTapDrag,
         g.secondaryDrag,
         g.twoFingerDrag,
+        g.boxZoom,
+        g.keyboard,
       ];
       expect(values(all), everyElement(isTrue));
       expect(values(none), everyElement(isFalse));
@@ -366,6 +360,8 @@ void main() {
           doubleTapDrag: false,
           secondaryDrag: false,
           twoFingerDrag: false,
+          boxZoom: false,
+          keyboard: false,
         ),
       );
     });
@@ -624,6 +620,24 @@ void main() {
         const QueryGeometry.rect(rect).hashCode,
         const QueryGeometry.rect(rect).hashCode,
       );
+      const line = [Offset(1, 2), Offset(3, 4)];
+      expect(QueryGeometry.line(line), QueryGeometry.line(List.of(line)));
+      expect(
+        QueryGeometry.line(line).hashCode,
+        QueryGeometry.line(List.of(line)).hashCode,
+      );
+      expect(
+        QueryGeometry.line(line),
+        isNot(QueryGeometry.line(const [Offset(1, 2), Offset(3, 5)])),
+      );
+      expect(
+        () => QueryGeometry.line(const [Offset(1, 2)]),
+        throwsArgumentError,
+      );
+      final points = List.of(line);
+      final geometry = QueryGeometry.line(points) as QueryGeometryLine;
+      points.add(Offset.zero);
+      expect(geometry.points, line);
       expect(const QueryGeometry.viewport(), const QueryGeometry.viewport());
       expect(
         const QueryGeometry.viewport(),

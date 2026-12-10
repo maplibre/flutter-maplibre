@@ -40,8 +40,9 @@ the request is of one of its `kinds` (every kind by default):
 | `?`     | One character except `/`                   |
 | `\`     | Makes the next character match only itself |
 
-Headers that the platform manages, such as `Host`, `User-Agent` or `Range`,
-can't be set. On web, a cross-origin request with custom headers needs the
+A `User-Agent` header replaces the map's own, except on web, where the
+browser sets it. Headers that the HTTP client manages, such as `Host` or
+`Range`, can't be set. On web, a cross-origin request with custom headers needs the
 server to allow them (a CORS preflight).
 
 ## URL transform

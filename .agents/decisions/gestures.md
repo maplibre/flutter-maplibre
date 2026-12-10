@@ -18,8 +18,7 @@
   map's gesture recognizer has no gesture switches, only the deltas it
   gets. A new gesture, or an option such as cooperative gestures for maps in a
   scrolling list, is a new optional field, not a breaking change. A switch
-  exists only for a gesture `MapGestureDetector` recognizes: there are no
-  keyboard or box zoom switches until those are implemented.
+  exists only for a gesture `MapGestureDetector` recognizes.
 - **Drags are map events, and annotation layers build feature dragging on
   them (#544, #151).** `MapGestureDetector` reports `onDragStart` (where the
   pointer went down), `onDrag` and `onDragEnd` for one-finger and
@@ -104,17 +103,17 @@
   velocity (of the focal point for more than one pointer, as Flutter reports
   only the last pointer's), and a pinch's zoom and rotation velocities from
   a `VelocityTracker` over the steps it applied; fling inertia runs in the
-  platform. Discrete zooms (wheel, double tap) use `zoomBy`.
+  platform. Discrete steps (wheel, double tap, box zoom, keys) use `stepBy`.
 - **Every platform hands the steps to the map's gesture recognizer
   (`GestureRecognizerHandle`) as camera deltas, not raw pointers.** A step
-  is a continuous delta, `zoomBy` a discrete one that the recognizer eases
+  is a continuous delta, `stepBy` a discrete one that the recognizer eases
   and merges with quick followers (a scroll wheel), and `gestureEnd` a delta
   end whose fling carries the Dart release velocity. The recognizer applies
   them with the core's projection-aware camera math, glides with its
   momentum and snaps a bearing that ends within 7° to north. The momentum,
-  snap and delta easing are the constants of `gesture_momentum.dart` and
-  `step_ease.dart` in the platform interface, which both platform packages
-  pass as the recognizer's options (friction
+  snap and delta easing are the constants of `gesture_momentum.dart` in the
+  platform interface, which `maplibre_native` passes as the recognizer's
+  options (friction
   with a 140 ms half-life; pan from 200 px/s, capped at 10000; zoom at most
   2.5 levels; bearing from 60°/s). Raw pointers would bypass Flutter's gesture
   arena, `preventDefault` and annotation dragging, so recognition stays in
@@ -124,7 +123,7 @@
   reports neither `gestureInProgress` (which lasts through the glide and
   snap) nor a transition, or, when no change follows, once a 250 ms check
   finds both over. A camera change that isn't part of the glide (a gesture
-  start, `zoomBy`, `moveCamera`, `animateCamera`) ends the glide's move at
+  start, `stepBy`, `moveCamera`, `animateCamera`) ends the glide's move at
   once, and `moveCamera` and `animateCamera` cancel the eases of discrete
   deltas (`GestureInput.deltaCancel`).
 - **On web, Flutter is the only hit-tester.** The map's canvas has
@@ -133,8 +132,10 @@
   come from `MapGestureDetector`. The `HtmlElementView` hit-tests as
   transparent: an opaque platform view joins the gesture arena first and
   wins every pointer the arena sweeps, so single and secondary taps (in real
-  browsers too) never reached the tap recognizer. A right click or Ctrl +
-  click that starts on the map suppresses the browser's context menu once.
+  browsers too) never reached the tap recognizer. A right click, or a Ctrl +
+  click on macOS, that starts on the map suppresses the browser's context
+  menu once. Only macOS opens the menu on a Ctrl + click; elsewhere the
+  flag would wait for the next menu of the page.
 - **Widgets over the map need no `PointerInterceptor`.** It only puts an
   invisible HTML element under its child, so that the browser doesn't route
   the pointer to the map's element; the map's element takes no pointers. Non-interactive
@@ -160,7 +161,14 @@
   1/450 level per CSS pixel, as GL JS (Flutter web divides the browser's
   wheel delta by the device pixel ratio except on macOS, so the recognizer
   multiplies it back); a trackpad pinch that arrives as a scale signal
-  zooms by its scale.
+  zooms by its scale. Shift + left-button drag draws a box and zooms into it
+  on release (Escape hides the box, and the drag does nothing until the
+  button is released; a box takes the focus for Escape even without
+  `keyboard`), and the keys move a map that a mouse click
+  focused, as in GL JS: arrows pan 100 px, `+` and `-` zoom one level (two
+  with Shift), Shift + left and right rotate 15° and Shift + up and down
+  tilt 10°. Both are discrete steps that the recognizer eases. A touch
+  doesn't focus the map, so it doesn't close the on-screen keyboard.
 - **A pinch rotates only after its fingers twist
   `MapGestures.rotateThreshold` degrees (default 15) since it started.** The
   twist below it is dropped, so the map doesn't jump; zoom and pan are never

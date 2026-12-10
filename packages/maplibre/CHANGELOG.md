@@ -18,6 +18,8 @@
   use `MapLibreMap`.
 - `MapOptions.fastPforEnabled` was removed: MLT tiles that use FastPFOR
   always decode.
+- `MapOptions.localIdeographFontFamily` is now the `bool`
+  `MapOptions.localIdeographs`, on by default.
 
 ### Features
 
@@ -25,7 +27,7 @@
   every platform.
 - `MapLibreMap.preload()` loads the map library on web before the first map.
 - 3D terrain with `StyleController.setTerrain` and `terrain`.
-- Local CJK glyphs (`MapOptions.localIdeographFontFamily`) on every platform.
+- Local CJK glyphs (`MapOptions.localIdeographs`) on every platform.
 - Flings glide with the same momentum on every platform and snap the bearing
   to north when they end close to it.
 - Scroll wheel and double tap zoom ease the same way on every platform, and
@@ -35,12 +37,22 @@
   far side.
 - `WidgetLayer` builds only the markers that show on the map. A marker
   that leaves the map loses its state.
+- Shift + drag zooms into a box, and the keyboard pans, zooms, rotates and
+  tilts a map that a click focused (`MapGestures.boxZoom`, `keyboard`).
+- `QueryGeometry.line` queries the features along a line.
+- `RequestHeaders` can set `User-Agent`. Not on web.
+- The style API follows the style spec of mln-rs: `Expression.pitch`,
+  `bearing`, `interpolateOklch` and `interpolateOklab`,
+  `FillStyleLayer.roundedCornerDistance`, `RasterStyleLayer.layerBlend`,
+  more blend modes and `VectorSource.sparse`.
 
 ### Bug Fixes
 
 - A map fills its whole area after the screen's pixel ratio changes, such as
   the first map of an Android app
   ([#726](https://github.com/maplibre/flutter-maplibre/issues/726)).
+- On web, a right click on the map no longer opens the browser's context
+  menu, and a disposed map frees its WebGL context at once.
 
 ## 0.4.1
 

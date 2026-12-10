@@ -49,11 +49,15 @@ class _StyleServer {
   /// The path and `X-Maplibre-Test` header of each request.
   final requests = <(String, String?)>[];
 
+  /// The path and `User-Agent` header of each request.
+  final userAgents = <(String, String?)>[];
+
   String get origin => 'http://127.0.0.1:${_server.port}';
 
   Future<void> _serve(HttpRequest request) async {
     final path = request.uri.path;
     requests.add((path, request.headers.value('x-maplibre-test')));
+    userAgents.add((path, request.headers.value('user-agent')));
     final response = request.response
       ..headers.contentType = ContentType.json
       ..headers.set(HttpHeaders.cacheControlHeader, 'no-store');
@@ -135,7 +139,10 @@ void runTests() {
         const RequestHeaders({
           'X-Maplibre-Test': 'geojson',
         }, url: 'http://127.0.0.1:*/*.geojson'),
-        const RequestHeaders({'X-Maplibre-Test': 'style'}),
+        const RequestHeaders({
+          'X-Maplibre-Test': 'style',
+          'User-Agent': 'maplibre-test',
+        }),
       ];
       final since = map.styleLoads;
       await map.setOptions(
@@ -153,6 +160,12 @@ void runTests() {
       );
       expect(server.requests, contains(('/style.json', 'style')));
       expect(server.requests, contains(('/points.geojson', 'geojson')));
+      // The User-Agent replaces the default, here only for the style.
+      expect(server.userAgents, contains(('/style.json', 'maplibre-test')));
+      expect(
+        server.userAgents,
+        isNot(contains(('/points.geojson', 'maplibre-test'))),
+      );
 
       // Without the headers, the next requests send none.
       MapLibreNetwork.reset();

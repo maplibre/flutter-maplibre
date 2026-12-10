@@ -6,8 +6,13 @@
   target, so one setting serves every platform and Android ABI.
 - **ffigen, jnigen and the style layer generator run from `tool/codegen`, a
   package outside the workspace.** The generators need newer native-asset
-  packages than the binding allows. The style layer generator pins the npm version of the
-  style spec and downloads its `v8.json`; the spec isn't committed. Outside the workspace, the binding's build hook doesn't run
+  packages than the binding allows. The style layer generator uses the style spec
+  that mln-rs builds from in the `maplibre_native_ffi` version that
+  `maplibre_native` pins, so the API offers exactly what the engine renders.
+  It looks up the mln-rs commit of that ffi release and downloads its
+  `tools/style-codegen/v8.json`; the spec isn't committed. A test of
+  `maplibre_native` fails when the generated files name another ffi
+  version. Outside the workspace, the binding's build hook doesn't run
   during code generation. jnigen uses the example app's Gradle classpath.
   The Kotlin API takes and returns only Android types (`Context`,
   `Surface`), which jnigen binds as stubs, so classes compiled against any

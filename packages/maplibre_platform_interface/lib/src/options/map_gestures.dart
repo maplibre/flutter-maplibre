@@ -24,6 +24,8 @@ class MapGestures {
     this.doubleTapDrag = true,
     this.secondaryDrag = true,
     this.twoFingerDrag = true,
+    this.boxZoom = true,
+    this.keyboard = true,
     this.rotateThreshold = 15,
   }) : assert(rotateThreshold >= 0, 'rotateThreshold must not be negative');
 
@@ -39,6 +41,8 @@ class MapGestures {
     this.doubleTapDrag = false,
     this.secondaryDrag = false,
     this.twoFingerDrag = false,
+    this.boxZoom = false,
+    this.keyboard = false,
     this.rotateThreshold = 15,
   }) : assert(rotateThreshold >= 0, 'rotateThreshold must not be negative');
 
@@ -69,6 +73,15 @@ class MapGestures {
   /// Drag two fingers side by side up or down to tilt.
   final bool twoFingerDrag;
 
+  /// Drag with the left mouse button while Shift is held to zoom into the
+  /// box that the drag draws. Escape cancels it.
+  final bool boxZoom;
+
+  /// Move the map with the keyboard once a click focused it: the arrow keys
+  /// pan, `+` and `-` zoom (twice as far with Shift), and Shift with the
+  /// left and right arrows rotates, with the up and down arrows tilts.
+  final bool keyboard;
+
   /// Degrees that two fingers of a [pinch] twist before it rotates the map,
   /// so that a pinch that only zooms or pans doesn't turn the map by
   /// accident. Once the twist passes it, the map turns with the fingers until
@@ -86,6 +99,8 @@ class MapGestures {
     doubleTapDrag: doubleTapDrag && other.doubleTapDrag,
     secondaryDrag: secondaryDrag && other.secondaryDrag,
     twoFingerDrag: twoFingerDrag && other.twoFingerDrag,
+    boxZoom: boxZoom && other.boxZoom,
+    keyboard: keyboard && other.keyboard,
     rotateThreshold: rotateThreshold,
   );
 
@@ -99,6 +114,8 @@ class MapGestures {
     bool? doubleTapDrag,
     bool? secondaryDrag,
     bool? twoFingerDrag,
+    bool? boxZoom,
+    bool? keyboard,
     double? rotateThreshold,
   }) => MapGestures(
     drag: drag ?? this.drag,
@@ -109,6 +126,8 @@ class MapGestures {
     doubleTapDrag: doubleTapDrag ?? this.doubleTapDrag,
     secondaryDrag: secondaryDrag ?? this.secondaryDrag,
     twoFingerDrag: twoFingerDrag ?? this.twoFingerDrag,
+    boxZoom: boxZoom ?? this.boxZoom,
+    keyboard: keyboard ?? this.keyboard,
     rotateThreshold: rotateThreshold ?? this.rotateThreshold,
   );
 
@@ -124,6 +143,8 @@ class MapGestures {
           doubleTapDrag == other.doubleTapDrag &&
           secondaryDrag == other.secondaryDrag &&
           twoFingerDrag == other.twoFingerDrag &&
+          boxZoom == other.boxZoom &&
+          keyboard == other.keyboard &&
           rotateThreshold == other.rotateThreshold;
 
   @override
@@ -136,6 +157,8 @@ class MapGestures {
     doubleTapDrag,
     secondaryDrag,
     twoFingerDrag,
+    boxZoom,
+    keyboard,
     rotateThreshold,
   );
 
@@ -144,5 +167,6 @@ class MapGestures {
       'MapGestures(drag: $drag, fling: $fling, pinch: $pinch, '
       'scrollWheel: $scrollWheel, doubleTap: $doubleTap, '
       'doubleTapDrag: $doubleTapDrag, secondaryDrag: $secondaryDrag, '
-      'twoFingerDrag: $twoFingerDrag, rotateThreshold: $rotateThreshold)';
+      'twoFingerDrag: $twoFingerDrag, boxZoom: $boxZoom, keyboard: $keyboard, '
+      'rotateThreshold: $rotateThreshold)';
 }

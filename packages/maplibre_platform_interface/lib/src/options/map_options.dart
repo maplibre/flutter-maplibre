@@ -23,7 +23,7 @@ class MapOptions {
     this.maxBounds,
     this.movements = const MapMovements(),
     this.gestures = const MapGestures(),
-    this.localIdeographFontFamily = 'sans-serif',
+    this.localIdeographs = true,
     this.globalState = const {},
   });
 
@@ -79,20 +79,16 @@ class MapOptions {
   /// The gestures that move the camera.
   final MapGestures gestures;
 
-  /// The fonts that draw CJK ideographs, kana and Hangul on the device
-  /// instead of the style's glyphs, as a CSS font-family list such as
-  /// `"'Hiragino Sans', sans-serif"`. The map then downloads only the glyph
+  /// Whether the device's fonts draw CJK ideographs, kana and Hangul
+  /// instead of the style's glyphs. The map then downloads only the glyph
   /// ranges of other scripts, and shows CJK labels without waiting for them.
+  /// The system's font matcher picks the font for each character and the
+  /// user's preferred languages.
   ///
-  /// Defaults to `'sans-serif'`. Null, or a list without names such as an
-  /// empty string, draws the style's glyphs.
-  ///
-  /// Any name draws them with the device's own fonts, which the system's
-  /// font matcher picks for the character and the user's preferred
-  /// languages; the names themselves are not used.
+  /// Defaults to true. False draws the style's glyphs.
   ///
   /// Read once, when the map is created.
-  final String? localIdeographFontFamily;
+  final bool localIdeographs;
 
   /// Values of the style's global state by name, which layers read with
   /// [Expression.globalState]. They override the defaults of the style's
@@ -125,7 +121,7 @@ class MapOptions {
           maxBounds == other.maxBounds &&
           movements == other.movements &&
           gestures == other.gestures &&
-          localIdeographFontFamily == other.localIdeographFontFamily &&
+          localIdeographs == other.localIdeographs &&
           jsonEquals(globalState, other.globalState);
 
   @override
@@ -139,7 +135,7 @@ class MapOptions {
     maxBounds,
     movements,
     gestures,
-    localIdeographFontFamily,
+    localIdeographs,
     jsonHash(globalState),
   );
 }

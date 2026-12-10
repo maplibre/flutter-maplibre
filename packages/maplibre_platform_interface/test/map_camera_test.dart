@@ -18,7 +18,7 @@ class _Sink implements GestureCameraSink {
   void gestureEnd({GestureVelocity velocity = GestureVelocity.zero}) {}
 
   @override
-  void zoomBy(double levels, Offset around) {}
+  void stepBy(GestureCameraUpdate step) {}
 }
 
 /// Records the cameras that the shared map state hands to the platform.
