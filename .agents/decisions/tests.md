@@ -27,9 +27,13 @@
   without a test starting, and CI starts it again, up to three times. The
   Windows runner runs elevated, and an elevated Vulkan loader ignores
   `VK_DRIVER_FILES`, so CI registers lavapipe in the registry.
-- **The recognizer is unit tested against a recording `GestureCameraSink`**
-  (`maplibre_platform_interface/test`). `examples/integration_test/gestures_test.dart`
-  checks each platform's camera end to end.
+- **`MapGestureDetector` is unit tested against a recording
+  `MapGestureTarget` that answers with made-up recognizer results**
+  (`maplibre_native/test`), and the shared state's events against the
+  `TestGestureDetector` of `maplibre_platform_interface/test/shared`, which
+  keeps the contract of `MapGestureHandlers`. The recognizer itself is
+  mln-rs's; `examples/integration_test/gestures_test.dart` checks each
+  platform's camera end to end.
 - **`linux/test/gl_texture_test.cc` checks the Linux zero-copy path without
   Flutter**, against stand-ins for the few Flutter functions the plugin
   calls: the GPU IDs from the EGL probe of a real window, a Vulkan device on

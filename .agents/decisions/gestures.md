@@ -14,20 +14,28 @@
   `InteractionBindings` bind inputs that can't enable a disallowed
   movement. The input names are Flutter's (`pinch`, `scrollWheel`,
   `doubleTapDrag`, `fling`) rather than Compose's (`transform`, `scroll`,
-  `tapDrag`, momentum), and `secondaryDrag` matches `onSecondaryClick`. The
-  map's gesture recognizer has no gesture switches, only the deltas it
-  gets. A new gesture, or an option such as cooperative gestures for maps in a
-  scrolling list, is a new optional field, not a breaking change. A switch
-  exists only for a gesture `MapGestureDetector` recognizes.
+  `tapDrag`, momentum), and `secondaryDrag` matches `onSecondaryClick`. Both
+  options become the options of the map's gesture recognizer
+  (`MapGesturesExt.toMln`); everything else, such as momentum, snaps and
+  slops, keeps the recognizer's defaults. A new gesture, or an option such
+  as cooperative gestures for maps in a scrolling list, is a new optional
+  field, not a breaking change.
 - **Drags are map events, and annotation layers build feature dragging on
   them (#544, #151).** `MapGestureDetector` reports `onDragStart` (where the
   pointer went down), `onDrag` and `onDragEnd` for one-finger and
-  primary-mouse drags, also while panning is off. As with double taps,
-  `MapEventDragStart.preventDefault()` keeps the drag from panning, and an
-  async `onDragStart` holds the pan until it completes; a pan that was not
-  prevented then catches up, so the map stays under the finger. A second
-  finger ends the drag; a prevented drag's pinch doesn't move the camera
-  until every pointer is up.
+  primary-mouse drags, also while panning is off. While anything listens to
+  drags, a press goes to the recognizer with the drag action `defer`: once
+  it crosses its slop, the recognizer holds it and reports
+  `GestureEventDragPending`, the detector calls `onDragStart`, and when that
+  returns, or its `Future` completes, it answers with a
+  `GestureInputDragDecision`: `none` if `MapEventDragStart.preventDefault()`
+  was called, otherwise `pan`, from which the map catches up from where the
+  pointer went down. As with double taps, `preventDefault` keeps the drag
+  from panning. A drag with nothing listening pans at once, without the
+  wait. A second finger ends the drag; after a prevented drag the pointers
+  go down with the drag action `none` and without pinching until every
+  pointer is up. A held Shift or Ctrl makes the drag draw a box or rotate,
+  so it doesn't wait for `onDragStart`.
 - **Annotation layers drag their features themselves with `draggable: true`
   (#151), and the app saves the drop in `onDragEnd`.** The user chose this
   over #151's first plan, where the app moved the feature with `setState` on
@@ -88,44 +96,43 @@
   frame late is fine: no tap or move can come in between. The repaint
   triggers of the platforms don't help, they render a map frame and don't
   rebuild widgets.
-- **One gesture recognizer in Dart serves every platform:
-  `MapGestureDetector` in `maplibre_platform_interface`.** It sits there, not
-  in `maplibre`, because the platform packages need it and `maplibre` depends
-  on them. `MapLibreMapState.build` wraps the platform widget in it when the
-  state returns a `gestureCamera`. Flutter hit-tests every pointer, so
-  widgets over the map keep theirs.
-- **The recognizer hands the platforms screen-space intents through
-  `GestureCameraSink`, never map centers.** A step (`GestureCameraUpdate`)
-  pans the content under one screen point to another, then zooms, rotates
-  and tilts around a screen point. Each platform applies it with its own
-  projection-aware camera engine, so a new projection (globe) needs no Dart
-  change. `gestureEnd` carries a `GestureVelocity`: the pan's release
-  velocity (of the focal point for more than one pointer, as Flutter reports
-  only the last pointer's), and a pinch's zoom and rotation velocities from
-  a `VelocityTracker` over the steps it applied; fling inertia runs in the
-  platform. Discrete steps (wheel, double tap, box zoom, keys) use `stepBy`.
-- **Every platform hands the steps to the map's gesture recognizer
-  (`GestureRecognizerHandle`) as camera deltas, not raw pointers.** A step
-  is a continuous delta, `stepBy` a discrete one that the recognizer eases
-  and merges with quick followers (a scroll wheel), and `gestureEnd` a delta
-  end whose fling carries the Dart release velocity. The recognizer applies
-  them with the core's projection-aware camera math, glides with its
-  momentum and snaps a bearing that ends within 7° to north. The momentum,
-  snap and delta easing are the constants of `gesture_momentum.dart` in the
-  platform interface, which `maplibre_native` passes as the recognizer's
-  options (friction
-  with a 140 ms half-life; pan from 200 px/s, capped at 10000; zoom at most
-  2.5 levels; bearing from 60°/s). Raw pointers would bypass Flutter's gesture
-  arena, `preventDefault` and annotation dragging, so recognition stays in
-  `MapGestureDetector`. The sink ticks the recognizer on the next frame or
-  at the time its result asks for, and the move ends once no gesture, glide
-  or ease runs: with the first camera change after which the map's snapshot
-  reports neither `gestureInProgress` (which lasts through the glide and
-  snap) nor a transition, or, when no change follows, once a 250 ms check
-  finds both over. A camera change that isn't part of the glide (a gesture
-  start, `stepBy`, `moveCamera`, `animateCamera`) ends the glide's move at
-  once, and `moveCamera` and `animateCamera` cancel the eases of discrete
-  deltas (`GestureInput.deltaCancel`).
+- **The gesture recognizer of mln-rs recognizes the gestures on every
+  platform, from the raw pointers.** `MapGestureDetector` in
+  `maplibre_native` hands it each pointer that goes down on the map (with
+  its kind, its drag action and whether it may pinch or start a double-tap
+  drag), its moves, its release or cancel, and the held Shift and Ctrl keys
+  as modes. Scroll wheel steps and keys are discrete deltas, a trackpad's
+  pan and pinch continuous deltas with a delta end. The recognizer moves the
+  camera with the core's projection-aware math, glides after a release and
+  snaps the bearing to north, and reports taps, double taps, long presses,
+  pending drags and the box of a box zoom, which the detector draws. The
+  user wanted mln-rs functionality wherever it exists, the same gestures on
+  every platform, and annotation dragging through the recognizer, which its
+  deferred drag decisions (mln-rs #1309) made possible. The shared map
+  state in `maplibre_platform_interface` only hands the platform a
+  `MapGestureHandlers` (`MapLibreMapState.buildGestureDetector`): the
+  gesture options and the event callbacks it needs, null while nothing
+  listens, so it needs no recognizer of its own.
+- **The recognizer takes part in Flutter's gesture arena.** A member of the
+  arena (`_MapPointerRecognizer`) forwards the pointers and claims them once
+  the recognizer reports `pointerGestureActive`, a long press, or a drag that
+  reports its events, also when that drag holds the camera, so that the
+  feature drag of an annotation layer stays with the map. Until then a
+  scroll view around the map can win a drag along its axis; a pointer that
+  the arena gives to another member goes to the recognizer as a cancel.
+  Flutter hit-tests every pointer, so widgets over the map keep theirs.
+- **`MapGestureDetector` ticks the recognizer and tracks the camera move
+  of its gestures (`_NativeGestures` of `map_state.dart`).** It ticks on the
+  next frame or at the time a result asks for, which also times long
+  presses and single taps. A gesture's move starts when the result reports
+  `pointerGestureActive`, or with a trackpad's first continuous delta, and
+  ends once no gesture, glide or ease runs: with the first camera change
+  after which the map's snapshot reports neither `gestureInProgress` (which
+  lasts through the glide and snap) nor a transition, or, when no change
+  follows, once a 250 ms check finds both over. A camera change that isn't
+  part of the gesture (a discrete step, `moveCamera`, `animateCamera`) ends
+  the glide's move at once, and `moveCamera` and `animateCamera` cancel the
+  eases of discrete deltas (`GestureInput.deltaCancel`).
 - **On web, Flutter is the only hit-tester.** The map's canvas has
   `pointer-events: none`, so the browser hands every pointer to Flutter, and
   widgets over the map don't leak taps and drags to it. Clicks, double, secondary and long clicks
@@ -139,49 +146,36 @@
   the pointer to the map's element; the map's element takes no pointers. Non-interactive
   `WidgetLayer` markers still use `TranslucentPointer`, so drags that start
   on them pan the map on every platform.
-- **Double taps are only recognized while `onDoubleClick` is set or the
-  zoom gesture is on.** A double tap recognizer holds every single tap
-  until the double tap timeout, so `onClick` fires at once without one.
+- **A click waits out the double tap interval only while a double tap
+  means something:** the recognizer's `singleTap` is the click while
+  `onDoubleClick` is set or the double tap zooms, otherwise its `tap` is,
+  at once. A tap of the secondary mouse button is `onSecondaryClick`.
 - **`MapEventDoubleClick.preventDefault()` stops the double tap zoom**, as
   in gl-js, rather than a `bool` return: a `bool?` callback rejects
   `(e) => setState(...)` and warns on block bodies without a return.
   `onDoubleClick` returns `FutureOr<void>` so it can query features first.
-  It fires on the second press and the zoom runs on release, so the detector
-  waits for the Future then; the double tap and drag zoom waits too and is
-  prevented as well.
-- **The gestures follow the platform conventions.** A two-finger twist turns
-  the map with the fingers (negated bearing). Double tap and drag zooms
-  (down zooms in, 150 px per level). Two fingers side by side dragged
-  vertically tilt, as on MapLibre Android. A right-button or Ctrl +
-  left-button drag rotates and tilts as in MapLibre GL JS: 0.8° bearing per
-  horizontal pixel, flipped above the center so the map turns like a wheel,
-  and 0.5° pitch per vertical pixel, up tilting further. A scroll wheel zooms
-  1/450 level per CSS pixel, as GL JS (Flutter web divides the browser's
-  wheel delta by the device pixel ratio except on macOS, so the recognizer
-  multiplies it back); a trackpad pinch that arrives as a scale signal
-  zooms by its scale. Shift + left-button drag draws a box and zooms into it
-  on release (Escape cancels), and the keys move a map that a mouse click
-  focused, as in GL JS: arrows pan 100 px, `+` and `-` zoom one level (two
-  with Shift), Shift + left and right rotate 15° and Shift + up and down
-  tilt 10°. Both are discrete steps that the recognizer eases. A touch
+  While it is set, the recognizer only reports double taps, and the
+  detector zooms in by one level around the tap, as a discrete delta, once
+  the callback is done and didn't prevent it. A double tap and drag zooms
+  without asking.
+- **The gestures follow the recognizer's conventions**, its defaults: a
+  right-button or Ctrl + left-button drag turns the map 0.5° per pixel to
+  the right and tilts it 0.5° per pixel up, two fingers turn, zoom and tilt
+  it, a double tap and drag zooms (down zooms in), and a two-finger tap
+  zooms out. A scroll wheel zooms 1/450 level per CSS pixel, as GL JS
+  (Flutter web divides the browser's wheel delta by the device pixel ratio
+  except on macOS, so the detector multiplies it back); a trackpad pinch
+  that arrives as a scale signal zooms by its scale. Shift + left-button
+  drag draws a box and zooms into it on release (Escape cancels its
+  pointer), and the keys move a map that a mouse click focused, as in GL
+  JS: arrows pan 100 px, `+` and `-` zoom one level (two with Shift), Shift
+  + left and right rotate 15° and Shift + up and down tilt 10°. A touch
   doesn't focus the map, so it doesn't close the on-screen keyboard.
-- **A pinch rotates only after its fingers twist
-  `MapGestures.rotateThreshold` degrees (default 15) since it started.** The
-  twist below it is dropped, so the map doesn't jump; zoom and pan are never
-  held back. GL JS waits for 25 px along the circle of the fingers (about 14°
-  at 200 px apart); MapLibre Android waits 3° to 15° depending on speed and
-  turns rotation off once a zoom starts first; iOS waits 3° while zooming;
-  flutter_map waits 20° only with `enableMultiFingerGestureRace`, where the
-  first gesture past its threshold locks the others out. A fixed angle is
-  easier to explain and set than GL JS's distance, and locking rotation out
-  after a zoom would make zooming and turning at once impossible.
-- **A long click is a hold of one finger.** Flutter's long press recognizer
-  times the first pointer alone and wins the arena when its deadline passes,
-  whatever else landed, so two fingers resting on the map before a pinch were
-  a long click and the pinch never moved the camera. The map's recognizer
-  rejects itself when a second finger lands before the deadline, and stays
-  out until every finger has lifted; a hold past its deadline stays. The
-  deadline, not the arena, decides, since the arena can go to the long press
-  early when it is alone there. The detector gives its semantics the long
-  press action itself, as the default semantics only find Flutter's own
-  recognizer.
+- **A pinch rotates only after its fingers travel
+  `MapGestures.rotateThreshold` logical pixels (default 25) along their
+  circle**, the recognizer's `pinchRotateThreshold`, as GL JS; zoom and pan
+  are never held back.
+- **A long click is the recognizer's long press**, a hold of one pointer
+  that a second pointer or a move past the slop ends. The detector gives
+  its semantics the long press action itself, as the default semantics
+  only find Flutter's own recognizers.

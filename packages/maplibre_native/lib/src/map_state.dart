@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_native/src/extensions.dart';
+import 'package:maplibre_native/src/gestures/map_gesture_detector.dart';
 import 'package:maplibre_native/src/map_renderer.dart'
     if (dart.library.js_interop) 'package:maplibre_native/src/web/map_renderer.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
@@ -64,14 +65,14 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// Ends a running fling as its own move, before a camera change that isn't
   /// part of it.
   void _endFling() {
-    if (_gestureCamera.stopFling()) _onCameraIdle();
+    if (_gestures.stopFling()) _onCameraIdle();
   }
 
   /// Ends a running fling and stops the eases of discrete deltas, as their
   /// own move, before a camera change of the app.
   void _endGestureMotion() {
-    final steps = _gestureCamera.stopSteps();
-    if (_gestureCamera.stopFling() || steps) _onCameraIdle();
+    final steps = _gestures.stopSteps();
+    if (_gestures.stopFling() || steps) _onCameraIdle();
   }
 
   var _cameraMoving = false;
@@ -118,10 +119,17 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// is taken when the change is made.
   CameraChangeReason? _nextChangeReason;
 
-  late final _gestureCamera = _NativeGestureCamera(this);
+  late final _gestures = _NativeGestures(this);
 
   @override
-  GestureCameraSink get gestureCamera => _gestureCamera;
+  bool get recognizesGestures => true;
+
+  @override
+  Widget buildGestureDetector(
+    BuildContext context,
+    MapGestureHandlers handlers,
+    Widget child,
+  ) => MapGestureDetector(handlers: handlers, target: _gestures, child: child);
 
   @override
   Widget buildPlatformWidget(BuildContext context) {
@@ -391,7 +399,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
     _animation = null;
     // Pending annotation work must not reach the map once it is gone.
     detachAnnotations();
-    _gestureCamera.dispose();
+    _gestures.dispose();
     style?.dispose();
     _loadingStyle?.dispose();
     _invalidateProjection();
@@ -613,7 +621,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// Ends the move once neither a gesture, its glide, nor the gesture
   /// recognizer's eases move the camera.
   void _onCameraSettled() {
-    if (_gestureActive || _gestureCamera.moves) return;
+    if (_gestureActive || _gestures.moves) return;
     _onCameraIdle();
   }
 
@@ -1086,12 +1094,13 @@ Map<String, Object?> _properties(Map<String, Object?> feature) =>
 /// [value], or null for the empty string that the C API reports as absent.
 String? _nonEmpty(String value) => value.isEmpty ? null : value;
 
-/// Applies gestures through the map's gesture recognizer, as camera deltas
-/// that move, scale, rotate and tilt around a screen point. The recognizer
-/// glides on after a release and eases discrete steps, such as a scroll
-/// wheel's, with the momentum and easing of the C library; see `gestures.md`.
-class _NativeGestureCamera implements GestureCameraSink {
-  _NativeGestureCamera(this._state);
+/// The map's gesture recognizer, which [MapGestureDetector] hands the raw
+/// pointers, wheel steps, trackpad pinches and keys. The recognizer moves
+/// the camera itself, glides on after a release and eases discrete steps;
+/// this ticks it when its results ask for it and tracks the camera moves of
+/// its gestures, see `gestures.md`.
+class _NativeGestures implements MapGestureTarget {
+  _NativeGestures(this._state);
 
   final MapLibreMapStateNative _state;
 
@@ -1100,28 +1109,41 @@ class _NativeGestureCamera implements GestureCameraSink {
 
   mln.GestureRecognizerHandle? _recognizer;
 
+  mln.GestureOptions? _options;
+
+  @override
+  ValueSetter<mln.GestureResult>? onResult;
+
   /// The next tick at a time the recognizer asked for, see [_schedule].
   Timer? _tickTimer;
 
   /// The frame callback of the next tick on a frame.
   int? _frameTick;
 
-  /// Whether a discrete delta of [stepBy] eases, until the recognizer asks
+  /// Whether a pointer gesture drives the camera, and whether a trackpad's
+  /// continuous deltas do.
+  var _pointerGesture = false;
+  var _deltaGesture = false;
+
+  /// Whether a discrete delta or a tap zoom eases, until the recognizer asks
   /// for no more frames.
   var _easing = false;
 
   /// Whether a released gesture may still glide. The map applies gesture
-  /// deltas later than they're sent, so camera changes from the gesture's
+  /// changes later than they're made, so camera changes from the gesture's
   /// last moves can arrive before its momentum starts. The move ends with the
-  /// momentum, see [gestureEnd].
+  /// momentum, see [_awaitGestureEnd].
   var _flinging = false;
 
-  /// Ends a fling that the recognizer started no glide for.
+  /// Ends a fling once the map reports its gesture over.
   Timer? _flingTimeout;
 
   /// Whether a released gesture's glide or the eases of discrete deltas may
   /// still move the camera.
   bool get moves => _flinging || _easing;
+
+  @override
+  bool get ready => _state._map != null && !_state._disposed;
 
   /// Stops tracking a running fling. Returns whether there was one.
   bool stopFling() {
@@ -1134,16 +1156,101 @@ class _NativeGestureCamera implements GestureCameraSink {
 
   double get _now => _clock.elapsedMicroseconds / 1000;
 
-  /// Hands [input] to the recognizer, which the map creates once it exists.
-  /// A [discrete] delta eases until the recognizer asks for no more frames.
-  void _handle(mln.GestureInput input, {bool discrete = false}) {
+  @override
+  void setOptions(mln.GestureOptions options) {
+    if (options == _options) return;
+    _options = options;
+    _recognizer?.setOptions(options);
+  }
+
+  @override
+  void handle(mln.GestureInput input) {
     final map = _state._map;
     if (map == null || _state._disposed) return;
     final recognizer = _recognizer ??= map.gestureRecognizerCreate(
-      options: gestureOptions(),
+      options: _options,
     );
-    if (discrete) _easing = true;
-    _schedule(recognizer.handle(input, _now));
+    switch (input) {
+      case mln.GestureInputDelta(:final value) when value.discrete:
+        _beginStep();
+      case mln.GestureInputDelta() when !_deltaGesture:
+        _deltaGesture = true;
+        _syncGesture();
+      default:
+    }
+    final result = recognizer.handle(input, _now);
+    if (input is mln.GestureInputDeltaEnd && _deltaGesture) {
+      _deltaGesture = false;
+      _syncGesture();
+    }
+    _onResult(result);
+  }
+
+  void _onResult(mln.GestureResult result) {
+    if (result.pointerGestureActive != _pointerGesture) {
+      _pointerGesture = result.pointerGestureActive;
+      _syncGesture();
+    }
+    final zoomsOnTaps = _options?.gestures;
+    for (final event in result.events) {
+      if ((event is mln.GestureEventDoubleTap &&
+              (zoomsOnTaps?.doubleTap.enabled ?? true)) ||
+          (event is mln.GestureEventTwoFingerTap &&
+              (zoomsOnTaps?.twoFingerTap.enabled ?? true))) {
+        _beginStep();
+      }
+    }
+    _schedule(result);
+    onResult?.call(result);
+  }
+
+  /// Starts or ends the camera move of the gestures that drive the camera.
+  void _syncGesture() {
+    final active = _pointerGesture || _deltaGesture;
+    if (active == _state._gestureActive) return;
+    if (active) {
+      // Ends a running camera animation or fling as its own move, so that
+      // the gesture starts a move of its own with the reason gesture. The
+      // runtime reports the end of the cancelled transition only later,
+      // once the gesture is active, which would otherwise keep the old move
+      // going.
+      _state
+        .._cancelAnimation()
+        .._endFling()
+        .._onCameraIdle()
+        .._gestureActive = true
+        .._nextChangeReason = CameraChangeReason.gesture;
+      return;
+    }
+    // The glide, or the snap of the bearing to north, ends the move.
+    _state._gestureActive = false;
+    _flinging = true;
+    _awaitGestureEnd();
+  }
+
+  /// A discrete step starts: the recognizer eases it, merged with the steps
+  /// that follow quickly, as of a scroll wheel.
+  void _beginStep() {
+    _state
+      .._cancelAnimation()
+      .._endFling()
+      .._nextChangeReason = CameraChangeReason.gesture;
+    _easing = true;
+  }
+
+  /// Ends the fling once the map's gesture ended without a camera change
+  /// that would end it.
+  void _awaitGestureEnd() {
+    _flingTimeout?.cancel();
+    _flingTimeout = Timer(const Duration(milliseconds: 250), () {
+      final snapshot = _state._map?.getSnapshot();
+      if (snapshot != null &&
+          (snapshot.transitionInProgress || snapshot.gestureInProgress)) {
+        _awaitGestureEnd();
+        return;
+      }
+      _state._endFling();
+    });
   }
 
   /// Stops the eases of discrete deltas where they are, before a camera
@@ -1165,7 +1272,8 @@ class _NativeGestureCamera implements GestureCameraSink {
   }
 
   /// Ticks the recognizer when [result] asks for it: on the next frame
-  /// while it eases or glides, or at a time for the end of idle deltas.
+  /// while it eases or glides, or at a time for a long press or the end of
+  /// idle deltas.
   void _schedule(mln.GestureResult result) {
     _tickTimer?.cancel();
     _tickTimer = null;
@@ -1192,7 +1300,7 @@ class _NativeGestureCamera implements GestureCameraSink {
   void _tick() {
     final recognizer = _recognizer;
     if (recognizer == null || _state._disposed) return;
-    _schedule(recognizer.tick(_now));
+    _onResult(recognizer.tick(_now));
   }
 
   /// Releases the recognizer with the map.
@@ -1203,95 +1311,9 @@ class _NativeGestureCamera implements GestureCameraSink {
       _frameTick = null;
     }
     _flingTimeout?.cancel();
+    onResult = null;
     _recognizer?.release();
     _recognizer = null;
-  }
-
-  @override
-  void gestureStart() {
-    // Ends a running camera animation or fling as its own move, so that the
-    // gesture starts a move of its own with the reason gesture. The runtime
-    // reports the end of the cancelled transition only later, once the
-    // gesture is active, which would otherwise keep the old move going.
-    _state
-      .._cancelAnimation()
-      .._endFling()
-      .._onCameraIdle()
-      .._gestureActive = true
-      .._nextChangeReason = CameraChangeReason.gesture;
-  }
-
-  @override
-  void gestureUpdate(GestureCameraUpdate update) =>
-      _handle(update.toMln(discrete: false));
-
-  /// Continues a flick with the recognizer's momentum, which slows each of
-  /// its pan, zoom and rotation on its own, snaps the bearing to north when
-  /// close, and which the next gesture stops. A release too slow for it
-  /// doesn't glide.
-  @override
-  void gestureEnd({GestureVelocity velocity = GestureVelocity.zero}) {
-    if (!_state._gestureActive) return;
-    _state._gestureActive = false;
-    final around = velocity.around;
-    _handle(
-      mln.GestureInput.deltaEnd(
-        mln.GestureDeltaEnd(
-          // A zero fling glides nowhere.
-          hasFling: true,
-          fling: mln.GestureFling(
-            hasAnchor: around != null,
-            anchor: around?.toMln() ?? const mln.ScreenPoint(),
-            pan: velocity.pan.toMln(),
-            zoom: velocity.zoom,
-            bearing: velocity.rotate,
-          ),
-        ),
-      ),
-    );
-    if (velocity.isZero && !_maySnap) {
-      _state._onCameraSettled();
-      return;
-    }
-    // The last change of the glide or snap ends the move. A release too slow
-    // to glide makes no change, so the move ends once the map reports the
-    // gesture over.
-    _flinging = true;
-    _awaitGestureEnd();
-  }
-
-  /// Whether the recognizer may snap the bearing to north after a release.
-  bool get _maySnap {
-    final bearing = _state._readCamera()?.bearing;
-    if (bearing == null) return false;
-    final fromNorth = (bearing + 180) % 360 - 180;
-    return fromNorth != 0 && fromNorth.abs() <= northSnapDegrees;
-  }
-
-  /// Ends the fling once the map's gesture ended without a camera change
-  /// that would end it.
-  void _awaitGestureEnd() {
-    _flingTimeout?.cancel();
-    _flingTimeout = Timer(const Duration(milliseconds: 250), () {
-      final snapshot = _state._map?.getSnapshot();
-      if (snapshot != null &&
-          (snapshot.transitionInProgress || snapshot.gestureInProgress)) {
-        _awaitGestureEnd();
-        return;
-      }
-      _state._endFling();
-    });
-  }
-
-  /// Moves by a discrete step, which the recognizer eases and merges with
-  /// the steps that follow quickly, as of a scroll wheel.
-  @override
-  void stepBy(GestureCameraUpdate step) {
-    _state
-      .._cancelAnimation()
-      .._endFling()
-      .._nextChangeReason = CameraChangeReason.gesture;
-    _handle(step.toMln(discrete: true), discrete: true);
   }
 }
 

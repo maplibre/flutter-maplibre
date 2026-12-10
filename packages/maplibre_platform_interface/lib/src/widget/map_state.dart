@@ -135,10 +135,20 @@ abstract class MapLibreMapState extends State<MapLibreMap>
   CameraUpdate? get initialCamera =>
       widget.camera?.toCameraUpdate() ?? options.initCamera;
 
-  /// Applies the camera changes of the map gestures that
-  /// [MapGestureDetector] recognizes over [buildPlatformWidget], or null if
-  /// the platform handles gestures itself.
-  GestureCameraSink? get gestureCamera => null;
+  /// Whether [buildGestureDetector] recognizes the map's gestures. Without
+  /// it, the map reports no clicks, drags or hovers.
+  @protected
+  bool get recognizesGestures => false;
+
+  /// Wraps [child], the widget of [buildPlatformWidget], in the platform's
+  /// gesture detector, which moves the camera as [handlers] allow and
+  /// reports their events.
+  @protected
+  Widget buildGestureDetector(
+    BuildContext context,
+    MapGestureHandlers handlers,
+    Widget child,
+  ) => child;
 
   /// The feature of [MapLibreMap.layers] that the current drag moves.
   _LayerDrag? _layerDrag;
@@ -1048,21 +1058,21 @@ abstract class MapLibreMapState extends State<MapLibreMap>
 
   @override
   Widget build(BuildContext context) {
-    final gestureCamera = this.gestureCamera;
+    final recognizesGestures = this.recognizesGestures;
     final platformWidget = buildPlatformWidget(context);
     final widget = this.widget;
     final layersDraggable = _layersDraggable;
     // Only the gesture detector reports taps and the mouse to style layers.
-    if (gestureCamera != null) _listenToStyleLayers();
+    if (recognizesGestures) _listenToStyleLayers();
     _listenToStyle();
     final clicks =
-        gestureCamera != null &&
+        recognizesGestures &&
         (_layersClickable ||
             _styleLayersClickable ||
             effectiveWidget.onClick != null);
     // Hovered features are left once the last hoverable layer is gone.
     final hovers =
-        gestureCamera != null &&
+        recognizesGestures &&
         (_layersHoverable ||
             _styleLayersHoverable ||
             _hovered.isNotEmpty ||
@@ -1072,13 +1082,11 @@ abstract class MapLibreMapState extends State<MapLibreMap>
         _onLayout(constraints);
         return Stack(
           children: [
-            if (gestureCamera == null)
-              platformWidget
-            else
-              MapGestureDetector(
+            buildGestureDetector(
+              context,
+              MapGestureHandlers(
                 movements: _movements,
                 gestures: _gestures,
-                camera: gestureCamera,
                 toLngLat: (point) => isInitialized ? toLngLat(point) : null,
                 onClick: clicks ? _onClick : null,
                 onDoubleClick: effectiveWidget.onDoubleClick,
@@ -1100,8 +1108,9 @@ abstract class MapLibreMapState extends State<MapLibreMap>
                 onPointerLeave: hovers || effectiveWidget.onPointerLeave != null
                     ? _onPointerLeave
                     : null,
-                child: platformWidget,
               ),
+              platformWidget,
+            ),
             // Only the model rebuilds when the style notifies.
             ValueListenableBuilder(
               valueListenable: _styleRevision,

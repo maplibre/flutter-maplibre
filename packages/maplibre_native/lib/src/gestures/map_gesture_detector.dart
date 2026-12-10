@@ -1,0 +1,829 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:maplibre_native/src/extensions.dart';
+import 'package:maplibre_native/src/mln.dart' as mln;
+import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
+
+/// Zoom levels per logical pixel of mouse wheel scroll, as MapLibre GL JS
+/// uses for wheel zoom.
+const double _wheelZoomRate = 1 / 450;
+
+/// Logical pixels that an arrow key pans, degrees that Shift and a left or
+/// right arrow rotate and that Shift and an up or down arrow tilt, as in
+/// MapLibre GL JS and the recognizer's recommendation.
+const _keyPanPixels = 100.0;
+const _keyRotateDegrees = 15.0;
+const _keyPitchDegrees = 10.0;
+
+/// The map's gesture recognizer, as [MapGestureDetector] sees it.
+abstract interface class MapGestureTarget {
+  /// Whether the recognizer takes inputs: the map exists.
+  bool get ready;
+
+  /// Hands [input] to the recognizer. Its result, and those of the ticks
+  /// that follow it, go to [onResult].
+  void handle(mln.GestureInput input);
+
+  /// Sets the recognizer's options, from the next input on.
+  void setOptions(mln.GestureOptions options);
+
+  /// Receives every result of the recognizer.
+  abstract ValueSetter<mln.GestureResult>? onResult;
+}
+
+/// Hands the raw pointers on the map to the map's gesture recognizer, which
+/// recognizes the gestures and moves the camera, and reports the map events
+/// of [handlers].
+///
+/// The recognizer takes part in Flutter's gesture arena: it claims the
+/// pointers once a gesture crosses its thresholds, a long press or a drag
+/// that reports its events starts, so that a scroll view around the map
+/// can still take the pointers of a gesture that the map didn't claim. A
+/// one-finger drag that reports its events goes down deferred: the
+/// recognizer holds it once it crosses its slop until
+/// [MapGestureHandlers.onDragStart] decides whether it pans (see
+/// `gestures.md`). Scroll wheels, trackpad pinches and keys reach the
+/// recognizer as camera deltas.
+class MapGestureDetector extends StatefulWidget {
+  /// Creates a map gesture detector.
+  const MapGestureDetector({
+    required this.handlers,
+    required this.target,
+    required this.child,
+    super.key,
+  });
+
+  /// What the gestures may do, and the events they report.
+  final MapGestureHandlers handlers;
+
+  /// The map's gesture recognizer.
+  final MapGestureTarget target;
+
+  /// The platform widget.
+  final Widget child;
+
+  /// Logical pixels per pixel of a wheel event's scroll delta, so that a
+  /// wheel notch zooms as far as in MapLibre GL JS.
+  ///
+  /// Flutter web takes the CSS pixels of a browser wheel event as physical
+  /// pixels and divides them by the device pixel ratio, except on macOS,
+  /// where it multiplies them first. So on a 2x screen a wheel notch would
+  /// zoom half as far.
+  @visibleForTesting
+  static double wheelPixelScale({
+    required bool isWeb,
+    required TargetPlatform platform,
+    required double devicePixelRatio,
+  }) => isWeb && platform != TargetPlatform.macOS ? devicePixelRatio : 1;
+
+  @override
+  State<MapGestureDetector> createState() => _MapGestureDetectorState();
+}
+
+/// A pointer that went down on the map.
+class _Pointer {
+  _Pointer({required this.secondary, required this.position});
+
+  /// Whether it is the secondary mouse button, whose tap is a secondary
+  /// click.
+  final bool secondary;
+
+  /// Where it is.
+  Offset position;
+}
+
+class _MapGestureDetectorState extends State<MapGestureDetector> {
+  /// The pointers that the recognizer tracks.
+  final _pointers = <int, _Pointer>{};
+
+  /// Whether the pointers that went up were secondary, for the taps that the
+  /// recognizer reports after they lifted.
+  final _released = <int, bool>{};
+
+  /// The recognizer's member of the gesture arena.
+  _MapPointerRecognizer? _arena;
+
+  /// The held modifier keys that the recognizer knows of.
+  mln.GestureMode _modes = mln.GestureMode.none;
+
+  /// The drag that reports its events: its pointer, its start event, and
+  /// whether its start callback still runs.
+  int? _dragPointer;
+  MapEventDragStart? _drag;
+  var _dragDeciding = false;
+
+  /// Whether a drag that doesn't pan keeps the pointers that follow it from
+  /// moving the map, until every pointer is up.
+  var _held = false;
+
+  /// The box that a box-zoom drag draws.
+  Rect? _box;
+
+  /// The scale and rotation of the running trackpad pinch so far.
+  var _panZoomScale = 1.0;
+  var _panZoomRotation = 0.0;
+
+  /// Takes the keys while the map has the focus.
+  final _focusNode = FocusNode(debugLabel: 'MapGestureDetector');
+
+  MapGestureHandlers get _handlers => widget.handlers;
+
+  MapGestures get _gestures => _handlers.gestures;
+
+  MapMovements get _movements => _handlers.movements;
+
+  /// Whether the map zooms on double taps after asking `onDoubleClick`,
+  /// instead of the recognizer zooming at once.
+  bool get _hostZoomsOnDoubleTap => _handlers.onDoubleClick != null;
+
+  /// Whether a click waits until it can't be a double tap.
+  bool get _clickWaitsForDoubleTap =>
+      _handlers.onDoubleClick != null ||
+      (_gestures.doubleTap && _movements.zoom);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.target.onResult = _onResult;
+    _applyOptions();
+  }
+
+  @override
+  void didUpdateWidget(MapGestureDetector oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.target, widget.target)) {
+      oldWidget.target.onResult = null;
+      widget.target.onResult = _onResult;
+    }
+    _applyOptions();
+  }
+
+  @override
+  void dispose() {
+    widget.target.onResult = null;
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _applyOptions() {
+    widget.target.setOptions(
+      _gestures.toMln(_movements, hostZoomsOnDoubleTap: _hostZoomsOnDoubleTap),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final onPointerMove = _handlers.onPointerMove;
+    final onPointerLeave = _handlers.onPointerLeave;
+    final box = _box;
+    // The whole map takes part in gestures, whatever its child hit-tests. The
+    // opaque listener is the outermost widget, so that the map reports the
+    // hit to its ancestors: a MouseRegion that isn't opaque reports a miss,
+    // which would hide the pointer from the app's widgets around the map and
+    // pass it on to the widgets behind it.
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerHover: switch (onPointerMove) {
+        final onPointerMove? => (event) => _handlers.emit(
+          event.localPosition,
+          (point, screenPoint) => onPointerMove(
+            MapEventPointerMove(point: point, screenPoint: screenPoint),
+          ),
+        ),
+        null => null,
+      },
+      onPointerSignal: _onPointerSignal,
+      onPointerPanZoomStart: _onPanZoomStart,
+      onPointerPanZoomUpdate: _onPanZoomUpdate,
+      onPointerPanZoomEnd: _onPanZoomEnd,
+      // Always there, so that the child keeps its state when the callback
+      // comes or goes.
+      child: MouseRegion(
+        opaque: false,
+        onExit: switch (onPointerLeave) {
+          final onPointerLeave? => (_) => onPointerLeave(
+            const MapEventPointerLeave(),
+          ),
+          null => null,
+        },
+        child: RawGestureDetector(
+          behavior: HitTestBehavior.opaque,
+          gestures: {
+            _MapPointerRecognizer:
+                GestureRecognizerFactoryWithHandlers<_MapPointerRecognizer>(
+                  () => _MapPointerRecognizer(debugOwner: this),
+                  (recognizer) => _arena = recognizer..detector = this,
+                ),
+          },
+          // The default semantics only find Flutter's own recognizers, so
+          // the long press action is given here.
+          semantics: _LongClickSemantics(switch (_handlers.onLongClick) {
+            final onLongClick? => (position) => _handlers.emit(
+              position,
+              (point, screenPoint) => onLongClick(
+                MapEventLongClick(point: point, screenPoint: screenPoint),
+              ),
+            ),
+            null => null,
+          }),
+          child: Focus(
+            focusNode: _focusNode,
+            canRequestFocus: _gestures.keyboard,
+            onKeyEvent: _onKeyEvent,
+            child: Stack(
+              alignment: Alignment.topLeft,
+              fit: StackFit.passthrough,
+              children: [
+                widget.child,
+                if (box != null)
+                  Positioned.fromRect(
+                    rect: box,
+                    child: const IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Color(0x80FFFFFF),
+                          border: Border.fromBorderSide(
+                            BorderSide(color: Color(0xFF202020), width: 2),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Pointers
+
+  /// Whether the recognizer takes [event]: no mouse button but the primary
+  /// and the secondary one means anything to it.
+  bool _allows(PointerDownEvent event) {
+    if (!widget.target.ready) return false;
+    if (event.kind != PointerDeviceKind.mouse) return true;
+    return event.buttons == kPrimaryMouseButton ||
+        event.buttons == kSecondaryMouseButton;
+  }
+
+  void _onPointerDown(PointerDownEvent event) {
+    final mouse = event.kind == PointerDeviceKind.mouse;
+    // A click focuses the map for the keyboard, as in a browser. A touch
+    // doesn't, so that it doesn't close the on-screen keyboard.
+    if (mouse && _gestures.keyboard) _focusNode.requestFocus();
+    // A second pointer ends the drag, and the pinch that it starts.
+    _endDrag();
+    _syncModes();
+    final secondary = mouse && event.buttons == kSecondaryMouseButton;
+    final gestures = _gestures;
+    final movements = _movements;
+    final mln.GestureDragAction dragAction;
+    var flags = mln.GesturePointerFlag.none;
+    if (_held) {
+      dragAction = mln.GestureDragAction.none;
+    } else if (secondary) {
+      // Rotates and tilts as in MapLibre GL JS.
+      dragAction =
+          gestures.secondaryDrag && (movements.rotate || movements.pitch)
+          ? mln.GestureDragAction.rotate
+          : mln.GestureDragAction.none;
+    } else {
+      // A drag that reports its events waits for onDragStart, unless held
+      // keys make it rotate or draw a box.
+      dragAction = _handlers.reportsDrags && _modes == mln.GestureMode.none
+          ? mln.GestureDragAction.defer
+          : mln.GestureDragAction.pan;
+      if (!mouse && (gestures.pinch || gestures.twoFingerDrag)) {
+        flags = flags | mln.GesturePointerFlag.allowPinch;
+      }
+      if (gestures.doubleTapDrag && movements.zoom) {
+        flags = flags | mln.GesturePointerFlag.allowTapDrag;
+      }
+    }
+    _pointers[event.pointer] = _Pointer(
+      secondary: secondary,
+      position: event.localPosition,
+    );
+    widget.target.handle(
+      mln.GestureInput.pointerDown(
+        mln.GesturePointerDown(
+          id: event.pointer,
+          kind: event.kind.toMln(),
+          position: event.localPosition.toMln(),
+          dragAction: dragAction,
+          flags: flags,
+        ),
+      ),
+    );
+  }
+
+  void _onPointerMove(PointerMoveEvent event) {
+    final pointer = _pointers[event.pointer];
+    if (pointer == null) return;
+    pointer.position = event.localPosition;
+    _syncModes();
+    widget.target.handle(
+      mln.GestureInput.pointerMove(
+        mln.GesturePointer(
+          id: event.pointer,
+          position: event.localPosition.toMln(),
+        ),
+      ),
+    );
+    if (event.pointer != _dragPointer) return;
+    final onDrag = _handlers.onDrag;
+    if (onDrag == null) return;
+    _handlers.emit(
+      event.localPosition,
+      (point, screenPoint) =>
+          onDrag(MapEventDrag(point: point, screenPoint: screenPoint)),
+    );
+  }
+
+  void _onPointerUp(PointerUpEvent event) {
+    final pointer = _pointers.remove(event.pointer);
+    if (pointer == null) return;
+    pointer.position = event.localPosition;
+    _release(event.pointer, pointer);
+    widget.target.handle(
+      mln.GestureInput.pointerUp(
+        mln.GesturePointer(
+          id: event.pointer,
+          position: event.localPosition.toMln(),
+        ),
+      ),
+    );
+  }
+
+  /// Takes [pointer] away from the recognizer: it was cancelled, the arena
+  /// gave it to another recognizer, or Escape stopped its box zoom.
+  void _cancelPointer(int pointer) {
+    final state = _pointers.remove(pointer);
+    if (state == null) return;
+    _release(pointer, state);
+    widget.target.handle(
+      mln.GestureInput.pointerCancel(mln.GesturePointer(id: pointer)),
+    );
+  }
+
+  void _release(int id, _Pointer pointer) {
+    if (id == _dragPointer) _endDrag(position: pointer.position);
+    _released[id] = pointer.secondary;
+    // Taps come at most a double tap's interval after the release.
+    while (_released.length > 16) {
+      _released.remove(_released.keys.first);
+    }
+    if (_pointers.isEmpty) _held = false;
+  }
+
+  /// Tells the recognizer of the held Shift and Ctrl keys, which make a
+  /// primary drag draw a box or rotate.
+  void _syncModes() {
+    final keyboard = HardwareKeyboard.instance;
+    var modes = mln.GestureMode.none;
+    if (_gestures.secondaryDrag && keyboard.isControlPressed) {
+      modes = modes | mln.GestureMode.rotate;
+    }
+    if (_gestures.boxZoom && _movements.zoom && keyboard.isShiftPressed) {
+      modes = modes | mln.GestureMode.boxZoom;
+    }
+    if (modes == _modes) return;
+    _modes = modes;
+    widget.target.handle(mln.GestureInput.modes(modes));
+  }
+
+  // Results
+
+  void _onResult(mln.GestureResult result) {
+    if (!mounted) return;
+    if (result.pointerGestureActive) _arena?.claim();
+    for (final event in result.events) {
+      switch (event) {
+        case mln.GestureEventTap(:final value):
+          final secondary = _isSecondary(value.id);
+          if (secondary) {
+            _emitSecondaryClick(value.position.toOffset());
+          } else if (!_clickWaitsForDoubleTap) {
+            _emitClick(value.position.toOffset());
+          }
+        case mln.GestureEventSingleTap(:final value)
+            when _clickWaitsForDoubleTap && !_isSecondary(value.id):
+          _emitClick(value.position.toOffset());
+        case mln.GestureEventDoubleTap(:final value):
+          _onDoubleTap(value.position.toOffset());
+        case mln.GestureEventLongPress(:final value):
+          _arena?.claim();
+          _emitLongClick(value.position.toOffset());
+        case mln.GestureEventDragPending(:final value):
+          _onDragPending(value);
+        default:
+      }
+    }
+    final box = result.boxZoomActive
+        ? Rect.fromPoints(
+            result.boxZoom.min.toOffset(),
+            result.boxZoom.max.toOffset(),
+          )
+        : null;
+    if (box != _box) setState(() => _box = box);
+  }
+
+  bool _isSecondary(int id) =>
+      _pointers[id]?.secondary ?? _released[id] ?? false;
+
+  void _emitClick(Offset position) {
+    final onClick = _handlers.onClick;
+    if (onClick == null) return;
+    _handlers.emit(
+      position,
+      (point, screenPoint) =>
+          onClick(MapEventClick(point: point, screenPoint: screenPoint)),
+    );
+  }
+
+  void _emitSecondaryClick(Offset position) {
+    final onSecondaryClick = _handlers.onSecondaryClick;
+    if (onSecondaryClick == null) return;
+    _handlers.emit(
+      position,
+      (point, screenPoint) => onSecondaryClick(
+        MapEventSecondaryClick(point: point, screenPoint: screenPoint),
+      ),
+    );
+  }
+
+  void _emitLongClick(Offset position) {
+    final onLongClick = _handlers.onLongClick;
+    if (onLongClick == null) return;
+    _handlers.emit(
+      position,
+      (point, screenPoint) => onLongClick(
+        MapEventLongClick(point: point, screenPoint: screenPoint),
+      ),
+    );
+  }
+
+  /// Asks `onDoubleClick`, then zooms in unless it prevented the zoom. The
+  /// recognizer zooms on double taps itself while nothing listens.
+  void _onDoubleTap(Offset position) {
+    final onDoubleClick = _handlers.onDoubleClick;
+    if (onDoubleClick == null) return;
+    MapEventDoubleClick? event;
+    FutureOr<void> result;
+    _handlers.emit(position, (point, screenPoint) {
+      event = MapEventDoubleClick(point: point, screenPoint: screenPoint);
+    });
+    final doubleClick = event;
+    if (doubleClick == null) return;
+    result = _guard(() => onDoubleClick(doubleClick), 'a double click');
+    void zoomIn() {
+      if (!mounted ||
+          doubleClick.defaultPrevented ||
+          !_gestures.doubleTap ||
+          !_movements.zoom) {
+        return;
+      }
+      widget.target.handle(
+        mln.GestureInput.delta(
+          mln.GestureDelta(
+            hasAnchor: true,
+            anchor: position.toMln(),
+            discrete: true,
+            zoom: 1,
+          ),
+        ),
+      );
+    }
+
+    if (result is Future<void>) {
+      unawaited(result.then((_) => zoomIn()));
+    } else {
+      zoomIn();
+    }
+  }
+
+  // Drags
+
+  /// A deferred drag crossed its slop: reports its start, and tells the
+  /// recognizer once `onDragStart` is done whether it pans.
+  void _onDragPending(mln.GestureDragPending pending) {
+    final id = pending.id;
+    if (!_pointers.containsKey(id)) return;
+    MapEventDragStart? event;
+    _handlers.emit(pending.origin.toOffset(), (point, screenPoint) {
+      event = MapEventDragStart(point: point, screenPoint: screenPoint);
+    });
+    final drag = event;
+    if (drag == null) {
+      _decide(id, pan: true);
+      return;
+    }
+    // The drag is the map's now, also when it holds the camera, so that a
+    // scroll view around the map doesn't take it.
+    _arena?.claim();
+    _dragPointer = id;
+    _drag = drag;
+    final onDragStart = _handlers.onDragStart;
+    final result = onDragStart == null
+        ? null
+        : _guard(() => onDragStart(drag), 'a drag start');
+    if (result is Future<void>) {
+      _dragDeciding = true;
+      unawaited(
+        result.then((_) {
+          if (!identical(_drag, drag) && _pointers.containsKey(id)) {
+            // The drag ended while its start ran, and its pointer pinches.
+            _decide(id, pan: false);
+            return;
+          }
+          _dragDeciding = false;
+          _decide(id, pan: !drag.defaultPrevented);
+        }),
+      );
+    } else {
+      _decide(id, pan: !drag.defaultPrevented);
+    }
+  }
+
+  /// Tells the recognizer whether the deferred drag of [id] pans, from where
+  /// it went down, or leaves the map where it is.
+  void _decide(int id, {required bool pan}) {
+    if (!mounted || !_pointers.containsKey(id)) return;
+    if (!pan) _held = true;
+    widget.target.handle(
+      mln.GestureInput.dragDecision(
+        mln.GestureDragDecision(
+          id: id,
+          dragAction: pan
+              ? mln.GestureDragAction.pan
+              : mln.GestureDragAction.none,
+        ),
+      ),
+    );
+  }
+
+  /// Reports the end of the drag that reports its events, if one runs, at
+  /// [position] or where its pointer is.
+  void _endDrag({Offset? position}) {
+    final id = _dragPointer;
+    final drag = _drag;
+    _dragPointer = null;
+    _drag = null;
+    if (id == null || drag == null) return;
+    // A drag that didn't pan keeps the pointers that stay down from moving
+    // the map.
+    if (drag.defaultPrevented || _dragDeciding) _held = true;
+    _dragDeciding = false;
+    final end = position ?? _pointers[id]?.position;
+    final onDragEnd = _handlers.onDragEnd;
+    if (onDragEnd == null || end == null) return;
+    _handlers.emit(
+      end,
+      (point, screenPoint) =>
+          onDragEnd(MapEventDragEnd(point: point, screenPoint: screenPoint)),
+    );
+  }
+
+  // Deltas
+
+  void _delta({
+    Offset pan = Offset.zero,
+    double zoom = 0,
+    double bearing = 0,
+    double pitch = 0,
+    Offset? anchor,
+    bool discrete = true,
+  }) => widget.target.handle(
+    mln.GestureInput.delta(
+      mln.GestureDelta(
+        hasAnchor: anchor != null,
+        anchor: anchor?.toMln() ?? const mln.ScreenPoint(),
+        discrete: discrete,
+        pan: pan.toMln(),
+        zoom: zoom,
+        bearing: bearing,
+        pitch: pitch,
+      ),
+    ),
+  );
+
+  void _onPointerSignal(PointerSignalEvent event) {
+    if (!widget.target.ready || !_movements.zoom) return;
+    final double levels;
+    switch (event) {
+      case PointerScrollEvent(:final scrollDelta) when _gestures.scrollWheel:
+        final scale = MapGestureDetector.wheelPixelScale(
+          isWeb: kIsWeb,
+          platform: defaultTargetPlatform,
+          devicePixelRatio: View.of(context).devicePixelRatio,
+        );
+        levels = -scrollDelta.dy * scale * _wheelZoomRate;
+      // A trackpad pinch where the platform reports it as a signal, as on
+      // the web.
+      case PointerScaleEvent(:final scale) when _gestures.pinch && scale > 0:
+        levels = log(scale) / ln2;
+      default:
+        return;
+    }
+    if (levels == 0 || !levels.isFinite) return;
+    _delta(zoom: levels, anchor: event.localPosition);
+  }
+
+  void _onPanZoomStart(PointerPanZoomStartEvent event) {
+    _panZoomScale = 1;
+    _panZoomRotation = 0;
+  }
+
+  /// A trackpad's two-finger pan, pinch and twist, as continuous deltas.
+  void _onPanZoomUpdate(PointerPanZoomUpdateEvent event) {
+    if (!widget.target.ready || !_gestures.pinch) return;
+    final movements = _movements;
+    final scale = event.scale / _panZoomScale;
+    final rotation = event.rotation - _panZoomRotation;
+    _panZoomScale = event.scale;
+    _panZoomRotation = event.rotation;
+    final zoom = movements.zoom && scale > 0 && scale.isFinite
+        ? log(scale) / ln2
+        : 0.0;
+    // A clockwise twist is a positive rotation in Flutter and turns the
+    // map's content with the fingers.
+    final bearing = movements.rotate ? -rotation * 180 / pi : 0.0;
+    final pan = movements.pan ? event.localPanDelta : Offset.zero;
+    if (zoom == 0 && bearing == 0 && pan == Offset.zero) return;
+    _delta(
+      pan: pan,
+      zoom: zoom,
+      bearing: bearing,
+      anchor: event.localPosition,
+      discrete: false,
+    );
+  }
+
+  void _onPanZoomEnd(PointerPanZoomEndEvent event) {
+    if (!widget.target.ready) return;
+    widget.target.handle(
+      const mln.GestureInput.deltaEnd(mln.GestureDeltaEnd()),
+    );
+  }
+
+  /// Moves the camera by the arrow, `+` and `-` keys, as in MapLibre GL JS.
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent || !widget.target.ready) {
+      return KeyEventResult.ignored;
+    }
+    final keyboard = HardwareKeyboard.instance;
+    if (event.logicalKey == LogicalKeyboardKey.escape && _box != null) {
+      // Stops the box zoom of the mouse.
+      _pointers.keys.toList().forEach(_cancelPointer);
+      return KeyEventResult.handled;
+    }
+    if (!_gestures.keyboard ||
+        keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
+    final shift = keyboard.isShiftPressed;
+    final movements = _movements;
+    final key = event.logicalKey;
+    switch (key) {
+      case LogicalKeyboardKey.equal ||
+              LogicalKeyboardKey.add ||
+              LogicalKeyboardKey.numpadAdd
+          when movements.zoom:
+        _delta(zoom: shift ? 2 : 1);
+      case LogicalKeyboardKey.minus || LogicalKeyboardKey.numpadSubtract
+          when movements.zoom:
+        _delta(zoom: shift ? -2 : -1);
+      case LogicalKeyboardKey.arrowLeft || LogicalKeyboardKey.arrowRight
+          when shift && movements.rotate:
+        _delta(
+          bearing: key == LogicalKeyboardKey.arrowLeft
+              ? -_keyRotateDegrees
+              : _keyRotateDegrees,
+        );
+      case LogicalKeyboardKey.arrowUp || LogicalKeyboardKey.arrowDown
+          when shift && movements.pitch:
+        _delta(
+          pitch: key == LogicalKeyboardKey.arrowUp
+              ? _keyPitchDegrees
+              : -_keyPitchDegrees,
+        );
+      // The arrow shows more of the map in its direction, so the content
+      // moves the other way.
+      case LogicalKeyboardKey.arrowLeft ||
+              LogicalKeyboardKey.arrowRight ||
+              LogicalKeyboardKey.arrowUp ||
+              LogicalKeyboardKey.arrowDown
+          when !shift && movements.pan:
+        _delta(
+          pan: switch (key) {
+            LogicalKeyboardKey.arrowLeft => const Offset(_keyPanPixels, 0),
+            LogicalKeyboardKey.arrowRight => const Offset(-_keyPanPixels, 0),
+            LogicalKeyboardKey.arrowUp => const Offset(0, _keyPanPixels),
+            _ => const Offset(0, -_keyPanPixels),
+          },
+        );
+      default:
+        return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  /// Runs [callback] and reports its errors, also those of the [Future] it
+  /// returns, which then completes normally.
+  FutureOr<void> _guard(FutureOr<void> Function() callback, String what) {
+    void report(Object error, StackTrace stack) => FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stack,
+        library: 'maplibre',
+        context: ErrorDescription('while handling $what'),
+      ),
+    );
+    try {
+      final result = callback();
+      if (result is Future<void>) return result.catchError(report);
+      return null;
+    } on Object catch (error, stack) {
+      report(error, stack);
+      return null;
+    }
+  }
+}
+
+/// The map's member of the gesture arena: hands the pointers that go down on
+/// the map to the recognizer, claims them once the map's gesture starts,
+/// and takes them back from the recognizer when another member wins.
+class _MapPointerRecognizer extends OneSequenceGestureRecognizer {
+  _MapPointerRecognizer({super.debugOwner});
+
+  _MapGestureDetectorState? detector;
+
+  @override
+  bool isPointerAllowed(PointerDownEvent event) =>
+      (detector?._allows(event) ?? false) && super.isPointerAllowed(event);
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    detector?._onPointerDown(event);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    final detector = this.detector;
+    switch (event) {
+      case PointerMoveEvent():
+        detector?._onPointerMove(event);
+      case PointerUpEvent():
+        detector?._onPointerUp(event);
+        stopTrackingPointer(event.pointer);
+      case PointerCancelEvent():
+        detector?._cancelPointer(event.pointer);
+        stopTrackingPointer(event.pointer);
+    }
+  }
+
+  /// Wins the arenas of the pointers that are down.
+  void claim() => resolve(GestureDisposition.accepted);
+
+  @override
+  void acceptGesture(int pointer) {}
+
+  @override
+  void rejectGesture(int pointer) {
+    detector?._cancelPointer(pointer);
+    stopTrackingPointer(pointer);
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {}
+
+  @override
+  String get debugDescription => 'map gestures';
+}
+
+/// The long press action of the map's semantics, a long click at the center
+/// of the map.
+class _LongClickSemantics extends SemanticsGestureDelegate {
+  const _LongClickSemantics(this.onLongClick);
+
+  /// Reports a long click at a position in the map, or null without one.
+  final void Function(Offset localPosition)? onLongClick;
+
+  @override
+  void assignSemantics(RenderSemanticsGestureHandler renderObject) {
+    renderObject.onLongPress = switch (onLongClick) {
+      final onLongClick? => () => onLongClick(renderObject.paintBounds.center),
+      null => null,
+    };
+  }
+}

@@ -21,7 +21,7 @@ Read the file for the area you change before you change it.
 | Annotation layers and their manager                                 | `.agents/decisions/annotations.md`                                                                     |
 | Offline regions and the database                                    | `.agents/decisions/offline.md`                                                                         |
 | User location                                                       | `.agents/decisions/user-location.md`                                                                   |
-| Gestures (recognized once, in `MapGestureDetector`)                 | `.agents/decisions/gestures.md`                                                                        |
+| Gestures (raw pointers to the mln-rs recognizer, `MapGestureDetector`) | `.agents/decisions/gestures.md`                                                                        |
 | Unit and integration tests                                          | `.agents/decisions/tests.md`                                                                           |
 | Build, code generation, CI, the docs site                           | `.agents/decisions/build-ci.md`                                                                        |
 | What `maplibre_native_ffi` lacks, and the workarounds               | `.agents/decisions/ffi-gaps.md`                                                                        |
@@ -33,8 +33,8 @@ together, with diagrams.
 
 - `packages/maplibre`: the app-facing package.
 - `packages/maplibre_platform_interface`: the shared API that the platform
-  packages implement, and the shared gesture recognizer
-  (`lib/src/gestures/`).
+  packages implement, and `MapGestureHandlers` (`lib/src/gestures/`), what
+  a platform's gesture detector reports.
   - `lib/src/layer/`: the annotation layers of `MapLibreMap.layers`;
     `annotation_manager.dart` with its parts `annotation_images.dart` and
     `annotation_drag.dart`, and the pure `annotation_placement.dart`.
@@ -57,6 +57,9 @@ together, with diagrams.
     of `maplibre_native_ffi` or the web binding.
   - `lib/src/map_state.dart`, `style_controller.dart`, `extensions.dart`,
     `logging.dart`: shared by every platform.
+  - `lib/src/gestures/map_gesture_detector.dart`: hands the raw pointers to
+    the gesture recognizer of mln-rs, which `_NativeGestures` of
+    `map_state.dart` ticks.
   - `lib/src/map_renderer.dart` and `lib/src/frame_target.dart`:
     `MapRenderer` and the `FrameTarget` of each platform
     (`lib/src/<platform>/*_target.dart`).

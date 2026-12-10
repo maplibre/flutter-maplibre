@@ -10,6 +10,8 @@ import 'package:maplibre_platform_interface/src/widget/inherited_model.dart';
 import 'package:maplibre_platform_interface/src/widget/map_plugin.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
+import 'shared/test_gestures.dart';
+
 const _size = Size(800, 600);
 const _center = Offset(400, 300);
 
@@ -24,29 +26,10 @@ Offset _toScreen(Geographic point) => Offset(
   _center.dy - point.lat * 1000 / 360,
 );
 
-class _Camera implements GestureCameraSink {
-  Offset panned = Offset.zero;
-  double zoomed = 0;
-
-  @override
-  void gestureStart() {}
-
-  @override
-  void gestureUpdate(GestureCameraUpdate update) {
-    if (update.pans) panned += update.panTo! - update.panFrom!;
-  }
-
-  @override
-  void gestureEnd({GestureVelocity velocity = GestureVelocity.zero}) {}
-
-  @override
-  void stepBy(GestureCameraUpdate step) => zoomed += step.zoomBy;
-}
-
 class _State extends MapLibreMapState {
   _State(this.sink);
 
-  final _Camera sink;
+  final TestGestureCamera sink;
 
   /// Counts the calls of [didUpdateCallbacks].
   int callbackUpdates = 0;
@@ -78,7 +61,14 @@ class _State extends MapLibreMapState {
   MapLibreMap get combined => effectiveWidget;
 
   @override
-  GestureCameraSink get gestureCamera => sink;
+  bool get recognizesGestures => true;
+
+  @override
+  Widget buildGestureDetector(
+    BuildContext context,
+    MapGestureHandlers handlers,
+    Widget child,
+  ) => TestGestureDetector(handlers: handlers, camera: sink, child: child);
 
   @override
   Geographic toLngLat(Offset screenLocation) => _toLngLat(screenLocation);
@@ -131,7 +121,7 @@ class _State extends MapLibreMapState {
 }
 
 class _Platform extends MapLibrePlatform with MockPlatformInterfaceMixin {
-  final camera = _Camera();
+  final camera = TestGestureCamera();
   late _State state;
 
   @override
@@ -563,7 +553,7 @@ void main() {
     testWidgets('widgets rebuild for the aspect they read', (tester) async {
       final controllerBuilds = <int>[];
       final styleBuilds = <int>[];
-      final controller = _State(_Camera());
+      final controller = _State(TestGestureCamera());
       // The same children, which only rebuild when the model notifies them.
       final children = Column(
         children: [

@@ -476,64 +476,53 @@ extension RequestHeadersExt on RequestHeaders {
   );
 }
 
-/// Extension methods for [GestureCameraUpdate].
-extension GestureCameraUpdateExt on GestureCameraUpdate {
-  /// This step as a delta of the gesture recognizer, which eases a
-  /// [discrete] one.
-  mln.GestureInput toMln({required bool discrete}) {
-    final around = this.around;
-    return mln.GestureInput.delta(
-      mln.GestureDelta(
-        hasAnchor: around != null,
-        anchor: around?.toMln() ?? const mln.ScreenPoint(),
-        discrete: discrete,
-        pan: pans ? (panTo! - panFrom!).toMln() : const mln.ScreenPoint(),
-        zoom: zoomBy,
-        bearing: rotateBy,
-        pitch: pitchBy,
-      ),
-    );
-  }
+/// Extension methods for [PointerDeviceKind].
+extension PointerDeviceKindExt on PointerDeviceKind {
+  /// The kind of a pointer of the gesture recognizer, which tells touch
+  /// slops from mouse slops.
+  mln.PointerKind toMln() => switch (this) {
+    PointerDeviceKind.mouse => mln.PointerKind.mouse,
+    PointerDeviceKind.stylus ||
+    PointerDeviceKind.invertedStylus => mln.PointerKind.pen,
+    _ => mln.PointerKind.touch,
+  };
 }
 
-/// Extension methods for the [GestureMomentum] record.
-extension GestureMomentumMlnExt on GestureMomentum {
-  /// This momentum as the friction decay of the gesture recognizer. Infinite
-  /// limits stay at the recognizer's default, which has none.
-  mln.MomentumDecay toMln() => mln.MomentumDecay(
-    model: mln.MomentumDecayModel.friction,
-    halfLifeMs: frictionHalfLife.inMicroseconds / 1000,
-    stopSpeed: stopSpeed,
-    minSpeed: minSpeed,
-    maxSpeed: maxSpeed.isFinite ? maxSpeed : null,
-    maxDistance: maxDistance.isFinite ? maxDistance : null,
+/// Extension methods for [MapGestures].
+extension MapGesturesExt on MapGestures {
+  /// The options of the map's gesture recognizer for these gestures and
+  /// [movements]. Everything else keeps the recognizer's defaults: its
+  /// momentum, north snap, slops and step eases. With [hostZoomsOnDoubleTap],
+  /// the recognizer reports double taps without zooming, so that the map can
+  /// ask `onDoubleClick` first.
+  mln.GestureOptions toMln(
+    MapMovements movements, {
+    required bool hostZoomsOnDoubleTap,
+  }) => mln.GestureOptions(
+    axes: mln.GestureAxes(
+      pan: mln.GesturePanOptions(enabled: movements.pan, glides: fling),
+      zoom: mln.GestureAxisOptions(enabled: movements.zoom, glides: fling),
+      bearing: mln.GestureAxisOptions(enabled: movements.rotate, glides: fling),
+      pitch: mln.GestureAxisOptions(enabled: movements.pitch, glides: fling),
+    ),
+    gestures: mln.GestureBehaviorOptions(
+      drag: mln.GestureDragOptions(pan: drag),
+      pinch: mln.GesturePinchOptions(
+        pan: pinch,
+        zoom: pinch,
+        rotate: pinch,
+        pitch: twoFingerDrag,
+      ),
+      tapDrag: mln.GestureTapDragOptions(enabled: doubleTapDrag),
+      doubleTap: mln.GestureTapZoomOptions(
+        enabled: doubleTap && !hostZoomsOnDoubleTap,
+      ),
+      twoFingerTap: mln.GestureTapZoomOptions(enabled: twoFingerTap),
+      boxZoom: mln.GestureBoxZoomOptions(enabled: boxZoom),
+    ),
+    metrics: mln.GestureMetrics(pinchRotateThreshold: rotateThreshold),
   );
 }
-
-/// The options of the gesture recognizer: the momentum, north snap and step
-/// eases that every platform shares, see `gestures.md`.
-mln.GestureOptions gestureOptions() => mln.GestureOptions(
-  axes: mln.GestureAxes(
-    pan: mln.GesturePanOptions(momentum: panMomentum.toMln()),
-    zoom: mln.GestureAxisOptions(momentum: zoomMomentum.toMln()),
-    bearing: mln.GestureAxisOptions(
-      momentum: bearingMomentum.toMln(),
-      snap: mln.MomentumSnap(
-        spacing: 360,
-        offset: 0,
-        tolerance: northSnapDegrees,
-        durationMs: northSnapDuration.inMicroseconds / 1000,
-      ),
-    ),
-    pitch: mln.GestureAxisOptions(momentum: pitchMomentum.toMln()),
-  ),
-  gestures: const mln.GestureBehaviorOptions(
-    deltas: mln.GestureDeltaOptions(
-      stepDurationMs: stepEaseDuration,
-      maxStepZoom: maxStepZoom,
-    ),
-  ),
-);
 
 /// Decodes region metadata, which regions from other databases may store as
 /// anything but a JSON object.

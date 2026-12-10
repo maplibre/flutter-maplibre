@@ -137,7 +137,8 @@ area with `getVisibleBounds()` and the scale with
 
 ## Gestures
 
-Gestures are recognized in Flutter and are the same on every platform. Two
+Gestures are the same on every platform: the map's gesture recognizer
+recognizes them from the raw pointers that Flutter hands the map. Two
 options decide what they do, and everything is on by default:
 
 - `movements` takes a `MapMovements`: what the user may change, with any
@@ -153,6 +154,7 @@ options decide what they do, and everything is on by default:
 | `scrollWheel`   | Scroll wheel                                                  | zoom              |
 | `doubleTap`     | Double tap or double click                                    | zoom              |
 | `doubleTapDrag` | Double tap and drag up or down                                | zoom              |
+| `twoFingerTap`  | Tap with two fingers at once to zoom out                      | zoom              |
 | `secondaryDrag` | Drag with the right mouse button or Ctrl + left button        | rotate, pitch     |
 | `twoFingerDrag` | Drag two fingers side by side up or down                      | pitch             |
 | `boxZoom`       | Shift + drag with the left mouse button; Escape cancels       | pan, zoom         |
@@ -160,10 +162,14 @@ options decide what they do, and everything is on by default:
 
 The keyboard moves the map once a mouse click on it gave it the focus.
 
-A pinch rotates the map only once its fingers twist more than
-`MapGestures.rotateThreshold`, 15 degrees by default, so that zooming and
-panning with two fingers doesn't turn the map by accident. Set it to 0 to
-rotate right away.
+A pinch rotates the map only once its fingers travel more than
+`MapGestures.rotateThreshold` logical pixels along their circle, 25 by
+default, so that zooming and panning with two fingers doesn't turn the map
+by accident. Set it to 0 to rotate right away.
+
+A map inside a scroll view shares the pointers with it: the map takes them
+once its gesture starts, and until then the scroll view can take a drag
+that moves along its axis.
 
 ```dart
 MapOptions(

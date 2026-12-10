@@ -58,11 +58,11 @@ flowchart TB
     LM -. "adds, updates, removes" .-> SL["style.sources, style.layers"]
 ```
 
-- **Gestures** are recognized once, in `MapGestureDetector`, for every
-  platform. It hands screen-space camera steps to a `GestureCameraSink`. It
-  passes them to the gesture recognizer of mln-rs, which also glides after a
-  fling. Widgets in `children`
-  sit above it, so they receive their own pointers first.
+- **Gestures** are recognized by the gesture recognizer of mln-rs on every
+  platform. The platform's `MapGestureDetector` hands it the raw pointers,
+  wheel steps and keys, and reports the map events that the shared state
+  asks for in `MapGestureHandlers`. Widgets in `children` sit above it, so
+  they receive their own pointers first.
 - **Annotation layers** in `MapLibreMap.layers` are turned into GeoJSON
   sources and style layers by the `LayerManager`, which only updates what
   changed between builds.
@@ -115,8 +115,9 @@ offline regions.
 
 On web, `MapLibreMapStateNative` runs mln-rs in WebAssembly. Each map renders
 into its own WebGL 2 canvas, which an `HtmlElementView` shows with
-`pointer-events: none`, so Flutter hit-tests every pointer and the shared
-`MapGestureDetector` moves the camera as on the other platforms. On first
+`pointer-events: none`, so Flutter hit-tests every pointer and
+`MapGestureDetector` hands them to the gesture recognizer as on the other
+platforms. On first
 use, or earlier with `MapLibreMap.preload()`, the plugin loads the runtime
 from a CDN (see [Platforms](../getting-started/platforms.md#web) to
 self-host it).
