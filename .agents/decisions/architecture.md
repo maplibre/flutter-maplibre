@@ -1,8 +1,32 @@
 # Architecture
 
-- **Two platform packages: `maplibre_web` for the browser and `maplibre_native`
-  for everything else.** One C API serves every native platform, so the
-  per-platform packages (android, ios, webview) were removed.
+- **One platform package, `maplibre_native`, implements every platform,
+  web included.** One engine and one C API serve them all, so the map
+  state, style controller, conversions and log are shared, and only the
+  binding, the renderer and the view differ. The packages of a federated
+  plugin are split so that they can have their own owners, releases and
+  dependencies; ours release together, and `maplibre` depended on every
+  platform package anyway. Another implementation can still replace it on
+  any platform, as an app's direct dependency or with
+  `MapLibrePlatform.instance`.
+- **On web, `maplibre_native` runs the WebAssembly build of
+  maplibre-native-ffi (`@maplibre/native-ffi` and
+  `@maplibre/native-ffi-runtime-webgl` from npm).** `lib/src/mln.dart`
+  exports `maplibre_native_ffi` or, on web (`dart.library.js_interop`), the
+  `dart:js_interop` binding in `lib/src/web/mln/`, and `map_state.dart`
+  picks the renderer of `lib/src/map_renderer.dart` or
+  `lib/src/web/map_renderer.dart` the same way. The analyzer only checks
+  the native side of these imports, so the web build in CI checks the
+  other. The web binding keeps the names of `maplibre_native_ffi`: the value classes
+  are the Dart package's own, copied, and `tool/codegen/mln_web.py` generates
+  their JS conversions and the handle classes from the Dart package and the
+  TypeScript declarations. The runtime loads with the first map, or earlier
+  with `MapLibreMap.preload`, from jsDelivr at the exact version the binding
+  was generated from.
+- **On web the map draws into a canvas that an `HtmlElementView` shows, with
+  `pointer-events: none`.** Flutter has no API to draw a WebGL texture of
+  another context in its own frame, so the browser composites the two
+  canvases; Flutter hit-tests every pointer.
 - **The C API comes from the `maplibre_native_ffi` package on pub.dev
   (0.202612.2, on the mln-rs engine), whose build hook downloads the prebuilt
   C library of its release, checked against digests pinned in the package.**
@@ -13,7 +37,7 @@
   option), which would break fresh builds of a published `maplibre`. Each
   new ffi release gets a `maplibre` release that bumps the pin, which also
   keeps the pub.dev score for up-to-date dependencies.
-- **Rendering goes only through the texture registry, never platform views.**
+- **Off web, rendering goes only through the texture registry, never platform views.**
   This keeps Flutter composition, transforms, and overlays working.
 - **Windows and Linux render through Vulkan, Android through OpenGL ES, iOS
   and macOS through Metal.** Windows and Linux share Vulkan images with

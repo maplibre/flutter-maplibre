@@ -7,7 +7,13 @@
   define is gone. See the
   [migration guide](https://maplibre.org/flutter-maplibre/docs/migrate/upgrade-from-v0.4.x/).
 - `MapDebugOverlays.renderingStats` and `OfflineTileCountLimitException` were
-  removed, and debug overlays are only on web.
+  removed.
+- Web renders with mln-rs, the engine of the other platforms, instead of
+  maplibre-gl-js. The `window.flutterMapLibre` options changed, and the
+  first map downloads about 2.8 MB. The web-only `VideoSource`,
+  `MapOptions.debugOverlays`, `onContextLost`, `onContextRestored` and
+  `onProjectionChanged` were removed. `maplibre_native` now implements web
+  too, and `maplibre_web` is discontinued.
 - The unused `MapLibreNativeView` widget of `maplibre_native` was removed;
   use `MapLibreMap`.
 - `MapOptions.fastPforEnabled` was removed: MLT tiles that use FastPFOR
@@ -17,6 +23,7 @@
 
 - The globe and vertical perspective projections and the style's light on
   every platform.
+- `MapLibreMap.preload()` loads the map library on web before the first map.
 - 3D terrain with `StyleController.setTerrain` and `terrain`.
 - Local CJK glyphs (`MapOptions.localIdeographFontFamily`) on every platform.
 - Flings glide with the same momentum on every platform and snap the bearing

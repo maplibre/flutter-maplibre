@@ -24,14 +24,6 @@ class RenderedFeature {
   ///
   /// If the source is GeoJSON, this property corresponds to the feature's `id`
   /// field.
-  ///
-  /// **DANGER**:
-  /// This field is unpredictable on MapLibre web when the underlying GeoJSON
-  /// feature has an `id` field that is not a positive integer.
-  /// See https://github.com/maplibre/maplibre-gl-js/issues/1043.
-  ///
-  /// If using GeoJSON sources, consider relying on `[properties]` rather
-  /// than `[id]`.
   final Object? id;
 
   /// The properties of the feature as provided by its source.

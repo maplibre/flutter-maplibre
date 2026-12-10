@@ -43,8 +43,8 @@ choose.
 - **Flutter first**: maps render into a Flutter `Texture` (an HTML element on
   web), so widgets over and around the map compose like any other widget. Annotations are declarative
   layers that you update with `setState()`.
-- **Fast interop**: calls MapLibre through FFI (and maplibre-gl-js through JS
-  interop on web) instead of platform channels, and many values, such as the
+- **Fast interop**: calls MapLibre through FFI (and JS interop on web)
+  instead of platform channels, and many values, such as the
   camera and the style layers, can be read synchronously.
 - **The full style spec**: typed style layers, sources and expressions, vector
   and raster tiles, PMTiles, MBTiles, MapLibre Tiles (MLT), hillshading,
@@ -86,14 +86,14 @@ for the steps each platform needs.
 | macOS    | `maplibre_native` | Metal                                  |
 | Windows  | `maplibre_native` | Vulkan, shared with Flutter via D3D11  |
 | Linux    | `maplibre_native` | Vulkan, shared with Flutter via OpenGL |
-| Web      | `maplibre_web`    | WebGL 2 (maplibre-gl-js)               |
+| Web      | `maplibre_native` | WebGL 2 (mln-rs in WebAssembly)        |
 
 `maplibre_native` renders with [mln-rs](https://github.com/maplibre/mln-rs)
 through the [maplibre-native-ffi C API](https://github.com/maplibre/maplibre-native-ffi)
 through the [maplibre_native_ffi](https://pub.dev/packages/maplibre_native_ffi)
-binding. `maplibre_web` uses
-[maplibre-gl-js](https://github.com/maplibre/maplibre-gl-js). You only add
-`maplibre` to your app.
+binding, and on web the same engine built for WebAssembly, through the
+browser build of maplibre-native-ffi. You only add `maplibre` to your
+app.
 
 ## 👀 Preview Images
 

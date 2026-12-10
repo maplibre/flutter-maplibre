@@ -105,7 +105,7 @@
   only the last pointer's), and a pinch's zoom and rotation velocities from
   a `VelocityTracker` over the steps it applied; fling inertia runs in the
   platform. Discrete zooms (wheel, double tap) use `zoomBy`.
-- **Native hands the steps to the map's gesture recognizer
+- **Every platform hands the steps to the map's gesture recognizer
   (`GestureRecognizerHandle`) as camera deltas, not raw pointers.** A step
   is a continuous delta, `zoomBy` a discrete one that the recognizer eases
   and merges with quick followers (a scroll wheel), and `gestureEnd` a delta
@@ -113,8 +113,8 @@
   them with the core's projection-aware camera math, glides with its
   momentum and snaps a bearing that ends within 7° to north. The momentum,
   snap and delta easing are the constants of `gesture_momentum.dart` and
-  `step_ease.dart` in the platform interface, which native passes as the
-  recognizer's options and web uses itself, so both behave alike (friction
+  `step_ease.dart` in the platform interface, which both platform packages
+  pass as the recognizer's options (friction
   with a 140 ms half-life; pan from 200 px/s, capped at 10000; zoom at most
   2.5 levels; bearing from 60°/s). Raw pointers would bypass Flutter's gesture
   arena, `preventDefault` and annotation dragging, so recognition stays in
@@ -127,61 +127,19 @@
   start, `zoomBy`, `moveCamera`, `animateCamera`) ends the glide's move at
   once, and `moveCamera` and `animateCamera` cancel the eases of discrete
   deltas (`GestureInput.deltaCancel`).
-- **On a Mercator map, web pans by working out the camera center in Dart**
-  (`mercator_pan.dart`, as gl-js's own `setLocationAtPoint`) and jumps to
-  it. gl-js's `easeTo` with a `center` and an `offset` constrains the
-  location under the pointer as if it were the center, so near `maxBounds`
-  or the poles the map jumped by up to half a view when a drag started.
-  While gl-js draws a globe (`style.projection.transitionState` above 0,
-  which is internal) it still uses `easeTo`, as gl-js then ignores
-  `maxBounds`. A globe style that is zoomed in is drawn in Mercator.
-- **On web, Flutter is the only hit-tester.** The gl-js map is created with
-  `interactive: false` and its container has `pointer-events: none`, so the
-  browser hands every pointer to Flutter, and widgets over the map no longer
-  leak taps and drags to gl-js. Clicks, double, secondary and long clicks
+- **On web, Flutter is the only hit-tester.** The map's canvas has
+  `pointer-events: none`, so the browser hands every pointer to Flutter, and
+  widgets over the map don't leak taps and drags to it. Clicks, double, secondary and long clicks
   come from `MapGestureDetector`. The `HtmlElementView` hit-tests as
   transparent: an opaque platform view joins the gesture arena first and
   wins every pointer the arena sweeps, so single and secondary taps (in real
   browsers too) never reached the tap recognizer. A right click or Ctrl +
   click that starts on the map suppresses the browser's context menu once.
-- **Widgets over the map need no `PointerInterceptor`, so `maplibre` and
-  `maplibre_web` dropped the package.** It only put an invisible HTML element
-  under its child, so the browser would not route the pointer to the map's
-  element; the map's element takes no pointers anymore. Non-interactive
+- **Widgets over the map need no `PointerInterceptor`.** It only puts an
+  invisible HTML element under its child, so that the browser doesn't route
+  the pointer to the map's element; the map's element takes no pointers. Non-interactive
   `WidgetLayer` markers still use `TranslucentPointer`, so drags that start
   on them pan the map on every platform.
-- **Web applies steps with public gl-js camera calls of duration 0.** A pan
-  puts `unproject(panFrom)` at `panTo` through `easeTo`'s `center` +
-  `offset`, so the grabbed location stays under the pointer in every
-  projection. gl-js's `around` drifts by up to 325 px on the globe (zoom 3,
-  cursor in a corner), so zoom, rotation and pitch around a point don't use
-  it: the web sink changes the camera, puts the location back with the pan
-  step, reads the result and restores the camera, all without reporting
-  events, and then applies the result in one `jumpTo`. Wheel, pinch and
-  double-tap zoom then keep the location under the cursor within 0.01 px on
-  the globe and on Mercator. One gesture reports one camera move, although
-  gl-js fires movestart/moveend per step.
-  `zoomBy` eases as the recognizer eases discrete deltas, ported to Dart in
-  `step_ease.dart`: over 200 ms on CSS's `ease` curve, within the zoom
-  range, at most 1 level per frame, and a step during an ease retargets it
-  at its current speed, so a quick run of wheel notches merges into one
-  ease that speeds up. A frame callback applies each frame's share through
-  the same exact-around step. A pointer that goes down stops the ease, a
-  pointer gesture that ends while it runs glides on once it ends, and
-  `moveCamera` and `animateCamera` stop it.
-  A release glides with the recognizer's momentum from
-  `gesture_momentum.dart`, in one `easeTo` whose easing follows the
-  friction curve and whose zoom and bearing target comes from the same
-  exact-around step, so a fling ends where it would on native. A gesture
-  that turned the map snaps to north as native does: within the glide, or
-  in a 300 ms ease of its own when nothing glides.
-- **Globe on web needs no forwarding to gl-js handlers.** Measured with
-  gl-js 5.24 at 1024×768: the grabbed point stays within 0.1 px at zoom 2 and
-  above, also at 80° N and pitched 45°. At zoom 1 a drag from the center to
-  near the globe's edge ends 8.6 px off, and one that starts near the pole
-  98 px off. gl-js's own globe drag drifts as much or more (3–86 px over the
-  same drags), so the fallback of forwarding pointer events to its handlers
-  would not be better.
 - **Double taps are only recognized while `onDoubleClick` is set or the
   zoom gesture is on.** A double tap recognizer holds every single tap
   until the double tap timeout, so `onClick` fires at once without one.

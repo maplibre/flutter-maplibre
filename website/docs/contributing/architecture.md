@@ -7,9 +7,11 @@ description: 'How the packages fit together, and how maps render, take gestures 
 
 `maplibre` is a [federated
 plugin](https://docs.flutter.dev/packages-and-plugins/developing-packages#federated-plugins)
-with two implementations: `maplibre_web` uses MapLibre GL JS in the browser,
-and `maplibre_native` uses mln-rs through the maplibre-native-ffi C API on
-every other platform. Both implement the same interface, so apps only use
+with one implementation, `maplibre_native`, which runs mln-rs on every
+platform: through the maplibre-native-ffi C API on Android, iOS, macOS,
+Windows and Linux, and through its WebAssembly build in the browser. A
+conditional import picks the binding and the renderer of the platform; the
+map state, style controller and conversions are shared. Apps only use
 `maplibre`.
 
 ## Packages
@@ -20,27 +22,24 @@ flowchart TB
     Geo["maplibre_geolocator (optional)<br/>geolocator positions → UserLocation"]
     Main["<b>maplibre</b><br/>annotation layers, UI widgets,<br/>WidgetLayer, UserLocationLayer"]
     PI["<b>maplibre_platform_interface</b><br/>MapLibreMap, MapController, StyleController,<br/>style.layers, style.sources, expressions,<br/>MapGestureDetector, OfflineManager"]
-    Web["<b>maplibre_web</b><br/>MapLibreMapStateWeb"]
     Native["<b>maplibre_native</b><br/>MapLibreMapStateNative"]
-    GLJS[("MapLibre GL JS<br/>loaded from a CDN")]
+    Wasm[("maplibre-native-ffi WebAssembly<br/>mln-rs, loaded from a CDN")]
     FFI[("maplibre_native_ffi<br/>C API on mln-rs")]
 
     App --> Main
     App -.-> Geo
     Geo -.-> Main
     Main --> PI
-    PI -- "web" --> Web
-    PI -- "Android, iOS, macOS,<br/>Windows, Linux" --> Native
-    Web -- "js_interop" --> GLJS
-    Native -- "dart:ffi" --> FFI
+    PI --> Native
+    Native -- "web: js_interop" --> Wasm
+    Native -- "Android, iOS, macOS,<br/>Windows, Linux: dart:ffi" --> FFI
 ```
 
 | Package                       | Content                                                                                                     |
 |-------------------------------|-------------------------------------------------------------------------------------------------------------|
 | `maplibre`                    | What apps import: the annotation layers, UI widgets, `WidgetLayer` and `UserLocationLayer`, and everything of the platform interface. |
 | `maplibre_platform_interface` | `MapLibreMap`, the `MapController` and `StyleController` interfaces, `MapLibreMapState`, the style layers, sources and expressions, the `OfflineManager` interface and the gesture recognizer. |
-| `maplibre_web`                | `MapLibreMapStateWeb`: binds MapLibre GL JS with `js_interop` and loads it on the first map.                |
-| `maplibre_native`             | `MapLibreMapStateNative`: drives MapLibre Native through `maplibre_native_ffi` and shows its frames in a Flutter texture. |
+| `maplibre_native`             | `MapLibreMapStateNative`: drives mln-rs through `maplibre_native_ffi` and shows its frames in a Flutter texture; on web it drives the WebAssembly build through a generated `js_interop` binding, loaded on the first map, and shows its canvas. |
 | `maplibre_geolocator`         | Turns `geolocator` positions into the `UserLocation` stream of a `UserLocationLayer`.                      |
 
 ## Map widget
@@ -60,9 +59,9 @@ flowchart TB
 ```
 
 - **Gestures** are recognized once, in `MapGestureDetector`, for every
-  platform. It hands screen-space camera steps to a `GestureCameraSink`. On
-  web it applies them to gl-js; elsewhere it passes them to the gesture
-  recognizer of mln-rs, which also glides after a fling. Widgets in `children`
+  platform. It hands screen-space camera steps to a `GestureCameraSink`. It
+  passes them to the gesture recognizer of mln-rs, which also glides after a
+  fling. Widgets in `children`
   sit above it, so they receive their own pointers first.
 - **Annotation layers** in `MapLibreMap.layers` are turned into GeoJSON
   sources and style layers by the `LayerManager`, which only updates what
@@ -114,8 +113,10 @@ offline regions.
 
 ## Web rendering
 
-On web, `MapLibreMapStateWeb` creates a MapLibre GL JS map in a `div` and
-shows it with an `HtmlElementView`. MapLibre GL JS's own gesture handling is
-turned off, and the shared `MapGestureDetector` moves its camera instead. On
-first use, the plugin loads MapLibre GL JS and PMTiles from a CDN, unless the
-page already loaded them.
+On web, `MapLibreMapStateNative` runs mln-rs in WebAssembly. Each map renders
+into its own WebGL 2 canvas, which an `HtmlElementView` shows with
+`pointer-events: none`, so Flutter hit-tests every pointer and the shared
+`MapGestureDetector` moves the camera as on the other platforms. On first
+use, or earlier with `MapLibreMap.preload()`, the plugin loads the runtime
+from a CDN (see [Platforms](../getting-started/platforms.md#web) to
+self-host it).

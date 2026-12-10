@@ -35,7 +35,7 @@ MapLibreMap(
 | `initCamera`            | Where the map starts, see [below](#initial-camera). Only read once.             |
 | `minZoom`, `maxZoom`    | The zoom range the camera stays in.                                             |
 | `minPitch`, `maxPitch`  | The pitch range the camera stays in.                                            |
-| `maxBounds`             | The area the whole view stays in. Ignored while the map is drawn as a globe (only on web). |
+| `maxBounds`             | The area the whole view stays in.                                               |
 | `movements`             | What the user may change, see [Gestures](#gestures).                            |
 | `gestures`              | Which gestures move the map, see [Gestures](#gestures).                         |
 | `localIdeographFontFamily` | Draw CJK ideographs, kana and Hangul with the device's fonts, a CSS font-family list, instead of downloading the style's glyphs. Defaults to `'sans-serif'`; `null` draws the style's glyphs. Only read once. |
@@ -119,9 +119,7 @@ MapLibreMap.withCamera(
 )
 ```
 
-On web the map draws the camera in the same browser frame as the widgets of
-that build. On every other platform the map image shows it a frame or two
-later, and `CameraPosition.of(context)` follows the image, so widgets in
+The map image shows the camera a frame or two later, and `CameraPosition.of(context)` follows the image, so widgets in
 `MapLibreMap.children` stay on the map. Rebuild with the default constructor
 to hand the camera back to the gestures and `MapController`.
 
@@ -239,8 +237,7 @@ MapLibreMap(
 ```
 
 `MapController.isRenderingPaused` and the `onRenderingChanged` callback tell
-whether the map renders. On web, the browser already skips hidden maps, so
-`paused` has no effect there.
+whether the map renders.
 
 ## In the background
 
@@ -277,8 +274,7 @@ resolution of the screen.
 The map must have drawn a frame, which it has not right after it was created:
 wait for `onRenderFrame` before capturing from `onMapCreated` or
 `onStyleLoaded`, or the capture shows an empty map. The capture holds the
-frame that the map last showed, except on web, where the map draws the frame
-of the capture.
+frame that the map last showed.
 
 The call returns null while the map has no size, on web until the map is
 created, and on every other platform until it has painted.

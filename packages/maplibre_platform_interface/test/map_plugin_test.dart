@@ -527,9 +527,6 @@ void main() {
       onSprite: onEvent,
       onRenderingChanged: onEvent,
       onResize: onEvent,
-      onContextLost: onEvent,
-      onContextRestored: onEvent,
-      onProjectionChanged: onEvent,
     );
     // A callback missing in the list wouldn't make the map listen for it.
     expect(mapPluginCallbacksSet(plugin), everyElement(isTrue));
@@ -678,9 +675,6 @@ void main() {
         onSprite: onEvent,
         onRenderingChanged: onEvent,
         onResize: onEvent,
-        onContextLost: onEvent,
-        onContextRestored: onEvent,
-        onProjectionChanged: onEvent,
         layers: layers,
         paused: true,
         children: children,
@@ -727,9 +721,6 @@ void main() {
         (m) => m.onSprite,
         (m) => m.onRenderingChanged,
         (m) => m.onResize,
-        (m) => m.onContextLost,
-        (m) => m.onContextRestored,
-        (m) => m.onProjectionChanged,
       ];
       for (final (index, callback) in callbacks.indexed) {
         expect(callback(combined), same(callback(app)), reason: '#$index');

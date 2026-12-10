@@ -12,7 +12,6 @@ part 'raster_dem_source.dart';
 part 'raster_source.dart';
 part 'vector_source.dart';
 part 'image_source.dart';
-part 'video_source.dart';
 part 'style_sources.dart';
 part 'feature_ref.dart';
 
@@ -38,11 +37,6 @@ interface class Source {
         'image' => ImageSourceUrl(
           id: id,
           url: json['url'] as String? ?? '',
-          coordinates: LngLatQuad._fromJson(json['coordinates']),
-        ),
-        'video' => VideoSourceUrls(
-          id: id,
-          urls: [...?(json['urls'] as List<Object?>?)?.cast<String>()],
           coordinates: LngLatQuad._fromJson(json['coordinates']),
         ),
         _ => Source(id: id),

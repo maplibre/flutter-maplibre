@@ -188,9 +188,9 @@ final class StyleSources extends Iterable<Source> implements Listenable {
 
   /// Replaces the tile URLs of the raster, raster DEM or vector source [id].
   ///
-  /// A source that had a TileJSON URL uses [tiles] from now on. Except on
-  /// web, the layers of the source are removed and added again, which
-  /// [StyleLayer] objects don't notice. The feature state of the source is
+  /// A source that had a TileJSON URL uses [tiles] from now on. The layers
+  /// of the source are removed and added again, which [StyleLayer] objects
+  /// don't notice. The feature state of the source is
   /// cleared.
   Future<void> updateTiles(String id, List<String> tiles) async {
     if (_detachedOrWarn()) return;
@@ -203,8 +203,8 @@ final class StyleSources extends Iterable<Source> implements Listenable {
   /// Replaces the TileJSON URL of the raster, raster DEM or vector source
   /// [id].
   ///
-  /// A source that had tile URLs uses [url] from now on. Except on web, the
-  /// layers of the source are removed and added again, which [StyleLayer]
+  /// A source that had tile URLs uses [url] from now on. The layers of the
+  /// source are removed and added again, which [StyleLayer]
   /// objects don't notice. The feature state of the source is cleared.
   Future<void> updateTileJsonUrl(String id, String url) async {
     if (_detachedOrWarn()) return;
@@ -467,13 +467,12 @@ final class StyleSources extends Iterable<Source> implements Listenable {
   void _replaceTileSource(String id, Map<String, Object?> specification) {
     _sources[id] = Source.fromJson(id, specification);
     _specifications[id] = specification;
-    // Except on web, the map adds the source again without its feature state,
-    // so it goes on every platform.
+    // The map adds the source again without its feature state.
     _clearMapFeatureState(id);
   }
 
   /// Removes the feature state of the source [id] from the map and the cache,
-  /// per source layer, as gl-js needs the layer of a vector source.
+  /// per source layer, as the map needs the layer of a vector source.
   void _clearMapFeatureState(String id) {
     final layers = _featureStates.remove(id);
     if (layers == null) return;

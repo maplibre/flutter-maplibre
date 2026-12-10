@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/widgets.dart';
 import 'package:maplibre_native/src/android/android_target.dart';
 import 'package:maplibre_native/src/darwin/darwin_target.dart';
 import 'package:maplibre_native/src/database.dart';
@@ -299,6 +302,41 @@ final class MapRenderer implements FrameTargetHost {
   /// change with it.
   void Function()? onTextureChanged;
 
+  final GlobalKey _snapshotBoundary = GlobalKey();
+
+  /// The widget that shows the map's frames.
+  ///
+  /// A repaint boundary around the texture gives [takeSnapshot] a layer it
+  /// can draw, holding the map alone and none of the widgets over it.
+  Widget buildView() => _SnapshotBoundary(
+    key: _snapshotBoundary,
+    child: Texture(textureId: textureId),
+  );
+
+  /// The frame on screen as a PNG of [pixelRatio] image pixels per logical
+  /// pixel, or null while the view has yet to paint.
+  Future<Uint8List?> takeSnapshot(double pixelRatio) async {
+    final boundary = _snapshotBoundary.currentContext?.findRenderObject();
+    // Waiting for the map to paint would deadlock a caller that drives the
+    // frames itself, such as a widget test, so a map that has yet to paint
+    // gives null instead.
+    if (boundary is! _RenderSnapshotBoundary ||
+        !boundary.hasPainted ||
+        // A boundary that was dirtied since it painted still holds the
+        // layer of the frame before, which toImage asserts against.
+        boundary.debugNeedsPaint ||
+        boundary.size.isEmpty) {
+      return null;
+    }
+    final image = await boundary.toImage(pixelRatio: pixelRatio);
+    try {
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      return data == null ? null : Uint8List.sublistView(data);
+    } finally {
+      image.dispose();
+    }
+  }
+
   /// Puts the map to sleep while the app is hidden, or wakes it; the last
   /// call wins however the transitions queued before it interleave.
   ///
@@ -519,4 +557,25 @@ final class MapRenderer implements FrameTargetHost {
     await _runtime.release();
     _target.dispose();
   }
+}
+
+/// A [RepaintBoundary] that tells whether it has painted, which
+/// [MapRenderer.takeSnapshot] needs in every build mode:
+/// `debugNeedsPaint` answers that in debug builds alone.
+///
+/// It is what [RenderRepaintBoundary.toImage] draws. A [Texture] is a
+/// repaint boundary already, but its render object is a [RenderBox] with no
+/// `toImage`, so a capture needs a boundary that offers one.
+class _SnapshotBoundary extends SingleChildRenderObjectWidget {
+  const _SnapshotBoundary({super.key, super.child});
+
+  @override
+  _RenderSnapshotBoundary createRenderObject(BuildContext context) =>
+      _RenderSnapshotBoundary();
+}
+
+class _RenderSnapshotBoundary extends RenderRepaintBoundary {
+  /// Whether the boundary painted and so holds the layer that
+  /// [RenderRepaintBoundary.toImage] draws.
+  bool get hasPainted => layer != null;
 }

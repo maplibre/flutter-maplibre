@@ -48,11 +48,9 @@
   `setGeoJsonData` treats as done.
 - The C API has no automatic database packing, so the `OfflineManager`
   offers none.
-- Video sources are missing on native: the C API only names the type
-  (`MLN_STYLE_SOURCE_TYPE_VIDEO`). Adding a `VideoSource` throws an
-  `UnsupportedError`, as a layer on it could not render.
-- mln-rs has no debug flags (tile borders, collision boxes, overdraw,
-  rendering stats), so `MapOptions.debugOverlays` is only on web.
+- The C API has no video sources (it only names `MLN_STYLE_SOURCE_TYPE_VIDEO`)
+  and mln-rs no debug flags (tile borders, collision boxes, overdraw), so
+  there is no `VideoSource` and no debug overlays.
 - `addCustomLayer` takes native GPU callbacks on the render thread, which
   Dart can't serve, so there are no custom layers.
 - iOS and macOS run the integration tests only in CI (iOS simulator,
@@ -73,11 +71,9 @@
 - The DXGI shared texture ring has not run with a GPU: CI's lavapipe has no
   adapter LUID, so Windows CI reads frames back.
 - Touch tilt and double-tap-drag are not tested on Windows touchscreens.
-- Web lost gl-js's keyboard navigation and shift-drag box zoom, which the
-  shared recognizer doesn't offer, and its grab cursor.
 - No call lists the images of a style, so there is no `listImages`. The
   missing-image event arrives after the frame was drawn without the image,
-  so `resolveStyleImage` adds it a frame late on native.
+  so `resolveStyleImage` adds it a frame late.
 - No call tells whether a style has an image or reads its size and options
   alone, so `hasImage` and `updateImage` read the whole image back with
   `getStyleImage`, copying every pixel across FFI (and `StyleImageInfo`

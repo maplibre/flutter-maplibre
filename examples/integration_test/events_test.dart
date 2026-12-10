@@ -74,22 +74,6 @@ void runTests() {
       expect(missing.id, 'missing-icon');
     });
 
-    testWidgets('report a change of the projection', (tester) async {
-      final map = await pumpMap(tester, options: offlineOptions(zoom: 1));
-      for (final projection in [
-        MapProjection.verticalPerspective,
-        MapProjection.globe,
-        MapProjection.mercator,
-      ]) {
-        final since = map.events.length;
-        map.style.setProjection(.literal(projection));
-        final changed = await map.waitForEvent<MapEventProjectionChanged>(
-          since: since,
-        );
-        expect(changed.projection, projection);
-      }
-    }, skip: !kIsWeb);
-
     testWidgets('report a source whose data changed', (tester) async {
       final map = await pumpMap(tester);
       GeoJsonData collection(List<Object> coordinates) => .json({

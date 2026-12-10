@@ -49,16 +49,12 @@ setup steps, see [Platform setup](platforms.md).
 
 | Platform | Implementation    | Renderer        | Rendering backend                      | Minimum version         |
 |----------|-------------------|-----------------|----------------------------------------|-------------------------|
-| Web      | `maplibre_web`    | MapLibre GL JS  | WebGL 2                                | Browsers with WebGL 2   |
+| Web      | `maplibre_native` | mln-rs          | WebGL 2                                | Browsers with WebGL 2   |
 | Android  | `maplibre_native` | mln-rs          | OpenGL ES 3.0                          | Android 7.0 (API 24)    |
 | iOS      | `maplibre_native` | mln-rs          | Metal                                  | iOS 15                  |
 | macOS    | `maplibre_native` | mln-rs          | Metal                                  | macOS 14.3              |
 | Windows  | `maplibre_native` | mln-rs          | Vulkan, shared with Flutter via D3D11  | Vulkan 1.1 driver       |
 | Linux    | `maplibre_native` | mln-rs          | Vulkan, shared with Flutter via OpenGL | Vulkan 1.1 driver       |
-
-!!! warning "Only on web"
-
-    `VideoSource` and debug overlays are only supported on web.
 
 ## Development version
 
@@ -86,8 +82,4 @@ dependency_overrides:
     git:
       url: https://github.com/maplibre/flutter-maplibre
       path: packages/maplibre_platform_interface
-  maplibre_web:
-    git:
-      url: https://github.com/maplibre/flutter-maplibre
-      path: packages/maplibre_web
 ```

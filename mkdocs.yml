@@ -35,7 +35,7 @@ nav:
           - Overview: docs/sources/index.md
           - GeoJSON: docs/sources/geojson.md
           - Tiles: docs/sources/tiles.md
-          - Images & Video: docs/sources/media.md
+          - Images: docs/sources/media.md
       - Style Layers:
           - Layer Types: docs/style-layers/index.md
           - Paint & Layout: docs/style-layers/paint-and-layout.md

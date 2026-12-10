@@ -106,8 +106,8 @@ jobs:
       - name: "Get Flutter dependencies"
         run: flutter pub get
       - name: "Run web implementation tests"
-        working-directory: packages/maplibre_web
-        run: flutter test --platform chrome
+        working-directory: packages/maplibre_native
+        run: flutter test --platform chrome test/web
   # The integration tests in examples/integration_test run on every platform. Runners
   # have no GPU, so maps render in software: SwiftShader on the Android
   # emulator, Mesa's lavapipe on Linux and Windows, and the paravirtualized

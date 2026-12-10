@@ -59,6 +59,5 @@ source, its source layer. `FeatureRef.of` takes them from a
 
 - Only GeoJSON and vector sources have feature state.
 - The features need ids: the `id` of a GeoJSON feature, or the id of a
-  feature in a vector tile. On web, GeoJSON ids must be non-negative
-  integers.
+  feature in a vector tile.
 - Layer filters can't read feature state; paint properties can.

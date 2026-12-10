@@ -1,5 +1,5 @@
 import 'package:maplibre_native/src/extensions.dart';
-import 'package:maplibre_native_ffi/maplibre_native_ffi.dart' as mln;
+import 'package:maplibre_native/src/mln.dart' as mln;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
     show MapLibreLog, MapLogMessage;
 

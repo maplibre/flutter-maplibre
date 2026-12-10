@@ -96,9 +96,6 @@ class MapPlugin extends StatefulWidget {
     this.onSprite,
     this.onRenderingChanged,
     this.onResize,
-    this.onContextLost,
-    this.onContextRestored,
-    this.onProjectionChanged,
     this.child,
     super.key,
   });
@@ -198,15 +195,6 @@ class MapPlugin extends StatefulWidget {
 
   /// See [MapLibreMap.onResize].
   final MapEventCallback<MapEventResize>? onResize;
-
-  /// See [MapLibreMap.onContextLost].
-  final MapEventCallback<MapEventContextLost>? onContextLost;
-
-  /// See [MapLibreMap.onContextRestored].
-  final MapEventCallback<MapEventContextRestored>? onContextRestored;
-
-  /// See [MapLibreMap.onProjectionChanged].
-  final MapEventCallback<MapEventProjectionChanged>? onProjectionChanged;
 
   /// A widget that the plugin shows over the map, at its top left and at
   /// most as large as the map. Use a [Stack] to position several widgets.
@@ -308,7 +296,4 @@ List<bool> mapPluginCallbacksSet(MapPlugin p) => [
   p.onSprite != null,
   p.onRenderingChanged != null,
   p.onResize != null,
-  p.onContextLost != null,
-  p.onContextRestored != null,
-  p.onProjectionChanged != null,
 ];

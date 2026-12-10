@@ -145,8 +145,7 @@ abstract final class MapLibreLog {
   ///
   /// The log belongs to the whole app process: with more than one Flutter
   /// engine, the engine that set its callback last receives the messages of
-  /// every engine. Not on web, where the callback is never called; errors
-  /// still reach [MapLibreMap.onError] on every platform.
+  /// every engine. Errors also reach [MapLibreMap.onError].
   static MapLogCallback? get onMessage => _onMessage;
 
   static set onMessage(MapLogCallback? value) {

@@ -90,15 +90,13 @@ abstract class StyleController implements Listenable {
   /// and applies to the changes made after it. A newly loaded style has its
   /// own.
   ///
-  /// Except on web, labels also fade over its duration as they are placed, as
+  /// Labels also fade over its duration as they are placed, as
   /// [setPlacementTransitions] describes.
   StyleTransition get transition;
 
   set transition(StyleTransition value);
 
-  /// Runs [updates], whose changes to the style show in one frame on native
-  /// maps. On web they run as they are, as gl-js only renders in between
-  /// tasks anyway.
+  /// Runs [updates], whose changes to the style show in one frame.
   ///
   /// [updates] must be synchronous: changes made after an `await` in it are
   /// not part of the batch.
@@ -107,15 +105,11 @@ abstract class StyleController implements Listenable {
   /// Switch label placement transitions on or off.
   ///
   /// On, a symbol fades in or out as its collisions with other symbols
-  /// change: over the style's transition duration on native, 300 ms unless
-  /// the style sets one, and over 300 ms on web. Off, a symbol shows or hides
+  /// change: over the style's transition duration, 300 ms unless the style
+  /// sets one. Off, a symbol shows or hides
   /// at once: one added over others displaces them on the frame it first
   /// appears, and they return on the frame it is gone. They are on by
   /// default, and on again in every newly loaded style.
-  ///
-  /// On web, off also ends the crossfade of `*-pattern` and `line-dasharray`
-  /// values between zoom levels, which maplibre-gl-js times with the same
-  /// fade duration.
   Future<void> setPlacementTransitions({required bool enabled});
 
   /// The attributions of the sources in the map style.
@@ -527,8 +521,6 @@ final class StyleImageOptions {
   /// Whether the map keeps the image while no layer of the style uses it.
   /// Off, the map may remove an image that [MapLibreMap.resolveStyleImage]
   /// added once no layer uses it.
-  ///
-  /// Not on web, where the map always keeps its images.
   final bool keepUnused;
 
   /// These options with every position multiplied by [factor].

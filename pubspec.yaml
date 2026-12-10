@@ -16,7 +16,6 @@ workspace:
   - packages/maplibre_geolocator
   - packages/maplibre_native
   - packages/maplibre_platform_interface
-  - packages/maplibre_web
 
 dev_dependencies:
   pub_semver: ^2.2.0

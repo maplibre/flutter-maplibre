@@ -1,10 +1,10 @@
 ---
-title: 'Images & Video'
-description: 'Place an image or a video on the map.'
+title: 'Images'
+description: 'Place an image on the map.'
 icon: lucide/image
 ---
 
-# Image and Video Sources
+# Image Sources
 
 Image and video sources place one image or video at four coordinates on the
 map. Show them with a [`RasterStyleLayer`](../style-layers/index.md#raster).
@@ -36,12 +36,3 @@ await style.sources.add(
 An example use case is to position a weather radar image on the map. Move the
 image with `style.sources.updateImageCoordinates('radar', coordinates)`.
 
-## Video
-
-Likewise,
-the [VideoSource](https://pub.dev/documentation/maplibre/latest/maplibre/VideoSource-class.html)
-can be used to render a video on the map, from URLs with `VideoSource.urls`,
-encoded video bytes with `VideoSource.bytes` or a Flutter asset with
-`VideoSource.asset`.
-
-The video source is only supported on web.

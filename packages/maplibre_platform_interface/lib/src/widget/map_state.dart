@@ -865,15 +865,6 @@ abstract class MapLibreMapState extends State<MapLibreMap>
         (p) => p.onRenderingChanged,
       ),
       onResize: _toAll(app.onResize, (p) => p.onResize),
-      onContextLost: _toAll(app.onContextLost, (p) => p.onContextLost),
-      onContextRestored: _toAll(
-        app.onContextRestored,
-        (p) => p.onContextRestored,
-      ),
-      onProjectionChanged: _toAll(
-        app.onProjectionChanged,
-        (p) => p.onProjectionChanged,
-      ),
       layers: [
         ...app.layers,
         for (final entry in plugins) ...entry.plugin.layers,

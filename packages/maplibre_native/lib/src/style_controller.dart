@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:maplibre_native/src/extensions.dart';
-import 'package:maplibre_native_ffi/maplibre_native_ffi.dart' as mln;
+import 'package:maplibre_native/src/mln.dart' as mln;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
 /// Implementation of the [StyleController] on the MapLibre Native C API.
@@ -92,9 +92,6 @@ class StyleControllerNative extends StyleController
   Future<void> addSource(Source source) async {
     if (source is ImageSourceBytes || source is ImageSourceProvider) {
       return _addImageSourceImage(source as ImageSource);
-    }
-    if (source is VideoSource) {
-      throw UnsupportedError('Video sources are only supported on web.');
     }
     final json = source.toJson();
     if (json == null) {

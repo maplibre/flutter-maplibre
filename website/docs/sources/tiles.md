@@ -37,14 +37,14 @@ await style.sources.add(
 );
 ```
 
-- **Android, iOS, macOS, Windows and Linux**: the map reads PMTiles itself.
-  Use `pmtiles://https://…` (or `http://`) for a
-  remote archive and `pmtiles://file:///absolute/path/tiles.pmtiles` for a
-  file on the device.
-- **Web**: the plugin loads PMTiles together with MapLibre GL JS, see
-  [Setup](../getting-started/platforms.md#web) to pin or self-host its version. Use
-  `pmtiles://https://…` or `pmtiles://http://…`; a browser can't read local
-  files, and blocks `http://` archives on a page served over `https://`.
+The map reads PMTiles itself on every platform.
+
+- **Android, iOS, macOS, Windows and Linux**: use `pmtiles://https://…` (or
+  `http://`) for a remote archive and
+  `pmtiles://file:///absolute/path/tiles.pmtiles` for a file on the device.
+- **Web**: use `pmtiles://https://…` or `pmtiles://http://…`; a browser can't
+  read local files, and blocks `http://` archives on a page served over
+  `https://`.
 
 The server must answer HTTP range requests, since the map reads only the parts
 of the archive it needs. On web, it must also send CORS headers.
@@ -54,8 +54,7 @@ of the archive it needs. On web, it must also send CORS headers.
 The map also reads [MBTiles](https://github.com/mapbox/mbtiles-spec) files on
 the device, but not on web. Pass
 `mbtiles://` followed by the absolute path of the file to the `.url`
-constructor, for example `mbtiles:///data/tiles.mbtiles`. MBTiles are not
-supported on web.
+constructor, for example `mbtiles:///data/tiles.mbtiles`.
 
 ## Raster Tiles
 
@@ -93,6 +92,6 @@ Tiles whose integers are compressed with FastPFOR, as
 ## Update tiles
 
 Change the tiles of a source with `style.sources.updateTiles` or
-`style.sources.updateTileJsonUrl`. Except on web, they remove the layers that
-use the source and add them back at their positions in one frame, as the map
-can't change them in place there.
+`style.sources.updateTileJsonUrl`. They remove the layers that use the
+source and add them back at their positions in one frame, as the map can't
+change them in place.

@@ -30,6 +30,10 @@ abstract class MapLibrePlatform extends PlatformInterface {
   MapLibreMapState createWidgetState() =>
       throw UnsupportedError('MapLibre is not supported on this platform.');
 
+  /// Loads the map library ahead of the first map, see
+  /// [MapLibreMap.preload].
+  Future<void> preload() async {}
+
   /// Return a platform specific [OfflineManager] object.
   Future<OfflineManager> createOfflineManager() => throw UnsupportedError(
     'MapLibre OfflineManager is not supported on this platform.',

@@ -26,7 +26,6 @@ dependencies:
   html: ^0.15.6
   maplibre_native: ^0.4.1
   maplibre_platform_interface: ^0.4.1
-  maplibre_web: ^0.4.1
   url_launcher: ^6.3.0
 
 dev_dependencies:
@@ -51,6 +50,6 @@ flutter:
       macos:
         default_package: maplibre_native
       web:
-        default_package: maplibre_web
+        default_package: maplibre_native
       windows:
         default_package: maplibre_native

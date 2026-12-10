@@ -109,7 +109,7 @@ sealed class VectorSource extends Source {
 
   /// A setting to determine whether a source's tiles are cached locally.
   ///
-  /// Defaults to false. Not available on web.
+  /// Defaults to false.
   final bool volatile;
 
   @override
