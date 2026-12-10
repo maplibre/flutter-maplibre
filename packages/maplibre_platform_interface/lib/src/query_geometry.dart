@@ -23,7 +23,7 @@ sealed class QueryGeometry {
   const factory QueryGeometry.rect(Rect rect) = QueryGeometryRect;
 
   /// The features that a line through [points], two or more, crosses.
-  const factory QueryGeometry.line(List<Offset> points) = QueryGeometryLine;
+  factory QueryGeometry.line(Iterable<Offset> points) = QueryGeometryLine;
 
   /// The features anywhere in the map.
   const factory QueryGeometry.viewport() = QueryGeometryViewport;
@@ -77,8 +77,13 @@ final class QueryGeometryRect extends QueryGeometry {
 ///
 /// {@category Basic}
 final class QueryGeometryLine extends QueryGeometry {
-  /// Creates a [QueryGeometry] along a line through [points].
-  const QueryGeometryLine(this.points);
+  /// Creates a [QueryGeometry] along a line through [points], two or more.
+  QueryGeometryLine(Iterable<Offset> points)
+    : points = List.unmodifiable(points) {
+    if (this.points.length < 2) {
+      throw ArgumentError.value(points, 'points', 'needs two or more points');
+    }
+  }
 
   /// The points of the line in logical pixels, two or more.
   final List<Offset> points;

@@ -139,8 +139,10 @@
   come from `MapGestureDetector`. The `HtmlElementView` hit-tests as
   transparent: an opaque platform view joins the gesture arena first and
   wins every pointer the arena sweeps, so single and secondary taps (in real
-  browsers too) never reached the tap recognizer. A right click or Ctrl +
-  click that starts on the map suppresses the browser's context menu once.
+  browsers too) never reached the tap recognizer. A right click, or a Ctrl +
+  click on macOS, that starts on the map suppresses the browser's context
+  menu once. Only macOS opens the menu on a Ctrl + click; elsewhere the
+  flag would wait for the next menu of the page.
 - **Widgets over the map need no `PointerInterceptor`.** It only puts an
   invisible HTML element under its child, so that the browser doesn't route
   the pointer to the map's element; the map's element takes no pointers. Non-interactive
@@ -167,7 +169,7 @@
   except on macOS, so the detector multiplies it back); a trackpad pinch
   that arrives as a scale signal zooms by its scale. Shift + left-button
   drag draws a box and zooms into it on release (Escape cancels its
-  pointer), and the keys move a map that a mouse click focused, as in GL
+  pointer; a box takes the focus for Escape even without `keyboard`), and the keys move a map that a mouse click focused, as in GL
   JS: arrows pan 100 px, `+` and `-` zoom one level (two with Shift), Shift
   + left and right rotate 15° and Shift + up and down tilt 10°. A touch
   doesn't focus the map, so it doesn't close the on-screen keyboard.
