@@ -35,6 +35,7 @@ macOS.
 | `OfflineTileCountLimitException`     | Removed. Regions have no tile count limit.            |
 | `MapLibreNativeView` (`maplibre_native`) | Removed. Use `MapLibreMap`.                      |
 | `MapOptions(fastPforEnabled: …)`     | Removed. MLT tiles that use FastPFOR always decode.   |
+| `GestureCameraSink`, `GestureCameraUpdate`, `GestureVelocity`, `MapGestureDetector` and the momentum constants (`maplibre_platform_interface`) | Removed. A platform builds its gesture detector in `MapLibreMapState.gestureDetector` from `MapGestureHandlers`. |
 
 ## 3. Behavior changes
 
@@ -54,5 +55,15 @@ macOS.
   platform, including web. A bearing that ends within 7° of north snaps to
   north. A scroll wheel or a double tap zooms in eased steps, and quick wheel
   notches merge into one zoom, on every platform.
+- The gesture recognizer of mln-rs recognizes the gestures from the raw
+  pointers on every platform. A right-button or Ctrl + left-button drag
+  turns the map 0.5° per pixel to the right, the same above and below the
+  center, and tilts it 0.5° per pixel. `MapGestures.rotateThreshold` is in
+  logical pixels along the circle of the fingers, 25 by default, instead
+  of degrees; a value of 15 degrees is about 13 px for fingers 100 px
+  apart. A double tap and drag zooms even when `onDoubleClick` prevents the
+  double tap zoom. A two-finger tap zooms out (`MapGestures.twoFingerTap`).
+  A map in a scroll view takes every drag that starts on it while it can
+  pan, and a scroll wheel over it doesn't scroll the view.
 - `MapOptions.minPitch` and `maxPitch` accept up to 180° on every platform,
   not only up to 60° off web and 85° on web.

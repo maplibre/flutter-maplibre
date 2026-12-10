@@ -20,6 +20,11 @@
   always decode.
 - `MapOptions.localIdeographFontFamily` is now the `bool`
   `MapOptions.localIdeographs`, on by default.
+- `MapGestures.rotateThreshold` is in logical pixels (25 by default), and a
+  secondary drag turns the map the same way above and below the center.
+- `GestureCameraSink` and `MapGestureDetector` are removed from the platform
+  interface; a platform builds its detector in
+  `MapLibreMapState.gestureDetector`.
 
 ### Features
 
@@ -40,6 +45,8 @@
 - Shift + drag zooms into a box, and the keyboard pans, zooms, rotates and
   tilts a map that a click focused (`MapGestures.boxZoom`, `keyboard`).
 - `QueryGeometry.line` queries the features along a line.
+- A two-finger tap zooms out (`MapGestures.twoFingerTap`), and a map in a
+  scroll view keeps its drags and scroll wheel zooms.
 - `RequestHeaders` can set `User-Agent`. Not on web.
 - The style API follows the style spec of mln-rs: `Expression.pitch`,
   `bearing`, `interpolateOklch` and `interpolateOklab`,

@@ -343,6 +343,7 @@ void main() {
         g.scrollWheel,
         g.doubleTap,
         g.doubleTapDrag,
+        g.twoFingerTap,
         g.secondaryDrag,
         g.twoFingerDrag,
         g.boxZoom,
@@ -358,6 +359,7 @@ void main() {
           scrollWheel: false,
           doubleTap: false,
           doubleTapDrag: false,
+          twoFingerTap: false,
           secondaryDrag: false,
           twoFingerDrag: false,
           boxZoom: false,
@@ -375,9 +377,9 @@ void main() {
       expect(a.toString(), contains('scrollWheel: false'));
     });
 
-    test('waits for a 15 degree twist before rotating by default', () {
-      expect(const MapGestures().rotateThreshold, 15);
-      expect(const MapGestures.none().rotateThreshold, 15);
+    test('waits for a 25 px twist before rotating by default', () {
+      expect(const MapGestures().rotateThreshold, 25);
+      expect(const MapGestures.none().rotateThreshold, 25);
       final a = const MapGestures().copyWith(rotateThreshold: 0);
       expect(a.rotateThreshold, 0);
       expect(a, isNot(const MapGestures()));

@@ -135,10 +135,11 @@ abstract class MapLibreMapState extends State<MapLibreMap>
   CameraUpdate? get initialCamera =>
       widget.camera?.toCameraUpdate() ?? options.initCamera;
 
-  /// Applies the camera changes of the map gestures that
-  /// [MapGestureDetector] recognizes over [buildPlatformWidget], or null if
-  /// the platform handles gestures itself.
-  GestureCameraSink? get gestureCamera => null;
+  /// The platform's gesture detector around the widget of
+  /// [buildPlatformWidget]. Without one, the map reports no clicks, drags or
+  /// hovers.
+  @protected
+  MapGestureDetectorBuilder? get gestureDetector => null;
 
   /// The feature of [MapLibreMap.layers] that the current drag moves.
   _LayerDrag? _layerDrag;
@@ -1048,21 +1049,22 @@ abstract class MapLibreMapState extends State<MapLibreMap>
 
   @override
   Widget build(BuildContext context) {
-    final gestureCamera = this.gestureCamera;
+    final gestureDetector = this.gestureDetector;
+    final recognizesGestures = gestureDetector != null;
     final platformWidget = buildPlatformWidget(context);
     final widget = this.widget;
     final layersDraggable = _layersDraggable;
     // Only the gesture detector reports taps and the mouse to style layers.
-    if (gestureCamera != null) _listenToStyleLayers();
+    if (recognizesGestures) _listenToStyleLayers();
     _listenToStyle();
     final clicks =
-        gestureCamera != null &&
+        recognizesGestures &&
         (_layersClickable ||
             _styleLayersClickable ||
             effectiveWidget.onClick != null);
     // Hovered features are left once the last hoverable layer is gone.
     final hovers =
-        gestureCamera != null &&
+        recognizesGestures &&
         (_layersHoverable ||
             _styleLayersHoverable ||
             _hovered.isNotEmpty ||
@@ -1072,35 +1074,39 @@ abstract class MapLibreMapState extends State<MapLibreMap>
         _onLayout(constraints);
         return Stack(
           children: [
-            if (gestureCamera == null)
+            if (gestureDetector == null)
               platformWidget
             else
-              MapGestureDetector(
-                movements: _movements,
-                gestures: _gestures,
-                camera: gestureCamera,
-                toLngLat: (point) => isInitialized ? toLngLat(point) : null,
-                onClick: clicks ? _onClick : null,
-                onDoubleClick: effectiveWidget.onDoubleClick,
-                onSecondaryClick: effectiveWidget.onSecondaryClick,
-                onLongClick: effectiveWidget.onLongClick,
-                onDragStart:
-                    layersDraggable || effectiveWidget.onDragStart != null
-                    ? _onDragStart
-                    : null,
-                onDrag: layersDraggable || effectiveWidget.onDrag != null
-                    ? _onDrag
-                    : null,
-                onDragEnd: layersDraggable || effectiveWidget.onDragEnd != null
-                    ? _onDragEnd
-                    : null,
-                onPointerMove: hovers || effectiveWidget.onPointerMove != null
-                    ? _onPointerMove
-                    : null,
-                onPointerLeave: hovers || effectiveWidget.onPointerLeave != null
-                    ? _onPointerLeave
-                    : null,
-                child: platformWidget,
+              gestureDetector(
+                context,
+                MapGestureHandlers(
+                  movements: _movements,
+                  gestures: _gestures,
+                  toLngLat: (point) => isInitialized ? toLngLat(point) : null,
+                  onClick: clicks ? _onClick : null,
+                  onDoubleClick: effectiveWidget.onDoubleClick,
+                  onSecondaryClick: effectiveWidget.onSecondaryClick,
+                  onLongClick: effectiveWidget.onLongClick,
+                  onDragStart:
+                      layersDraggable || effectiveWidget.onDragStart != null
+                      ? _onDragStart
+                      : null,
+                  onDrag: layersDraggable || effectiveWidget.onDrag != null
+                      ? _onDrag
+                      : null,
+                  onDragEnd:
+                      layersDraggable || effectiveWidget.onDragEnd != null
+                      ? _onDragEnd
+                      : null,
+                  onPointerMove: hovers || effectiveWidget.onPointerMove != null
+                      ? _onPointerMove
+                      : null,
+                  onPointerLeave:
+                      hovers || effectiveWidget.onPointerLeave != null
+                      ? _onPointerLeave
+                      : null,
+                ),
+                platformWidget,
               ),
             // Only the model rebuilds when the style notifies.
             ValueListenableBuilder(

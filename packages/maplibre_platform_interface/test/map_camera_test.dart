@@ -3,29 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
-class _Sink implements GestureCameraSink {
-  Offset panned = Offset.zero;
-
-  @override
-  void gestureStart() {}
-
-  @override
-  void gestureUpdate(GestureCameraUpdate update) {
-    if (update.pans) panned += update.panTo! - update.panFrom!;
-  }
-
-  @override
-  void gestureEnd({GestureVelocity velocity = GestureVelocity.zero}) {}
-
-  @override
-  void stepBy(GestureCameraUpdate step) {}
-}
+import 'shared/test_gestures.dart';
 
 /// Records the cameras that the shared map state hands to the platform.
 class _State extends MapLibreMapState {
   _State(this.sink);
 
-  final _Sink sink;
+  final TestGestureCamera sink;
   final applied = <CameraPosition>[];
 
   /// What the platform takes as the initial camera when the map is created.
@@ -45,7 +29,9 @@ class _State extends MapLibreMapState {
   StyleController? get style => null;
 
   @override
-  GestureCameraSink get gestureCamera => sink;
+  MapGestureDetectorBuilder get gestureDetector =>
+      (context, handlers, child) =>
+          TestGestureDetector(handlers: handlers, camera: sink, child: child);
 
   @override
   Widget buildPlatformWidget(BuildContext context) => const SizedBox.expand();
@@ -56,7 +42,7 @@ class _State extends MapLibreMapState {
 }
 
 class _FakePlatform extends MapLibrePlatform with MockPlatformInterfaceMixin {
-  final sink = _Sink();
+  final sink = TestGestureCamera();
   late _State state;
 
   @override

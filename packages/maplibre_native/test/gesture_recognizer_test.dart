@@ -1,0 +1,304 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:maplibre_native/src/gestures/map_gesture_detector.dart';
+import 'package:maplibre_native_ffi/maplibre_native_ffi.dart' as mln;
+import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
+
+/// The map's gesture recognizer of the pinned `maplibre_native_ffi`, on a
+/// clock that the test moves, so that these tests catch changes of its
+/// behavior in an ffi release.
+class _Recognizer implements MapGestureTarget {
+  _Recognizer(this._map);
+
+  final mln.MapHandle _map;
+  mln.GestureRecognizerHandle? _recognizer;
+  mln.GestureOptions? _options;
+
+  /// The recognizer's clock in milliseconds.
+  double now = 0;
+
+  final inputs = <mln.GestureInput>[];
+  final results = <mln.GestureResult>[];
+
+  @override
+  bool get ready => true;
+
+  @override
+  ValueSetter<mln.GestureResult>? onResult;
+
+  @override
+  void handle(mln.GestureInput input) {
+    inputs.add(input);
+    final recognizer = _recognizer ??= _map.gestureRecognizerCreate(
+      options: _options,
+    );
+    _report(recognizer.handle(input, now));
+  }
+
+  @override
+  void setOptions(mln.GestureOptions options) {
+    _options = options;
+    _recognizer?.setOptions(options);
+  }
+
+  /// Moves the clock by [ms] and ticks the recognizer.
+  void wait(double ms) {
+    now += ms;
+    final recognizer = _recognizer;
+    if (recognizer != null) _report(recognizer.tick(now));
+  }
+
+  void _report(mln.GestureResult result) {
+    results.add(result);
+    onResult?.call(result);
+  }
+
+  Iterable<mln.GestureDelta> get deltas =>
+      inputs.whereType<mln.GestureInputDelta>().map((input) => input.value);
+
+  void release() => _recognizer?.release();
+}
+
+const _center = Offset(400, 300);
+
+void main() {
+  late mln.RuntimeHandle runtime;
+  late mln.MapHandle map;
+  late _Recognizer recognizer;
+  late List<MapEvent> events;
+
+  setUpAll(() async {
+    runtime = mln.RuntimeHandle.create();
+    map = runtime.createMap(
+      const mln.MapOptions(
+        initialExtent: mln.LogicalExtent(
+          width: 800,
+          height: 600,
+          scaleFactor: 1,
+        ),
+      ),
+    );
+    await map.ready;
+  });
+
+  tearDownAll(() async {
+    await map.release();
+    await runtime.release();
+  });
+
+  setUp(() {
+    recognizer = _Recognizer(map);
+    events = [];
+  });
+
+  tearDown(() => recognizer.release());
+
+  Future<void> pumpMap(
+    WidgetTester tester, {
+    MapMovements movements = const MapMovements(),
+    FutureOr<void> Function(MapEventDoubleClick event)? onDoubleClick,
+    FutureOr<void> Function(MapEventDragStart event)? onDragStart,
+    Widget Function(Widget map)? around,
+  }) {
+    tester.view
+      ..physicalSize = const Size(800, 600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final detector = MapGestureDetector(
+      target: recognizer,
+      handlers: MapGestureHandlers(
+        gestures: const MapGestures(),
+        movements: movements,
+        toLngLat: (point) => Geographic(lon: point.dx, lat: point.dy),
+        onClick: events.add,
+        onSecondaryClick: events.add,
+        onDoubleClick: onDoubleClick,
+        onDragStart: onDragStart,
+        onDrag: onDragStart == null ? null : events.add,
+        onDragEnd: onDragStart == null ? null : events.add,
+      ),
+      child: const SizedBox.expand(),
+    );
+    return tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: around?.call(detector) ?? detector,
+      ),
+    );
+  }
+
+  Future<void> click(
+    WidgetTester tester, {
+    int buttons = kPrimaryMouseButton,
+  }) async {
+    final mouse = await tester.startGesture(
+      _center,
+      kind: PointerDeviceKind.mouse,
+      buttons: buttons,
+    );
+    recognizer.wait(50);
+    await mouse.up();
+    recognizer.wait(50);
+  }
+
+  group('double taps', () {
+    testWidgets('a double click zooms in once', (tester) async {
+      await pumpMap(tester);
+      await click(tester);
+      await click(tester);
+      recognizer.wait(1000);
+      expect(events, isEmpty);
+      final zoom = recognizer.deltas.single;
+      expect(zoom.zoom, 1);
+      expect(zoom.discrete, isTrue);
+    });
+
+    testWidgets('onDoubleClick hears a double click before the zoom', (
+      tester,
+    ) async {
+      await pumpMap(tester, onDoubleClick: events.add);
+      await click(tester);
+      await click(tester);
+      expect(events.single, isA<MapEventDoubleClick>());
+      expect(recognizer.deltas, hasLength(1));
+    });
+
+    for (final first in [kPrimaryMouseButton, kSecondaryMouseButton]) {
+      testWidgets(
+        'a right click after a click with button $first is no double click',
+        (tester) async {
+          await pumpMap(tester, onDoubleClick: events.add);
+          await click(tester, buttons: first);
+          await click(tester, buttons: kSecondaryMouseButton);
+          recognizer.wait(1000);
+          expect(events.map((event) => event.runtimeType), [
+            if (first == kPrimaryMouseButton)
+              MapEventClick
+            else
+              MapEventSecondaryClick,
+            MapEventSecondaryClick,
+          ]);
+          expect(recognizer.deltas, isEmpty);
+        },
+      );
+    }
+
+    testWidgets('a click waits for the double tap interval', (tester) async {
+      await pumpMap(tester);
+      await click(tester);
+      expect(events, isEmpty);
+      recognizer.wait(1000);
+      expect(events.single, isA<MapEventClick>());
+    });
+  });
+
+  group('deferred drags', () {
+    testWidgets('a drag waits at its slop for onDragStart, without a move', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      await pumpMap(
+        tester,
+        onDragStart: (event) {
+          events.add(event);
+          return gate.future;
+        },
+      );
+      final touch = await tester.startGesture(_center);
+      for (var i = 0; i < 10; i++) {
+        recognizer.wait(16);
+        await touch.moveBy(const Offset(4, 0));
+      }
+      expect(events.whereType<MapEventDragStart>(), hasLength(1));
+      expect(
+        recognizer.results.any((result) => result.pointerGestureActive),
+        isFalse,
+      );
+      // Released before the decision: no tap, and no pan.
+      await touch.up();
+      recognizer.wait(1000);
+      gate.complete();
+      await tester.pump();
+      expect(events.whereType<MapEventClick>(), isEmpty);
+      expect(
+        recognizer.results.any((result) => result.pointerGestureActive),
+        isFalse,
+      );
+    });
+
+    testWidgets('a prevented drag moves nothing', (tester) async {
+      await pumpMap(tester, onDragStart: (event) => event.preventDefault());
+      final touch = await tester.startGesture(_center);
+      for (var i = 0; i < 10; i++) {
+        recognizer.wait(16);
+        await touch.moveBy(const Offset(4, 0));
+      }
+      await touch.up();
+      expect(events.whereType<MapEventDrag>(), isNotEmpty);
+      expect(
+        recognizer.results.any((result) => result.pointerGestureActive),
+        isFalse,
+      );
+    });
+
+    testWidgets('an allowed drag pans', (tester) async {
+      await pumpMap(tester, onDragStart: (_) {});
+      final touch = await tester.startGesture(_center);
+      for (var i = 0; i < 10; i++) {
+        recognizer.wait(16);
+        await touch.moveBy(const Offset(4, 0));
+      }
+      expect(recognizer.results.last.pointerGestureActive, isTrue);
+      await touch.up();
+    });
+  });
+
+  group('arena', () {
+    Widget inList(Widget map) => ListView(
+      children: [
+        SizedBox(height: 600, child: map),
+        const SizedBox(height: 600),
+      ],
+    );
+
+    double scrolled(WidgetTester tester) =>
+        tester.state<ScrollableState>(find.byType(Scrollable)).position.pixels;
+
+    Future<void> dragUp(WidgetTester tester) async {
+      final touch = await tester.startGesture(_center);
+      for (var i = 0; i < 20; i++) {
+        recognizer.wait(16);
+        await touch.moveBy(const Offset(0, -10));
+      }
+      await touch.up();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the map claims a drag before a list around it', (
+      tester,
+    ) async {
+      await pumpMap(tester, around: inList);
+      await dragUp(tester);
+      expect(scrolled(tester), 0);
+      expect(
+        recognizer.results.any((result) => result.pointerGestureActive),
+        isTrue,
+      );
+    });
+
+    testWidgets('a list takes the drags of a map that cannot pan', (
+      tester,
+    ) async {
+      await pumpMap(
+        tester,
+        movements: const MapMovements(pan: false),
+        around: inList,
+      );
+      await dragUp(tester);
+      expect(scrolled(tester), greaterThan(0));
+    });
+  });
+}

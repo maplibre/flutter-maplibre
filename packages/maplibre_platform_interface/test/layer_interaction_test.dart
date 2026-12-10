@@ -8,6 +8,7 @@ import 'package:maplibre_platform_interface/src/layer/annotation_manager.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'shared/recording_style_backend.dart';
+import 'shared/test_gestures.dart';
 
 const _size = Size(800, 600);
 const _center = Offset(400, 300);
@@ -23,29 +24,11 @@ Offset _toScreen(Geographic point) => Offset(
   _center.dy - point.lat * 1000 / 360,
 );
 
-class _Camera implements GestureCameraSink {
-  Offset panned = Offset.zero;
-
-  @override
-  void gestureStart() {}
-
-  @override
-  void gestureUpdate(GestureCameraUpdate update) {
-    if (update.pans) panned += update.panTo! - update.panFrom!;
-  }
-
-  @override
-  void gestureEnd({GestureVelocity velocity = GestureVelocity.zero}) {}
-
-  @override
-  void stepBy(GestureCameraUpdate step) {}
-}
-
 /// Renders the point features of the layers where [_toScreen] puts them.
 class _State extends MapLibreMapState {
   _State(this.sink);
 
-  final _Camera sink;
+  final TestGestureCamera sink;
 
   /// Completes the queries once set, to test a slow query.
   Completer<void>? queryGate;
@@ -71,7 +54,9 @@ class _State extends MapLibreMapState {
   }
 
   @override
-  GestureCameraSink get gestureCamera => sink;
+  MapGestureDetectorBuilder get gestureDetector =>
+      (context, handlers, child) =>
+          TestGestureDetector(handlers: handlers, camera: sink, child: child);
 
   @override
   Geographic toLngLat(Offset screenLocation) => _toLngLat(screenLocation);
@@ -168,7 +153,7 @@ class _Style extends StyleController {
 }
 
 class _Platform extends MapLibrePlatform with MockPlatformInterfaceMixin {
-  final camera = _Camera();
+  final camera = TestGestureCamera();
   late _State state;
 
   @override
