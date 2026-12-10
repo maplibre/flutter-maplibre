@@ -215,7 +215,7 @@ void runTests() {
 
       expect(
         await map.controller.queryRenderedFeatures(
-          const .line([Offset(0, 1), Offset(10, 1)]),
+          .line(const [Offset(0, 1), Offset(10, 1)]),
         ),
         isEmpty,
       );

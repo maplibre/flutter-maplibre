@@ -621,15 +621,23 @@ void main() {
         const QueryGeometry.rect(rect).hashCode,
       );
       const line = [Offset(1, 2), Offset(3, 4)];
-      expect(const QueryGeometry.line(line), QueryGeometry.line(List.of(line)));
+      expect(QueryGeometry.line(line), QueryGeometry.line(List.of(line)));
       expect(
-        const QueryGeometry.line(line).hashCode,
+        QueryGeometry.line(line).hashCode,
         QueryGeometry.line(List.of(line)).hashCode,
       );
       expect(
-        const QueryGeometry.line(line),
-        isNot(const QueryGeometry.line([Offset(1, 2)])),
+        QueryGeometry.line(line),
+        isNot(QueryGeometry.line(const [Offset(1, 2), Offset(3, 5)])),
       );
+      expect(
+        () => QueryGeometry.line(const [Offset(1, 2)]),
+        throwsArgumentError,
+      );
+      final points = List.of(line);
+      final geometry = QueryGeometry.line(points) as QueryGeometryLine;
+      points.add(Offset.zero);
+      expect(geometry.points, line);
       expect(const QueryGeometry.viewport(), const QueryGeometry.viewport());
       expect(
         const QueryGeometry.viewport(),

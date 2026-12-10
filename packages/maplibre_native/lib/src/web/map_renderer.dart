@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:js_interop';
-import 'dart:js_interop_unsafe';
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/foundation.dart';
@@ -175,6 +174,7 @@ final class MapRenderer {
     } on Object {
       await map?.release();
       await runtime?.release();
+      _loseContext(canvas);
       rethrow;
     }
     return renderer =
@@ -292,14 +292,16 @@ final class MapRenderer {
   /// Flutter hit-tests every pointer and recognizes the gestures; an opaque
   /// platform view would win every pointer the arena sweeps.
   ///
-  /// A right click, or a Ctrl click, on the map rotates it instead of opening
-  /// the browser's context menu.
+  /// A right click on the map rotates it instead of opening the browser's
+  /// context menu. So does a Ctrl click, which opens the menu only on macOS:
+  /// elsewhere no `contextmenu` event would clear the flag.
   Widget buildView() => Listener(
     behavior: HitTestBehavior.translucent,
     onPointerDown: (event) => _blocksContextMenu =
         event.kind == PointerDeviceKind.mouse &&
         (event.buttons & kSecondaryMouseButton != 0 ||
-            HardwareKeyboard.instance.isControlPressed),
+            defaultTargetPlatform == TargetPlatform.macOS &&
+                HardwareKeyboard.instance.isControlPressed),
     child: HtmlElementView(
       viewType: viewType,
       hitTestBehavior: PlatformViewHitTestBehavior.transparent,
@@ -390,15 +392,18 @@ final class MapRenderer {
     await _session.release();
     await _map.release();
     await _runtime.release();
-    // Browsers allow a few live WebGL contexts per page, and would keep this
-    // one until the canvas is collected.
-    final gl = _canvas.getContext('webgl2') ?? _canvas.getContext('webgl');
-    if (gl != null) {
-      gl
-          .callMethodVarArgs<JSObject?>('getExtension'.toJS, [
-            'WEBGL_lose_context'.toJS,
-          ])
-          ?.callMethod<JSAny?>('loseContext'.toJS);
-    }
+    _loseContext(_canvas);
+  }
+
+  /// Releases the WebGL context of [canvas] now. Browsers allow a few live
+  /// WebGL contexts per page, and would keep it until the canvas is
+  /// collected.
+  static void _loseContext(web.HTMLCanvasElement canvas) {
+    final gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+    // WebGL 1 and 2 contexts share `getExtension`.
+    final extension = (gl as web.WebGL2RenderingContext?)?.getExtension(
+      'WEBGL_lose_context',
+    ) as web.WEBGL_lose_context?;
+    extension?.loseContext();
   }
 }

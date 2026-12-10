@@ -418,7 +418,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
             // Always there too, for the same reason.
             child: Focus(
               focusNode: _focusNode,
-              canRequestFocus: gestures.keyboard,
+              canRequestFocus: gestures.keyboard || _boxPointer != null,
               onKeyEvent: _onKeyEvent,
               child: Stack(
                 alignment: Alignment.topLeft,
@@ -560,8 +560,12 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
         _gestures.boxZoom &&
         _movements.zoom &&
         _boxPointer == null) {
-      _boxPointer = event.pointer;
+      // The map takes the focus for Escape, which cancels the box.
+      setState(() => _boxPointer = event.pointer);
       _boxStart = event.localPosition;
+      _focusNode
+        ..canRequestFocus = true
+        ..requestFocus();
       _dragDownPosition = null;
       return;
     }
@@ -614,7 +618,9 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
 
   void _onPointerMove(PointerMoveEvent event) {
     if (event.pointer == _boxPointer) {
-      final start = _boxStart!;
+      // After Escape, the pointer does nothing until it is released.
+      final start = _boxStart;
+      if (start == null) return;
       // A box starts once the pointer leaves the click's slop.
       if (_box == null &&
           (event.localPosition - start).distance <= kTouchSlop) {
@@ -684,7 +690,12 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
   }
 
   void _stopBoxZoom() {
-    _boxPointer = null;
+    setState(() => _boxPointer = null);
+    _cancelBoxZoom();
+  }
+
+  /// Hides the box; its pointer stays with the box zoom until it is released.
+  void _cancelBoxZoom() {
     _boxStart = null;
     if (_box == null) return;
     setState(() => _box = null);
@@ -711,8 +722,8 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
   KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final keyboard = HardwareKeyboard.instance;
-    if (event.logicalKey == LogicalKeyboardKey.escape && _boxPointer != null) {
-      _stopBoxZoom();
+    if (event.logicalKey == LogicalKeyboardKey.escape && _boxStart != null) {
+      _cancelBoxZoom();
       return KeyEventResult.handled;
     }
     if (!_gestures.keyboard ||
@@ -1057,8 +1068,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
         _gestures.fling &&
         !_quickZooming &&
         !_shoving &&
-        _secondaryPointer == null &&
-        _boxPointer == null;
+        _secondaryPointer == null;
     if (!flings) return _endGesture();
     final pinch = _scaleZoomed || _scaleRotated
         ? _pinchTracker.getVelocity().pixelsPerSecond

@@ -558,6 +558,56 @@ void main() {
       expect(camera.updates, isEmpty);
     });
 
+    testWidgets('after escape, the rest of the drag does nothing', (
+      tester,
+    ) async {
+      await pumpMap(tester);
+      await tester.tapAt(_center, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      await simulateKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      final gesture = await tester.startGesture(
+        const Offset(100, 100),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveTo(const Offset(300, 200));
+      await tester.pump();
+      await simulateKeyDownEvent(LogicalKeyboardKey.escape);
+      await simulateKeyUpEvent(LogicalKeyboardKey.escape);
+      await gesture.moveTo(const Offset(400, 300));
+      await gesture.moveTo(const Offset(500, 400));
+      await tester.pump();
+      expect(find.byType(DecoratedBox), findsNothing);
+      await gesture.up();
+      await simulateKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(camera.calls, isEmpty);
+    });
+
+    testWidgets('escape cancels a box zoom without the keyboard gestures', (
+      tester,
+    ) async {
+      await pumpMap(tester, gestures: const MapGestures(keyboard: false));
+      await simulateKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      final gesture = await tester.startGesture(
+        const Offset(100, 100),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveTo(const Offset(300, 200));
+      await tester.pump();
+      await simulateKeyDownEvent(LogicalKeyboardKey.escape);
+      await simulateKeyUpEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(find.byType(DecoratedBox), findsNothing);
+      await gesture.up();
+      await simulateKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(camera.steps, isEmpty);
+      // The map gives the focus back, so the keys still don't move it.
+      await simulateKeyDownEvent(LogicalKeyboardKey.arrowLeft);
+      await simulateKeyUpEvent(LogicalKeyboardKey.arrowLeft);
+      expect(camera.calls, isEmpty);
+    });
+
     testWidgets('keys move a map that a click focused', (tester) async {
       await pumpMap(tester);
       await simulateKeyDownEvent(LogicalKeyboardKey.arrowLeft);

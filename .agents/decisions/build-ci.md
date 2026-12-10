@@ -10,8 +10,9 @@
   that mln-rs builds from in the `maplibre_native_ffi` version that
   `maplibre_native` pins, so the API offers exactly what the engine renders.
   It looks up the mln-rs commit of that ffi release and downloads its
-  `tools/style-codegen/v8.json`; the spec isn't committed. A test fails
-  when the generated files name another ffi version. Outside the workspace, the binding's build hook doesn't run
+  `tools/style-codegen/v8.json`; the spec isn't committed. A test of
+  `maplibre_native` fails when the generated files name another ffi
+  version. Outside the workspace, the binding's build hook doesn't run
   during code generation. jnigen uses the example app's Gradle classpath.
   The Kotlin API takes and returns only Android types (`Context`,
   `Surface`), which jnigen binds as stubs, so classes compiled against any
