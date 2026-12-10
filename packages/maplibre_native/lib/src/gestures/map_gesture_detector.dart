@@ -233,7 +233,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
           }),
           child: Focus(
             focusNode: _focusNode,
-            canRequestFocus: _gestures.keyboard,
+            canRequestFocus: _gestures.keyboard || _box != null,
             onKeyEvent: _onKeyEvent,
             child: Stack(
               alignment: Alignment.topLeft,
@@ -432,7 +432,15 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
             result.boxZoom.max.toOffset(),
           )
         : null;
-    if (box != _box) setState(() => _box = box);
+    if (box == _box) return;
+    // A box takes the focus for Escape, even without the keyboard gestures,
+    // and gives it back when it ends.
+    if (_box == null && box != null) {
+      _focusNode
+        ..canRequestFocus = true
+        ..requestFocus();
+    }
+    setState(() => _box = box);
   }
 
   bool _isSecondary(int id) =>

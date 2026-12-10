@@ -402,34 +402,44 @@ void main() {
     });
   });
 
-  testWidgets('the box of a box zoom shows, and Escape stops it', (
-    tester,
-  ) async {
-    await pumpMap(tester);
-    final mouse = await tester.startGesture(
-      _center,
-      kind: PointerDeviceKind.mouse,
-    );
-    target.onResult?.call(
-      mln.GestureResult(
-        boxZoomActive: true,
-        boxZoom: const mln.ScreenBox(
-          min: mln.ScreenPoint(x: 100, y: 100),
-          max: mln.ScreenPoint(x: 200, y: 150),
+  for (final keyboard in [true, false]) {
+    testWidgets('the box of a box zoom shows, and Escape stops it '
+        '(keyboard: $keyboard)', (tester) async {
+      await pumpMap(tester, gestures: MapGestures(keyboard: keyboard));
+      final mouse = await tester.startGesture(
+        _center,
+        kind: PointerDeviceKind.mouse,
+      );
+      target.onResult?.call(
+        mln.GestureResult(
+          boxZoomActive: true,
+          boxZoom: const mln.ScreenBox(
+            min: mln.ScreenPoint(x: 100, y: 100),
+            max: mln.ScreenPoint(x: 200, y: 150),
+          ),
         ),
-      ),
-    );
-    await tester.pump();
-    final box = find.byType(DecoratedBox);
-    expect(tester.getRect(box), const Rect.fromLTRB(100, 100, 200, 150));
-    target.respond = (_) => mln.GestureResult();
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
-    expect(target.of<mln.GestureInputPointerCancel>(), hasLength(1));
-    expect(box, findsNothing);
-    await mouse.up();
-    expect(target.of<mln.GestureInputPointerUp>(), isEmpty);
-  });
+      );
+      await tester.pump();
+      final box = find.byType(DecoratedBox);
+      expect(tester.getRect(box), const Rect.fromLTRB(100, 100, 200, 150));
+      target.respond = (_) => mln.GestureResult();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(target.of<mln.GestureInputPointerCancel>(), hasLength(1));
+      expect(box, findsNothing);
+      // The rest of the drag does nothing.
+      final moves = target.of<mln.GestureInputPointerMove>().length;
+      await mouse.moveBy(const Offset(100, 100));
+      expect(target.of<mln.GestureInputPointerMove>(), hasLength(moves));
+      await mouse.up();
+      expect(target.of<mln.GestureInputPointerUp>(), isEmpty);
+      // The box gives the focus back.
+      if (!keyboard) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        expect(target.of<mln.GestureInputDelta>(), isEmpty);
+      }
+    });
+  }
 
   test('wheel pixels scale by the pixel ratio on the web but on macOS', () {
     expect(
