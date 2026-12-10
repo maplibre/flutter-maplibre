@@ -1399,12 +1399,13 @@ void runTests() {
 
     testWidgets('turns label placement transitions off and on', (tester) async {
       // The map fades labels over the style's transition duration, long
-      // enough here for software renderers to show frames of the fade.
+      // enough here for slow software renderers and debug web builds, which
+      // read a frame about once a second, to show frames of the fade.
       MapOptions options(String backgroundId) => MapOptions(
         style: MapStyle.json(
           jsonEncode({
             'version': 8,
-            'transition': {'duration': 2000, 'delay': 0},
+            'transition': {'duration': 3000, 'delay': 0},
             'sources': <String, Object>{},
             'layers': [
               {
@@ -1478,13 +1479,12 @@ void runTests() {
       }
 
       // The frames from zooming in until the icon at the center is drawn in
-      // full, and back out until it is hidden.
+      // full, and back out until it is hidden: both fade.
       Future<List<List<int>>> showIcon() async {
         await map.controller.moveCamera(const CameraUpdate.position(zoom: 4.9));
         final frames = await framesUntil((green) => green <= 70);
         await map.controller.moveCamera(const CameraUpdate.position(zoom: 4));
-        await framesUntil((green) => green >= 215);
-        return frames;
+        return [...frames, ...await framesUntil((green) => green >= 215)];
       }
 
       // Frames that show the icon partly faded in.
