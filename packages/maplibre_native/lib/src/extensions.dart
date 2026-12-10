@@ -476,6 +476,26 @@ extension RequestHeadersExt on RequestHeaders {
   );
 }
 
+/// Extension methods for [GestureCameraUpdate].
+extension GestureCameraUpdateExt on GestureCameraUpdate {
+  /// This step as a delta of the gesture recognizer, which eases a
+  /// [discrete] one.
+  mln.GestureInput toMln({required bool discrete}) {
+    final around = this.around;
+    return mln.GestureInput.delta(
+      mln.GestureDelta(
+        hasAnchor: around != null,
+        anchor: around?.toMln() ?? const mln.ScreenPoint(),
+        discrete: discrete,
+        pan: pans ? (panTo! - panFrom!).toMln() : const mln.ScreenPoint(),
+        zoom: zoomBy,
+        bearing: rotateBy,
+        pitch: pitchBy,
+      ),
+    );
+  }
+}
+
 /// Extension methods for the [GestureMomentum] record.
 extension GestureMomentumMlnExt on GestureMomentum {
   /// This momentum as the friction decay of the gesture recognizer. Infinite

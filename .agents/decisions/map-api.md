@@ -83,20 +83,18 @@
   style layer, `RenderedFeature.layerId`. The webview's `*Async` overloads went with the
   webview package.
 - **One `queryRenderedFeatures(QueryGeometry, {layerIds, filter})`, like
-  the C API.** `QueryGeometry` is sealed: `.point`, `.rect` and
-  `.viewport`. The C API also queries along a screen line string, which is
-  not exposed. The C API has no viewport geometry, so `.viewport` queries a
+  the C API.** `QueryGeometry` is sealed: `.point`, `.rect`,
+  `.line` (the C API's screen line string) and `.viewport`. The C API has no viewport geometry, so `.viewport` queries a
   box of the map's extent. `filter` is a typed `Expression<bool>`, the
   type of layer filters. `RenderedFeature.geometry` is a geobase `Geometry`,
   parsed from the GeoJSON that both platforms report, like sources and
   offline regions. `querySourceFeatures(sourceId, {sourceLayer, filter})`
   takes one source layer and passes it as the C API's list. A missing
   source returns no features.
-- **`MapOptions.localIdeographFontFamily` defaults to `'sans-serif'`, as
-  gl-js and MapLibre's iOS and Android SDKs draw CJK locally by default.**
-  Null or an empty string draws the style's glyphs. Any name turns on the
+- **`MapOptions.localIdeographs` is a `bool`, on by default, as gl-js and
+  MapLibre's iOS and Android SDKs draw CJK locally by default.** It is the
   map option `localIdeographsEnabled`, which draws CJK with the system's
-  fonts that the platform's font matcher picks; the names are not used, as
+  fonts that the platform's font matcher picks; it takes no font names, as
   the C API takes font files, not families. Without it, glyphs that fail to load still come from the
   system's fonts (the map option `systemFontsEnabled`, on by default).
 - **An app drives the camera through the named constructor

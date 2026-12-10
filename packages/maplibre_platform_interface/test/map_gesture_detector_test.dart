@@ -16,6 +16,7 @@ class _RecordingCamera implements GestureCameraSink {
   final calls = <String>[];
   final updates = <GestureCameraUpdate>[];
   final zooms = <(double, Offset)>[];
+  final steps = <GestureCameraUpdate>[];
   GestureVelocity? endVelocity;
 
   @override
@@ -34,9 +35,10 @@ class _RecordingCamera implements GestureCameraSink {
   }
 
   @override
-  void zoomBy(double levels, Offset around) {
-    calls.add('zoomBy');
-    zooms.add((levels, around));
+  void stepBy(GestureCameraUpdate step) {
+    calls.add('stepBy');
+    steps.add(step);
+    if (step.zoomBy != 0) zooms.add((step.zoomBy, step.around!));
   }
 
   Offset get panned => updates
@@ -425,7 +427,7 @@ void main() {
       await tester.sendEventToBinding(pointer.scroll(const Offset(0, -450)));
       expect(camera.zooms.single.$1, closeTo(1, 1e-9));
       expect(camera.zooms.single.$2, _center);
-      expect(camera.calls, ['zoomBy']);
+      expect(camera.calls, ['stepBy']);
     });
 
     test('wheel deltas are scaled back to CSS pixels on web', () {
@@ -506,6 +508,100 @@ void main() {
       expect(camera.calls.where((c) => c == 'start'), hasLength(1));
       expect(camera.calls.last, 'end');
       expect(camera.endVelocity, GestureVelocity.zero);
+    });
+
+    testWidgets('shift and left drag zooms into the box', (tester) async {
+      await pumpMap(tester);
+      await simulateKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      final gesture = await tester.startGesture(
+        const Offset(100, 100),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveTo(const Offset(300, 200));
+      await tester.pump();
+      // The box shows while it is drawn.
+      expect(
+        tester.getRect(find.byType(DecoratedBox)),
+        const Rect.fromLTRB(100, 100, 300, 200),
+      );
+      await gesture.up();
+      await simulateKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(find.byType(DecoratedBox), findsNothing);
+      expect(camera.updates, isEmpty);
+      // A box of 200 × 100 in a map of 800 × 600 moves to the center and
+      // zooms in twice: its width fills the map first.
+      final step = camera.steps.single;
+      expect(step.panFrom, const Offset(200, 150));
+      expect(step.panTo, _center);
+      expect(step.zoomBy, closeTo(2, 1e-9));
+      expect(step.around, _center);
+    });
+
+    testWidgets('escape cancels a box zoom', (tester) async {
+      await pumpMap(tester);
+      await tester.tapAt(_center, kind: PointerDeviceKind.mouse);
+      await simulateKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      final gesture = await tester.startGesture(
+        const Offset(100, 100),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveTo(const Offset(300, 200));
+      await tester.pump();
+      await simulateKeyDownEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(find.byType(DecoratedBox), findsNothing);
+      await gesture.up();
+      await simulateKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(camera.steps, isEmpty);
+      expect(camera.updates, isEmpty);
+    });
+
+    testWidgets('keys move a map that a click focused', (tester) async {
+      await pumpMap(tester);
+      await simulateKeyDownEvent(LogicalKeyboardKey.arrowLeft);
+      // Without the focus, the map takes no keys.
+      expect(camera.steps, isEmpty);
+
+      await tester.tapAt(_center, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      for (final key in [
+        LogicalKeyboardKey.arrowLeft,
+        LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.equal,
+        LogicalKeyboardKey.minus,
+      ]) {
+        await simulateKeyDownEvent(key);
+        await simulateKeyUpEvent(key);
+      }
+      await simulateKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      for (final key in [
+        LogicalKeyboardKey.equal,
+        LogicalKeyboardKey.arrowRight,
+        LogicalKeyboardKey.arrowUp,
+      ]) {
+        await simulateKeyDownEvent(key);
+        await simulateKeyUpEvent(key);
+      }
+      await simulateKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      expect(camera.steps, [
+        const GestureCameraUpdate(panFrom: Offset.zero, panTo: Offset(100, 0)),
+        const GestureCameraUpdate(panFrom: Offset.zero, panTo: Offset(0, -100)),
+        const GestureCameraUpdate(zoomBy: 1, around: _center),
+        const GestureCameraUpdate(zoomBy: -1, around: _center),
+        const GestureCameraUpdate(zoomBy: 2, around: _center),
+        const GestureCameraUpdate(rotateBy: 15, around: _center),
+        const GestureCameraUpdate(pitchBy: 10, around: _center),
+      ]);
+    });
+
+    testWidgets('keys do nothing without MapGestures.keyboard', (tester) async {
+      await pumpMap(tester, gestures: const MapGestures(keyboard: false));
+      await tester.tapAt(_center, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      await simulateKeyDownEvent(LogicalKeyboardKey.arrowLeft);
+      expect(camera.steps, isEmpty);
     });
 
     testWidgets('two fingers side by side dragged up tilt', (tester) async {

@@ -1338,40 +1338,39 @@ void runTests() {
 
     /// A style of one label, 東京, whose glyph server refuses every request,
     /// so that only the device's fonts can draw it.
-    MapOptions cjkLabel({String? localIdeographFontFamily = 'sans-serif'}) =>
-        MapOptions(
-          style: MapStyle.json(
-            jsonEncode({
-              'version': 8,
-              'glyphs': 'http://127.0.0.1:9/{fontstack}/{range}.pbf',
-              'sources': {
-                'point': {
-                  'type': 'geojson',
-                  'data': {
-                    'type': 'Point',
-                    'coordinates': [0, 0],
-                  },
-                },
+    MapOptions cjkLabel({bool localIdeographs = true}) => MapOptions(
+      style: MapStyle.json(
+        jsonEncode({
+          'version': 8,
+          'glyphs': 'http://127.0.0.1:9/{fontstack}/{range}.pbf',
+          'sources': {
+            'point': {
+              'type': 'geojson',
+              'data': {
+                'type': 'Point',
+                'coordinates': [0, 0],
               },
-              'layers': [
-                {
-                  'id': 'label',
-                  'type': 'symbol',
-                  'source': 'point',
-                  'layout': {
-                    'text-field': '東京',
-                    'text-font': ['Noto Sans Regular'],
-                  },
-                },
-              ],
-            }),
-          ),
-          initCamera: const CameraUpdate.position(
-            center: Geographic(lon: 0, lat: 0),
-            zoom: 4,
-          ),
-          localIdeographFontFamily: localIdeographFontFamily,
-        );
+            },
+          },
+          'layers': [
+            {
+              'id': 'label',
+              'type': 'symbol',
+              'source': 'point',
+              'layout': {
+                'text-field': '東京',
+                'text-font': ['Noto Sans Regular'],
+              },
+            },
+          ],
+        }),
+      ),
+      initCamera: const CameraUpdate.position(
+        center: Geographic(lon: 0, lat: 0),
+        zoom: 4,
+      ),
+      localIdeographs: localIdeographs,
+    );
 
     testWidgets('draws CJK labels with the device fonts by default', (
       tester,
@@ -1389,7 +1388,7 @@ void runTests() {
     ) async {
       final map = await pumpMap(
         tester,
-        options: cjkLabel(localIdeographFontFamily: null),
+        options: cjkLabel(localIdeographs: false),
       );
       // Only a map that asks the glyph server for the label sees it refuse.
       await map.waitForEvent<MapEventError>(

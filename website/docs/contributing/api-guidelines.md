@@ -73,7 +73,7 @@ shorthands, and a new form is a new constructor.
 | `MapStyle`       | `.url`, `.json`, `.asset`, `.file`                           |
 | `CameraUpdate`   | `.position`, `.bounds`, `.points`, `.geometry`              |
 | `CameraAnimation`| `.ease`, `.fly`                                             |
-| `QueryGeometry`  | `.point`, `.rect`, `.viewport`                              |
+| `QueryGeometry`  | `.point`, `.rect`, `.line`, `.viewport`                     |
 | `GeoJsonData`    | `.featureCollection`, `.feature`, `.geometry`, `.json`, `.text` |
 | `MarkerIcon`     | `.iconData`, `.asset`, `.bytes`, `.provider`, `.named`, `.expression` |
 

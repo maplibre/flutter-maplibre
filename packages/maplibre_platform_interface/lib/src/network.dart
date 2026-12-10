@@ -49,8 +49,9 @@ class RequestHeaders {
 
   /// The headers to send, by name.
   ///
-  /// Header names ignore letter case. Headers that the platform manages, such
-  /// as `Host`, `User-Agent` or `Range`, can't be set. On web, the browser
+  /// Header names ignore letter case. `User-Agent` replaces the map's own,
+  /// except on web, where the browser sets it. Headers that the HTTP client
+  /// manages, such as `Host` or `Range`, can't be set. On web, the browser
   /// asks the server for permission (a CORS preflight) before a cross-origin
   /// request with custom headers.
   final Map<String, String> headers;

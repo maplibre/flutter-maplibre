@@ -27,9 +27,8 @@ class LocalCjkFontsPage extends StatelessWidget {
                   center: Geographic(lon: 139.767, lat: 35.681),
                   zoom: 13,
                 ),
-                // The default, 'sans-serif', also draws with the device's
-                // fonts; null draws the style's glyphs.
-                localIdeographFontFamily: "'Hiragino Sans', sans-serif",
+                // The device's fonts draw CJK by default;
+                // `localIdeographs: false` draws the style's glyphs.
               ),
               children: const [
                 MapScalebar(),

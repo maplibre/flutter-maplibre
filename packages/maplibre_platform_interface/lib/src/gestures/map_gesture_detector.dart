@@ -27,6 +27,13 @@ const _shoveDegreesPerPixel = 0.25;
 /// tilts the map.
 const _shoveSlop = 10.0;
 
+/// Logical pixels that an arrow key pans, degrees that Shift and a left or
+/// right arrow rotate and that Shift and an up or down arrow tilt, as in
+/// MapLibre GL JS.
+const _keyPanPixels = 100.0;
+const _keyRotateDegrees = 15.0;
+const _keyPitchDegrees = 10.0;
+
 /// A long press that only one finger can make.
 ///
 /// The long press recognizer times the first finger alone, and when its
@@ -95,8 +102,10 @@ class _LongClickSemantics extends SemanticsGestureDelegate {
 /// Flutter hit-tests the pointers, so widgets over the map keep theirs. The
 /// gestures follow the platform conventions: a drag pans, a pinch zooms and
 /// twists, a scroll wheel and a double tap zoom, a double tap and drag zooms,
-/// two fingers side by side dragged vertically tilt, and a right-button or
-/// Ctrl + left-button mouse drag rotates and tilts. A long click is a hold of
+/// two fingers side by side dragged vertically tilt, a right-button or
+/// Ctrl + left-button mouse drag rotates and tilts, a Shift + left-button
+/// drag zooms into a box, and the keyboard moves a map that a click
+/// focused. A long click is a hold of
 /// one finger: a second finger landing during the hold ends it, and leaves
 /// the fingers to the pinch, twist or tilt. [gestures] turns them off one by
 /// one, and [movements] limits what they may change.
@@ -263,6 +272,15 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
   Offset? _quickZoomAnchor;
   var _quickZooming = false;
 
+  // Box zoom: the mouse pointer that draws the box, where it went down, and
+  // the box so far.
+  int? _boxPointer;
+  Offset? _boxStart;
+  Rect? _box;
+
+  /// Takes the keys while the map has the focus.
+  final _focusNode = FocusNode(debugLabel: 'MapGestureDetector');
+
   /// Where the second tap of a double tap went down.
   Offset? _doubleTapPosition;
 
@@ -296,6 +314,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
   @override
   void dispose() {
     _endGesture();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -396,7 +415,33 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
             onScaleStart: scales ? _onScaleStart : null,
             onScaleUpdate: scales ? _onScaleUpdate : null,
             onScaleEnd: scales ? _onScaleEnd : null,
-            child: widget.child,
+            // Always there too, for the same reason.
+            child: Focus(
+              focusNode: _focusNode,
+              canRequestFocus: gestures.keyboard,
+              onKeyEvent: _onKeyEvent,
+              child: Stack(
+                alignment: Alignment.topLeft,
+                fit: StackFit.passthrough,
+                children: [
+                  widget.child,
+                  if (_box case final box?)
+                    Positioned.fromRect(
+                      rect: box,
+                      child: const IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Color(0x80FFFFFF),
+                            border: Border.fromBorderSide(
+                              BorderSide(color: Color(0xFF202020), width: 2),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -465,7 +510,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
           (event?.defaultPrevented ?? false)) {
         return;
       }
-      _camera.zoomBy(1, position);
+      _camera.stepBy(GestureCameraUpdate(zoomBy: 1, around: position));
     }
 
     if (pending == null) {
@@ -496,11 +541,30 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
         return;
     }
     if (levels == 0 || !levels.isFinite) return;
-    _camera.zoomBy(levels, event.localPosition);
+    _camera.stepBy(
+      GestureCameraUpdate(zoomBy: levels, around: event.localPosition),
+    );
   }
 
   void _onPointerDown(PointerDownEvent event) {
     _pointers.add(event.pointer);
+    // A click focuses the map for the keyboard, as in a browser. A touch
+    // doesn't, so that it doesn't close the on-screen keyboard.
+    if (event.kind == PointerDeviceKind.mouse && _gestures.keyboard) {
+      _focusNode.requestFocus();
+    }
+    if (event.kind == PointerDeviceKind.mouse &&
+        event.buttons == kPrimaryMouseButton &&
+        HardwareKeyboard.instance.isShiftPressed &&
+        !HardwareKeyboard.instance.isControlPressed &&
+        _gestures.boxZoom &&
+        _movements.zoom &&
+        _boxPointer == null) {
+      _boxPointer = event.pointer;
+      _boxStart = event.localPosition;
+      _dragDownPosition = null;
+      return;
+    }
     _dragDownPosition = switch (event.kind) {
       PointerDeviceKind.touch =>
         _touchPointers.isEmpty ? event.localPosition : null,
@@ -549,6 +613,16 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
   }
 
   void _onPointerMove(PointerMoveEvent event) {
+    if (event.pointer == _boxPointer) {
+      final start = _boxStart!;
+      // A box starts once the pointer leaves the click's slop.
+      if (_box == null &&
+          (event.localPosition - start).distance <= kTouchSlop) {
+        return;
+      }
+      setState(() => _box = Rect.fromPoints(start, event.localPosition));
+      return;
+    }
     if (event.pointer == _quickZoomPointer) {
       _onQuickZoomMove(event);
       return;
@@ -578,6 +652,11 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
 
   void _onPointerEnd(PointerEvent event) {
     _pointers.remove(event.pointer);
+    if (event.pointer == _boxPointer) {
+      final box = _box;
+      _stopBoxZoom();
+      if (event is PointerUpEvent && box != null) _zoomToBox(box);
+    }
     if (_pointers.isEmpty) _scaleHeld = false;
     _shovePosition.remove(event.pointer);
     if (_shoveStart.containsKey(event.pointer)) _stopShove();
@@ -602,6 +681,96 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     if (tapped) _clearDoubleClick();
     _touchDownPosition = null;
     if (event.pointer == _quickZoomPointer) _stopQuickZoom();
+  }
+
+  void _stopBoxZoom() {
+    _boxPointer = null;
+    _boxStart = null;
+    if (_box == null) return;
+    setState(() => _box = null);
+  }
+
+  /// Centers [box] and zooms until it fills the map.
+  void _zoomToBox(Rect box) {
+    final size = context.size;
+    if (size == null || box.width < 1 || box.height < 1) return;
+    final center = size.center(Offset.zero);
+    final levels =
+        log(min(size.width / box.width, size.height / box.height)) / ln2;
+    _camera.stepBy(
+      GestureCameraUpdate(
+        panFrom: _movements.pan ? box.center : null,
+        panTo: _movements.pan ? center : null,
+        zoomBy: levels,
+        around: _movements.pan ? center : box.center,
+      ),
+    );
+  }
+
+  /// Moves the camera by the arrow, `+` and `-` keys, as in MapLibre GL JS.
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final keyboard = HardwareKeyboard.instance;
+    if (event.logicalKey == LogicalKeyboardKey.escape && _boxPointer != null) {
+      _stopBoxZoom();
+      return KeyEventResult.handled;
+    }
+    if (!_gestures.keyboard ||
+        keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
+    final shift = keyboard.isShiftPressed;
+    final movements = _movements;
+    final center = context.size?.center(Offset.zero);
+    final key = event.logicalKey;
+    final step = switch (key) {
+      LogicalKeyboardKey.equal ||
+      LogicalKeyboardKey.add ||
+      LogicalKeyboardKey.numpadAdd when movements.zoom => GestureCameraUpdate(
+        zoomBy: shift ? 2 : 1,
+        around: center,
+      ),
+      LogicalKeyboardKey.minus || LogicalKeyboardKey.numpadSubtract
+          when movements.zoom =>
+        GestureCameraUpdate(zoomBy: shift ? -2 : -1, around: center),
+      LogicalKeyboardKey.arrowLeft || LogicalKeyboardKey.arrowRight
+          when shift && movements.rotate =>
+        GestureCameraUpdate(
+          rotateBy: key == LogicalKeyboardKey.arrowLeft
+              ? -_keyRotateDegrees
+              : _keyRotateDegrees,
+          around: center,
+        ),
+      LogicalKeyboardKey.arrowUp || LogicalKeyboardKey.arrowDown
+          when shift && movements.pitch =>
+        GestureCameraUpdate(
+          pitchBy: key == LogicalKeyboardKey.arrowUp
+              ? _keyPitchDegrees
+              : -_keyPitchDegrees,
+          around: center,
+        ),
+      // The arrow shows more of the map in its direction, so the content
+      // moves the other way.
+      LogicalKeyboardKey.arrowLeft ||
+      LogicalKeyboardKey.arrowRight ||
+      LogicalKeyboardKey.arrowUp ||
+      LogicalKeyboardKey.arrowDown when !shift && movements.pan =>
+        GestureCameraUpdate(
+          panFrom: Offset.zero,
+          panTo: switch (key) {
+            LogicalKeyboardKey.arrowLeft => const Offset(_keyPanPixels, 0),
+            LogicalKeyboardKey.arrowRight => const Offset(-_keyPanPixels, 0),
+            LogicalKeyboardKey.arrowUp => const Offset(0, _keyPanPixels),
+            _ => const Offset(0, -_keyPanPixels),
+          },
+        ),
+      _ => null,
+    };
+    if (step == null) return KeyEventResult.ignored;
+    _camera.stepBy(step);
+    return KeyEventResult.handled;
   }
 
   /// Zooms by the vertical drag of a double tap's second touch: down zooms
@@ -793,7 +962,12 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     _lastRotation = details.rotation;
     // A quick zoom, tilt, or mouse rotation drives the camera while its
     // pointers also reach the scale recognizer.
-    if (_quickZooming || _shoving || _secondaryPointer != null) return;
+    if (_quickZooming ||
+        _shoving ||
+        _secondaryPointer != null ||
+        _boxPointer != null) {
+      return;
+    }
     final gestures = _gestures;
     final movements = _movements;
 
@@ -883,7 +1057,8 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
         _gestures.fling &&
         !_quickZooming &&
         !_shoving &&
-        _secondaryPointer == null;
+        _secondaryPointer == null &&
+        _boxPointer == null;
     if (!flings) return _endGesture();
     final pinch = _scaleZoomed || _scaleRotated
         ? _pinchTracker.getVelocity().pixelsPerSecond

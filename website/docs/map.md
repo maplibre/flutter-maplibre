@@ -9,7 +9,7 @@ description: 'Map options, camera updates and animations, gestures, feature quer
 ## Map options
 
 `MapOptions` configures a `MapLibreMap`. Every option except `initCamera` and
-`localIdeographFontFamily` can change at any time, for
+`localIdeographs` can change at any time, for
 example with `setState()`, and the map follows:
 
 ```dart
@@ -38,7 +38,7 @@ MapLibreMap(
 | `maxBounds`             | The area the whole view stays in.                                               |
 | `movements`             | What the user may change, see [Gestures](#gestures).                            |
 | `gestures`              | Which gestures move the map, see [Gestures](#gestures).                         |
-| `localIdeographFontFamily` | Draw CJK ideographs, kana and Hangul with the device's fonts, a CSS font-family list, instead of downloading the style's glyphs. Defaults to `'sans-serif'`; `null` draws the style's glyphs. Only read once. |
+| `localIdeographs` | Draw CJK ideographs, kana and Hangul with the device's fonts instead of downloading the style's glyphs. Defaults to `true`; `false` draws the style's glyphs. Only read once. |
 
 ## Initial camera
 
@@ -155,6 +155,10 @@ options decide what they do, and everything is on by default:
 | `doubleTapDrag` | Double tap and drag up or down                                | zoom              |
 | `secondaryDrag` | Drag with the right mouse button or Ctrl + left button        | rotate, pitch     |
 | `twoFingerDrag` | Drag two fingers side by side up or down                      | pitch             |
+| `boxZoom`       | Shift + drag with the left mouse button; Escape cancels       | pan, zoom         |
+| `keyboard`      | Arrow keys, `+` and `-`; with Shift, arrows rotate and tilt   | pan, zoom, rotate, pitch |
+
+The keyboard moves the map once a mouse click on it gave it the focus.
 
 A pinch rotates the map only once its fingers twist more than
 `MapGestures.rotateThreshold`, 15 degrees by default, so that zooming and
@@ -185,8 +189,8 @@ map does.
 ## Query features
 
 `queryRenderedFeatures` returns the features drawn at a screen position
-(`QueryGeometry.point`), in a rectangle (`.rect`) or anywhere in the map
-(`.viewport`), optionally only from some layers or matching a filter:
+(`QueryGeometry.point`), in a rectangle (`.rect`), along a line (`.line`) or
+anywhere in the map (`.viewport`), optionally only from some layers or matching a filter:
 
 ```dart
 onClick: (event) async {

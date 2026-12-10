@@ -46,10 +46,10 @@ macOS.
 
 - `StyleController.setProjection` (globe, vertical perspective) and
   `StyleController.light` now work on every platform, not only on web.
-- Off web, `MapOptions.localIdeographFontFamily` now draws CJK labels with
-  the device's fonts on every platform, not only on iOS and macOS. Off web,
-  only whether the option is set matters: the font names aren't used. Set it
-  to `null` to draw the style's glyphs.
+- `MapOptions.localIdeographFontFamily` is now the `bool`
+  `MapOptions.localIdeographs`, on by default, which draws CJK labels with
+  the device's fonts on every platform. The system picks the fonts, so
+  replace a font-family list with `true`, and `null` with `false`.
 - After a fling, the map glides with the momentum of mln-rs on every
   platform, including web. A bearing that ends within 7° of north snaps to
   north. A scroll wheel or a double tap zooms in eased steps, and quick wheel

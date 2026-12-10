@@ -20,13 +20,13 @@ abstract interface class GestureCameraSink {
   /// [GestureVelocity.zero] if it should not fling.
   void gestureEnd({GestureVelocity velocity = GestureVelocity.zero});
 
-  /// Zooms in by [levels] (out if negative) around [around] outside of a
-  /// continuous gesture, as for a scroll wheel or a double tap. The step
-  /// eases, and merges with the steps that follow quickly.
-  void zoomBy(double levels, Offset around);
+  /// Moves the camera by one discrete [step] outside of a continuous
+  /// gesture, as for a scroll wheel notch, a double tap, a box zoom or a key.
+  /// The step eases, and merges with the steps that follow quickly.
+  void stepBy(GestureCameraUpdate step);
 }
 
-/// One step of a continuous map gesture, in logical pixels of the map.
+/// One step of a map gesture, in logical pixels of the map.
 @immutable
 class GestureCameraUpdate {
   /// Creates a gesture step.

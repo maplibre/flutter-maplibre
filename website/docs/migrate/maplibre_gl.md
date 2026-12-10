@@ -92,7 +92,7 @@ instead of `LatLngBounds`.
 | `onMapIdle`                                 | `onIdle`                                                       |
 
 Every option of `MapOptions` except `initCamera` and
-`localIdeographFontFamily` can change with `setState()`; those two are read
+`localIdeographs` can change with `setState()`; those two are read
 once when the map is created. A new `style` loads the style, and
 `onStyleLoaded` is called again.
 

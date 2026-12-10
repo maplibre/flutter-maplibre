@@ -1,9 +1,13 @@
 import 'dart:async';
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
+import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_native/src/logging.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
@@ -26,7 +30,9 @@ final class MapRenderer {
     this.viewType,
     this._canvas,
     this._extent,
-  );
+  ) {
+    web.window.addEventListener('contextmenu', _onContextMenu);
+  }
 
   static var _nextViewId = 0;
 
@@ -285,10 +291,31 @@ final class MapRenderer {
   ///
   /// Flutter hit-tests every pointer and recognizes the gestures; an opaque
   /// platform view would win every pointer the arena sweeps.
-  Widget buildView() => HtmlElementView(
-    viewType: viewType,
-    hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+  ///
+  /// A right click, or a Ctrl click, on the map rotates it instead of opening
+  /// the browser's context menu.
+  Widget buildView() => Listener(
+    behavior: HitTestBehavior.translucent,
+    onPointerDown: (event) => _blocksContextMenu =
+        event.kind == PointerDeviceKind.mouse &&
+        (event.buttons & kSecondaryMouseButton != 0 ||
+            HardwareKeyboard.instance.isControlPressed),
+    child: HtmlElementView(
+      viewType: viewType,
+      hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+    ),
   );
+
+  /// Whether the next `contextmenu` event of the page comes from a pointer
+  /// that went down on this map. Flutter receives the pointer before the
+  /// browser fires the event, which follows the press or the release.
+  var _blocksContextMenu = false;
+
+  late final JSFunction _onContextMenu = ((web.Event event) {
+    if (!_blocksContextMenu) return;
+    _blocksContextMenu = false;
+    event.preventDefault();
+  }).toJS;
 
   /// The captures that wait for the next frame.
   final _captures = <Completer<web.HTMLCanvasElement?>>[];
@@ -359,8 +386,19 @@ final class MapRenderer {
       capture.complete(null);
     }
     _captures.clear();
+    web.window.removeEventListener('contextmenu', _onContextMenu);
     await _session.release();
     await _map.release();
     await _runtime.release();
+    // Browsers allow a few live WebGL contexts per page, and would keep this
+    // one until the canvas is collected.
+    final gl = _canvas.getContext('webgl2') ?? _canvas.getContext('webgl');
+    if (gl != null) {
+      gl
+          .callMethodVarArgs<JSObject?>('getExtension'.toJS, [
+            'WEBGL_lose_context'.toJS,
+          ])
+          ?.callMethod<JSAny?>('loseContext'.toJS);
+    }
   }
 }

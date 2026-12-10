@@ -38,7 +38,7 @@ class _Camera implements GestureCameraSink {
   void gestureEnd({GestureVelocity velocity = GestureVelocity.zero}) {}
 
   @override
-  void zoomBy(double levels, Offset around) {}
+  void stepBy(GestureCameraUpdate step) {}
 }
 
 /// Renders the point features of the layers where [_toScreen] puts them.
