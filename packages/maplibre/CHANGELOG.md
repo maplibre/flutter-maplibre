@@ -41,6 +41,10 @@
   tilts a map that a click focused (`MapGestures.boxZoom`, `keyboard`).
 - `QueryGeometry.line` queries the features along a line.
 - `RequestHeaders` can set `User-Agent`. Not on web.
+- The style API follows the style spec of mln-rs: `Expression.pitch`,
+  `bearing`, `interpolateOklch` and `interpolateOklab`,
+  `FillStyleLayer.roundedCornerDistance`, `RasterStyleLayer.layerBlend` and
+  more blend modes.
 
 ### Bug Fixes
 

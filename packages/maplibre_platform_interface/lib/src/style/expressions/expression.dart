@@ -215,6 +215,22 @@ sealed class Expression<T> {
     Map<num, Expression<Color>> stops,
   ) => _interpolate('interpolate-lab', interpolation, input, stops);
 
+  /// Like [interpolate], for colors in the OKLCH color space (spec:
+  /// `interpolate-oklch`).
+  static Expression<Color> interpolateOklch(
+    Interpolation interpolation,
+    Expression<num> input,
+    Map<num, Expression<Color>> stops,
+  ) => _interpolate('interpolate-oklch', interpolation, input, stops);
+
+  /// Like [interpolate], for colors in the OKLab color space (spec:
+  /// `interpolate-oklab`).
+  static Expression<Color> interpolateOklab(
+    Interpolation interpolation,
+    Expression<num> input,
+    Map<num, Expression<Color>> stops,
+  ) => _interpolate('interpolate-oklab', interpolation, input, stops);
+
   /// The mathematical constant ln(2) (spec: `ln2`).
   static Expression<num> ln2() => const Call(['ln2']);
 
@@ -300,6 +316,12 @@ sealed class Expression<T> {
 
   /// The zoom level of the map (spec: `zoom`).
   static Expression<num> zoom() => const Call(['zoom']);
+
+  /// The pitch of the map in degrees (spec: `pitch`).
+  static Expression<num> pitch() => const Call(['pitch']);
+
+  /// The bearing of the map in degrees (spec: `bearing`).
+  static Expression<num> bearing() => const Call(['bearing']);
 
   /// The density at a point of a heatmap, for its color (spec:
   /// `heatmap-density`).
