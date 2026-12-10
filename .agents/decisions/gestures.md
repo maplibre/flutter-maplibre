@@ -110,16 +110,23 @@
   every platform, and annotation dragging through the recognizer, which its
   deferred drag decisions (mln-rs #1309) made possible. The shared map
   state in `maplibre_platform_interface` only hands the platform a
-  `MapGestureHandlers` (`MapLibreMapState.buildGestureDetector`): the
-  gesture options and the event callbacks it needs, null while nothing
-  listens, so it needs no recognizer of its own.
+  `MapGestureHandlers` (`MapLibreMapState.gestureDetector`, null on a
+  platform without one, so that one member says whether the map reports
+  clicks): the gesture options and the event callbacks it needs, null
+  while nothing listens, so it needs no recognizer of its own.
 - **The recognizer takes part in Flutter's gesture arena.** A member of the
   arena (`_MapPointerRecognizer`) forwards the pointers and claims them once
   the recognizer reports `pointerGestureActive`, a long press, or a drag that
   reports its events, also when that drag holds the camera, so that the
-  feature drag of an annotation layer stays with the map. Until then a
-  scroll view around the map can win a drag along its axis; a pointer that
-  the arena gives to another member goes to the recognizer as a cancel.
+  feature drag of an annotation layer stays with the map. The
+  recognizer's slop (9 px for touch, 4 px for a mouse) is below Flutter's
+  18 px (`kTouchSlop`), so the map takes every drag that starts on it while
+  it can pan, as in GL JS; a scroll view around the map only wins the drags
+  that the map can't do, and a future cooperative gestures option would
+  have to hold the map back. A pointer that the arena gives to another
+  member goes to the recognizer as a cancel. Scroll wheels and trackpad
+  scale signals go through `pointerSignalResolver`, so a scroll view
+  around the map doesn't scroll with them.
   Flutter hit-tests every pointer, so widgets over the map keep theirs.
 - **`MapGestureDetector` ticks the recognizer and tracks the camera move
   of its gestures (`_NativeGestures` of `map_state.dart`).** It ticks on the
@@ -151,15 +158,16 @@
 - **A click waits out the double tap interval only while a double tap
   means something:** the recognizer's `singleTap` is the click while
   `onDoubleClick` is set or the double tap zooms, otherwise its `tap` is,
-  at once. A tap of the secondary mouse button is `onSecondaryClick`.
+  at once. A tap of the secondary mouse button is `onSecondaryClick`; as
+  in browsers, which fire `dblclick` only for the primary button, a pair
+  with a secondary tap is no double tap, and its primary tap gets its click.
 - **`MapEventDoubleClick.preventDefault()` stops the double tap zoom**, as
   in gl-js, rather than a `bool` return: a `bool?` callback rejects
   `(e) => setState(...)` and warns on block bodies without a return.
   `onDoubleClick` returns `FutureOr<void>` so it can query features first.
-  While it is set, the recognizer only reports double taps, and the
-  detector zooms in by one level around the tap, as a discrete delta, once
-  the callback is done and didn't prevent it. A double tap and drag zooms
-  without asking.
+  The recognizer only reports double taps, and the detector zooms in by
+  one level around the tap, as a discrete delta, once the callback is done
+  and didn't prevent it. A double tap and drag zooms without asking.
 - **The gestures follow the recognizer's conventions**, its defaults: a
   right-button or Ctrl + left-button drag turns the map 0.5° per pixel to
   the right and tilts it 0.5° per pixel up, two fingers turn, zoom and tilt

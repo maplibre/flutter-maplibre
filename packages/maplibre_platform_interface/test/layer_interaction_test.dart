@@ -54,14 +54,9 @@ class _State extends MapLibreMapState {
   }
 
   @override
-  bool get recognizesGestures => true;
-
-  @override
-  Widget buildGestureDetector(
-    BuildContext context,
-    MapGestureHandlers handlers,
-    Widget child,
-  ) => TestGestureDetector(handlers: handlers, camera: sink, child: child);
+  MapGestureDetectorBuilder get gestureDetector =>
+      (context, handlers, child) =>
+          TestGestureDetector(handlers: handlers, camera: sink, child: child);
 
   @override
   Geographic toLngLat(Offset screenLocation) => _toLngLat(screenLocation);

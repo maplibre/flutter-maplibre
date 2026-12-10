@@ -122,14 +122,12 @@ class MapLibreMapStateNative extends MapLibreMapState {
   late final _gestures = _NativeGestures(this);
 
   @override
-  bool get recognizesGestures => true;
-
-  @override
-  Widget buildGestureDetector(
-    BuildContext context,
-    MapGestureHandlers handlers,
-    Widget child,
-  ) => MapGestureDetector(handlers: handlers, target: _gestures, child: child);
+  MapGestureDetectorBuilder get gestureDetector =>
+      (context, handlers, child) => MapGestureDetector(
+        handlers: handlers,
+        target: _gestures,
+        child: child,
+      );
 
   @override
   Widget buildPlatformWidget(BuildContext context) {
@@ -1191,14 +1189,14 @@ class _NativeGestures implements MapGestureTarget {
       _pointerGesture = result.pointerGestureActive;
       _syncGesture();
     }
-    final zoomsOnTaps = _options?.gestures;
-    for (final event in result.events) {
-      if ((event is mln.GestureEventDoubleTap &&
-              (zoomsOnTaps?.doubleTap.enabled ?? true)) ||
-          (event is mln.GestureEventTwoFingerTap &&
-              (zoomsOnTaps?.twoFingerTap.enabled ?? true))) {
-        _beginStep();
-      }
+    // The recognizer zooms out on a two-finger tap itself; the detector
+    // zooms on double taps with a discrete delta.
+    final options = _options;
+    if (options != null &&
+        options.gestures.twoFingerTap.enabled != false &&
+        options.axes.zoom.enabled != false &&
+        result.events.any((event) => event is mln.GestureEventTwoFingerTap)) {
+      _beginStep();
     }
     _schedule(result);
     onResult?.call(result);

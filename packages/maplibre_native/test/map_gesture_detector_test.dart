@@ -174,9 +174,8 @@ void main() {
       expect(options.axes.zoom.enabled, isTrue);
       expect(options.axes.pan.glides, isFalse);
       expect(options.metrics.pinchRotateThreshold, 3);
-      expect(options.gestures.doubleTap.enabled, isTrue);
-      await pumpMap(tester, onDoubleClick: events.add);
-      expect(target.options!.gestures.doubleTap.enabled, isFalse);
+      // The detector zooms on double taps itself.
+      expect(options.gestures.doubleTap.enabled, isFalse);
     });
   });
 
@@ -381,6 +380,29 @@ void main() {
       expect(step.discrete, isTrue);
       expect(step.zoom, closeTo(1, 1e-9));
       expect(step.anchor, _center.toMln());
+    });
+
+    testWidgets('a scroll wheel over a map in a list zooms only the map', (
+      tester,
+    ) async {
+      await pumpMap(
+        tester,
+        around: (map) => ListView(
+          children: [
+            SizedBox(height: 600, child: map),
+            const SizedBox(height: 600),
+          ],
+        ),
+      );
+      await tester.sendEventToBinding(
+        const PointerScrollEvent(position: _center, scrollDelta: Offset(0, 90)),
+      );
+      await tester.pump();
+      expect(target.of<mln.GestureInputDelta>(), hasLength(1));
+      expect(
+        tester.state<ScrollableState>(find.byType(Scrollable)).position.pixels,
+        0,
+      );
     });
 
     testWidgets('keys move a map that a click focused', (tester) async {

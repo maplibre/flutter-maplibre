@@ -97,6 +97,24 @@ class _Pointer {
   Offset position;
 }
 
+/// A tap that the recognizer reported.
+class _Tap {
+  const _Tap(this.position, {required this.secondary, required this.waits});
+
+  final Offset position;
+
+  /// Whether it is a tap of the secondary mouse button.
+  final bool secondary;
+
+  /// Whether its click waits for the single tap.
+  final bool waits;
+}
+
+/// How many released pointers the detector remembers. The recognizer
+/// reports a pointer's tap with its release, so only the pointers released
+/// together with it matter; drags leave theirs until they are pushed out.
+const _maxReleased = 16;
+
 class _MapGestureDetectorState extends State<MapGestureDetector> {
   /// The pointers that the recognizer tracks.
   final _pointers = <int, _Pointer>{};
@@ -137,10 +155,6 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
 
   MapMovements get _movements => _handlers.movements;
 
-  /// Whether the map zooms on double taps after asking `onDoubleClick`,
-  /// instead of the recognizer zooming at once.
-  bool get _hostZoomsOnDoubleTap => _handlers.onDoubleClick != null;
-
   /// Whether a click waits until it can't be a double tap.
   bool get _clickWaitsForDoubleTap =>
       _handlers.onDoubleClick != null ||
@@ -171,9 +185,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
   }
 
   void _applyOptions() {
-    widget.target.setOptions(
-      _gestures.toMln(_movements, hostZoomsOnDoubleTap: _hostZoomsOnDoubleTap),
-    );
+    widget.target.setOptions(_gestures.toMln(_movements));
   }
 
   @override
@@ -376,8 +388,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
   void _release(int id, _Pointer pointer) {
     if (id == _dragPointer) _endDrag(position: pointer.position);
     _released[id] = pointer.secondary;
-    // Taps come at most a double tap's interval after the release.
-    while (_released.length > 16) {
+    while (_released.length > _maxReleased) {
       _released.remove(_released.keys.first);
     }
     if (_pointers.isEmpty) _held = false;
@@ -407,17 +418,34 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     for (final event in result.events) {
       switch (event) {
         case mln.GestureEventTap(:final value):
-          final secondary = _isSecondary(value.id);
-          if (secondary) {
-            _emitSecondaryClick(value.position.toOffset());
-          } else if (!_clickWaitsForDoubleTap) {
-            _emitClick(value.position.toOffset());
+          final tap = _Tap(
+            value.position.toOffset(),
+            secondary: _isSecondary(value.id),
+            waits: _clickWaitsForDoubleTap,
+          );
+          _released.remove(value.id);
+          _previousTap = _lastTap;
+          _lastTap = tap;
+          if (tap.secondary) {
+            // Browsers know double clicks only of the primary button, so a
+            // secondary tap ends the wait of the click before it.
+            _emitWaitingClick();
+            _emitSecondaryClick(tap.position);
+          } else if (tap.waits) {
+            _waitingClick ??= tap;
+          } else {
+            _emitClick(tap.position);
           }
-        case mln.GestureEventSingleTap(:final value)
-            when _clickWaitsForDoubleTap && !_isSecondary(value.id):
-          _emitClick(value.position.toOffset());
+        case mln.GestureEventSingleTap():
+          _emitWaitingClick();
         case mln.GestureEventDoubleTap(:final value):
-          _onDoubleTap(value.position.toOffset());
+          if (_previousTap?.secondary ?? false) {
+            // Not a double click either: the primary tap gets its click.
+            _emitWaitingClick();
+          } else if (!(_lastTap?.secondary ?? false)) {
+            _waitingClick = null;
+            _onDoubleTap(value.position.toOffset());
+          }
         case mln.GestureEventLongPress(:final value):
           _arena?.claim();
           _emitLongClick(value.position.toOffset());
@@ -441,6 +469,20 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
         ..requestFocus();
     }
     setState(() => _box = box);
+  }
+
+  /// The latest tap, and the one before, which a double tap pairs.
+  _Tap? _lastTap;
+  _Tap? _previousTap;
+
+  /// The primary tap whose click waits until it can't be a double tap.
+  _Tap? _waitingClick;
+
+  void _emitWaitingClick() {
+    final tap = _waitingClick;
+    if (tap == null) return;
+    _waitingClick = null;
+    _emitClick(tap.position);
   }
 
   bool _isSecondary(int id) =>
@@ -478,22 +520,25 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     );
   }
 
-  /// Asks `onDoubleClick`, then zooms in unless it prevented the zoom. The
-  /// recognizer zooms on double taps itself while nothing listens.
+  /// Asks `onDoubleClick`, then zooms in unless it prevented the zoom.
   void _onDoubleTap(Offset position) {
     final onDoubleClick = _handlers.onDoubleClick;
-    if (onDoubleClick == null) return;
-    MapEventDoubleClick? event;
-    FutureOr<void> result;
-    _handlers.emit(position, (point, screenPoint) {
-      event = MapEventDoubleClick(point: point, screenPoint: screenPoint);
-    });
-    final doubleClick = event;
-    if (doubleClick == null) return;
-    result = _guard(() => onDoubleClick(doubleClick), 'a double click');
+    MapEventDoubleClick? doubleClick;
+    if (onDoubleClick != null) {
+      _handlers.emit(position, (point, screenPoint) {
+        doubleClick = MapEventDoubleClick(
+          point: point,
+          screenPoint: screenPoint,
+        );
+      });
+    }
+    final event = doubleClick;
+    final result = onDoubleClick == null || event == null
+        ? null
+        : _guard(() => onDoubleClick(event), 'a double click');
     void zoomIn() {
       if (!mounted ||
-          doubleClick.defaultPrevented ||
+          (event?.defaultPrevented ?? false) ||
           !_gestures.doubleTap ||
           !_movements.zoom) {
         return;
@@ -641,7 +686,12 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
         return;
     }
     if (levels == 0 || !levels.isFinite) return;
-    _delta(zoom: levels, anchor: event.localPosition);
+    // The resolver gives the signal to the innermost widget that asks, so
+    // that a scroll view around the map doesn't scroll as well.
+    GestureBinding.instance.pointerSignalResolver.register(
+      event,
+      (event) => _delta(zoom: levels, anchor: event.localPosition),
+    );
   }
 
   void _onPanZoomStart(PointerPanZoomStartEvent event) {

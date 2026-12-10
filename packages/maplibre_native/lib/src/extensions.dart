@@ -492,13 +492,10 @@ extension PointerDeviceKindExt on PointerDeviceKind {
 extension MapGesturesExt on MapGestures {
   /// The options of the map's gesture recognizer for these gestures and
   /// [movements]. Everything else keeps the recognizer's defaults: its
-  /// momentum, north snap, slops and step eases. With [hostZoomsOnDoubleTap],
-  /// the recognizer reports double taps without zooming, so that the map can
-  /// ask `onDoubleClick` first.
-  mln.GestureOptions toMln(
-    MapMovements movements, {
-    required bool hostZoomsOnDoubleTap,
-  }) => mln.GestureOptions(
+  /// momentum, north snap, slops and step eases. The recognizer reports
+  /// double taps without zooming: the map zooms itself, after asking
+  /// `onDoubleClick`, and only for double taps of the primary button.
+  mln.GestureOptions toMln(MapMovements movements) => mln.GestureOptions(
     axes: mln.GestureAxes(
       pan: mln.GesturePanOptions(enabled: movements.pan, glides: fling),
       zoom: mln.GestureAxisOptions(enabled: movements.zoom, glides: fling),
@@ -514,9 +511,7 @@ extension MapGesturesExt on MapGestures {
         pitch: twoFingerDrag,
       ),
       tapDrag: mln.GestureTapDragOptions(enabled: doubleTapDrag),
-      doubleTap: mln.GestureTapZoomOptions(
-        enabled: doubleTap && !hostZoomsOnDoubleTap,
-      ),
+      doubleTap: const mln.GestureTapZoomOptions(enabled: false),
       twoFingerTap: mln.GestureTapZoomOptions(enabled: twoFingerTap),
       boxZoom: mln.GestureBoxZoomOptions(enabled: boxZoom),
     ),

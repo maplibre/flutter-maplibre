@@ -29,14 +29,9 @@ class _State extends MapLibreMapState {
   StyleController? get style => null;
 
   @override
-  bool get recognizesGestures => true;
-
-  @override
-  Widget buildGestureDetector(
-    BuildContext context,
-    MapGestureHandlers handlers,
-    Widget child,
-  ) => TestGestureDetector(handlers: handlers, camera: sink, child: child);
+  MapGestureDetectorBuilder get gestureDetector =>
+      (context, handlers, child) =>
+          TestGestureDetector(handlers: handlers, camera: sink, child: child);
 
   @override
   Widget buildPlatformWidget(BuildContext context) => const SizedBox.expand();

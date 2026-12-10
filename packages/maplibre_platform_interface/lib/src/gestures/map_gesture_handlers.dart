@@ -3,8 +3,17 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
+/// Wraps [child], the map's platform widget, in a platform's gesture
+/// detector, which moves the camera as [handlers] allow and reports their
+/// events. See [MapLibreMapState.gestureDetector].
+typedef MapGestureDetectorBuilder = Widget Function(
+  BuildContext context,
+  MapGestureHandlers handlers,
+  Widget child,
+);
+
 /// What the gestures of a map may do, and the map events they report, for
-/// the gesture detector of a platform ([MapLibreMapState.buildGestureDetector]).
+/// the gesture detector of a platform ([MapLibreMapState.gestureDetector]).
 ///
 /// The shared map state decides which events it needs: a callback is null
 /// while nothing listens, so that the detector can skip the work, such as

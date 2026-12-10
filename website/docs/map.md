@@ -167,9 +167,10 @@ A pinch rotates the map only once its fingers travel more than
 default, so that zooming and panning with two fingers doesn't turn the map
 by accident. Set it to 0 to rotate right away.
 
-A map inside a scroll view shares the pointers with it: the map takes them
-once its gesture starts, and until then the scroll view can take a drag
-that moves along its axis.
+A map inside a scroll view takes every drag that starts on it while it can
+pan; the scroll view only gets the drags that the map can't do, such as all
+of them with `MapMovements(pan: false)`. A scroll wheel over the map zooms
+the map and doesn't scroll the view.
 
 ```dart
 MapOptions(

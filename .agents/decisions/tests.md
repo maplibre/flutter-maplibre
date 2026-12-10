@@ -31,8 +31,11 @@
   `MapGestureTarget` that answers with made-up recognizer results**
   (`maplibre_native/test`), and the shared state's events against the
   `TestGestureDetector` of `maplibre_platform_interface/test/shared`, which
-  keeps the contract of `MapGestureHandlers`. The recognizer itself is
-  mln-rs's; `examples/integration_test/gestures_test.dart` checks each
+  keeps the contract of `MapGestureHandlers`. `gesture_recognizer_test.dart`
+  drives the detector with the real recognizer of the pinned ffi, without
+  rendering, on a clock the test moves: double taps, deferred drags and the
+  claim against a scroll view, so that an ffi bump that changes them fails
+  there. `examples/integration_test/gestures_test.dart` checks each
   platform's camera end to end.
 - **`linux/test/gl_texture_test.cc` checks the Linux zero-copy path without
   Flutter**, against stand-ins for the few Flutter functions the plugin

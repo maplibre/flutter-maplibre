@@ -35,7 +35,7 @@ macOS.
 | `OfflineTileCountLimitException`     | Removed. Regions have no tile count limit.            |
 | `MapLibreNativeView` (`maplibre_native`) | Removed. Use `MapLibreMap`.                      |
 | `MapOptions(fastPforEnabled: …)`     | Removed. MLT tiles that use FastPFOR always decode.   |
-| `GestureCameraSink`, `GestureCameraUpdate`, `GestureVelocity`, `MapGestureDetector` and the momentum constants (`maplibre_platform_interface`) | Removed. A platform builds its gesture detector in `MapLibreMapState.buildGestureDetector` from `MapGestureHandlers`. |
+| `GestureCameraSink`, `GestureCameraUpdate`, `GestureVelocity`, `MapGestureDetector` and the momentum constants (`maplibre_platform_interface`) | Removed. A platform builds its gesture detector in `MapLibreMapState.gestureDetector` from `MapGestureHandlers`. |
 
 ## 3. Behavior changes
 
@@ -63,6 +63,7 @@ macOS.
   of degrees; a value of 15 degrees is about 13 px for fingers 100 px
   apart. A double tap and drag zooms even when `onDoubleClick` prevents the
   double tap zoom. A two-finger tap zooms out (`MapGestures.twoFingerTap`).
-  A map in a scroll view takes the pointers once its gesture starts.
+  A map in a scroll view takes every drag that starts on it while it can
+  pan, and a scroll wheel over it doesn't scroll the view.
 - `MapOptions.minPitch` and `maxPitch` accept up to 180° on every platform,
   not only up to 60° off web and 85° on web.
