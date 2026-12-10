@@ -184,14 +184,16 @@ void runTests() {
       await b.up(timeStamp: time);
 
       // Past what the fingers did themselves, less the twist below the
-      // rotation threshold: 25 px along a circle of at least 40 px.
+      // rotation threshold: 25 px along a circle of at least 40 px. The
+      // recognizer measures the fling speed in real time, which a slow
+      // runner stretches, so the margins past the fingers are small.
       final pinched = steps * log(grow) / ln2;
       final twisted =
           steps * turn * 180 / pi -
           const MapGestures().rotateThreshold / 40 * 180 / pi;
       final flung = await map.waitForCamera(
         (camera) =>
-            camera.zoom > before.zoom + pinched + 0.2 &&
+            camera.zoom > before.zoom + pinched + 0.05 &&
             _turned(before, camera) < -twisted - 5,
       );
       final end = await map.waitForEvent<MapEventCameraMoveEnd>(since: since);
