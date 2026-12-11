@@ -98,9 +98,23 @@ abstract class StyleController implements Listenable {
 
   /// Runs [updates], whose changes to the style show in one frame.
   ///
-  /// [updates] must be synchronous: changes made after an `await` in it are
-  /// not part of the batch.
-  void batch(void Function() updates);
+  /// [updates] runs at once and must be synchronous: changes made after an
+  /// `await` in it are not part of the batch. The future completes when the
+  /// map has made every change of the batch. That is the way to wait for
+  /// changes that don't return a future, such as the setters of a
+  /// [StyleLayer]:
+  ///
+  /// ```dart
+  /// final roads = style.layers.get<LineStyleLayer>('roads')!;
+  /// await style.batch(() {
+  ///   roads.color = const .literal(Color(0xFFFF0000));
+  ///   roads.width = const .literal(4);
+  /// });
+  /// ```
+  ///
+  /// A change of the batch that the map rejects goes to [MapLibreLog], and
+  /// the others still apply.
+  Future<void> batch(void Function() updates);
 
   /// Switch label placement transitions on or off.
   ///

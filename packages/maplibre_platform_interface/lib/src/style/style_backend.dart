@@ -4,7 +4,10 @@ import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 /// state and check the arguments; these calls only reach the map.
 ///
 /// Calls must reach the map in the order they were made, and the methods that
-/// return a future must make their map call before their first `await`.
+/// return a future must make their map call before their first `await`. The
+/// future completes when the map ran the change, and fails if the map rejected
+/// it. The methods that return nothing don't wait for the map, and report a
+/// change that the map rejects to [MapLibreLog].
 ///
 /// {@category Style}
 abstract interface class StyleBackend {
@@ -15,7 +18,7 @@ abstract interface class StyleBackend {
   Future<void> removeLayer(String id);
 
   /// Moves the layer [id] below [belowLayerId] or to the top.
-  void moveLayer(String id, {String? belowLayerId});
+  Future<void> moveLayer(String id, {String? belowLayerId});
 
   /// Sets the property [name] of the style spec on the layer [layerId]. A null
   /// [value] resets it. [layout] tells whether it is a layout or a paint

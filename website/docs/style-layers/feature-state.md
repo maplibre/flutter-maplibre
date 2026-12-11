@@ -46,7 +46,8 @@ source, its source layer. `FeatureRef.of` takes them from a
 - `removeFeatureState` removes one key or the whole state of a feature, and
   `clearFeatureState` the state of every feature of a source (or of one
   source layer of a vector source).
-- The calls reach the map without waiting, in order with other changes.
+- The calls reach the map without waiting, in order with other changes. A
+  change that the map rejects goes to `MapLibreLog`.
 - The state stays while the source is on the map, also when its data
   changes. It goes with the source or the style, and with `updateTiles` and
   `updateTileJsonUrl`.

@@ -67,14 +67,14 @@ not covered.
 
 A layer you added, or one from `style.layers`, is its own controller. Its setters
 update the map without waiting for it, in order, so an animation can call them
-every frame:
+every frame. A change that the map rejects goes to `MapLibreLog`:
 
 ```dart
-final line = style.layers['route']! as LineStyleLayer;
+final line = style.layers.get<LineStyleLayer>('route')!;
 line.width = const .literal(4);
 line.visible = false;
 line.width = null; // back to the default
-line.moveBelow('labels');
+await line.moveBelow('labels');
 ```
 
 Getters return the value that is set or the default of the spec. A constant
@@ -90,11 +90,12 @@ a new style detaches the object; its setters then only change the object.
 A property with a transition has a typed one next to it, such as
 `line.colorTransition = const StyleTransition(duration: Duration(seconds: 1))`.
 
-To show several changes in one frame on every platform but web, use a batch. The callback
-must be synchronous:
+To show several changes in one frame, use a batch. The callback must be
+synchronous. Await the batch to wait until the map has made the changes, also
+those of setters:
 
 ```dart
-style.batch(() {
+await style.batch(() {
   line.visible = true;
   style.layers.move('route', belowLayerId: 'labels');
 });

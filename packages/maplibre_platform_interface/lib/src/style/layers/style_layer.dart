@@ -15,6 +15,8 @@ part 'style_light.g.dart';
 /// with [StyleLayers.add] or because it came from [StyleController.layers].
 /// From then on it is its own controller: its setters also update the map,
 /// fire-and-forget and in order, so an animation can call them every frame.
+/// A change that the map rejects goes to [MapLibreLog]. To wait until the map
+/// has the changes, make them in [StyleController.batch] and await it.
 /// Removing the layer or loading a new style detaches the object, after which
 /// its setters only change the object.
 ///
@@ -222,8 +224,9 @@ abstract class StyleLayer with _JsonProperties {
 
   /// Moves this layer below the layer [layerId], or to the top if it is null.
   /// See [StyleLayers.move].
-  void moveBelow(String? layerId) =>
-      _ownerOrWarn()?.move(id, belowLayerId: layerId);
+  Future<void> moveBelow(String? layerId) async {
+    await _ownerOrWarn()?.move(id, belowLayerId: layerId);
+  }
 
   /// The layer as the JSON of a style layer.
   Map<String, Object?> toJson() => {

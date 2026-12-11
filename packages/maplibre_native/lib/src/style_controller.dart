@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:maplibre_native/src/extensions.dart';
+import 'package:maplibre_native/src/logging.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
@@ -78,14 +79,50 @@ class StyleControllerNative extends StyleController
   }
 
   @override
-  void batch(void Function() updates) {
-    final discarding = _map.discarding;
-    discarding.beginCommandGroup();
+  Future<void> batch(void Function() updates) async {
+    late final Future<mln.CommandCompletion> ended;
+    _group(() {
+      updates();
+    }, onEnd: (end) => ended = end);
+    await ended;
+  }
+
+  /// Runs [updates] in one command group, so that their changes show in one
+  /// frame. [onEnd] gets the end of the group, which completes once the map
+  /// ran every command of the group.
+  void _group(
+    void Function() updates, {
+    void Function(Future<mln.CommandCompletion> end)? onEnd,
+  }) {
+    _map.discarding.beginCommandGroup();
     try {
       updates();
     } finally {
-      discarding.endCommandGroup();
+      final end = _map.endCommandGroup();
+      if (onEnd == null) {
+        _send(end, 'Ending a batch');
+      } else {
+        onEnd(end);
+      }
     }
+  }
+
+  /// Sends [command], a change that nobody waits for. The map runs it in
+  /// order with the other commands. If it fails, the failure goes to the map
+  /// log as [change], since there is no caller to throw to. Failures after
+  /// a newer style was set are dropped: the command reached that style.
+  void _send(Future<mln.CommandCompletion> command, String change) {
+    command.then<void>(
+      (_) {},
+      onError: (Object error) {
+        if (_replaced) return;
+        logToMap(
+          MapLogSeverity.error,
+          MapLogCategory.style,
+          '$change failed: $error',
+        );
+      },
+    );
   }
 
   @override
@@ -182,8 +219,9 @@ class StyleControllerNative extends StyleController
       _checkUnlessMissing(_map.removeStyleLayer(id));
 
   @override
-  void moveLayer(String id, {String? belowLayerId}) =>
-      _map.discarding.moveStyleLayer(id, beforeLayerId: belowLayerId);
+  Future<void> moveLayer(String id, {String? belowLayerId}) async {
+    await _map.moveStyleLayer(id, beforeLayerId: belowLayerId);
+  }
 
   // The command runs in order with later ones, so an animation doesn't wait
   // for each frame's update.
@@ -193,17 +231,22 @@ class StyleControllerNative extends StyleController
     String name,
     Object? value, {
     required bool layout,
-  }) => _map.discarding.setStyleLayerProperty(layerId, name, value);
+  }) => _send(
+    _map.setStyleLayerProperty(layerId, name, value),
+    'Setting "$name" of the layer "$layerId"',
+  );
 
   @override
-  void setFilter(String layerId, Object? filter) =>
-      _map.discarding.setStyleLayerProperty(layerId, 'filter', filter);
+  void setFilter(String layerId, Object? filter) => _send(
+    _map.setStyleLayerProperty(layerId, 'filter', filter),
+    'Setting the filter of the layer "$layerId"',
+  );
 
   @override
   void setZoomRange(String layerId, double minZoom, double maxZoom) {
-    final discarding = _map.discarding;
-    discarding.setStyleLayerProperty(layerId, 'minzoom', minZoom);
-    discarding.setStyleLayerProperty(layerId, 'maxzoom', maxZoom);
+    final change = 'Setting the zoom range of the layer "$layerId"';
+    _send(_map.setStyleLayerProperty(layerId, 'minzoom', minZoom), change);
+    _send(_map.setStyleLayerProperty(layerId, 'maxzoom', maxZoom), change);
   }
 
   @override
@@ -267,7 +310,7 @@ class StyleControllerNative extends StyleController
     bool usesSource(StyleLayer layer) => layer.toJson()['source'] == id;
     final discarding = _map.discarding;
     late final Future<void> added;
-    batch(() {
+    _group(() {
       for (final layer in all.where(usesSource)) {
         discarding.removeStyleLayer(layer.id);
       }
@@ -287,8 +330,10 @@ class StyleControllerNative extends StyleController
   }
 
   @override
-  void setFeatureState(FeatureRef feature, Map<String, Object?> state) =>
-      _map.discarding.setFeatureState(feature.toMln(), state);
+  void setFeatureState(FeatureRef feature, Map<String, Object?> state) => _send(
+    _map.setFeatureState(feature.toMln(), state),
+    'Setting the feature state of $feature',
+  );
 
   @override
   void removeFeatureState(
@@ -307,27 +352,35 @@ class StyleControllerNative extends StyleController
             id: id,
             sourceLayer: sourceLayer,
           ).toMln();
-    _map.discarding.removeFeatureState(selector.copyWith(stateKey: key ?? ''));
+    _send(
+      _map.removeFeatureState(selector.copyWith(stateKey: key ?? '')),
+      'Removing feature state of the source "$sourceId"',
+    );
   }
 
   @override
-  void setGlobalStateProperty(String name, Object? value) =>
-      _map.discarding.setGlobalStateProperty(name, value);
+  void setGlobalStateProperty(String name, Object? value) => _send(
+    _map.setGlobalStateProperty(name, value),
+    'Setting the global state "$name"',
+  );
 
   @override
   void setLight(Map<String, Object?> json) =>
-      _map.discarding.setStyleRootProperty('light', json);
+      _send(_map.setStyleRootProperty('light', json), 'Setting the light');
 
   /// Sets the duration and delay. The C API sets every option a call leaves
   /// out to its default, so this turns placement transitions on.
   @override
   void setTransition(StyleTransition transition) {
     onTransitionOptionsSet?.call();
-    _map.discarding.setStyleTransitionOptions(
-      mln.StyleTransitionOptions(
-        durationMs: transition.duration.inMicroseconds / 1000,
-        delayMs: transition.delay.inMicroseconds / 1000,
+    _send(
+      _map.setStyleTransitionOptions(
+        mln.StyleTransitionOptions(
+          durationMs: transition.duration.inMicroseconds / 1000,
+          delayMs: transition.delay.inMicroseconds / 1000,
+        ),
       ),
+      'Setting the transition',
     );
   }
 
@@ -510,15 +563,16 @@ class StyleControllerNative extends StyleController
   @override
   void setProjection(Expression<MapProjection> projection) {
     if (_replaced) return;
-    _map.discarding.setStyleRootProperty('projection', {
-      'type': projection.toJson(),
-    });
+    _send(
+      _map.setStyleRootProperty('projection', {'type': projection.toJson()}),
+      'Setting the projection',
+    );
   }
 
   @override
   void setStyleTerrain(Map<String, Object?>? json) {
     if (_replaced) return;
-    _map.discarding.setStyleRootProperty('terrain', json);
+    _send(_map.setStyleRootProperty('terrain', json), 'Setting the terrain');
   }
 
   @override

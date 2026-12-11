@@ -47,9 +47,16 @@
   MapLibre Native's parser doesn't read hex with alpha.
 - **A layer object on a map sends each change of its setters** (it is its
   own controller, see the API guidelines), fire-and-forget and in order
-  (`MapHandle.discarding.setStyleLayerProperty`, which also takes `filter`,
+  (`MapHandle.setStyleLayerProperty`, which also takes `filter`,
   `minzoom`, `maxzoom` and `visibility`).
   Removing the layer or replacing the style detaches the object.
+- **Every style change that returns no future (setters, feature state,
+  light, global state, transition, terrain, projection) still uses the
+  awaited form of the C API command, and logs a rejection to `MapLibreLog`
+  (category `style`).** The `discarding` form would drop the failure, and
+  nobody else can see it. Structural changes (`add`, `remove`, `move`,
+  source updates) return the command's future instead, as maplibre-compose
+  does for its suspend calls.
 - **`StyleController.layers` and `sources` are own classes, not a `Map` or
   `List`, served synchronously from a cache behind a `StyleBackend` that each
   platform implements.** The cache and the argument checks are in
@@ -61,8 +68,10 @@
   source changes (`applyTileJson`) and is kept apart from the source as
   specified, so that an update doesn't carry it over.
 - **`StyleController.batch` wraps its synchronous callback in a command
-  group, ended in `finally`.**
-  `AnnotationManager` uses it, so one rebuild shows in one frame.
+  group, ended in `finally`, and returns the future of the group's end.**
+  Commands run in order, so it completes once the map made every change of
+  the batch: the way to await setters, which as Dart setters can't return a
+  future. `AnnotationManager` uses it, so one rebuild shows in one frame.
 - **Style images have a size in logical pixels that the package keeps the
   same on every platform and screen.** `addImage` takes a `pixelRatio` of
   image pixels per logical pixel, 1 by default as in MapLibre GL JS, and

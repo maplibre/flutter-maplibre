@@ -30,7 +30,7 @@ class _Backend extends Mock implements StyleBackend {
   Future<void> removeLayer(String id) async => calls.add('removeLayer');
 
   @override
-  void moveLayer(String id, {String? belowLayerId}) =>
+  Future<void> moveLayer(String id, {String? belowLayerId}) async =>
       calls.add('moveLayer $id');
 
   @override
@@ -58,7 +58,7 @@ void main() {
       when(() => style.sources).thenReturn(sources);
       when(() => style.layers).thenReturn(layers);
       when(() => style.batch(any())).thenAnswer(
-        (invocation) =>
+        (invocation) async =>
             (invocation.positionalArguments.single as void Function())(),
       );
     });

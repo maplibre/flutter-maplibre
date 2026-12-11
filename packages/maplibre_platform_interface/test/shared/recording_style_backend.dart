@@ -35,8 +35,10 @@ class RecordingStyleBackend implements StyleBackend {
   }
 
   @override
-  void moveLayer(String id, {String? belowLayerId}) =>
-      calls.add('moveLayer $id below $belowLayerId');
+  Future<void> moveLayer(String id, {String? belowLayerId}) {
+    calls.add('moveLayer $id below $belowLayerId');
+    return _done();
+  }
 
   @override
   void setLayerProperty(

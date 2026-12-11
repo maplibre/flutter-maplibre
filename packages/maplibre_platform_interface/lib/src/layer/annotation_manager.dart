@@ -224,7 +224,7 @@ class AnnotationManager implements StyleOwner {
     if (style == null) return changes();
     _writing++;
     try {
-      style.batch(changes);
+      unawaited(style.batch(changes));
     } finally {
       _writing--;
     }
@@ -595,7 +595,9 @@ class AnnotationManager implements StyleOwner {
     for (final step in steps) {
       switch (step.kind) {
         case PlacementKind.move:
-          style.layers.move(step.id, belowLayerId: step.belowLayerId);
+          unawaited(
+            style.layers.move(step.id, belowLayerId: step.belowLayerId),
+          );
         case PlacementKind.add:
           final entry = onStyle[step.id]!;
           final styleLayer = entry._styleLayer = _createStyleLayer(entry);

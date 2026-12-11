@@ -25,6 +25,8 @@
 - `GestureCameraSink` and `MapGestureDetector` are removed from the platform
   interface; a platform builds its detector in
   `MapLibreMapState.gestureDetector`.
+- `StyleLayers.move`, `StyleLayer.moveBelow` and `StyleController.batch`
+  return a `Future` that completes once the map made the changes.
 
 ### Features
 
@@ -48,6 +50,10 @@
 - A two-finger tap zooms out (`MapGestures.twoFingerTap`), and a map in a
   scroll view keeps its drags and scroll wheel zooms.
 - `RequestHeaders` can set `User-Agent`. Not on web.
+- `style.layers.get<T>()` and `style.sources.get<T>()` return a layer or
+  source of a type.
+- Style changes that the map rejects, such as a layer property or feature
+  state, are logged to `MapLibreLog` instead of being dropped.
 - The style API follows the style spec of mln-rs: `Expression.pitch`,
   `bearing`, `interpolateOklch` and `interpolateOklab`,
   `FillStyleLayer.roundedCornerDistance`, `RasterStyleLayer.layerBlend`,

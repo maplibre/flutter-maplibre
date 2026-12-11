@@ -33,7 +33,7 @@ class _FakeStyle implements StyleController {
   StyleSources get sources => _sources();
 
   @override
-  void batch(void Function() updates) {
+  Future<void> batch(void Function() updates) async {
     batches++;
     updates();
   }
@@ -619,7 +619,7 @@ void main() {
         ]);
       });
 
-      test('cannot be removed or moved through the style', () {
+      test('cannot be removed or moved through the style', () async {
         expect(
           () => layers.remove('a'),
           throwsA(
@@ -630,8 +630,11 @@ void main() {
             ),
           ),
         );
-        expect(() => layers.move('a'), throwsA(isA<StateError>()));
-        expect(() => layers['b']!.moveBelow('a'), throwsA(isA<StateError>()));
+        await expectLater(layers.move('a'), throwsA(isA<StateError>()));
+        await expectLater(
+          layers['b']!.moveBelow('a'),
+          throwsA(isA<StateError>()),
+        );
         expect(ids(), ['a', 'b']);
       });
 
