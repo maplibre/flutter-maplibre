@@ -203,6 +203,63 @@ void main() {
       );
     });
 
+    test('compares camera limits by value', () {
+      // Built at run time, so that equal values are separate instances.
+      PitchLimit curve(double highPitch) => PitchLimit.curve(
+        highPitch: highPitch,
+        easing: Cubic(0, 0, 1, highPitch / 60),
+      );
+      expect(curve(60), curve(60));
+      expect(curve(60).hashCode, curve(60).hashCode);
+      expect(curve(60), isNot(curve(30)));
+      expect(curve(60), isNot(PitchLimit.standard));
+      final fixed = [
+        for (final p in [85.0, 85.0]) PitchLimit.fixed(p),
+      ];
+      expect(fixed.first, fixed.last);
+      expect(fixed.first.hashCode, fixed.last.hashCode);
+      expect(fixed.first, isNot(curve(85)));
+
+      final locked = [
+        for (final b in [90.0, 90.0]) BearingLimit.locked(b),
+      ];
+      expect(locked.first, locked.last);
+      expect(locked.first.hashCode, locked.last.hashCode);
+      final below = [
+        for (final z in [4.0, 4.0]) BearingLimit.lockedBelow(zoom: z),
+      ];
+      expect(below.first, below.last);
+      expect(below.first.hashCode, below.last.hashCode);
+      expect(below.first, isNot(BearingLimit.standard));
+      expect(const BearingLimit.free(), const BearingLimitFree());
+      expect(
+        const BearingLimit.free().hashCode,
+        const BearingLimitFree().hashCode,
+      );
+      expect(locked.first, isNot(const BearingLimit.free()));
+    });
+
+    test('limits the camera as mln-rs by default', () {
+      const options = MapOptions();
+      final pitch = options.maxPitch as PitchLimitCurve;
+      expect(
+        (pitch.lowZoom, pitch.highZoom, pitch.lowPitch, pitch.highPitch),
+        (3, 16, 0, 60),
+      );
+      expect(
+        (pitch.easing.a, pitch.easing.b, pitch.easing.c, pitch.easing.d),
+        (0.42, 0, 0.58, 1),
+      );
+      final bearing = options.bearingLimit as BearingLimitLockedBelow;
+      expect((bearing.zoom, bearing.bearing), (5.5, 0));
+      expect(options, isNot(const MapOptions(bearingLimit: .free())));
+      expect(options, isNot(const MapOptions(maxPitch: .fixed(60))));
+      expect(
+        options,
+        isNot(const MapOptions(textLanguage: Locale('sr', 'Cyrl'))),
+      );
+    });
+
     test('draws CJK with the device fonts by default, as gl-js', () {
       expect(const MapOptions().localIdeographs, isTrue);
     });
