@@ -114,6 +114,24 @@ Widget build(BuildContext context) {
 `trackingZoom` is the zoom the camera moves to when tracking starts, and
 `trackingDuration` how long it takes to follow a new location.
 
+`trackingAlignment` keeps the location at another point of the map than its
+center. `Alignment(0, 0.5)` keeps it halfway between the center and the
+bottom edge, so the map shows more of what lies ahead, as in a navigation
+app:
+
+```dart
+UserLocationLayer(
+  locations: locations,
+  tracking: UserLocationTracking.positionAndHeading,
+  trackingAlignment: const Alignment(0, 0.5),
+)
+```
+
+The layer sets the camera `padding` for it, so a pitched map also tilts
+around the location, and the padding stays when tracking stops. Without
+`trackingAlignment`, the location goes to the center of the padding that the
+camera has, for example one that keeps it clear of a bottom sheet.
+
 ## Style
 
 `style` changes how the location looks, with a `UserLocationStyle`:

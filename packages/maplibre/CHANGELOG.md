@@ -51,6 +51,8 @@
   to north when they end close to it.
 - Scroll wheel and double tap zoom ease the same way on every platform, and
   quick wheel notches merge into one smooth zoom.
+- `UserLocationLayer.trackingAlignment` keeps a tracked location away from
+  the center of the map, for example low on the screen for navigation.
 - `MapOptions.minPitch` and `maxPitch` accept up to 180° on every platform.
 - `WidgetLayer` markers follow the camera roll and the globe, and hide on its
   far side.

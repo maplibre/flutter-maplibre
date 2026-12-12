@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show EdgeInsets;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/map_renderer.dart';
@@ -137,6 +138,28 @@ void main() {
       expect(position.z, closeTo(z, 1e-9));
     });
   }
+
+  test('padding puts the center on a pitched, turned map', () async {
+    final map = await create();
+    const center = Geographic(lon: 11, lat: 47);
+    await map.updateCamera(
+      mln.CameraUpdate(
+        camera: const CameraUpdatePosition(
+          center: center,
+          zoom: 10,
+          bearing: 30,
+          pitch: 60,
+          padding: EdgeInsets.only(top: 30, right: 100),
+        ).toMln(),
+      ),
+    );
+    final converter = map.viewConverterCreate(view: map.getSnapshot().view);
+    addTearDown(converter.dispose);
+    final pixel = converter.pixelsForLatLngs([center.toMln()]).single;
+    // The middle of the 100 by 70 pixels inside the padding.
+    expect(pixel.x, closeTo(50, 1e-6));
+    expect(pixel.y, closeTo(65, 1e-6));
+  });
 
   test('lookAt from right above keeps the bearing', () async {
     final map = await create();

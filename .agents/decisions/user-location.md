@@ -1,10 +1,15 @@
 # User location
 
 - **User location is a `MapPlugin`, `UserLocationLayer`, fed by a
-  `Stream<UserLocation>`; there is no `PermissionManager`.** Tracking runs in
-  Dart over `animateCamera`, and the plugin's `onCameraMoveStart` stops it
-  when a gesture moves the map. Permissions are left to `geolocator` or `permission_handler`;
-  `maplibre_geolocator` adapts `geolocator` positions.
+  `Stream<UserLocation>`; there is no `PermissionManager`.** Tracking runs
+  in Dart over `animateCamera`, and the plugin's `onCameraMoveStart` stops
+  it when a gesture moves the map. `trackingAlignment` (an `Alignment`, so
+  that it adapts to the map size) becomes the camera padding of each follow,
+  from the map size of the plugin's `LayoutBuilder`: mln-rs puts the center
+  in the middle of the padding even on a pitched, turned map, and moves the
+  horizon with it, which a center offset in Dart would not. A new map size
+  follows again. Permissions are left to `geolocator` or
+  `permission_handler`; `maplibre_geolocator` adapts `geolocator` positions.
 - **The user location is drawn with style layers, styled by a
   `UserLocationStyle` (user decision on #689: one `style` object in the
   Flutter convention, no choice of renderer).** Style layers draw in the

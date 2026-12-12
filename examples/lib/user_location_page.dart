@@ -74,6 +74,11 @@ class _UserLocationPageState extends State<UserLocationPage> {
               locations: locations,
               tracking: _tracking,
               trackingZoom: 15,
+              // Shows more of the map ahead while turning with the heading.
+              trackingAlignment:
+                  _tracking == UserLocationTracking.positionAndHeading
+                  ? const Alignment(0, 0.5)
+                  : Alignment.center,
               onTrackingChanged: (tracking) =>
                   setState(() => _tracking = tracking),
             ),
