@@ -115,6 +115,7 @@ final class MapRenderer {
   static Future<MapRenderer> create({
     required LogicalExtent extent,
     required bool localIdeographs,
+    String textLanguage = '',
     RuntimeEventFlag? eventMask,
     Future<void> Function(MapHandle map)? setUp,
     void Function(RuntimeEvent event)? onEvent,
@@ -153,6 +154,7 @@ final class MapRenderer {
           initialExtent: extent,
           eventMask: eventMask,
           localIdeographsEnabled: localIdeographs,
+          textLanguage: textLanguage,
         ),
       );
       await Future.wait([map.ready, ?setUp?.call(map)]);

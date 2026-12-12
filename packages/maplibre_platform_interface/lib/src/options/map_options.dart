@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 import 'package:maplibre_platform_interface/src/style/expressions/expression_json.dart';
 import 'package:maplibre_platform_interface/src/widget/inherited_model.dart';
 
+part 'camera_limits.dart';
 part 'map_gestures.dart';
 part 'map_movements.dart';
 
@@ -19,12 +22,14 @@ class MapOptions {
     this.minZoom = 0,
     this.maxZoom = 22,
     this.minPitch = 0,
-    this.maxPitch = 60,
+    this.maxPitch = PitchLimit.standard,
+    this.bearingLimit = BearingLimit.standard,
     this.maxBounds,
     this.centerClampedToGround = true,
     this.movements = const MapMovements(),
     this.gestures = const MapGestures(),
     this.localIdeographs = true,
+    this.textLanguage,
     this.globalState = const {},
   });
 
@@ -66,9 +71,22 @@ class MapOptions {
   /// Defaults to 0.
   final double minPitch;
 
-  /// The maximum camera pitch / tilt in degrees. Allowed values are 0-180.
-  /// Defaults to 60.
-  final double maxPitch;
+  /// The maximum camera pitch / tilt, the same at every zoom level
+  /// ([PitchLimit.fixed]) or rising with the zoom ([PitchLimit.curve]).
+  /// Allowed values are 0-180 degrees, and at least [minPitch].
+  ///
+  /// Defaults to [PitchLimit.standard], which keeps the whole world flat and
+  /// lets the camera tilt up to 60 degrees from zoom 16:
+  ///
+  /// ```dart
+  /// MapOptions(maxPitch: .fixed(85))
+  /// ```
+  final PitchLimit maxPitch;
+
+  /// How the bearing of the camera may change. Defaults to
+  /// [BearingLimit.standard], north up below zoom 5.5 and free from there.
+  /// [BearingLimit.free] lets the map turn at every zoom level.
+  final BearingLimit bearingLimit;
 
   /// The area that the whole view stays in. No constraints are in place if
   /// set to `null`.
@@ -100,6 +118,18 @@ class MapOptions {
   /// Read once, when the map is created.
   final bool localIdeographs;
 
+  /// The language of the map's labels, for fonts that draw some letters in
+  /// forms of their own for a language, such as Serbian Cyrillic or
+  /// Traditional Chinese. It applies to the text that the map draws with the
+  /// style's font files and the device's fonts, not to glyphs that the style
+  /// downloads, and doesn't pick which name of a feature a label shows.
+  ///
+  /// Defaults to the app's locale ([Localizations.localeOf], or the
+  /// platform's locale without [Localizations]).
+  ///
+  /// Read once, when the map is created.
+  final Locale? textLanguage;
+
   /// Values of the style's global state by name, which layers read with
   /// [Expression.globalState]. They override the defaults of the style's
   /// `state`, also in every style that loads later.
@@ -128,11 +158,13 @@ class MapOptions {
           maxZoom == other.maxZoom &&
           minPitch == other.minPitch &&
           maxPitch == other.maxPitch &&
+          bearingLimit == other.bearingLimit &&
           maxBounds == other.maxBounds &&
           centerClampedToGround == other.centerClampedToGround &&
           movements == other.movements &&
           gestures == other.gestures &&
           localIdeographs == other.localIdeographs &&
+          textLanguage == other.textLanguage &&
           jsonEquals(globalState, other.globalState);
 
   @override
@@ -143,11 +175,13 @@ class MapOptions {
     maxZoom,
     minPitch,
     maxPitch,
+    bearingLimit,
     maxBounds,
     centerClampedToGround,
     movements,
     gestures,
     localIdeographs,
+    textLanguage,
     jsonHash(globalState),
   );
 }

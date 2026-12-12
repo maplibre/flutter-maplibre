@@ -64,7 +64,25 @@ MapLibreNetwork.requestTransform = (url, kind) => RequestChange(
 
 Return null to send a request as it is. See [Network](../network.md).
 
-## 4. Behavior changes
+## 4. Camera limits
+
+`MapOptions.maxPitch` is a `PitchLimit` instead of a `double`, and the
+default limits follow the camera's distance: the pitch ceiling rises from 0°
+at zoom 3 to 60° at zoom 16, and the map stays north up below zoom 5.5
+(`MapOptions.bearingLimit`). The camera of a style is limited too. To keep
+the limits of 0.4:
+
+```dart
+// 0.4
+MapOptions(maxPitch: 85)
+
+// 0.5
+MapOptions(maxPitch: .fixed(85), bearingLimit: .free())
+```
+
+See [Camera limits](../map.md#camera-limits).
+
+## 5. Behavior changes
 
 - Web renders with mln-rs, as every other platform does, instead of
   maplibre-gl-js. Maps behave the same on every platform. The first map
@@ -78,6 +96,11 @@ Return null to send a request as it is. See [Network](../network.md).
   `MapOptions.localIdeographs`, on by default, which draws CJK labels with
   the device's fonts on every platform. The system picks the fonts, so
   replace a font-family list with `true`, and `null` with `false`.
+- Labels take the letter forms of the app's locale where a font has them,
+  such as Serbian Cyrillic or Traditional Chinese. Set
+  `MapOptions.textLanguage` for another language.
+- `MapCompass` follows the roll of the camera and the projection, not only
+  the bearing.
 - After a fling, the map glides with the momentum of mln-rs on every
   platform, including web. A bearing that ends within 7° of north snaps to
   north. A scroll wheel or a double tap zooms in eased steps, and quick wheel

@@ -117,7 +117,7 @@ class _ParametersPageState extends State<ParametersPage> {
                 minZoom: _minZoom,
                 maxZoom: _maxZoom,
                 minPitch: _minPitch,
-                maxPitch: _maxPitch,
+                maxPitch: .fixed(_maxPitch),
                 maxBounds: _lngLatBounds,
                 initCamera: const CameraUpdate.position(zoom: 3),
               ),

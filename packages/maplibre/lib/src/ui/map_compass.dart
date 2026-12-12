@@ -4,8 +4,11 @@ import 'package:flutter/widgets.dart';
 import 'package:maplibre/maplibre.dart';
 import 'package:maplibre/src/ui/map_button.dart';
 
-/// A compass for flutter_map that shows the map rotation and allows to reset
-/// the rotation back to 0.
+/// A compass that points north and turns the map north when pressed.
+///
+/// The needle points where north is at the center of the map
+/// ([MapController.getNorthDirection]), which follows the bearing, the roll
+/// and the projection.
 ///
 /// {@category UI}
 @immutable
@@ -51,7 +54,7 @@ class MapCompass extends StatelessWidget {
   /// Defaults to false.
   final bool removePinchOnPressed;
 
-  /// Set to true to hide the compass while the map is not rotated.
+  /// Set to true to hide the compass while north points up.
   ///
   /// Defaults to false (always visible).
   final bool hideIfRotatedNorth;
@@ -88,7 +91,10 @@ class MapCompass extends StatelessWidget {
     final camera = CameraPosition.maybeOf(context);
     if (controller == null || camera == null) return const SizedBox.shrink();
 
-    if (hideIfRotatedNorth && camera.bearing == 0) {
+    // Where north points on the screen, with the roll of the camera and the
+    // projection. The bearing alone where north has no direction.
+    final north = controller.getNorthDirection() ?? -camera.bearing;
+    if (hideIfRotatedNorth && north.abs() < 1e-9) {
       return const SizedBox.shrink();
     }
 
@@ -96,7 +102,7 @@ class MapCompass extends StatelessWidget {
       alignment: alignment,
       padding: padding,
       child: Transform.rotate(
-        angle: (-camera.bearing + rotationOffset) * degree2Radian,
+        angle: (north + rotationOffset) * degree2Radian,
         child: MapTapTarget(
           label: 'Compass',
           onPressed: () => _onTap(controller),

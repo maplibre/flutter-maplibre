@@ -261,7 +261,10 @@ void runTests() {
     });
 
     testWidgets('lookAt looks at the target from its position', (tester) async {
-      final map = await pumpMap(tester, options: offlineOptions(maxPitch: 85));
+      final map = await pumpMap(
+        tester,
+        options: offlineOptions(maxPitch: const .fixed(85)),
+      );
       const target = Geographic(lon: 11, lat: 47, elev: 500);
       final result = await map.pumpFuture(
         map.controller.animateCamera(

@@ -30,7 +30,9 @@ MapOptions offlineOptions({
   double roll = 0,
   double minZoom = 0,
   double maxZoom = 22,
-  double maxPitch = 60,
+  // Free, so that the tests can turn and tilt the map at every zoom level.
+  PitchLimit maxPitch = const .fixed(60),
+  BearingLimit bearingLimit = const .free(),
   bool centerClampedToGround = true,
   MapGestures gestures = const MapGestures(),
   MapMovements movements = const MapMovements(),
@@ -39,6 +41,7 @@ MapOptions offlineOptions({
   minZoom: minZoom,
   maxZoom: maxZoom,
   maxPitch: maxPitch,
+  bearingLimit: bearingLimit,
   centerClampedToGround: centerClampedToGround,
   gestures: gestures,
   movements: movements,

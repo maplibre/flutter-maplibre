@@ -82,6 +82,79 @@ void main() {
     return map.getSnapshot();
   }
 
+  test('the default camera limits are the ones of the map', () async {
+    final renderer = await MapRenderer.create(
+      extent: const mln.LogicalExtent(width: 200, height: 100, scaleFactor: 1),
+      localIdeographs: false,
+      createTarget: (_) => OffscreenTarget(),
+    );
+    addTearDown(renderer.dispose);
+    final bounds = renderer.map.getSnapshot().bounds;
+    const options = MapOptions();
+    // The map keeps the pitch in radians.
+    final actual = (bounds.maxPitch as mln.PitchLimitCurveVariant).value;
+    final expected =
+        (options.maxPitch.toMln() as mln.PitchLimitCurveVariant).value;
+    expect(actual.lowZoom, expected.lowZoom);
+    expect(actual.highZoom, expected.highZoom);
+    expect(actual.lowPitch, closeTo(expected.lowPitch, 1e-9));
+    expect(actual.highPitch, closeTo(expected.highPitch, 1e-9));
+    expect(actual.curve, expected.curve);
+    expect(bounds.bearing, options.bearingLimit.toMln());
+  });
+
+  test('pitch and bearing limits follow the zoom', () async {
+    final map = await create();
+    const options = MapOptions();
+    await map.setOptions(
+      mln.MapOptions(
+        maxPitch: options.maxPitch.toMln(),
+        bearingLimit: options.bearingLimit.toMln(),
+      ),
+    );
+    Future<CameraPosition> jump(double zoom) async {
+      await map.updateCamera(
+        mln.CameraUpdate(
+          camera: CameraUpdatePosition(
+            zoom: zoom,
+            bearing: 30,
+            pitch: 45,
+          ).toMln(),
+        ),
+      );
+      return map.getSnapshot().view.camera.toCameraPosition();
+    }
+
+    final world = await jump(2);
+    expect(world.pitch, closeTo(0, 1e-6));
+    expect(world.bearing, closeTo(0, 1e-6));
+    final street = await jump(17);
+    expect(street.pitch, closeTo(45, 1e-6));
+    expect(street.bearing, closeTo(30, 1e-6));
+  });
+
+  test('a fixed pitch limit and a locked bearing reach the map', () async {
+    final map = await create();
+    await map.setOptions(
+      mln.MapOptions(
+        maxPitch: const PitchLimit.fixed(20).toMln(),
+        bearingLimit: const BearingLimit.locked(90).toMln(),
+      ),
+    );
+    await map.updateCamera(
+      mln.CameraUpdate(
+        camera: const CameraUpdatePosition(
+          zoom: 17,
+          bearing: 30,
+          pitch: 45,
+        ).toMln(),
+      ),
+    );
+    final camera = map.getSnapshot().view.camera.toCameraPosition();
+    expect(camera.pitch, closeTo(20, 1e-6));
+    expect(camera.bearing, closeTo(90, 1e-6));
+  });
+
   test('the default field of view is the one of the map', () async {
     final map = await create();
     expect(

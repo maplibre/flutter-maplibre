@@ -140,7 +140,7 @@ void runTests() {
           style: MapStyle.json(offlineStyle),
           minZoom: 2,
           maxZoom: 6,
-          maxPitch: 30,
+          maxPitch: const .fixed(30),
           initCamera: const CameraUpdate.position(zoom: 3),
         ),
       );
@@ -241,7 +241,11 @@ void runTests() {
     testWidgets('starts at the camera of its style', (tester) async {
       final map = await pumpMap(
         tester,
-        options: MapOptions(style: MapStyle.json(_styleWithCamera)),
+        options: MapOptions(
+          style: MapStyle.json(_styleWithCamera),
+          maxPitch: const .fixed(60),
+          bearingLimit: const .free(),
+        ),
       );
       final camera = map.controller.getCamera();
       expect(camera.center.lon, closeTo(10, 1e-6));
@@ -249,6 +253,21 @@ void runTests() {
       expect(camera.zoom, closeTo(5, 1e-6));
       expect(camera.bearing, closeTo(30, 1e-6));
       expect(camera.pitch, closeTo(20, 1e-6));
+    });
+
+    testWidgets('keeps the camera of its style north up and flat at zoom 5', (
+      tester,
+    ) async {
+      final map = await pumpMap(
+        tester,
+        options: MapOptions(style: MapStyle.json(_styleWithCamera)),
+      );
+      final camera = map.controller.getCamera();
+      expect(camera.zoom, closeTo(5, 1e-6));
+      // The bearing locks below zoom 5.5, and the pitch ceiling at zoom 5 is
+      // only a few degrees.
+      expect(camera.bearing, closeTo(0, 1e-6));
+      expect(camera.pitch, lessThan(5));
     });
 
     testWidgets('clamps the camera of its style to the zoom limits', (

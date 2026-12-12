@@ -210,6 +210,41 @@ extension GeoBoxExt on GeoBox {
   );
 }
 
+/// Extension methods for [PitchLimit].
+extension PitchLimitExt on PitchLimit {
+  /// This pitch ceiling in the C API.
+  mln.PitchLimit toMln() => switch (this) {
+    PitchLimitFixed(:final pitch) => mln.PitchLimit.fixed(pitch),
+    final PitchLimitCurve curve => mln.PitchLimit.curve(
+      mln.PitchLimitCurve(
+        lowZoom: curve.lowZoom,
+        highZoom: curve.highZoom,
+        lowPitch: curve.lowPitch,
+        highPitch: curve.highPitch,
+        curve: mln.UnitBezier(
+          x1: curve.easing.a,
+          y1: curve.easing.b,
+          x2: curve.easing.c,
+          y2: curve.easing.d,
+        ),
+      ),
+    ),
+  };
+}
+
+/// Extension methods for [BearingLimit].
+extension BearingLimitExt on BearingLimit {
+  /// This bearing constraint in the C API.
+  mln.BearingLimit toMln() => switch (this) {
+    BearingLimitFree() => const mln.BearingLimit.free(),
+    BearingLimitLocked(:final bearing) => mln.BearingLimit.locked(bearing),
+    BearingLimitLockedBelow(:final zoom, :final bearing) =>
+      mln.BearingLimit.lockedBelow(
+        mln.BearingLimitLockedBelow(minZoom: zoom, bearing: bearing),
+      ),
+  };
+}
+
 /// Extension methods for the [Offset] class.
 extension OffsetExt on Offset {
   /// This screen location in the C API.

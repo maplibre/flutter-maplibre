@@ -204,7 +204,7 @@ void runTests() {
               ],
             }),
           ),
-          maxPitch: 85,
+          maxPitch: const .fixed(85),
           initCamera: const CameraUpdate.position(
             center: _point,
             zoom: 2,

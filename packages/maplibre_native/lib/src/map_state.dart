@@ -150,7 +150,11 @@ class MapLibreMapStateNative extends MapLibreMapState {
         );
         final renderer = _renderer;
         if (renderer == null) {
-          _creating ??= _create(extent, pixelRatio);
+          _creating ??= _create(
+            extent,
+            pixelRatio,
+            textLanguage: _textLanguageOf(context),
+          );
           return const SizedBox.expand();
         }
         if (renderer.extent != extent) {
@@ -178,7 +182,20 @@ class MapLibreMapStateNative extends MapLibreMapState {
     );
   }
 
-  Future<void> _create(mln.LogicalExtent extent, double pixelRatio) async {
+  /// The BCP 47 tag of [MapOptions.textLanguage], or of the app's locale.
+  String _textLanguageOf(BuildContext context) {
+    final locale =
+        options.textLanguage ??
+        Localizations.maybeLocaleOf(context) ??
+        WidgetsBinding.instance.platformDispatcher.locale;
+    return locale.languageCode == 'und' ? '' : locale.toLanguageTag();
+  }
+
+  Future<void> _create(
+    mln.LogicalExtent extent,
+    double pixelRatio, {
+    required String textLanguage,
+  }) async {
     try {
       // The map takes its options, camera, and style before the session
       // renders, so its first frame shows them.
@@ -186,6 +203,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
         extent: extent,
         eventMask: _eventMask = effectiveWidget.eventMask,
         localIdeographs: options.localIdeographs,
+        textLanguage: textLanguage,
         setUp: _setUp,
         onEvent: _onRuntimeEvent,
         onFrameShown: _onFrameShown,
@@ -288,16 +306,14 @@ class MapLibreMapStateNative extends MapLibreMapState {
     // The callbacks may have changed while the map was being created.
     final eventMask = effectiveWidget.eventMask;
     _eventMask = eventMask;
-    // The map locks the bearing below zoom 5.5 and curves the pitch ceiling
-    // with the zoom by default. The bearing stays free, and the pitch
-    // ceiling is MapOptions.maxPitch from the start, so that the camera of
-    // the first style isn't limited either. Loosening limits moves no
-    // camera, so the style's camera still applies.
+    // The bearing and pitch limits apply from the start, so that they also
+    // limit the camera of the first style. The camera of a new map faces
+    // north without pitch, so setting them moves no camera.
     map.discarding.setOptions(
       mln.MapOptions(
         eventMask: eventMask,
-        bearingLimit: const mln.BearingLimit.free(),
-        maxPitch: mln.PitchLimit.fixed(options.maxPitch),
+        bearingLimit: options.bearingLimit.toMln(),
+        maxPitch: options.maxPitch.toMln(),
       ),
     );
     final initCamera = initialCamera;
@@ -357,7 +373,8 @@ class MapLibreMapStateNative extends MapLibreMapState {
         minZoom: options.minZoom,
         maxZoom: options.maxZoom,
         minPitch: options.minPitch,
-        maxPitch: mln.PitchLimit.fixed(options.maxPitch),
+        maxPitch: options.maxPitch.toMln(),
+        bearingLimit: options.bearingLimit.toMln(),
       ),
     );
   }
@@ -917,6 +934,17 @@ class MapLibreMapStateNative extends MapLibreMapState {
         coordinate: lngLat.toMln(),
       )
       .elevationMeters;
+
+  @override
+  double? getNorthDirection([Geographic? lngLat]) => switch (_currentConverter()
+      .getLocationInfo(
+        mln.ViewLocationInfoField.northDirection,
+        coordinate: lngLat?.toMln(),
+      )
+      .northDirection) {
+    mln.NorthDirectionAngleDegrees(:final value) => value,
+    _ => null,
+  };
 
   @override
   GeoBox getVisibleBounds() {

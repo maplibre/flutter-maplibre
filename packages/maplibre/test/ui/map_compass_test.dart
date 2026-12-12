@@ -70,6 +70,29 @@ void main() {
       expect(angleOf(tester), closeTo(15, 1e-6));
     });
 
+    testWidgets('points where the map says north is', (tester) async {
+      // A roll of 15 degrees turns north further than the bearing alone.
+      when(controller.getNorthDirection).thenReturn(-50);
+      await pump(tester, _camera(bearing: 35), const MapCompass());
+      expect(angleOf(tester), closeTo(-50, 1e-6));
+    });
+
+    testWidgets('hides while north points up', (tester) async {
+      when(controller.getNorthDirection).thenReturn(0);
+      await pump(
+        tester,
+        _camera(bearing: 30),
+        const MapCompass(hideIfRotatedNorth: true),
+      );
+      expect(
+        find.descendant(
+          of: find.byType(MapCompass),
+          matching: find.byType(Transform),
+        ),
+        findsNothing,
+      );
+    });
+
     testWidgets('can be activated with the keyboard', (tester) async {
       var pressed = 0;
       await pump(

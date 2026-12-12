@@ -20,6 +20,10 @@ export 'package:geobase/geobase.dart'
 export 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
     show
         BackgroundStyleLayer,
+        BearingLimit,
+        BearingLimitFree,
+        BearingLimitLocked,
+        BearingLimitLockedBelow,
         BoolExpression,
         Call,
         CameraAnimation,
@@ -170,6 +174,9 @@ export 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
         OfflineResourceErrorReason,
         OfflineResourceException,
         OfflineTilePyramidRegionDefinition,
+        PitchLimit,
+        PitchLimitCurve,
+        PitchLimitFixed,
         QueryGeometry,
         QueryGeometryPoint,
         QueryGeometryRect,

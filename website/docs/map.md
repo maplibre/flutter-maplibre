@@ -8,8 +8,8 @@ description: 'Map options, camera updates and animations, gestures, feature quer
 
 ## Map options
 
-`MapOptions` configures a `MapLibreMap`. Every option except `initCamera` and
-`localIdeographs` can change at any time, for
+`MapOptions` configures a `MapLibreMap`. Every option except `initCamera`,
+`localIdeographs` and `textLanguage` can change at any time, for
 example with `setState()`, and the map follows:
 
 ```dart
@@ -22,7 +22,8 @@ MapLibreMap(
     ),
     minZoom: 3,
     maxZoom: 18,
-    maxPitch: 85,
+    maxPitch: .fixed(85),
+    bearingLimit: .free(),
     maxBounds: GeoBox(west: 5, south: 45, east: 17, north: 55),
     movements: MapMovements(pitch: false),
   ),
@@ -34,11 +35,37 @@ MapLibreMap(
 | `style`                 | The [map style](styles.md). A new style loads when it changes.                  |
 | `initCamera`            | Where the map starts, see [below](#initial-camera). Only read once.             |
 | `minZoom`, `maxZoom`    | The zoom range the camera stays in.                                             |
-| `minPitch`, `maxPitch`  | The pitch range the camera stays in.                                            |
+| `minPitch`, `maxPitch`  | The pitch range the camera stays in, see [Camera limits](#camera-limits).       |
+| `bearingLimit`          | Where the bearing may change, see [Camera limits](#camera-limits).              |
 | `maxBounds`             | The area the whole view stays in.                                               |
 | `movements`             | What the user may change, see [Gestures](#gestures).                            |
 | `gestures`              | Which gestures move the map, see [Gestures](#gestures).                         |
 | `localIdeographs` | Draw CJK ideographs, kana and Hangul with the device's fonts instead of downloading the style's glyphs. Defaults to `true`; `false` draws the style's glyphs. Only read once. |
+| `textLanguage` | The language whose letter forms the fonts draw labels in, such as Serbian Cyrillic or Traditional Chinese. Defaults to the app's locale. Only read once. |
+
+### Camera limits
+
+By default, the camera looks straight down at the whole world and may tilt
+more the closer it comes: the pitch ceiling rises from 0° at zoom 3 to 60°
+at zoom 16 (`PitchLimit.standard`). The map stays north up below zoom 5.5
+and may turn from there (`BearingLimit.standard`). Camera calls, gestures
+and the camera of the style all keep to these limits.
+
+```dart
+MapOptions(
+  // Up to 85° at every zoom level.
+  maxPitch: .fixed(85),
+  // Turn at every zoom level.
+  bearingLimit: .free(),
+)
+
+MapOptions(
+  // Up to 30° at zoom 10 and below, 75° from zoom 18.
+  maxPitch: .curve(lowZoom: 10, highZoom: 18, lowPitch: 30, highPitch: 75),
+  // Always north up.
+  bearingLimit: .locked(),
+)
+```
 
 ## Initial camera
 
@@ -104,8 +131,8 @@ Besides `center`, `zoom`, `bearing`, `pitch` and `roll`, a camera has a
 `centerAltitude`, the height of its center above sea level.
 `CameraUpdate.lookAt` places the camera at a position in the air, looking
 at a target: the map centers on the target and picks the zoom, bearing and
-pitch for it. The camera keeps to `MapOptions.maxPitch`, 60 degrees by
-default, so raise it for views close to the horizon. Over the
+pitch for it. The camera keeps to [`MapOptions.maxPitch`](#camera-limits),
+so raise it for views close to the horizon. Over the
 [3D terrain](styles.md#3d-terrain), the center stands on the ground; set
 `MapOptions.centerClampedToGround` to false to look at a point above it,
 such as a peak.
@@ -212,7 +239,8 @@ MapOptions(
 ```
 
 The movements and gestures only stop the user. To keep the camera within limits for the app
-too, use `minZoom`, `maxZoom`, `minPitch`, `maxPitch` and `maxBounds`.
+too, use `minZoom`, `maxZoom`, `minPitch`, `maxPitch`, `bearingLimit` and
+`maxBounds`.
 
 Widgets in `MapLibreMap.children` receive their own taps and drags before the
 map does.

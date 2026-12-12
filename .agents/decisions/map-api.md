@@ -77,11 +77,25 @@
   altitude with the ground's, so `centerAltitude` and `lookAt` need it off
   there. An update that turned it off by itself would leave the gestures
   floating above the ground afterwards.
-- **The map sets its camera limits itself: a free bearing and a fixed pitch
-  ceiling (`MapOptions.maxPitch`).** mln-rs locks the bearing below zoom 5.5
-  and curves the pitch ceiling with the zoom by default. The map state
-  loosens both before its first style loads, which moves no camera, so the
-  style's camera still applies.
+- **The camera limits are the ones of mln-rs: `MapOptions.maxPitch` is a
+  sealed `PitchLimit` (fixed or a zoom curve), `MapOptions.bearingLimit` a
+  sealed `BearingLimit`, and their defaults (`PitchLimit.standard`,
+  `BearingLimit.standard`) equal the mln-rs defaults** (user decision,
+  issue 741): a pitch ceiling from 0° at zoom 3 to 60° at zoom 16, north up
+  below zoom 5.5. A unit test compares them with a new map's limits. The map
+  state sets both before its first style loads, so they limit the style's
+  camera too; the camera of a new map faces north without pitch, so that
+  moves no camera. `maxPitch` keeps its name rather than a second curve
+  field next to a `double`.
+- **`MapOptions.textLanguage` defaults to the app's locale**
+  (`Localizations.maybeLocaleOf`, then the platform's), read once at map
+  creation like `localIdeographs`, since mln-rs takes it in
+  `MapCreateOptions`.
+- **`MapController.getNorthDirection` is the view converter's
+  `northDirection`, and `MapCompass` turns by it,** falling back to the
+  bearing where north has no direction (a pole, a planar projection). It
+  includes the roll and registered projections, which the bearing alone
+  misses.
 - **There are no Web Mercator helpers.** geobase's `WGS84.webMercator`
   converts the same way, and `CameraUpdateLookAtExt` uses it.
 - **There is no unwrapped `toLngLat` (`latLngsForPixels` with `wrapped` false).** geobase's

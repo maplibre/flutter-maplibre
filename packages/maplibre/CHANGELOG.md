@@ -34,6 +34,9 @@
   values of `MapLogCategory` were removed.
 - A source that loads a TileJSON takes only its attribution into
   `style.sources`, not its zoom range or bounds.
+- `MapOptions.maxPitch` is a `PitchLimit`, fixed or rising with the zoom. By
+  default the pitch ceiling rises from 0° at zoom 3 to 60° at zoom 16, and
+  the map stays north up below zoom 5.5 (`MapOptions.bearingLimit`).
 
 ### Features
 
@@ -54,6 +57,10 @@
 - `UserLocationLayer.trackingAlignment` keeps a tracked location away from
   the center of the map, for example low on the screen for navigation.
 - `MapOptions.minPitch` and `maxPitch` accept up to 180° on every platform.
+- `MapOptions.textLanguage` draws labels in the letter forms of a language,
+  the app's locale by default.
+- `MapCompass` points to north with the camera's roll and the projection
+  (`MapController.getNorthDirection`).
 - `WidgetLayer` markers follow the camera roll and the globe, and hide on its
   far side.
 - `WidgetLayer` builds only the markers that show on the map. A marker
