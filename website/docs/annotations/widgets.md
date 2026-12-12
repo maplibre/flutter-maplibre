@@ -84,14 +84,16 @@ position between the old and the new one. Wrap only the layer in an
 `AnimatedBuilder`, so that the map doesn't rebuild:
 
 ```dart linenums="1"
+import 'package:geobase/geobase.dart' show SphericalGreatCircleExtension;
+
 AnimatedBuilder(
   animation: _animation, // an AnimationController
   builder: (context, _) => WidgetLayer(
     markers: [
       Marker(
-        point: Geographic(
-          lon: _from.lon + (_to.lon - _from.lon) * _animation.value,
-          lat: _from.lat + (_to.lat - _from.lat) * _animation.value,
+        point: _from.spherical.intermediatePointTo(
+          _to,
+          fraction: _animation.value,
         ),
         size: const Size.square(36),
         child: const Icon(Icons.navigation, size: 36),
@@ -102,9 +104,10 @@ AnimatedBuilder(
 ```
 
 Start the animation with `_animation.forward(from: 0)` when a new position
-arrives. A marker that crosses the antimeridian, from longitude 179 to -179,
-should take the short way of 2 degrees east: interpolate the longitude
-difference wrapped to between -180 and 180. The
+arrives. The [geobase](https://pub.dev/packages/geobase) package, which
+provides `Geographic`, interpolates along the great circle between two
+positions, which takes the short way, also across the antimeridian. It also
+calculates bearings and destinations. The
 [animated markers example](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/animated_markers_page.dart)
 moves several markers to positions from a simulated live feed this way.
 

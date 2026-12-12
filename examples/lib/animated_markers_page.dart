@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:geobase/geobase.dart' show SphericalGreatCircleExtension;
 import 'package:maplibre/maplibre.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -72,14 +73,19 @@ class _AnimatedMarkersPageState extends State<AnimatedMarkersPage>
               markers: [
                 for (final (i, to) in _to.indexed)
                   Marker(
-                    point: _lerp(_from[i], to, _animation.value),
+                    // The great circle between the positions takes the
+                    // short way, also across the antimeridian.
+                    point: _from[i].spherical.intermediatePointTo(
+                      to,
+                      fraction: _animation.value,
+                    ),
                     size: const Size.square(36),
                     // The top of the marker points north, so that the
                     // arrow turned by the heading points where the vehicle
                     // travels.
                     rotate: true,
                     child: Transform.rotate(
-                      angle: _bearing(_from[i], to) * degree2Radian,
+                      angle: _headings[i] * degree2Radian,
                       child: const Icon(
                         Icons.navigation,
                         color: Colors.blue,
@@ -102,14 +108,15 @@ class _AnimatedMarkersPageState extends State<AnimatedMarkersPage>
     // An update that arrives while the markers still move starts from
     // where they show, so that they never jump.
     _from = [
-      for (final (i, to) in _to.indexed) _lerp(_from[i], to, _animation.value),
+      for (final (i, to) in _to.indexed)
+        _from[i].spherical.intermediatePointTo(to, fraction: _animation.value),
     ];
     _to = positions;
     _animation.forward(from: 0);
   }
 
   /// The next positions from the live feed: each vehicle turns a little and
-  /// drives on, some of them across the antimeridian.
+  /// drives on 200 km, some of them across the antimeridian.
   List<Geographic> _nextPositions() {
     final positions = <Geographic>[];
     for (final (i, position) in _to.indexed) {
@@ -121,7 +128,12 @@ class _AnimatedMarkersPageState extends State<AnimatedMarkersPage>
         heading += 180;
       }
       _headings[i] = heading % 360;
-      positions.add(_move(position, _headings[i], 2));
+      positions.add(
+        position.spherical.destinationPoint(
+          distance: 200000,
+          bearing: _headings[i],
+        ),
+      );
     }
     return positions;
   }
@@ -135,36 +147,3 @@ const _start = [
   Geographic(lon: -174, lat: -3),
   Geographic(lon: 179, lat: 10),
 ];
-
-/// The location a fraction [t] of the way from [a] to [b], taking the short
-/// way across the antimeridian: from longitude 179 to -179 is 2 degrees
-/// east, not 358 degrees west.
-Geographic _lerp(Geographic a, Geographic b, double t) {
-  final lon = a.lon + _lonDelta(a, b) * t;
-  return Geographic(
-    lon: (lon + 540) % 360 - 180,
-    lat: a.lat + (b.lat - a.lat) * t,
-  );
-}
-
-/// The longitude difference from [a] to [b], between -180 and 180.
-double _lonDelta(Geographic a, Geographic b) =>
-    (b.lon - a.lon + 540) % 360 - 180;
-
-/// The direction from [a] to [b], in degrees clockwise from north.
-double _bearing(Geographic a, Geographic b) {
-  final east = _lonDelta(a, b) * cos(a.lat * degree2Radian);
-  final north = b.lat - a.lat;
-  return atan2(east, north) / degree2Radian;
-}
-
-/// The location [distance] degrees from [a] in the direction of [heading],
-/// in degrees clockwise from north.
-Geographic _move(Geographic a, double heading, double distance) {
-  final angle = heading * degree2Radian;
-  final lon = a.lon + distance * sin(angle) / cos(a.lat * degree2Radian);
-  return Geographic(
-    lon: (lon + 540) % 360 - 180,
-    lat: a.lat + distance * cos(angle),
-  );
-}
