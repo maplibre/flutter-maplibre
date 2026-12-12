@@ -11668,7 +11668,7 @@ const int diagnosticMessageCapacity = 4096;
 ///
 /// See `MLN_FRAME_DEMAND_TOKEN_PACED` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-const int frameDemandTokenPaced = 0xFFFFFFFFFFFFFFFE;
+const int frameDemandTokenPaced = -2;
 
 /// The token of the frame results of the demand that a map holds for an image
 /// of `MapHandle.requestStillImage()`, which says how that demand runs. Your
