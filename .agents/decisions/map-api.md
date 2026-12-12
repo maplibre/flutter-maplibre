@@ -65,6 +65,19 @@
   in `setUp`: points with `cameraForLatLngs` and geometries with
   `cameraForGeometry`. The ffi `CameraFitOptions` has no max zoom, so the
   fitted zoom is clamped in Dart.
+- **`CameraUpdate.lookAt` resolves to an ordinary camera in Dart, not to
+  the C API's free camera.** It centers on the target at its altitude and
+  takes the zoom, bearing and pitch from the Web Mercator offset to the eye
+  (`CameraUpdateLookAtExt`, the math of gl-js
+  `calculateCameraOptionsFromTo`), so it works with `animateCamera`,
+  `cameraFor` and `initCamera`; `setFreeCameraOptions` only jumps, and its
+  quaternion would be a second way to say the same camera. There are no
+  Web Mercator helpers: geobase's `WGS84.webMercator` converts the same way.
+  There is no unwrapped `toLngLat` (`latLngForPixelUnwrapped`): geobase's
+  `Geographic` and `GeoBox` wrap every longitude into ±180, so bounds across
+  the antimeridian follow `GeoBox.spansAntimeridian` instead.
+  `isCameraMoving` is the state between `onCameraMoveStart` and
+  `onCameraMoveEnd`, not the map snapshot's flags, so both always agree.
 - **`animateCamera` returns `completed` or `cancelled`.** The outcome comes
   from the ffi `endHandler`, but a gesture, `moveCamera` or `stopCamera` is
   marked as cancelled in Dart, since the ffi counts a later camera write as

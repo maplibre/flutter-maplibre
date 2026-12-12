@@ -245,7 +245,67 @@ extension CameraUpdatePositionExt on CameraUpdatePosition {
     roll: roll,
     padding: padding?.toMln(),
     anchor: anchor?.toMln(),
+    fieldOfView: fieldOfView,
+    centerAltitude: centerAltitude,
   );
+}
+
+/// Extension methods for the [CameraUpdateLookAt] class.
+extension CameraUpdateLookAtExt on CameraUpdateLookAt {
+  /// This update as the camera options of the C API, for a map
+  /// [height] logical pixels high with a vertical [fieldOfView] in degrees.
+  ///
+  /// The camera centers on [CameraUpdateLookAt.target] and sits at a
+  /// distance from it that the zoom level gives (half the [height] over the
+  /// tangent of half the [fieldOfView], in pixels of a world 512 pixels wide
+  /// at zoom 0), so the zoom, bearing and pitch come from the Web Mercator
+  /// offset between both positions. [bearing] is kept when [from] is right
+  /// above or below the target.
+  mln.CameraOptions toMln({
+    required double height,
+    required double fieldOfView,
+    required double bearing,
+  }) {
+    final (tx, ty, tz) = target._mercator;
+    final (fx, fy, fz) = from._mercator;
+    var dx = tx - fx;
+    // The shorter way around the world.
+    if (dx > 0.5) dx -= 1;
+    if (dx < -0.5) dx += 1;
+    final dy = ty - fy;
+    final dz = tz - fz;
+    final ground = math.sqrt(dx * dx + dy * dy);
+    final distance = math.sqrt(ground * ground + dz * dz);
+    if (distance == 0) {
+      throw ArgumentError.value(from, 'from', 'must differ from the target');
+    }
+    final cameraToCenter = 0.5 * height / math.tan(fieldOfView * _radians / 2);
+    return mln.CameraOptions(
+      center: target.toMln(),
+      centerAltitude: target.elev,
+      zoom: math.log(cameraToCenter / (distance * 512)) / math.ln2,
+      bearing: ground == 0 ? bearing : math.atan2(dx, -dy) / _radians,
+      pitch: math.atan2(ground, -dz) / _radians,
+    );
+  }
+}
+
+const double _radians = math.pi / 180;
+
+/// The equatorial radius of the earth in meters, as MapLibre takes it.
+const _earthRadius = 6378137.0;
+
+extension on Geographic {
+  /// This position in Web Mercator units of a world 1 wide, (0, 0) in its
+  /// northwest corner, with the altitude in the same units at its latitude.
+  (double, double, double) get _mercator {
+    final latRadians = lat * _radians;
+    return (
+      (lon + 180) / 360,
+      0.5 - math.log(math.tan(math.pi / 4 + latRadians / 2)) / (2 * math.pi),
+      elev / (2 * math.pi * _earthRadius * math.cos(latRadians)),
+    );
+  }
 }
 
 /// Extension methods for the [CameraAnimation] class.
@@ -336,7 +396,28 @@ extension MlnCameraExt on mln.Camera {
     pitch: pitch,
     roll: roll,
     padding: padding.toEdgeInsets(),
+    fieldOfView: fieldOfView,
+    centerAltitude: centerAltitude,
   );
+}
+
+/// Extension methods for the [mln.LatLngBounds] class.
+extension MlnLatLngBoundsExt on mln.LatLngBounds {
+  /// These bounds as a [GeoBox], which wraps longitudes: bounds across the
+  /// antimeridian get an east less than their west
+  /// ([GeoBox.spansAntimeridian]), and bounds around the whole world span
+  /// -180 to 180.
+  GeoBox toGeoBox() {
+    final west = southwest.longitude;
+    final east = northeast.longitude;
+    final world = east - west >= 360;
+    return GeoBox(
+      west: world ? -180 : west,
+      south: southwest.latitude,
+      east: world ? 180 : east,
+      north: northeast.latitude,
+    );
+  }
 }
 
 /// Extension methods for the [mln.TileOperation] class.

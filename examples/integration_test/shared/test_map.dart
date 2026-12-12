@@ -30,12 +30,14 @@ MapOptions offlineOptions({
   double roll = 0,
   double minZoom = 0,
   double maxZoom = 22,
+  double maxPitch = 60,
   MapGestures gestures = const MapGestures(),
   MapMovements movements = const MapMovements(),
 }) => MapOptions(
   style: MapStyle.json(offlineStyle),
   minZoom: minZoom,
   maxZoom: maxZoom,
+  maxPitch: maxPitch,
   gestures: gestures,
   movements: movements,
   initCamera: CameraUpdate.position(

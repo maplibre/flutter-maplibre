@@ -153,6 +153,34 @@ void runTests() {
       expect(wider.east - wider.west, closeTo(width * 2, width * 0.01));
     });
 
+    testWidgets('visibleBoundsFor gives the bounds without moving the map', (
+      tester,
+    ) async {
+      final map = await pumpMap(tester, options: _options());
+      final before = map.controller.getCamera();
+      const update = CameraUpdate.position(
+        center: Geographic(lon: 20, lat: 10),
+        zoom: 5,
+      );
+      final planned = await map.controller.visibleBoundsFor(update);
+      expect(map.controller.getCamera(), before);
+      await map.controller.moveCamera(update);
+      await map.waitForLatestFrame();
+      final shown = map.controller.getVisibleBounds();
+      expect(planned.west, closeTo(shown.west, 0.05));
+      expect(planned.east, closeTo(shown.east, 0.05));
+      expect(planned.south, closeTo(shown.south, 0.05));
+      expect(planned.north, closeTo(shown.north, 0.05));
+    });
+
+    testWidgets('visibleBoundsFor spans the antimeridian', (tester) async {
+      final map = await pumpMap(tester, options: _options());
+      final bounds = await map.controller.visibleBoundsFor(
+        const CameraUpdate.position(center: Geographic(lon: 180, lat: 0)),
+      );
+      expect(bounds.spansAntimeridian, isTrue);
+    });
+
     testWidgets(
       'getTerrainElevation reads the height of the terrain',
       (tester) async {

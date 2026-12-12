@@ -130,6 +130,8 @@ void main() {
         pitch: 5,
         roll: 6,
         padding: EdgeInsets.only(top: 7),
+        fieldOfView: 8,
+        centerAltitude: 9,
       );
       expect(
         camera.toCameraUpdate(),
@@ -140,7 +142,22 @@ void main() {
           pitch: 5,
           roll: 6,
           padding: EdgeInsets.only(top: 7),
+          fieldOfView: 8,
+          centerAltitude: 9,
         ),
+      );
+    });
+
+    test('lookAt compares by its positions', () {
+      const target = Geographic(lon: 1, lat: 2, elev: 3);
+      const from = Geographic(lon: 4, lat: 5, elev: 6);
+      expect(
+        const CameraUpdate.lookAt(target, from: from),
+        const CameraUpdate.lookAt(target, from: from),
+      );
+      expect(
+        const CameraUpdate.lookAt(target, from: from),
+        isNot(const CameraUpdate.lookAt(from, from: target)),
       );
     });
 
@@ -253,7 +270,8 @@ void main() {
       expect(
         camera.toString(),
         'CameraPosition(center: Geographic(lon: 12.0, lat: 2.0), zoom: 2.0, '
-        'bearing: 213.0, pitch: 12.0, roll: 0.0, padding: EdgeInsets.zero)',
+        'bearing: 213.0, pitch: 12.0, roll: 0.0, padding: EdgeInsets.zero, '
+        'fieldOfView: 36.86989764584402, centerAltitude: 0.0)',
       );
     });
   });

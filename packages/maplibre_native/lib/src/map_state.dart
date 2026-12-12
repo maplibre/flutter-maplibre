@@ -956,8 +956,23 @@ class MapLibreMapStateNative extends MapLibreMapState {
       pitch: camera.pitch ?? current.pitch,
       roll: camera.roll ?? current.roll,
       padding: padding?.toEdgeInsets() ?? current.padding,
+      fieldOfView: camera.fieldOfView ?? current.fieldOfView,
+      centerAltitude: camera.centerAltitude ?? current.centerAltitude,
     );
   }
+
+  @override
+  Future<GeoBox> visibleBoundsFor(CameraUpdate update) async {
+    final map = _map;
+    if (map == null) {
+      throw StateError('The map has not been created yet.');
+    }
+    final camera = await _cameraOptions(map, update);
+    return (await map.latLngBoundsForCamera(camera)).toGeoBox();
+  }
+
+  @override
+  bool get isCameraMoving => _cameraMoving;
 
   /// The native camera that [update] moves [map] to.
   static Future<mln.CameraOptions> _cameraOptions(
@@ -967,6 +982,13 @@ class MapLibreMapStateNative extends MapLibreMapState {
     switch (update) {
       case CameraUpdatePosition():
         return update.toMln();
+      case CameraUpdateLookAt():
+        final view = map.getSnapshot().view;
+        return update.toMln(
+          height: view.extent.height.toDouble(),
+          fieldOfView: view.camera.fieldOfView,
+          bearing: view.camera.bearing,
+        );
       case CameraUpdateFit():
         final fitOptions = mln.CameraFitOptions(
           padding: update.padding.toMln(),

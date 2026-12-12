@@ -2,50 +2,12 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:maplibre_native/src/frame_target.dart';
 import 'package:maplibre_native/src/map_renderer.dart';
 import 'package:maplibre_native/src/style_controller.dart';
 import 'package:maplibre_native_ffi/maplibre_native_ffi.dart' as mln;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
-/// A target that renders offscreen, without a Flutter texture.
-final class _OffscreenTarget extends FrameTarget {
-  @override
-  int get textureId => 0;
-
-  @override
-  mln.RenderSessionHandle attach(
-    mln.MapHandle map,
-    mln.LogicalExtent extent,
-    mln.Wake frameWake,
-  ) => map.attach(
-    mln.RenderTarget.offscreen(
-      mln.OffscreenTarget(logicalSize: logicalSize(extent)),
-    ),
-    mln.RenderSessionAttachOptions(
-      driver: mln.RenderDriverKind.coreWorker,
-      frameWake: frameWake,
-    ),
-  );
-
-  @override
-  Future<void> resize(
-    mln.RenderSessionHandle session,
-    mln.LogicalExtent extent,
-  ) => session.resize(extent);
-
-  @override
-  Future<bool> present(mln.RenderSessionHandle session) async => true;
-
-  @override
-  void releaseTexture() {}
-
-  @override
-  void restoreTexture() {}
-
-  @override
-  void dispose() {}
-}
+import 'offscreen_target.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -75,7 +37,7 @@ void main() {
           {'id': 'b', 'type': 'background'},
         ],
       }),
-      createTarget: (_) => _OffscreenTarget(),
+      createTarget: (_) => OffscreenTarget(),
     );
     addTearDown(renderer.dispose);
     final map = renderer.map;
