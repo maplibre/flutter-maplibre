@@ -4,6 +4,56 @@
 // Generated from the C headers by tools/bindgen. Do not edit.
 part of 'values.dart';
 
+/// A kind of texture that an acquired frame can have, which says what
+/// `AcquiredFrameHandle.withTexture()` gets.
+///
+/// A borrowed ring's frame has the texture of its device's backend. An exported
+/// ring's frame has the shared texture that `RenderCapabilities.exportKind`
+/// names, and on some devices also the texture of the device's backend, as each
+/// kind's struct says.
+///
+/// See `mln_acquired_frame_texture_kind` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class AcquiredFrameTextureKind extends _Enum {
+  const AcquiredFrameTextureKind.fromRawValue(super.rawValue);
+  static const metal = AcquiredFrameTextureKind.fromRawValue(1);
+  static const vulkan = AcquiredFrameTextureKind.fromRawValue(2);
+  static const openGl = AcquiredFrameTextureKind.fromRawValue(3);
+  static const webGl = AcquiredFrameTextureKind.fromRawValue(4);
+  static const d3d12 = AcquiredFrameTextureKind.fromRawValue(5);
+
+  /// An exported ring's IOSurface: `GpuExportKind.ioSurface`.
+  static const ioSurface = AcquiredFrameTextureKind.fromRawValue(6);
+
+  /// An exported ring's dmabuf: `GpuExportKind.dmaBuf`.
+  static const dmaBuf = AcquiredFrameTextureKind.fromRawValue(7);
+
+  /// An exported ring's Android hardware buffer:
+  /// `GpuExportKind.androidHardwareBuffer`.
+  static const androidHardwareBuffer = AcquiredFrameTextureKind.fromRawValue(8);
+
+  /// An exported ring's DXGI shared texture: `GpuExportKind.dxgiSharedHandle`.
+  static const dxgiSharedTexture = AcquiredFrameTextureKind.fromRawValue(9);
+
+  /// An exported ring's memory, as an opaque file descriptor:
+  /// `GpuExportKind.opaqueFd`.
+  static const opaqueFd = AcquiredFrameTextureKind.fromRawValue(10);
+  @override
+  String toString() => switch (rawValue) {
+    1 => 'AcquiredFrameTextureKind.metal',
+    2 => 'AcquiredFrameTextureKind.vulkan',
+    3 => 'AcquiredFrameTextureKind.openGl',
+    4 => 'AcquiredFrameTextureKind.webGl',
+    5 => 'AcquiredFrameTextureKind.d3d12',
+    6 => 'AcquiredFrameTextureKind.ioSurface',
+    7 => 'AcquiredFrameTextureKind.dmaBuf',
+    8 => 'AcquiredFrameTextureKind.androidHardwareBuffer',
+    9 => 'AcquiredFrameTextureKind.dxgiSharedTexture',
+    10 => 'AcquiredFrameTextureKind.opaqueFd',
+    _ => 'AcquiredFrameTextureKind($rawValue)',
+  };
+}
+
 /// A maintenance action on a runtime's cache database.
 ///
 /// The cache database is the file that `RuntimeOptions.cachePath` names. It
@@ -130,11 +180,10 @@ final class CameraTransitionOutcome extends _Enum {
   /// The camera finished the change.
   static const completed = CameraTransitionOutcome.fromRawValue(0);
 
-  /// `MapHandle.cancelCameraTransitions()`,
-  /// `MapHandle.cancelCameraTransitionsWithId()`, a gesture that a gesture
-  /// recognizer begins or cancels, `MapHandle.setFreeCameraOptions()`, or a
-  /// resize that moved the camera back inside its bounds stopped the change. A
-  /// command that fails before it moves the camera also reports this.
+  /// `MapHandle.cancelCameraTransitions()`, a gesture that a gesture recognizer
+  /// begins or cancels, `MapHandle.setFreeCameraOptions()`, or a resize that
+  /// moved the camera back inside its bounds stopped the change. A command that
+  /// fails before it moves the camera also reports this.
   static const cancelled = CameraTransitionOutcome.fromRawValue(1);
 
   /// The map closed before the change ended.
@@ -217,7 +266,7 @@ final class ConstrainMode extends _Enum {
   /// Keeps the world filling the view in both directions.
   static const widthAndHeight = ConstrainMode.fromRawValue(2);
 
-  /// Keeps the whole view inside the bounds from `MapHandle.setBounds()`.
+  /// Keeps the whole view inside the bounds from `MapHandle.setOptions()`.
   static const screen = ConstrainMode.fromRawValue(3);
   @override
   String toString() => switch (rawValue) {
@@ -284,11 +333,11 @@ final class DepthStencilFormatFlag extends _Flags<DepthStencilFormatFlag> {
 /// How a frame demand behaves.
 ///
 /// Without flags, a demand draws a frame when the map changed since the last
-/// one, and otherwise finishes with `RenderResult.noUpdate`. A session with a
-/// surface target shows each frame that it draws.
+/// one, and otherwise finishes with `RenderResult.noUpdate`. A map attached to
+/// a surface target shows each frame that it draws.
 ///
 /// See `mln_frame_demand_flag` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
 final class FrameDemandFlag extends _Flags<FrameDemandFlag> {
   const FrameDemandFlag.fromRawValue(super.rawValue);
 
@@ -421,7 +470,7 @@ final class GestureMode extends _Flags<GestureMode> {
   });
 }
 
-/// When a gesture recognizer next needs `GestureRecognizerHandle.tick()`.
+/// When a gesture recognizer next needs an `GestureInputTick`.
 ///
 /// See `mln_gesture_next_tick` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -436,7 +485,7 @@ final class GestureNextTick extends _Enum {
   static const frame = GestureNextTick.fromRawValue(1);
 
   /// At `next_tick_ms`, on the inputs' clock: when a press becomes a long
-  /// press, or idle deltas end.
+  /// press, a pending tap confirms as a single tap, or idle deltas end.
   static const at = GestureNextTick.fromRawValue(2);
   @override
   String toString() => switch (rawValue) {
@@ -444,6 +493,26 @@ final class GestureNextTick extends _Enum {
     1 => 'GestureNextTick.frame',
     2 => 'GestureNextTick.at',
     _ => 'GestureNextTick($rawValue)',
+  };
+}
+
+/// Whether a notch fired during active gesture input or post-release motion.
+///
+/// See `mln_gesture_notch_source` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureNotchSource extends _Enum {
+  const GestureNotchSource.fromRawValue(super.rawValue);
+
+  /// Reached while pointers or deltas actively moved the camera.
+  static const active = GestureNotchSource.fromRawValue(0);
+
+  /// Reached during post-release momentum glide, snap, or spring settling.
+  static const momentum = GestureNotchSource.fromRawValue(1);
+  @override
+  String toString() => switch (rawValue) {
+    0 => 'GestureNotchSource.active',
+    1 => 'GestureNotchSource.momentum',
+    _ => 'GestureNotchSource($rawValue)',
   };
 }
 
@@ -476,6 +545,29 @@ final class GesturePointerFlag extends _Flags<GesturePointerFlag> {
     2: 'allowTapDrag',
     4: 'zoomOut',
   });
+}
+
+/// How pan, fling, and anchored zoom gestures move the camera on a globe.
+///
+/// See `mln_globe_pan_mode` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class GlobePanMode extends _Enum {
+  const GlobePanMode.fromRawValue(super.rawValue);
+
+  /// Holds the camera's bearing fixed while panning and zooming, stopping at
+  /// the poles.
+  static const turntable = GlobePanMode.fromRawValue(0);
+
+  /// Turns the planet freely in 3D like a trackball, turning the bearing with
+  /// the planet and crossing the poles when the bearing limit allows free
+  /// bearing at the current zoom.
+  static const trackball = GlobePanMode.fromRawValue(1);
+  @override
+  String toString() => switch (rawValue) {
+    0 => 'GlobePanMode.turntable',
+    1 => 'GlobePanMode.trackball',
+    _ => 'GlobePanMode($rawValue)',
+  };
 }
 
 /// A way to share a texture's memory with another API or process.
@@ -540,6 +632,26 @@ final class GpuExportKindFlag extends _Flags<GpuExportKindFlag> {
     8: 'dxgiSharedHandle',
     16: 'opaqueFd',
   });
+}
+
+/// Which of several GPUs a device renders on.
+///
+/// See `mln_gpu_power_preference` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+final class GpuPowerPreference extends _Enum {
+  const GpuPowerPreference.fromRawValue(super.rawValue);
+
+  /// The GPU that draws the least power, such as an integrated one.
+  static const lowPower = GpuPowerPreference.fromRawValue(1);
+
+  /// The fastest GPU, such as a discrete one.
+  static const highPerformance = GpuPowerPreference.fromRawValue(2);
+  @override
+  String toString() => switch (rawValue) {
+    1 => 'GpuPowerPreference.lowPower',
+    2 => 'GpuPowerPreference.highPerformance',
+    _ => 'GpuPowerPreference($rawValue)',
+  };
 }
 
 /// How one side waits for the other's GPU work on a shared texture.
@@ -631,7 +743,6 @@ final class LogEvent extends _Enum {
   const LogEvent.fromRawValue(super.rawValue);
   static const general = LogEvent.fromRawValue(0);
   static const setup = LogEvent.fromRawValue(1);
-  static const shader = LogEvent.fromRawValue(2);
   static const parseStyle = LogEvent.fromRawValue(3);
   static const parseTile = LogEvent.fromRawValue(4);
   static const render = LogEvent.fromRawValue(5);
@@ -641,8 +752,6 @@ final class LogEvent extends _Enum {
   static const sprite = LogEvent.fromRawValue(9);
   static const image = LogEvent.fromRawValue(10);
   static const graphicsBackend = LogEvent.fromRawValue(11);
-  static const jni = LogEvent.fromRawValue(12);
-  static const android = LogEvent.fromRawValue(13);
   static const crash = LogEvent.fromRawValue(14);
   static const glyph = LogEvent.fromRawValue(15);
   static const timing = LogEvent.fromRawValue(16);
@@ -650,7 +759,6 @@ final class LogEvent extends _Enum {
   String toString() => switch (rawValue) {
     0 => 'LogEvent.general',
     1 => 'LogEvent.setup',
-    2 => 'LogEvent.shader',
     3 => 'LogEvent.parseStyle',
     4 => 'LogEvent.parseTile',
     5 => 'LogEvent.render',
@@ -660,8 +768,6 @@ final class LogEvent extends _Enum {
     9 => 'LogEvent.sprite',
     10 => 'LogEvent.image',
     11 => 'LogEvent.graphicsBackend',
-    12 => 'LogEvent.jni',
-    13 => 'LogEvent.android',
     14 => 'LogEvent.crash',
     15 => 'LogEvent.glyph',
     16 => 'LogEvent.timing',
@@ -790,6 +896,31 @@ final class MomentumDecayModel extends _Enum {
   };
 }
 
+/// How the library decides whether it may use the network.
+///
+/// See `mln_network_mode` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+final class NetworkMode extends _Enum {
+  const NetworkMode.fromRawValue(super.rawValue);
+
+  /// Follows operating-system network reachability while a runtime is alive,
+  /// assuming online when the platform cannot report it.
+  static const automatic = NetworkMode.fromRawValue(1);
+
+  /// Permits network requests regardless of operating-system reachability.
+  static const online = NetworkMode.fromRawValue(2);
+
+  /// Disables network requests regardless of operating-system reachability.
+  static const offline = NetworkMode.fromRawValue(3);
+  @override
+  String toString() => switch (rawValue) {
+    1 => 'NetworkMode.automatic',
+    2 => 'NetworkMode.online',
+    3 => 'NetworkMode.offline',
+    _ => 'NetworkMode($rawValue)',
+  };
+}
+
 /// Whether the library may use the network.
 ///
 /// See `mln_network_status` in the
@@ -806,7 +937,8 @@ final class NetworkStatus extends _Enum {
   };
 }
 
-/// The screen direction that north points to when the bearing is 0.
+/// The screen direction that north points to when the bearing is 0. In a
+/// registered projection, the direction that its y axis points to.
 ///
 /// See `mln_north_orientation` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -863,7 +995,7 @@ final class OpenGlClientApi extends _Enum {
 /// An OpenGL context platform, as a bit in a set.
 ///
 /// See `mln_open_gl_context_provider_flag` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
 final class OpenGlContextProviderFlag
     extends _Flags<OpenGlContextProviderFlag> {
   const OpenGlContextProviderFlag.fromRawValue(super.rawValue);
@@ -901,23 +1033,6 @@ final class PluginTileNecessity extends _Enum {
   };
 }
 
-/// Whether a plugin source counts tile rows from the north (XYZ) or the south
-/// (TMS).
-///
-/// See `mln_plugin_tile_scheme` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-final class PluginTileScheme extends _Enum {
-  const PluginTileScheme.fromRawValue(super.rawValue);
-  static const xyz = PluginTileScheme.fromRawValue(0);
-  static const tms = PluginTileScheme.fromRawValue(1);
-  @override
-  String toString() => switch (rawValue) {
-    0 => 'PluginTileScheme.xyz',
-    1 => 'PluginTileScheme.tms',
-    _ => 'PluginTileScheme($rawValue)',
-  };
-}
-
 /// What kind of device a pointer is.
 ///
 /// See `mln_pointer_kind` in the
@@ -938,34 +1053,26 @@ final class PointerKind extends _Enum {
   };
 }
 
-/// A projection that a style's
-/// \[projection\](https://maplibre.org/maplibre-style-spec/projection/) names.
+/// A geographic pole.
 ///
-/// See `mln_projection_type` in the
+/// See `mln_pole` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class ProjectionType extends _Enum {
-  const ProjectionType.fromRawValue(super.rawValue);
-  static const mercator = ProjectionType.fromRawValue(0);
-
-  /// Draws the map as a globe.
-  static const verticalPerspective = ProjectionType.fromRawValue(1);
-
-  /// Draws the map as a globe at low zooms, and hands over to Mercator between
-  /// zoom 11 and 12.
-  static const globe = ProjectionType.fromRawValue(2);
+final class Pole extends _Enum {
+  const Pole.fromRawValue(super.rawValue);
+  static const north = Pole.fromRawValue(0);
+  static const south = Pole.fromRawValue(1);
   @override
   String toString() => switch (rawValue) {
-    0 => 'ProjectionType.mercator',
-    1 => 'ProjectionType.verticalPerspective',
-    2 => 'ProjectionType.globe',
-    _ => 'ProjectionType($rawValue)',
+    0 => 'Pole.north',
+    1 => 'Pole.south',
+    _ => 'Pole($rawValue)',
   };
 }
 
-/// What `RenderSessionHandle.abandon()` did with a session's graphics objects.
+/// What `MapHandle.abandonTarget()` did with the target's graphics objects.
 ///
 /// See `mln_render_abandon_disposition` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
 final class RenderAbandonDisposition extends _Enum {
   const RenderAbandonDisposition.fromRawValue(super.rawValue);
   static const clean = RenderAbandonDisposition.fromRawValue(0);
@@ -992,11 +1099,10 @@ final class RenderBackend extends _Enum {
   static const openGl = RenderBackend.fromRawValue(3);
   static const webGpu = RenderBackend.fromRawValue(4);
 
-  /// D3D12, on Windows. It compiles its shaders at run time with DXC, which
-  /// your app ships: `dxcompiler.dll`, 1.8.2502 or later, beside your app's
-  /// executable or in another directory of the DLL search path, which doesn't
-  /// take the library's own directory. Without it, the library renders on
-  /// another backend.
+  /// D3D12, on Windows. It compiles its shaders at run time with DXC,
+  /// `dxcompiler.dll` 1.8.2502 or later, which it loads from its own directory,
+  /// where its packages put it, or else from the DLL search path. Without it,
+  /// the library renders on another backend.
   static const d3d12 = RenderBackend.fromRawValue(5);
   @override
   String toString() => switch (rawValue) {
@@ -1037,7 +1143,37 @@ final class RenderBackendFlag extends _Flags<RenderBackendFlag> {
   });
 }
 
-/// The thread that runs a render session's graphics work.
+/// Something that an attached render target can do.
+///
+/// See `mln_render_capability_flag` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+final class RenderCapabilityFlag extends _Flags<RenderCapabilityFlag> {
+  const RenderCapabilityFlag.fromRawValue(super.rawValue);
+
+  /// `MapHandle.acquireFrame()` can take the frames it renders.
+  static const frameAcquisition = RenderCapabilityFlag.fromRawValue(1);
+
+  /// `MapHandle.readTexture()` can copy its texture to memory.
+  static const readback = RenderCapabilityFlag.fromRawValue(2);
+
+  /// It shows frames on a surface.
+  static const presentation = RenderCapabilityFlag.fromRawValue(4);
+
+  /// No flags.
+  static const none = RenderCapabilityFlag.fromRawValue(0);
+  @override
+  RenderCapabilityFlag _of(int rawValue) =>
+      RenderCapabilityFlag.fromRawValue(rawValue);
+  @override
+  String toString() => _describe('RenderCapabilityFlag', const {
+    0: 'none',
+    1: 'frameAcquisition',
+    2: 'readback',
+    4: 'presentation',
+  });
+}
+
+/// The thread that runs a map's graphics work.
 ///
 /// See `mln_render_driver_kind` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -1047,7 +1183,7 @@ final class RenderDriverKind extends _Enum {
   /// A library thread.
   static const coreWorker = RenderDriverKind.fromRawValue(1);
 
-  /// Your thread, when it calls `mln_render_session_service_driver_work()`.
+  /// Your thread, when it calls `mln_map_service_driver_work()`.
   static const callerGraphicsThread = RenderDriverKind.fromRawValue(2);
   @override
   String toString() => switch (rawValue) {
@@ -1077,7 +1213,7 @@ final class RenderMode extends _Enum {
 /// How a frame demand finished.
 ///
 /// See `mln_render_result` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
 final class RenderResult extends _Enum {
   const RenderResult.fromRawValue(super.rawValue);
   static const rendered = RenderResult.fromRawValue(0);
@@ -1086,16 +1222,16 @@ final class RenderResult extends _Enum {
   static const noUpdate = RenderResult.fromRawValue(1);
 
   /// The target couldn't take a frame, such as while a window is hidden or
-  /// destroyed, or after `RenderSessionHandle.releaseTarget()`. Demand a frame
-  /// again later.
+  /// destroyed, or after `MapHandle.releaseTarget()`. Demand a frame again
+  /// later.
   static const targetNotReady = RenderResult.fromRawValue(2);
 
   /// A later demand with the same flags replaced this one.
   static const superseded = RenderResult.fromRawValue(3);
 
-  /// The session failed, and `RenderSessionHandle.getFailure()` reports why.
-  /// Once `RenderSessionHandle.release()` completes, you can attach a new
-  /// session.
+  /// Rendering failed, and `MapHandle.getRenderFailure()` reports why. Once
+  /// `MapHandle.detachTarget()` completes or `MapHandle.abandonTarget()`
+  /// returns, you can attach a new target.
   static const failed = RenderResult.fromRawValue(4);
   @override
   String toString() => switch (rawValue) {
@@ -1108,58 +1244,27 @@ final class RenderResult extends _Enum {
   };
 }
 
-/// Something that a render session can do.
+/// Where a map's render target is in its life.
 ///
-/// See `mln_render_session_capability_flag` in the
+/// See `mln_render_state` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-final class RenderSessionCapabilityFlag
-    extends _Flags<RenderSessionCapabilityFlag> {
-  const RenderSessionCapabilityFlag.fromRawValue(super.rawValue);
-
-  /// `RenderSessionHandle.acquireFrame()` can take the frames it renders.
-  static const frameAcquisition = RenderSessionCapabilityFlag.fromRawValue(1);
-
-  /// `RenderSessionHandle.readTexture()` can copy its texture to memory.
-  static const readback = RenderSessionCapabilityFlag.fromRawValue(2);
-
-  /// It shows frames on a surface.
-  static const presentation = RenderSessionCapabilityFlag.fromRawValue(4);
-
-  /// No flags.
-  static const none = RenderSessionCapabilityFlag.fromRawValue(0);
-  @override
-  RenderSessionCapabilityFlag _of(int rawValue) =>
-      RenderSessionCapabilityFlag.fromRawValue(rawValue);
-  @override
-  String toString() => _describe('RenderSessionCapabilityFlag', const {
-    0: 'none',
-    1: 'frameAcquisition',
-    2: 'readback',
-    4: 'presentation',
-  });
-}
-
-/// Where a render session is in its life.
-///
-/// See `mln_render_session_state` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-final class RenderSessionState extends _Enum {
-  const RenderSessionState.fromRawValue(super.rawValue);
-  static const attaching = RenderSessionState.fromRawValue(1);
-  static const attached = RenderSessionState.fromRawValue(2);
-  static const detaching = RenderSessionState.fromRawValue(3);
-  static const detached = RenderSessionState.fromRawValue(4);
-  static const failed = RenderSessionState.fromRawValue(5);
-  static const abandoned = RenderSessionState.fromRawValue(6);
+final class RenderState extends _Enum {
+  const RenderState.fromRawValue(super.rawValue);
+  static const attaching = RenderState.fromRawValue(1);
+  static const attached = RenderState.fromRawValue(2);
+  static const detaching = RenderState.fromRawValue(3);
+  static const detached = RenderState.fromRawValue(4);
+  static const failed = RenderState.fromRawValue(5);
+  static const abandoned = RenderState.fromRawValue(6);
   @override
   String toString() => switch (rawValue) {
-    1 => 'RenderSessionState.attaching',
-    2 => 'RenderSessionState.attached',
-    3 => 'RenderSessionState.detaching',
-    4 => 'RenderSessionState.detached',
-    5 => 'RenderSessionState.failed',
-    6 => 'RenderSessionState.abandoned',
-    _ => 'RenderSessionState($rawValue)',
+    1 => 'RenderState.attaching',
+    2 => 'RenderState.attached',
+    3 => 'RenderState.detaching',
+    4 => 'RenderState.detached',
+    5 => 'RenderState.failed',
+    6 => 'RenderState.abandoned',
+    _ => 'RenderState($rawValue)',
   };
 }
 
@@ -1181,9 +1286,6 @@ final class RenderTargetKindFlag extends _Flags<RenderTargetKindFlag> {
   static const metalBorrowedTextures = RenderTargetKindFlag.fromRawValue(2048);
   static const vulkanBorrowedTextures = RenderTargetKindFlag.fromRawValue(4096);
   static const openGlBorrowedTextures = RenderTargetKindFlag.fromRawValue(8192);
-  static const webGpuBorrowedTextures = RenderTargetKindFlag.fromRawValue(
-    16384,
-  );
   static const exportedRing = RenderTargetKindFlag.fromRawValue(32768);
   static const webCanvas = RenderTargetKindFlag.fromRawValue(65536);
   static const d3d12BorrowedTextures = RenderTargetKindFlag.fromRawValue(
@@ -1214,7 +1316,6 @@ final class RenderTargetKindFlag extends _Flags<RenderTargetKindFlag> {
     2048: 'metalBorrowedTextures',
     4096: 'vulkanBorrowedTextures',
     8192: 'openGlBorrowedTextures',
-    16384: 'webGpuBorrowedTextures',
     32768: 'exportedRing',
     65536: 'webCanvas',
     131072: 'd3d12BorrowedTextures',
@@ -1370,12 +1471,17 @@ final class ResourceResponseStatus extends _Enum {
 
   /// The earlier copy that the request's `prior_` fields describe is current.
   static const notModified = ResourceResponseStatus.fromRawValue(3);
+
+  /// Hands the request back to the library to load as usual. The response's
+  /// other members don't matter.
+  static const passThrough = ResourceResponseStatus.fromRawValue(4);
   @override
   String toString() => switch (rawValue) {
     0 => 'ResourceResponseStatus.ok',
     1 => 'ResourceResponseStatus.error',
     2 => 'ResourceResponseStatus.noContent',
     3 => 'ResourceResponseStatus.notModified',
+    4 => 'ResourceResponseStatus.passThrough',
     _ => 'ResourceResponseStatus($rawValue)',
   };
 }
@@ -1506,7 +1612,7 @@ final class RuntimeEventSourceType extends _Enum {
 /// Only maps in `MapMode.continuous` raise
 /// `RuntimeEventType.mapLoadingFinished`, `RuntimeEventType.mapIdle`, and the
 /// render frame and render map events. Offline region events come only for the
-/// regions and types that `RuntimeHandle.setOfflineRegionObserved()` selects.
+/// regions and types that an `OfflineRegionUpdate` selects.
 ///
 /// See `mln_runtime_event_type` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -1719,7 +1825,7 @@ final class StyleLayerVisibility extends _Enum {
 /// How a raster DEM tile encodes elevation in its colors.
 ///
 /// See `mln_style_raster_dem_encoding` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
 final class StyleRasterDemEncoding extends _Enum {
   const StyleRasterDemEncoding.fromRawValue(super.rawValue);
   static const mapbox = StyleRasterDemEncoding.fromRawValue(0);
@@ -1732,36 +1838,10 @@ final class StyleRasterDemEncoding extends _Enum {
   };
 }
 
-/// The type of a style source.
-///
-/// See `mln_style_source_type` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-final class StyleSourceType extends _Enum {
-  const StyleSourceType.fromRawValue(super.rawValue);
-  static const unknown = StyleSourceType.fromRawValue(0);
-  static const vector = StyleSourceType.fromRawValue(1);
-  static const raster = StyleSourceType.fromRawValue(2);
-  static const rasterDem = StyleSourceType.fromRawValue(3);
-  static const geoJson = StyleSourceType.fromRawValue(4);
-  static const image = StyleSourceType.fromRawValue(5);
-  static const video = StyleSourceType.fromRawValue(6);
-  @override
-  String toString() => switch (rawValue) {
-    0 => 'StyleSourceType.unknown',
-    1 => 'StyleSourceType.vector',
-    2 => 'StyleSourceType.raster',
-    3 => 'StyleSourceType.rasterDem',
-    4 => 'StyleSourceType.geoJson',
-    5 => 'StyleSourceType.image',
-    6 => 'StyleSourceType.video',
-    _ => 'StyleSourceType($rawValue)',
-  };
-}
-
 /// Whether a tileset counts tile rows from the north (XYZ) or the south (TMS).
 ///
 /// See `mln_style_tile_scheme` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
 final class StyleTileScheme extends _Enum {
   const StyleTileScheme.fromRawValue(super.rawValue);
   static const xyz = StyleTileScheme.fromRawValue(0);
@@ -1771,22 +1851,6 @@ final class StyleTileScheme extends _Enum {
     0 => 'StyleTileScheme.xyz',
     1 => 'StyleTileScheme.tms',
     _ => 'StyleTileScheme($rawValue)',
-  };
-}
-
-/// The format of vector tiles.
-///
-/// See `mln_style_vector_tile_encoding` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-final class StyleVectorTileEncoding extends _Enum {
-  const StyleVectorTileEncoding.fromRawValue(super.rawValue);
-  static const mvt = StyleVectorTileEncoding.fromRawValue(0);
-  static const mlt = StyleVectorTileEncoding.fromRawValue(1);
-  @override
-  String toString() => switch (rawValue) {
-    0 => 'StyleVectorTileEncoding.mvt',
-    1 => 'StyleVectorTileEncoding.mlt',
-    _ => 'StyleVectorTileEncoding($rawValue)',
   };
 }
 
@@ -1807,26 +1871,6 @@ final class TerrainSkirtLength extends _Enum {
     0 => 'TerrainSkirtLength.auto',
     1 => 'TerrainSkirtLength.none',
     _ => 'TerrainSkirtLength($rawValue)',
-  };
-}
-
-/// How the map picks the level of detail of its tiles.
-///
-/// See `mln_tile_lod_mode` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class TileLodMode extends _Enum {
-  const TileLodMode.fromRawValue(super.rawValue);
-
-  /// Uses the most detail at the center of the screen.
-  static const defaultValue = TileLodMode.fromRawValue(0);
-
-  /// Uses the most detail closest to the camera.
-  static const distance = TileLodMode.fromRawValue(1);
-  @override
-  String toString() => switch (rawValue) {
-    0 => 'TileLodMode.defaultValue',
-    1 => 'TileLodMode.distance',
-    _ => 'TileLodMode($rawValue)',
   };
 }
 
@@ -1860,29 +1904,40 @@ final class TileOperation extends _Enum {
   };
 }
 
-/// How a URL pattern matches a request's URL.
+/// The fields that `ViewConverterHandle.getLocationInfo()` computes.
 ///
-/// A pattern matches the whole URL, query included. Without flags, it matches
-/// only the URL that equals it exactly.
-///
-/// See `mln_url_match_flag` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-final class UrlMatchFlag extends _Flags<UrlMatchFlag> {
-  const UrlMatchFlag.fromRawValue(super.rawValue);
+/// See `mln_view_location_info_field` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+final class ViewLocationInfoField extends _Flags<ViewLocationInfoField> {
+  const ViewLocationInfoField.fromRawValue(super.rawValue);
 
-  /// The URL matches the pattern as a glob. `*` matches any characters except
-  /// `/`, `**` matches any characters, and `?` matches one character except
-  /// `/`. `\` makes the next character match only itself. For example,
-  /// `https://*.example.com/tiles/**` matches every URL under `/tiles/` on each
-  /// subdomain of `example.com`.
-  static const glob = UrlMatchFlag.fromRawValue(1);
+  /// Whether the globe hides the location from the camera.
+  static const occluded = ViewLocationInfoField.fromRawValue(1);
+
+  /// Height of the terrain that the map drew, in meters above sea level with
+  /// the terrain's exaggeration. Present in the result's `fields` only when
+  /// requested and the map drew terrain at the location.
+  static const terrainElevation = ViewLocationInfoField.fromRawValue(2);
+
+  /// Horizontal ground meters per logical screen pixel at the zoom.
+  static const metersPerPixel = ViewLocationInfoField.fromRawValue(4);
+
+  /// Where true geographic North points on screen, ignoring pitch.
+  static const northDirection = ViewLocationInfoField.fromRawValue(8);
 
   /// No flags.
-  static const none = UrlMatchFlag.fromRawValue(0);
+  static const none = ViewLocationInfoField.fromRawValue(0);
   @override
-  UrlMatchFlag _of(int rawValue) => UrlMatchFlag.fromRawValue(rawValue);
+  ViewLocationInfoField _of(int rawValue) =>
+      ViewLocationInfoField.fromRawValue(rawValue);
   @override
-  String toString() => _describe('UrlMatchFlag', const {0: 'none', 1: 'glob'});
+  String toString() => _describe('ViewLocationInfoField', const {
+    0: 'none',
+    1: 'occluded',
+    2: 'terrainElevation',
+    4: 'metersPerPixel',
+    8: 'northDirection',
+  });
 }
 
 /// The queue family that a borrowed image goes to after each frame.
@@ -1912,500 +1967,39 @@ final class VulkanImageOwner extends _Enum {
   };
 }
 
-/// The Android hardware buffer of an exported ring's acquired frame.
+/// The texture of an acquired frame, whatever its render backend.
 ///
-/// See `mln_android_hardware_buffer_frame` in the
+/// See `mln_acquired_frame_info` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-final class AndroidHardwareBufferFrame extends _Value {
-  const AndroidHardwareBufferFrame({
+final class AcquiredFrameInfo extends _Value {
+  const AcquiredFrameInfo({
     this.width = 0,
     this.height = 0,
     this.scaleFactor = 0,
     this.slot = 0,
-    this.buffer = NativePointer.nullPointer,
   });
+
+  /// The texture's width in pixels.
   final int width;
+
+  /// The texture's height in pixels.
   final int height;
+
+  /// The map's scale factor in the frame.
   final double scaleFactor;
 
-  /// The buffer's index in the ring.
+  /// The texture's index in its ring: in a borrowed ring's descriptor's
+  /// `textures`, or among an exported ring's textures.
   final int slot;
 
-  /// The `AHardwareBuffer*`.
-  final NativePointer buffer;
-
   @override
-  List<Object?> get _members => [width, height, scaleFactor, slot, buffer];
+  List<Object?> get _members => [width, height, scaleFactor, slot];
   @override
-  String toString() => _describe('AndroidHardwareBufferFrame', const [
+  String toString() => _describe('AcquiredFrameInfo', const [
     'width',
     'height',
     'scaleFactor',
     'slot',
-    'buffer',
-  ]);
-}
-
-/// The D3D12 texture of an acquired frame.
-///
-/// The depth members are set when the frame has a depth texture, as for
-/// `MetalTextureFrame`. Otherwise they are zero.
-///
-/// See `mln_d3d12_texture_frame` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-final class D3d12TextureFrame extends _Value {
-  const D3d12TextureFrame({
-    this.width = 0,
-    this.height = 0,
-    this.scaleFactor = 0,
-    this.slot = 0,
-    this.resource = NativePointer.nullPointer,
-    this.device = NativePointer.nullPointer,
-    this.format = 0,
-    this.state = 0,
-    this.depthResource = NativePointer.nullPointer,
-    this.depthFormat = 0,
-    this.depthState = 0,
-  });
-  final int width;
-  final int height;
-  final double scaleFactor;
-
-  /// The texture's index in the descriptor's `textures`, or in the ring.
-  final int slot;
-
-  /// The `ID3D12Resource`.
-  final NativePointer resource;
-
-  /// The resource's `ID3D12Device`.
-  final NativePointer device;
-
-  /// The resource's `DXGI_FORMAT`.
-  final int format;
-
-  /// The `D3D12_RESOURCE_STATES` that the frame left the resource in.
-  final int state;
-
-  /// The `ID3D12Resource` that holds the frame's depth and stencil.
-  final NativePointer depthResource;
-
-  /// The depth resource's `DXGI_FORMAT`.
-  final int depthFormat;
-
-  /// The `D3D12_RESOURCE_STATES` that the frame left the depth resource in.
-  final int depthState;
-
-  @override
-  List<Object?> get _members => [
-    width,
-    height,
-    scaleFactor,
-    slot,
-    resource,
-    device,
-    format,
-    state,
-    depthResource,
-    depthFormat,
-    depthState,
-  ];
-  @override
-  String toString() => _describe('D3d12TextureFrame', const [
-    'width',
-    'height',
-    'scaleFactor',
-    'slot',
-    'resource',
-    'device',
-    'format',
-    'state',
-    'depthResource',
-    'depthFormat',
-    'depthState',
-  ]);
-}
-
-/// Where one plane of a dmabuf keeps its data.
-///
-/// See `mln_dma_buf_plane` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-final class DmaBufPlane extends _Value {
-  const DmaBufPlane({this.fd = 0, this.offset = 0, this.stride = 0});
-
-  /// The file descriptor of the dmabuf that holds the plane. The planes of a
-  /// buffer often share one.
-  final int fd;
-
-  /// The bytes from the start of the dmabuf to the plane's first byte.
-  final int offset;
-
-  /// The bytes from the start of one row to the start of the next.
-  final int stride;
-
-  @override
-  List<Object?> get _members => [fd, offset, stride];
-  @override
-  String toString() =>
-      _describe('DmaBufPlane', const ['fd', 'offset', 'stride']);
-}
-
-/// The dmabuf of an exported ring's acquired frame.
-///
-/// See `mln_dma_buf_frame` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-final class DmaBufFrame extends _Value {
-  DmaBufFrame({
-    this.width = 0,
-    this.height = 0,
-    this.scaleFactor = 0,
-    this.slot = 0,
-    this.fourcc = 0,
-    this.modifier = 0,
-    List<DmaBufPlane> planes = const [],
-  }) : planes = List.unmodifiable(planes);
-  final int width;
-  final int height;
-  final double scaleFactor;
-
-  /// The buffer's index in the ring.
-  final int slot;
-  final int fourcc;
-  final int modifier;
-
-  /// The buffer's planes, in the order that its fourcc and modifier define.
-  /// Import all of them, as EGL_EXT_image_dma_buf_import_modifiers planes 0 and
-  /// up, or with one `zwp_linux_buffer_params_v1.add` call each.
-  final List<DmaBufPlane> planes;
-
-  @override
-  List<Object?> get _members => [
-    width,
-    height,
-    scaleFactor,
-    slot,
-    fourcc,
-    modifier,
-    planes,
-  ];
-  @override
-  String toString() => _describe('DmaBufFrame', const [
-    'width',
-    'height',
-    'scaleFactor',
-    'slot',
-    'fourcc',
-    'modifier',
-    'planes',
-  ]);
-}
-
-/// The DXGI shared texture of an exported ring's acquired frame.
-///
-/// See `mln_dxgi_shared_texture_frame` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-final class DxgiSharedTextureFrame extends _Value {
-  const DxgiSharedTextureFrame({
-    this.width = 0,
-    this.height = 0,
-    this.scaleFactor = 0,
-    this.slot = 0,
-    this.format = 0,
-    this.handle = NativePointer.nullPointer,
-  });
-  final int width;
-  final int height;
-  final double scaleFactor;
-
-  /// The texture's index in the ring.
-  final int slot;
-
-  /// The texture's `DXGI_FORMAT`.
-  final int format;
-
-  /// The texture's shared NT `HANDLE`.
-  final NativePointer handle;
-
-  @override
-  List<Object?> get _members => [
-    width,
-    height,
-    scaleFactor,
-    slot,
-    format,
-    handle,
-  ];
-  @override
-  String toString() => _describe('DxgiSharedTextureFrame', const [
-    'width',
-    'height',
-    'scaleFactor',
-    'slot',
-    'format',
-    'handle',
-  ]);
-}
-
-/// The IOSurface of an exported ring's acquired frame.
-///
-/// See `mln_io_surface_frame` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-final class IoSurfaceFrame extends _Value {
-  const IoSurfaceFrame({
-    this.width = 0,
-    this.height = 0,
-    this.scaleFactor = 0,
-    this.slot = 0,
-    this.surface = NativePointer.nullPointer,
-  });
-  final int width;
-  final int height;
-  final double scaleFactor;
-
-  /// The surface's index in the ring.
-  final int slot;
-
-  /// The `IOSurfaceRef`.
-  final NativePointer surface;
-
-  @override
-  List<Object?> get _members => [width, height, scaleFactor, slot, surface];
-  @override
-  String toString() => _describe('IoSurfaceFrame', const [
-    'width',
-    'height',
-    'scaleFactor',
-    'slot',
-    'surface',
-  ]);
-}
-
-/// The Metal texture of an acquired frame.
-///
-/// The depth members are set when the frame has a depth texture: one of a
-/// borrowed ring's `depth_textures`, or an exported ring's with
-/// `RenderSessionAttachOptions.keepDepth`. Otherwise they are zero.
-///
-/// See `mln_metal_texture_frame` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-final class MetalTextureFrame extends _Value {
-  const MetalTextureFrame({
-    this.width = 0,
-    this.height = 0,
-    this.scaleFactor = 0,
-    this.slot = 0,
-    this.texture = NativePointer.nullPointer,
-    this.device = NativePointer.nullPointer,
-    this.pixelFormat = 0,
-    this.depthTexture = NativePointer.nullPointer,
-    this.depthPixelFormat = 0,
-  });
-  final int width;
-  final int height;
-  final double scaleFactor;
-
-  /// The texture's index in the descriptor's `textures`.
-  final int slot;
-
-  /// The MTLTexture.
-  final NativePointer texture;
-
-  /// The texture's MTLDevice.
-  final NativePointer device;
-
-  /// The texture's MTLPixelFormat.
-  final int pixelFormat;
-
-  /// The MTLTexture that holds the frame's depth and stencil.
-  final NativePointer depthTexture;
-
-  /// The depth texture's MTLPixelFormat.
-  final int depthPixelFormat;
-
-  @override
-  List<Object?> get _members => [
-    width,
-    height,
-    scaleFactor,
-    slot,
-    texture,
-    device,
-    pixelFormat,
-    depthTexture,
-    depthPixelFormat,
-  ];
-  @override
-  String toString() => _describe('MetalTextureFrame', const [
-    'width',
-    'height',
-    'scaleFactor',
-    'slot',
-    'texture',
-    'device',
-    'pixelFormat',
-    'depthTexture',
-    'depthPixelFormat',
-  ]);
-}
-
-/// The memory of an exported ring's acquired frame, as an opaque file
-/// descriptor.
-///
-/// The memory holds a 2D Vulkan image of `format`, with one mip level, one
-/// layer, optimal tiling, and the usage VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
-/// VK_IMAGE_USAGE_SAMPLED_BIT, and VK_IMAGE_USAGE_TRANSFER_SRC_BIT, which a
-/// Vulkan image that imports it has too. In OpenGL, import it with
-/// glImportMemoryFdEXT() and GL_HANDLE_TYPE_OPAQUE_FD_EXT, and make the texture
-/// with GL_TEXTURE_TILING_EXT set to GL_OPTIMAL_TILING_EXT and
-/// glTexStorageMem2DEXT() at offset 0. Each frame leaves the image in
-/// VK_IMAGE_LAYOUT_GENERAL, released to VK_QUEUE_FAMILY_EXTERNAL.
-///
-/// With `RenderSessionAttachOptions.keepDepth`, on a device whose
-/// `GpuDeviceCapabilities.depthExportKinds` has `GpuExportKind.opaqueFd`, the
-/// depth members share the memory of the frame's depth image in the same way.
-/// Otherwise `depth_fd` is -1 and the others are zero. The depth image is 2D,
-/// of `depth_format`, with one mip level, one layer, optimal tiling, and the
-/// usage VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
-/// VK_IMAGE_USAGE_SAMPLED_BIT, and VK_IMAGE_USAGE_TRANSFER_SRC_BIT. Each frame
-/// leaves it in VK_IMAGE_LAYOUT_GENERAL, released to VK_QUEUE_FAMILY_EXTERNAL.
-/// In OpenGL, make its texture with the internal format that
-/// `DepthStencilFormatFlag` names for `depth_format`.
-///
-/// See `mln_opaque_fd_frame` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-final class OpaqueFdFrame extends _Value {
-  const OpaqueFdFrame({
-    this.width = 0,
-    this.height = 0,
-    this.scaleFactor = 0,
-    this.slot = 0,
-    this.fd = 0,
-    this.allocationSize = 0,
-    this.dedicated = false,
-    this.format = 0,
-    this.depthFd = 0,
-    this.depthAllocationSize = 0,
-    this.depthDedicated = false,
-    this.depthFormat = 0,
-  });
-  final int width;
-  final int height;
-  final double scaleFactor;
-
-  /// The texture's index in the ring.
-  final int slot;
-
-  /// The file descriptor of the image's memory.
-  final int fd;
-
-  /// The size of the memory in bytes.
-  final int allocationSize;
-
-  /// Whether the memory is the image's own, which an import says, such as with
-  /// GL_DEDICATED_MEMORY_OBJECT_EXT.
-  final bool dedicated;
-
-  /// The image's `VkFormat`: VK_FORMAT_R8G8B8A8_UNORM, OpenGL's GL_RGBA8.
-  final int format;
-
-  /// The file descriptor of the depth image's memory.
-  final int depthFd;
-
-  /// The size of the depth image's memory in bytes.
-  final int depthAllocationSize;
-
-  /// Whether the memory is the depth image's own.
-  final bool depthDedicated;
-
-  /// The depth image's `VkFormat`.
-  final int depthFormat;
-
-  @override
-  List<Object?> get _members => [
-    width,
-    height,
-    scaleFactor,
-    slot,
-    fd,
-    allocationSize,
-    dedicated,
-    format,
-    depthFd,
-    depthAllocationSize,
-    depthDedicated,
-    depthFormat,
-  ];
-  @override
-  String toString() => _describe('OpaqueFdFrame', const [
-    'width',
-    'height',
-    'scaleFactor',
-    'slot',
-    'fd',
-    'allocationSize',
-    'dedicated',
-    'format',
-    'depthFd',
-    'depthAllocationSize',
-    'depthDedicated',
-    'depthFormat',
-  ]);
-}
-
-/// The OpenGL texture of an acquired frame.
-///
-/// The depth members are set when the frame has a depth texture, as for
-/// `MetalTextureFrame`. Otherwise they are zero.
-///
-/// See `mln_open_gl_texture_frame` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
-final class OpenGlTextureFrame extends _Value {
-  const OpenGlTextureFrame({
-    this.width = 0,
-    this.height = 0,
-    this.scaleFactor = 0,
-    this.slot = 0,
-    this.texture = 0,
-    this.target = 0,
-    this.depthTexture = 0,
-    this.depthInternalFormat = 0,
-  });
-  final int width;
-  final int height;
-  final double scaleFactor;
-
-  /// The texture's index in the descriptor's `textures`.
-  final int slot;
-  final int texture;
-  final int target;
-
-  /// The `GL_TEXTURE_2D` texture that holds the frame's depth and stencil.
-  final int depthTexture;
-
-  /// The depth texture's internal format, such as GL_DEPTH24_STENCIL8, or zero
-  /// for a borrowed ring's.
-  final int depthInternalFormat;
-
-  @override
-  List<Object?> get _members => [
-    width,
-    height,
-    scaleFactor,
-    slot,
-    texture,
-    target,
-    depthTexture,
-    depthInternalFormat,
-  ];
-  @override
-  String toString() => _describe('OpenGlTextureFrame', const [
-    'width',
-    'height',
-    'scaleFactor',
-    'slot',
-    'texture',
-    'target',
-    'depthTexture',
-    'depthInternalFormat',
   ]);
 }
 
@@ -2519,10 +2113,13 @@ final class Camera extends _Value {
   final EdgeInsets padding;
   final double zoom;
 
-  /// The rotation from north, in degrees.
+  /// The rotation from north, in degrees clockwise. In a registered projection,
+  /// the rotation is from the projection's y axis, which needn't point north.
   final double bearing;
 
-  /// The tilt toward the horizon, in degrees. 0 looks straight down.
+  /// The tilt toward the horizon, in degrees. 0 looks straight down. A negative
+  /// pitch, which a gesture stretching past a flat map reaches, leans the
+  /// camera the other way, toward the bottom of the view.
   final double pitch;
 
   /// The roll, in degrees.
@@ -2636,7 +2233,8 @@ final class CameraOptions extends _Value {
   final ScreenPoint? anchor;
   final double? zoom;
 
-  /// The rotation from north, in degrees.
+  /// The rotation from north, in degrees clockwise. In a registered projection,
+  /// the rotation is from the projection's y axis, which needn't point north.
   final double? bearing;
 
   /// The tilt toward the horizon, in degrees. 0 looks straight down.
@@ -2722,104 +2320,132 @@ final class LogicalExtent extends _Value {
       _describe('LogicalExtent', const ['width', 'height', 'scaleFactor']);
 }
 
-/// A map's whole projection mode.
+/// Parameters of an oblique camera projection.
 ///
-/// Its members mean the same as those of `ProjectionModeOptions`.
-///
-/// See `mln_projection_mode` in the
+/// See `mln_oblique_projection` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class ProjectionMode extends _Value {
-  const ProjectionMode({
-    this.axonometric = false,
-    this.xSkew = 0,
-    this.ySkew = 0,
-  });
-  final bool axonometric;
-  final double xSkew;
-  final double ySkew;
+final class ObliqueProjection extends _Value {
+  const ObliqueProjection({this.heightOffset = const ScreenPoint()});
+
+  /// Screen pixels that a point shifts per pixel of its height at camera
+  /// center, with x right and y down (so (0, -1) draws heights straight up).
+  /// Applies to the planar part of the view; spherical globe rendering always
+  /// uses perspective.
+  final ScreenPoint heightOffset;
 
   /// A copy of this value with the given members replaced.
-  ProjectionMode copyWith({bool? axonometric, double? xSkew, double? ySkew}) =>
-      ProjectionMode(
-        axonometric: axonometric ?? this.axonometric,
-        xSkew: xSkew ?? this.xSkew,
-        ySkew: ySkew ?? this.ySkew,
-      );
+  ObliqueProjection copyWith({ScreenPoint? heightOffset}) =>
+      ObliqueProjection(heightOffset: heightOffset ?? this.heightOffset);
 
   @override
-  List<Object?> get _members => [axonometric, xSkew, ySkew];
+  List<Object?> get _members => [heightOffset];
   @override
-  String toString() =>
-      _describe('ProjectionMode', const ['axonometric', 'xSkew', 'ySkew']);
+  String toString() => _describe('ObliqueProjection', const ['heightOffset']);
+}
+
+/// How the camera projects the 3D scene onto the screen.
+///
+/// A zeroed value is perspective.
+///
+/// See `mln_camera_projection` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+sealed class CameraProjection {
+  const CameraProjection._();
+  const factory CameraProjection.oblique(ObliqueProjection value) =
+      CameraProjectionOblique;
+  const factory CameraProjection.perspective() = CameraProjectionPerspective;
+}
+
+final class CameraProjectionOblique extends CameraProjection {
+  const CameraProjectionOblique(this.value) : super._();
+  final ObliqueProjection value;
+  @override
+  bool operator ==(Object other) =>
+      other is CameraProjectionOblique && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class CameraProjectionPerspective extends CameraProjection {
+  const CameraProjectionPerspective() : super._();
+  @override
+  bool operator ==(Object other) => other is CameraProjectionPerspective;
+  @override
+  int get hashCode => (CameraProjectionPerspective).hashCode;
+}
+
+final class CameraProjectionUnknown extends CameraProjection {
+  CameraProjectionUnknown(this.tag, Uint8List rawRecord)
+    : rawRecord = Uint8List.fromList(rawRecord).asUnmodifiableView(),
+      super._();
+  final int tag;
+  final Uint8List rawRecord;
 }
 
 /// A map's whole viewport.
 ///
-/// Its members mean the same as those of `MapViewportOptions`.
+/// Its members mean the same as those of `MapOptions`.
 ///
 /// See `mln_map_viewport` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 final class MapViewport extends _Value {
   const MapViewport({
     this.northOrientation = const NorthOrientation.fromRawValue(0),
-    this.constrainMode = const ConstrainMode.fromRawValue(0),
     this.frustumOffset = const EdgeInsets(),
     this.centerClampedToGround = false,
-    this.globeFreeBearing = false,
+    required this.cameraProjection,
   });
   final NorthOrientation northOrientation;
-  final ConstrainMode constrainMode;
   final EdgeInsets frustumOffset;
   final bool centerClampedToGround;
-  final bool globeFreeBearing;
+  final CameraProjection cameraProjection;
 
   /// A copy of this value with the given members replaced.
   MapViewport copyWith({
     NorthOrientation? northOrientation,
-    ConstrainMode? constrainMode,
     EdgeInsets? frustumOffset,
     bool? centerClampedToGround,
-    bool? globeFreeBearing,
+    CameraProjection? cameraProjection,
   }) => MapViewport(
     northOrientation: northOrientation ?? this.northOrientation,
-    constrainMode: constrainMode ?? this.constrainMode,
     frustumOffset: frustumOffset ?? this.frustumOffset,
     centerClampedToGround: centerClampedToGround ?? this.centerClampedToGround,
-    globeFreeBearing: globeFreeBearing ?? this.globeFreeBearing,
+    cameraProjection: cameraProjection ?? this.cameraProjection,
   );
 
   @override
   List<Object?> get _members => [
     northOrientation,
-    constrainMode,
     frustumOffset,
     centerClampedToGround,
-    globeFreeBearing,
+    cameraProjection,
   ];
   @override
   String toString() => _describe('MapViewport', const [
     'northOrientation',
-    'constrainMode',
     'frustumOffset',
     'centerClampedToGround',
-    'globeFreeBearing',
+    'cameraProjection',
   ]);
 }
 
-/// A style's projection at one zoom: `from` turning into `to`.
+/// A style's evaluated map projection at one zoom: `from` turning into `to`,
+/// matching the style spec's `[from, to, transition]`.
 ///
-/// A zeroed definition is Mercator.
+/// Each name is UTF-8 and NUL-terminated, such as `"mercator"`,
+/// `"vertical-perspective"`, `"identity"`, or `"EPSG:3413"`. An empty name
+/// means `"mercator"`, so a zeroed definition is Mercator.
 ///
 /// See `mln_projection_definition` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 final class ProjectionDefinition extends _Value {
   const ProjectionDefinition({
-    this.from = const ProjectionType.fromRawValue(0),
-    this.to = const ProjectionType.fromRawValue(0),
+    this.from = '',
+    this.to = '',
     this.transition = 0,
   });
-  final ProjectionType from;
-  final ProjectionType to;
+  final String from;
+  final String to;
 
   /// How far `from` has turned into `to`, from 0 to 1. Ignored when `from`
   /// equals `to`. A value outside that range holds at the nearer end.
@@ -2827,8 +2453,8 @@ final class ProjectionDefinition extends _Value {
 
   /// A copy of this value with the given members replaced.
   ProjectionDefinition copyWith({
-    ProjectionType? from,
-    ProjectionType? to,
+    String? from,
+    String? to,
     double? transition,
   }) => ProjectionDefinition(
     from: from ?? this.from,
@@ -2843,7 +2469,7 @@ final class ProjectionDefinition extends _Value {
       _describe('ProjectionDefinition', const ['from', 'to', 'transition']);
 }
 
-/// One view of a map: its camera, size, and projection.
+/// One view of a map: its camera, size, viewport, and map projection.
 ///
 /// See `mln_map_view` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -2851,46 +2477,35 @@ final class MapView extends _Value {
   const MapView({
     this.camera = const Camera(),
     this.extent = const LogicalExtent(),
-    this.projectionMode = const ProjectionMode(),
-    this.viewport = const MapViewport(),
+    required this.viewport,
     this.projection = const ProjectionDefinition(),
   });
   final Camera camera;
   final LogicalExtent extent;
-  final ProjectionMode projectionMode;
   final MapViewport viewport;
 
-  /// The style's projection at the camera's zoom.
+  /// The style's evaluated projection at the camera's zoom.
   final ProjectionDefinition projection;
 
   /// A copy of this value with the given members replaced.
   MapView copyWith({
     Camera? camera,
     LogicalExtent? extent,
-    ProjectionMode? projectionMode,
     MapViewport? viewport,
     ProjectionDefinition? projection,
   }) => MapView(
     camera: camera ?? this.camera,
     extent: extent ?? this.extent,
-    projectionMode: projectionMode ?? this.projectionMode,
     viewport: viewport ?? this.viewport,
     projection: projection ?? this.projection,
   );
 
   @override
-  List<Object?> get _members => [
-    camera,
-    extent,
-    projectionMode,
-    viewport,
-    projection,
-  ];
+  List<Object?> get _members => [camera, extent, viewport, projection];
   @override
   String toString() => _describe('MapView', const [
     'camera',
     'extent',
-    'projectionMode',
     'viewport',
     'projection',
   ]);
@@ -2955,12 +2570,11 @@ final class Mat4 extends _Value {
 ///
 /// `matrix` takes a world point to the clip coordinates where the frame drew
 /// it, with the camera's padding, roll, field of view, and center altitude, and
-/// the map's viewport and projection mode. Clip y points up, as the map draws
-/// with OpenGL, Metal, and WebGPU. The map negates clip y with Vulkan, so
-/// negate it there too. At high zooms, single precision can't tell nearby world
-/// points apart: subtract an origin near your geometry from its coordinates in
-/// double precision, and fold the origin into the matrix, before you convert to
-/// float.
+/// the map's viewport. Clip y points up, as the map draws with OpenGL, Metal,
+/// and WebGPU. The map negates clip y with Vulkan, so negate it there too. At
+/// high zooms, single precision can't tell nearby world points apart: subtract
+/// an origin near your geometry from its coordinates in double precision, and
+/// fold the origin into the matrix, before you convert to float.
 ///
 /// Clip z follows `clip_depth_range`, the convention of the device's graphics
 /// API. With the API's default depth range of 0 to 1, a fragment that you draw
@@ -2982,10 +2596,10 @@ final class Mat4 extends _Value {
 /// layers wrote no depth. `matrix` then is the map's Mercator one, which
 /// doesn't place points on the globe.
 ///
-/// See `mln_frame_projection` in the
+/// See `mln_frame_transform` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class FrameProjection extends _Value {
-  const FrameProjection({
+final class FrameTransform extends _Value {
+  const FrameTransform({
     this.matrix = const Mat4(),
     required this.clipDepthRange,
     this.nearDistance = 0,
@@ -3022,7 +2636,7 @@ final class FrameProjection extends _Value {
     globe,
   ];
   @override
-  String toString() => _describe('FrameProjection', const [
+  String toString() => _describe('FrameTransform', const [
     'matrix',
     'clipDepthRange',
     'nearDistance',
@@ -3035,7 +2649,7 @@ final class FrameProjection extends _Value {
 /// How one frame demand finished.
 ///
 /// See `mln_render_frame_result` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
 final class RenderFrameResult extends _Value {
   const RenderFrameResult({
     this.disposition = const RenderResult.fromRawValue(0),
@@ -3044,11 +2658,15 @@ final class RenderFrameResult extends _Value {
     this.generation = 0,
     this.frameGeneration = 0,
     this.needsRepaint = false,
-    this.view = const MapView(),
-    required this.frameProjection,
+    required this.view,
+    required this.frameTransform,
     this.mode = const RenderMode.fromRawValue(0),
   });
   final RenderResult disposition;
+
+  /// The token of your demand, `frameDemandTokenPaced` for a demand of the
+  /// map's frame pacing, or `frameDemandTokenStillImage` for the map's demand
+  /// of a still image.
   final int token;
 
   /// The map update that a rendered frame shows. The frame includes a command's
@@ -3064,7 +2682,7 @@ final class RenderFrameResult extends _Value {
 
   /// Where a rendered frame drew the map, for drawing into its frame with
   /// depth. All zero for a demand that rendered nothing.
-  final FrameProjection frameProjection;
+  final FrameTransform frameTransform;
   final RenderMode mode;
 
   @override
@@ -3076,7 +2694,7 @@ final class RenderFrameResult extends _Value {
     frameGeneration,
     needsRepaint,
     view,
-    frameProjection,
+    frameTransform,
     mode,
   ];
   @override
@@ -3088,12 +2706,70 @@ final class RenderFrameResult extends _Value {
     'frameGeneration',
     'needsRepaint',
     'view',
-    'frameProjection',
+    'frameTransform',
     'mode',
   ]);
 }
 
-/// The Vulkan image of an acquired frame.
+/// The Metal texture of an acquired frame: a borrowed ring's, or an exported
+/// ring's on a Metal device, which is the texture of the frame's IOSurface.
+///
+/// The depth members are set when the frame has a depth texture: one of a
+/// borrowed ring's `depth_textures`, or an exported ring's with
+/// `RenderAttachOptions.keepDepth`. Otherwise they are zero.
+///
+/// See `mln_metal_texture_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class MetalTextureFrame extends _Value {
+  const MetalTextureFrame({
+    this.texture = NativePointer.nullPointer,
+    this.device = NativePointer.nullPointer,
+    this.pixelFormat = 0,
+    this.depthTexture = NativePointer.nullPointer,
+    this.depthPixelFormat = 0,
+  });
+
+  /// The MTLTexture.
+  final NativePointer texture;
+
+  /// The texture's MTLDevice.
+  final NativePointer device;
+
+  /// The texture's MTLPixelFormat.
+  final int pixelFormat;
+
+  /// The MTLTexture that holds the frame's depth and stencil.
+  final NativePointer depthTexture;
+
+  /// The depth texture's MTLPixelFormat.
+  final int depthPixelFormat;
+
+  @override
+  List<Object?> get _members => [
+    texture,
+    device,
+    pixelFormat,
+    depthTexture,
+    depthPixelFormat,
+  ];
+  @override
+  String toString() => _describe('MetalTextureFrame', const [
+    'texture',
+    'device',
+    'pixelFormat',
+    'depthTexture',
+    'depthPixelFormat',
+  ]);
+}
+
+/// The Vulkan image of an acquired frame: a borrowed ring's, or an exported
+/// ring's on a Vulkan device, which is the image whose memory the ring shares.
+///
+/// A borrowed ring's frame leaves its images with the queue family that its
+/// `VulkanImageOwner` names. An exported ring's frame releases them to
+/// VK_QUEUE_FAMILY_FOREIGN_EXT for Android hardware buffers, and for dmabufs on
+/// a device with VK_EXT_queue_family_foreign, and to VK_QUEUE_FAMILY_EXTERNAL
+/// otherwise. Acquire them from that queue family.
 ///
 /// The depth members are set when the frame has a depth image, as for
 /// `MetalTextureFrame`. Otherwise they are zero.
@@ -3102,10 +2778,6 @@ final class RenderFrameResult extends _Value {
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
 final class VulkanTextureFrame extends _Value {
   const VulkanTextureFrame({
-    this.width = 0,
-    this.height = 0,
-    this.scaleFactor = 0,
-    this.slot = 0,
     this.image = 0,
     this.imageView = 0,
     this.device = NativePointer.nullPointer,
@@ -3116,12 +2788,6 @@ final class VulkanTextureFrame extends _Value {
     this.depthFormat = 0,
     this.depthLayout = 0,
   });
-  final int width;
-  final int height;
-  final double scaleFactor;
-
-  /// The image's index in the descriptor's `textures`.
-  final int slot;
 
   /// The VkImage.
   final int image;
@@ -3152,10 +2818,6 @@ final class VulkanTextureFrame extends _Value {
 
   @override
   List<Object?> get _members => [
-    width,
-    height,
-    scaleFactor,
-    slot,
     image,
     imageView,
     device,
@@ -3168,10 +2830,6 @@ final class VulkanTextureFrame extends _Value {
   ];
   @override
   String toString() => _describe('VulkanTextureFrame', const [
-    'width',
-    'height',
-    'scaleFactor',
-    'slot',
     'image',
     'imageView',
     'device',
@@ -3184,43 +2842,505 @@ final class VulkanTextureFrame extends _Value {
   ]);
 }
 
-/// A tile's zoom level `z`, column `x`, and row `y`, with row 0 at the north.
+/// The OpenGL texture of an acquired frame, in the device's share group: a
+/// borrowed ring's, or an exported ring's on an OpenGL device whose shared
+/// memory stays bound as an OpenGL texture while acquired (a dmabuf or Android
+/// hardware buffer).
 ///
-/// See `mln_canonical_tile_id` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-final class CanonicalTileId extends _Value {
-  const CanonicalTileId({this.z = 0, this.x = 0, this.y = 0});
-  final int z;
-  final int x;
-  final int y;
+/// An exported ring's textures hold the frame upside down from OpenGL's rows,
+/// top row first, as the exported buffer's readers take it, so negate clip y to
+/// draw into them.
+///
+/// The depth members are set when the frame has a depth texture, as for
+/// `MetalTextureFrame`. Otherwise they are zero.
+///
+/// See `mln_open_gl_texture_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class OpenGlTextureFrame extends _Value {
+  const OpenGlTextureFrame({
+    this.texture = 0,
+    this.target = 0,
+    this.depthTexture = 0,
+    this.depthInternalFormat = 0,
+  });
+  final int texture;
+  final int target;
 
-  /// A copy of this value with the given members replaced.
-  CanonicalTileId copyWith({int? z, int? x, int? y}) =>
-      CanonicalTileId(z: z ?? this.z, x: x ?? this.x, y: y ?? this.y);
+  /// The `GL_TEXTURE_2D` texture that holds the frame's depth and stencil.
+  final int depthTexture;
+
+  /// The depth texture's internal format, such as GL_DEPTH24_STENCIL8, or zero
+  /// for a borrowed ring's.
+  final int depthInternalFormat;
 
   @override
-  List<Object?> get _members => [z, x, y];
+  List<Object?> get _members => [
+    texture,
+    target,
+    depthTexture,
+    depthInternalFormat,
+  ];
   @override
-  String toString() => _describe('CanonicalTileId', const ['z', 'x', 'y']);
+  String toString() => _describe('OpenGlTextureFrame', const [
+    'texture',
+    'target',
+    'depthTexture',
+    'depthInternalFormat',
+  ]);
 }
 
-/// A size in logical pixels, which the map's scale factor turns into pixels.
+/// The WebGL2 texture of an acquired frame.
 ///
-/// See `mln_logical_size` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class LogicalSize extends _Value {
-  const LogicalSize({this.width = 0, this.height = 0});
-  final int width;
-  final int height;
+/// The depth member is set when the frame has a depth texture: one of a
+/// borrowed ring's `depth_textures`. Otherwise it is 0.
+///
+/// See `mln_web_gl_texture_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class WebGlTextureFrame extends _Value {
+  const WebGlTextureFrame({
+    this.texture = 0,
+    this.target = 0,
+    this.depthTexture = 0,
+  });
 
-  /// A copy of this value with the given members replaced.
-  LogicalSize copyWith({int? width, int? height}) =>
-      LogicalSize(width: width ?? this.width, height: height ?? this.height);
+  /// The `WebGLTexture`.
+  final int texture;
+
+  /// The texture's target (`GL_TEXTURE_2D`).
+  final int target;
+
+  /// The `WebGLTexture` that holds the frame's depth and stencil.
+  final int depthTexture;
 
   @override
-  List<Object?> get _members => [width, height];
+  List<Object?> get _members => [texture, target, depthTexture];
   @override
-  String toString() => _describe('LogicalSize', const ['width', 'height']);
+  String toString() => _describe('WebGlTextureFrame', const [
+    'texture',
+    'target',
+    'depthTexture',
+  ]);
+}
+
+/// The D3D12 texture of an acquired frame: a borrowed ring's, or an exported
+/// ring's on a D3D12 device, which is the resource whose memory the ring
+/// shares.
+///
+/// The depth members are set when the frame has a depth texture, as for
+/// `MetalTextureFrame`. Otherwise they are zero.
+///
+/// See `mln_d3d12_texture_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class D3d12TextureFrame extends _Value {
+  const D3d12TextureFrame({
+    this.resource = NativePointer.nullPointer,
+    this.device = NativePointer.nullPointer,
+    this.format = 0,
+    this.state = 0,
+    this.depthResource = NativePointer.nullPointer,
+    this.depthFormat = 0,
+    this.depthState = 0,
+  });
+
+  /// The `ID3D12Resource`.
+  final NativePointer resource;
+
+  /// The resource's `ID3D12Device`.
+  final NativePointer device;
+
+  /// The resource's `DXGI_FORMAT`.
+  final int format;
+
+  /// The `D3D12_RESOURCE_STATES` that the frame left the resource in.
+  final int state;
+
+  /// The `ID3D12Resource` that holds the frame's depth and stencil.
+  final NativePointer depthResource;
+
+  /// The depth resource's `DXGI_FORMAT`.
+  final int depthFormat;
+
+  /// The `D3D12_RESOURCE_STATES` that the frame left the depth resource in.
+  final int depthState;
+
+  @override
+  List<Object?> get _members => [
+    resource,
+    device,
+    format,
+    state,
+    depthResource,
+    depthFormat,
+    depthState,
+  ];
+  @override
+  String toString() => _describe('D3d12TextureFrame', const [
+    'resource',
+    'device',
+    'format',
+    'state',
+    'depthResource',
+    'depthFormat',
+    'depthState',
+  ]);
+}
+
+/// The IOSurface of an exported ring's acquired frame.
+///
+/// For an API that takes a `CVPixelBuffer`, wrap the surface with
+/// `CVPixelBufferCreateWithIOSurface`. A reference that you take with
+/// `CFRetain`, or a pixel buffer that wraps the surface, keeps the surface's
+/// memory, but not its contents.
+///
+/// See `mln_io_surface_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class IoSurfaceFrame extends _Value {
+  const IoSurfaceFrame({this.surface = NativePointer.nullPointer});
+
+  /// The `IOSurfaceRef`.
+  final NativePointer surface;
+
+  @override
+  List<Object?> get _members => [surface];
+  @override
+  String toString() => _describe('IoSurfaceFrame', const ['surface']);
+}
+
+/// Where one plane of a dmabuf keeps its data.
+///
+/// See `mln_dma_buf_plane` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class DmaBufPlane extends _Value {
+  const DmaBufPlane({this.fd = 0, this.offset = 0, this.stride = 0});
+
+  /// The file descriptor of the dmabuf that holds the plane. The planes of a
+  /// buffer often share one.
+  final int fd;
+
+  /// The bytes from the start of the dmabuf to the plane's first byte.
+  final int offset;
+
+  /// The bytes from the start of one row to the start of the next.
+  final int stride;
+
+  @override
+  List<Object?> get _members => [fd, offset, stride];
+  @override
+  String toString() =>
+      _describe('DmaBufPlane', const ['fd', 'offset', 'stride']);
+}
+
+/// The dmabuf of an exported ring's acquired frame.
+///
+/// You can map a buffer with DRM_FORMAT_MOD_LINEAR, which has one plane, with
+/// `mmap`, and bracket your reads with DMA_BUF_IOCTL_SYNC.
+///
+/// The session owns the planes' file descriptors, so don't close them. To keep
+/// the buffer after you release the frame, duplicate each file descriptor with
+/// `dup`. A duplicate keeps the buffer's memory, but not its contents.
+///
+/// See `mln_dma_buf_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class DmaBufFrame extends _Value {
+  DmaBufFrame({
+    this.fourcc = 0,
+    this.modifier = 0,
+    List<DmaBufPlane> planes = const [],
+  }) : planes = List.unmodifiable(planes);
+  final int fourcc;
+  final int modifier;
+
+  /// The buffer's planes, in the order that its fourcc and modifier define.
+  /// Import all of them, as EGL_EXT_image_dma_buf_import_modifiers planes 0 and
+  /// up, or with one `zwp_linux_buffer_params_v1.add` call each.
+  final List<DmaBufPlane> planes;
+
+  @override
+  List<Object?> get _members => [fourcc, modifier, planes];
+  @override
+  String toString() =>
+      _describe('DmaBufFrame', const ['fourcc', 'modifier', 'planes']);
+}
+
+/// The Android hardware buffer of an exported ring's acquired frame.
+///
+/// A reference that you take with `AHardwareBuffer_acquire` keeps the buffer's
+/// memory, but not its contents.
+///
+/// See `mln_android_hardware_buffer_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class AndroidHardwareBufferFrame extends _Value {
+  const AndroidHardwareBufferFrame({this.buffer = NativePointer.nullPointer});
+
+  /// The `AHardwareBuffer*`.
+  final NativePointer buffer;
+
+  @override
+  List<Object?> get _members => [buffer];
+  @override
+  String toString() =>
+      _describe('AndroidHardwareBufferFrame', const ['buffer']);
+}
+
+/// The DXGI shared texture of an exported ring's acquired frame.
+///
+/// Open the handle with `ID3D11Device1::OpenSharedResource1` or
+/// `ID3D12Device::OpenSharedHandle`. A texture that you open keeps its memory,
+/// but not its contents.
+///
+/// The session owns the handle, so don't close it. To keep the handle after you
+/// release the frame, duplicate it with `DuplicateHandle`.
+///
+/// See `mln_dxgi_shared_texture_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class DxgiSharedTextureFrame extends _Value {
+  const DxgiSharedTextureFrame({
+    this.format = 0,
+    this.handle = NativePointer.nullPointer,
+  });
+
+  /// The texture's `DXGI_FORMAT`.
+  final int format;
+
+  /// The texture's shared NT `HANDLE`.
+  final NativePointer handle;
+
+  @override
+  List<Object?> get _members => [format, handle];
+  @override
+  String toString() =>
+      _describe('DxgiSharedTextureFrame', const ['format', 'handle']);
+}
+
+/// The memory of an exported ring's acquired frame, as an opaque file
+/// descriptor.
+///
+/// The memory holds a 2D Vulkan image of `format`, with one mip level, one
+/// layer, optimal tiling, and the usage VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+/// VK_IMAGE_USAGE_SAMPLED_BIT, and VK_IMAGE_USAGE_TRANSFER_SRC_BIT, which a
+/// Vulkan image that imports it has too. In OpenGL, import it with
+/// glImportMemoryFdEXT() and GL_HANDLE_TYPE_OPAQUE_FD_EXT, and make the texture
+/// with GL_TEXTURE_TILING_EXT set to GL_OPTIMAL_TILING_EXT and
+/// glTexStorageMem2DEXT() at offset 0. Each frame leaves the image in
+/// VK_IMAGE_LAYOUT_GENERAL, released to VK_QUEUE_FAMILY_EXTERNAL.
+///
+/// With `RenderAttachOptions.keepDepth`, on a device whose
+/// `GpuDeviceCapabilities.depthExportKinds` has `GpuExportKind.opaqueFd`, the
+/// depth members share the memory of the frame's depth image in the same way.
+/// Otherwise `depth_fd` is -1 and the others are zero. The depth image is 2D,
+/// of `depth_format`, with one mip level, one layer, optimal tiling, and the
+/// usage VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+/// VK_IMAGE_USAGE_SAMPLED_BIT, and VK_IMAGE_USAGE_TRANSFER_SRC_BIT. Each frame
+/// leaves it in VK_IMAGE_LAYOUT_GENERAL, released to VK_QUEUE_FAMILY_EXTERNAL.
+/// In OpenGL, make its texture with the internal format that
+/// `DepthStencilFormatFlag` names for `depth_format`.
+///
+/// The session owns the file descriptors, so don't close them. An import takes
+/// a descriptor, so import a duplicate from `dup`. Memory that you import keeps
+/// the image's memory, but not its contents.
+///
+/// See `mln_opaque_fd_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class OpaqueFdFrame extends _Value {
+  const OpaqueFdFrame({
+    this.fd = 0,
+    this.allocationSize = 0,
+    this.dedicated = false,
+    this.format = 0,
+    this.depthFd = 0,
+    this.depthAllocationSize = 0,
+    this.depthDedicated = false,
+    this.depthFormat = 0,
+  });
+
+  /// The file descriptor of the image's memory.
+  final int fd;
+
+  /// The size of the memory in bytes.
+  final int allocationSize;
+
+  /// Whether the memory is the image's own, which an import says, such as with
+  /// GL_DEDICATED_MEMORY_OBJECT_EXT.
+  final bool dedicated;
+
+  /// The image's `VkFormat`: VK_FORMAT_R8G8B8A8_UNORM, OpenGL's GL_RGBA8.
+  final int format;
+
+  /// The file descriptor of the depth image's memory.
+  final int depthFd;
+
+  /// The size of the depth image's memory in bytes.
+  final int depthAllocationSize;
+
+  /// Whether the memory is the depth image's own.
+  final bool depthDedicated;
+
+  /// The depth image's `VkFormat`.
+  final int depthFormat;
+
+  @override
+  List<Object?> get _members => [
+    fd,
+    allocationSize,
+    dedicated,
+    format,
+    depthFd,
+    depthAllocationSize,
+    depthDedicated,
+    depthFormat,
+  ];
+  @override
+  String toString() => _describe('OpaqueFdFrame', const [
+    'fd',
+    'allocationSize',
+    'dedicated',
+    'format',
+    'depthFd',
+    'depthAllocationSize',
+    'depthDedicated',
+    'depthFormat',
+  ]);
+}
+
+/// A texture of an acquired frame, as `AcquiredFrameHandle.withTexture()` gets
+/// it: one kind of texture, and its description.
+///
+/// See `mln_acquired_frame_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+sealed class AcquiredFrameTexture {
+  const AcquiredFrameTexture._();
+  const factory AcquiredFrameTexture.metal(MetalTextureFrame value) =
+      AcquiredFrameTextureMetal;
+  const factory AcquiredFrameTexture.vulkan(VulkanTextureFrame value) =
+      AcquiredFrameTextureVulkan;
+  const factory AcquiredFrameTexture.openGl(OpenGlTextureFrame value) =
+      AcquiredFrameTextureOpenGl;
+  const factory AcquiredFrameTexture.webGl(WebGlTextureFrame value) =
+      AcquiredFrameTextureWebGl;
+  const factory AcquiredFrameTexture.d3d12(D3d12TextureFrame value) =
+      AcquiredFrameTextureD3d12;
+  const factory AcquiredFrameTexture.ioSurface(IoSurfaceFrame value) =
+      AcquiredFrameTextureIoSurface;
+  const factory AcquiredFrameTexture.dmaBuf(DmaBufFrame value) =
+      AcquiredFrameTextureDmaBuf;
+  const factory AcquiredFrameTexture.androidHardwareBuffer(
+    AndroidHardwareBufferFrame value,
+  ) = AcquiredFrameTextureAndroidHardwareBuffer;
+  const factory AcquiredFrameTexture.dxgiSharedTexture(
+    DxgiSharedTextureFrame value,
+  ) = AcquiredFrameTextureDxgiSharedTexture;
+  const factory AcquiredFrameTexture.opaqueFd(OpaqueFdFrame value) =
+      AcquiredFrameTextureOpaqueFd;
+}
+
+final class AcquiredFrameTextureMetal extends AcquiredFrameTexture {
+  const AcquiredFrameTextureMetal(this.value) : super._();
+  final MetalTextureFrame value;
+  @override
+  bool operator ==(Object other) =>
+      other is AcquiredFrameTextureMetal && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class AcquiredFrameTextureVulkan extends AcquiredFrameTexture {
+  const AcquiredFrameTextureVulkan(this.value) : super._();
+  final VulkanTextureFrame value;
+  @override
+  bool operator ==(Object other) =>
+      other is AcquiredFrameTextureVulkan && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class AcquiredFrameTextureOpenGl extends AcquiredFrameTexture {
+  const AcquiredFrameTextureOpenGl(this.value) : super._();
+  final OpenGlTextureFrame value;
+  @override
+  bool operator ==(Object other) =>
+      other is AcquiredFrameTextureOpenGl && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class AcquiredFrameTextureWebGl extends AcquiredFrameTexture {
+  const AcquiredFrameTextureWebGl(this.value) : super._();
+  final WebGlTextureFrame value;
+  @override
+  bool operator ==(Object other) =>
+      other is AcquiredFrameTextureWebGl && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class AcquiredFrameTextureD3d12 extends AcquiredFrameTexture {
+  const AcquiredFrameTextureD3d12(this.value) : super._();
+  final D3d12TextureFrame value;
+  @override
+  bool operator ==(Object other) =>
+      other is AcquiredFrameTextureD3d12 && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class AcquiredFrameTextureIoSurface extends AcquiredFrameTexture {
+  const AcquiredFrameTextureIoSurface(this.value) : super._();
+  final IoSurfaceFrame value;
+  @override
+  bool operator ==(Object other) =>
+      other is AcquiredFrameTextureIoSurface && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class AcquiredFrameTextureDmaBuf extends AcquiredFrameTexture {
+  const AcquiredFrameTextureDmaBuf(this.value) : super._();
+  final DmaBufFrame value;
+  @override
+  bool operator ==(Object other) =>
+      other is AcquiredFrameTextureDmaBuf && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class AcquiredFrameTextureAndroidHardwareBuffer
+    extends AcquiredFrameTexture {
+  const AcquiredFrameTextureAndroidHardwareBuffer(this.value) : super._();
+  final AndroidHardwareBufferFrame value;
+  @override
+  bool operator ==(Object other) =>
+      other is AcquiredFrameTextureAndroidHardwareBuffer &&
+      other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class AcquiredFrameTextureDxgiSharedTexture extends AcquiredFrameTexture {
+  const AcquiredFrameTextureDxgiSharedTexture(this.value) : super._();
+  final DxgiSharedTextureFrame value;
+  @override
+  bool operator ==(Object other) =>
+      other is AcquiredFrameTextureDxgiSharedTexture && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class AcquiredFrameTextureOpaqueFd extends AcquiredFrameTexture {
+  const AcquiredFrameTextureOpaqueFd(this.value) : super._();
+  final OpaqueFdFrame value;
+  @override
+  bool operator ==(Object other) =>
+      other is AcquiredFrameTextureOpaqueFd && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class AcquiredFrameTextureUnknown extends AcquiredFrameTexture {
+  AcquiredFrameTextureUnknown(this.tag, Uint8List rawRecord)
+    : rawRecord = Uint8List.fromList(rawRecord).asUnmodifiableView(),
+      super._();
+  final int tag;
+  final Uint8List rawRecord;
 }
 
 /// A timing curve from (0, 0) to (1, 1), with the control points (`x1`, `y1`)
@@ -3484,6 +3604,56 @@ final class GestureNotch extends _Value {
       _describe('GestureNotch', const ['spacing', 'offset', 'kind']);
 }
 
+/// Magnetic resistance around values every `spacing` from `offset`, in the
+/// part's unit, while a continuous gesture actively moves it. Bearing detents
+/// lie within one turn from `offset`, as snaps and notches do.
+///
+/// Inside `±width` of each target, movement slows smoothly down to `1 -
+/// strength` at the target (`0` is pass-through, `1` reaches zero slope at the
+/// target) with no jump on entry or exit. A setting whose bit isn't set keeps
+/// its current value.
+///
+/// See `mln_gesture_detent` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureDetent extends _Value {
+  const GestureDetent({this.spacing, this.offset, this.width, this.strength});
+
+  /// Positive.
+  final double? spacing;
+
+  /// Finite.
+  final double? offset;
+
+  /// Non-negative half-width on each side of a target.
+  final double? width;
+
+  /// Resistance at the center of the well, from 0 to 1.
+  final double? strength;
+
+  /// A copy of this value with the given members replaced.
+  GestureDetent copyWith({
+    double? spacing,
+    double? offset,
+    double? width,
+    double? strength,
+  }) => GestureDetent(
+    spacing: spacing ?? this.spacing,
+    offset: offset ?? this.offset,
+    width: width ?? this.width,
+    strength: strength ?? this.strength,
+  );
+
+  @override
+  List<Object?> get _members => [spacing, offset, width, strength];
+  @override
+  String toString() => _describe('GestureDetent', const [
+    'spacing',
+    'offset',
+    'width',
+    'strength',
+  ]);
+}
+
 /// How gestures move the zoom, the bearing, or the pitch.
 ///
 /// See `mln_gesture_axis_options` in the
@@ -3496,6 +3666,8 @@ final class GestureAxisOptions extends _Value {
     this.snaps,
     this.snap,
     List<GestureNotch>? notches,
+    this.detents,
+    this.detent,
   }) : notches = notches == null ? null : List.unmodifiable(notches);
 
   /// Whether gestures move the part.
@@ -3514,6 +3686,11 @@ final class GestureAxisOptions extends _Value {
   /// report one event, with the kind of the first in the list.
   final List<GestureNotch>? notches;
 
+  /// Whether continuous gestures feel magnetic resistance around detent
+  /// targets.
+  final bool? detents;
+  final GestureDetent? detent;
+
   /// A copy of this value with the given members replaced.
   GestureAxisOptions copyWith({
     bool? enabled,
@@ -3522,6 +3699,8 @@ final class GestureAxisOptions extends _Value {
     bool? snaps,
     MomentumSnap? snap,
     List<GestureNotch>? notches,
+    bool? detents,
+    GestureDetent? detent,
   }) => GestureAxisOptions(
     enabled: enabled ?? this.enabled,
     glides: glides ?? this.glides,
@@ -3529,6 +3708,8 @@ final class GestureAxisOptions extends _Value {
     snaps: snaps ?? this.snaps,
     snap: snap ?? this.snap,
     notches: notches ?? this.notches,
+    detents: detents ?? this.detents,
+    detent: detent ?? this.detent,
   );
 
   @override
@@ -3539,6 +3720,8 @@ final class GestureAxisOptions extends _Value {
     snaps,
     snap,
     notches,
+    detents,
+    detent,
   ];
   @override
   String toString() => _describe('GestureAxisOptions', const [
@@ -3548,6 +3731,8 @@ final class GestureAxisOptions extends _Value {
     'snaps',
     'snap',
     'notches',
+    'detents',
+    'detent',
   ]);
 }
 
@@ -4041,11 +4226,14 @@ final class GestureMetrics extends _Value {
 /// - Pan stops at 10 logical pixels per second, needs a release of at least
 ///   200, and counts a release faster than 10000 as 10000.
 /// - Zoom stops at 0.01 levels per second and glides at most 2.5 levels. Its
-///   snap, when on, settles on the nearest whole level within half a level.
+///   snap, when on, settles on the nearest whole level within half a level, and
+///   its detent, when on, applies a ±0.15 level well at 0.5 strength.
 /// - Bearing stops at 1 degree per second and needs a release of at least 60.
-///   It snaps to north within 7 degrees, and has a notch of kind 0 at north.
+///   It snaps to a bearing of 0 within 7 degrees, applies a ±12 degree detent
+///   around 0 at 0.5 strength, and has a notch of kind 0 there.
 /// - Pitch stops at 1 degree per second and needs a release of at least 5. Its
-///   snap, when on, settles flat within 7 degrees.
+///   snap, when on, settles flat within 7 degrees, and its detent, when on,
+///   applies a ±10 degree well around flat at 0.5 strength.
 ///
 /// Snaps take 300 ms. Single-pointer drags pan, rotate at 0.5 degrees per pixel
 /// right and tilt at -0.5 degrees per pixel down around the camera center, and
@@ -4166,11 +4354,13 @@ final class GesturePointer extends _Value {
 ///
 /// A continuous delta, such as a trackpad scroll or a platform pinch, applies
 /// at once. A discrete one, such as a wheel detent or a key press, eases, and a
-/// quick run of them merges into one ease that speeds up. During a pointer
-/// gesture they join it, and a pointer that goes down takes over from them. The
-/// recommended amounts are a third of a level per wheel detent, 1/300 of a
-/// level per pixel of trackpad scrolling, and, for keys, 100 logical pixels of
-/// pan, a level of zoom, 15 degrees of bearing, and 10 of pitch.
+/// quick run of them merges into one ease that speeds up. Deltas are one
+/// gesture until they idle, or until `GestureInputDeltaEnd` or
+/// `GestureInputDeltaCancel` ends them. During a pointer gesture they join it,
+/// and a pointer that goes down takes over from them. The recommended amounts
+/// are a third of a level per wheel detent, 1/300 of a level per pixel of
+/// trackpad scrolling, and, for keys, 100 logical pixels of pan, a level of
+/// zoom, 15 degrees of bearing, and 10 of pitch.
 ///
 /// See `mln_gesture_delta` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -4372,6 +4562,26 @@ final class GestureDragDecision extends _Value {
       _describe('GestureDragDecision', const ['id', 'dragAction']);
 }
 
+/// Confirms a pending tap by pointer `id` as an `GestureEventSingleTap` now, so
+/// later presses do not pair with it into a double tap or double-tap drag.
+/// Confirmations match by pointer `id`, so do not reuse an `id` across taps
+/// while an earlier tap's confirmation may still arrive.
+///
+/// See `mln_gesture_confirm_tap` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
+final class GestureConfirmTap extends _Value {
+  const GestureConfirmTap({this.id = 0});
+  final int id;
+
+  /// A copy of this value with the given members replaced.
+  GestureConfirmTap copyWith({int? id}) => GestureConfirmTap(id: id ?? this.id);
+
+  @override
+  List<Object?> get _members => [id];
+  @override
+  String toString() => _describe('GestureConfirmTap', const ['id']);
+}
+
 /// One input, in logical pixels from the map's top-left corner.
 ///
 /// When the view loses focus, the host cancels the pointers it sent and sends
@@ -4395,7 +4605,10 @@ sealed class GestureInput {
       GestureInputDeltaEnd;
   const factory GestureInput.dragDecision(GestureDragDecision value) =
       GestureInputDragDecision;
+  const factory GestureInput.confirmTap(GestureConfirmTap value) =
+      GestureInputConfirmTap;
   const factory GestureInput.deltaCancel() = GestureInputDeltaCancel;
+  const factory GestureInput.tick() = GestureInputTick;
 }
 
 final class GestureInputPointerDown extends GestureInput {
@@ -4478,12 +4691,30 @@ final class GestureInputDragDecision extends GestureInput {
   int get hashCode => value.hashCode;
 }
 
+final class GestureInputConfirmTap extends GestureInput {
+  const GestureInputConfirmTap(this.value) : super._();
+  final GestureConfirmTap value;
+  @override
+  bool operator ==(Object other) =>
+      other is GestureInputConfirmTap && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
 final class GestureInputDeltaCancel extends GestureInput {
   const GestureInputDeltaCancel() : super._();
   @override
   bool operator ==(Object other) => other is GestureInputDeltaCancel;
   @override
   int get hashCode => (GestureInputDeltaCancel).hashCode;
+}
+
+final class GestureInputTick extends GestureInput {
+  const GestureInputTick() : super._();
+  @override
+  bool operator ==(Object other) => other is GestureInputTick;
+  @override
+  int get hashCode => (GestureInputTick).hashCode;
 }
 
 /// A rectangle of the screen, from its `min` corner to its `max` corner.
@@ -4534,6 +4765,7 @@ final class GestureNotchEvent extends _Value {
     this.axis = const GestureAxis.fromRawValue(0),
     this.kind = 0,
     this.value = 0,
+    this.source = const GestureNotchSource.fromRawValue(0),
   });
   final GestureAxis axis;
 
@@ -4543,11 +4775,14 @@ final class GestureNotchEvent extends _Value {
   /// In the part's unit; a bearing from 0 up to 360 degrees.
   final double value;
 
+  /// Whether the notch fired during active input or post-release motion.
+  final GestureNotchSource source;
+
   @override
-  List<Object?> get _members => [axis, kind, value];
+  List<Object?> get _members => [axis, kind, value, source];
   @override
   String toString() =>
-      _describe('GestureNotchEvent', const ['axis', 'kind', 'value']);
+      _describe('GestureNotchEvent', const ['axis', 'kind', 'value', 'source']);
 }
 
 /// A deferred drag that crossed its slop, waiting for
@@ -4675,7 +4910,7 @@ final class GestureEventUnknown extends GestureEvent {
   final Uint8List rawRecord;
 }
 
-/// What an input or a tick did.
+/// What an input did.
 ///
 /// See `mln_gesture_result` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -4733,10 +4968,10 @@ final class GestureResult extends _Value {
   ]);
 }
 
-/// Your lock on a Vulkan queue that you and the render sessions of a GPU device
+/// Your lock on a Vulkan queue that you and the maps attached to a GPU device
 /// all submit to.
 ///
-/// A session holds the lock only while it submits or presents to the queue, or
+/// A map holds the lock only while it submits or presents to the queue, or
 /// submits the empty batch that drains its work from the queue. It never holds
 /// the lock while it waits. Set both `lock` and `unlock`, or neither when you
 /// don't submit to the queue yourself.
@@ -4773,8 +5008,10 @@ final class QueueLock {
 /// Options for `GpuDeviceHandle.create()`.
 ///
 /// Name the GPU by at most one of `adapter_index`, `adapter_uuid`, and
-/// `adapter_luid`. Without one, the device prefers a discrete GPU. An OpenGL
-/// device takes none of them: it renders on the GPU that the platform picks.
+/// `adapter_luid`. Without one, the device renders on the GPU that
+/// `power_preference` prefers, or on the backend's usual GPU. An OpenGL device
+/// takes none of them, and ignores `power_preference`: it renders on the GPU
+/// that the platform picks.
 ///
 /// See `mln_gpu_device_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -4787,6 +5024,7 @@ final class GpuDeviceOptions extends _Value {
     this.openGlClientApi,
     this.openGlSingleContext,
     this.queueLock,
+    this.powerPreference,
   }) : adapterUuid = adapterUuid == null
            ? null
            : Uint8List.fromList(adapterUuid).asUnmodifiableView(),
@@ -4825,9 +5063,14 @@ final class GpuDeviceOptions extends _Value {
   final bool? openGlSingleContext;
 
   /// Your lock on a Vulkan device's queue, when you submit to the queue that
-  /// `GpuDeviceHandle.getVulkanContext()` reports. Only a Vulkan device takes
+  /// `GpuDeviceHandle.getNativeContext()` reports. Only a Vulkan device takes
   /// one.
   final QueueLock? queueLock;
+
+  /// Which GPU to render on when the options name none: for a host on a
+  /// battery, or one that would rather not run hot, the GPU that draws the
+  /// least power. Where only one GPU suits, the device renders on it.
+  final GpuPowerPreference? powerPreference;
 
   /// A copy of this value with the given members replaced.
   GpuDeviceOptions copyWith({
@@ -4838,6 +5081,7 @@ final class GpuDeviceOptions extends _Value {
     OpenGlClientApi? openGlClientApi,
     bool? openGlSingleContext,
     QueueLock? queueLock,
+    GpuPowerPreference? powerPreference,
   }) => GpuDeviceOptions(
     backend: backend ?? this.backend,
     adapterIndex: adapterIndex ?? this.adapterIndex,
@@ -4846,6 +5090,7 @@ final class GpuDeviceOptions extends _Value {
     openGlClientApi: openGlClientApi ?? this.openGlClientApi,
     openGlSingleContext: openGlSingleContext ?? this.openGlSingleContext,
     queueLock: queueLock ?? this.queueLock,
+    powerPreference: powerPreference ?? this.powerPreference,
   );
 
   @override
@@ -4857,6 +5102,7 @@ final class GpuDeviceOptions extends _Value {
     openGlClientApi,
     openGlSingleContext,
     queueLock,
+    powerPreference,
   ];
   @override
   String toString() => _describe('GpuDeviceOptions', const [
@@ -4867,6 +5113,7 @@ final class GpuDeviceOptions extends _Value {
     'openGlClientApi',
     'openGlSingleContext',
     'queueLock',
+    'powerPreference',
   ]);
 }
 
@@ -4901,9 +5148,8 @@ final class GpuDeviceCapabilities extends _Value {
   final DepthStencilFormatFlag depthStencilFormats;
 
   /// The kinds of `export_kinds` whose rings also share each frame's depth
-  /// texture, with `RenderSessionAttachOptions.keepDepth`. An IOSurface or a
-  /// dmabuf holds no depth format, so only `GpuExportKind.opaqueFd` can be
-  /// here.
+  /// texture, with `RenderAttachOptions.keepDepth`. An IOSurface or a dmabuf
+  /// holds no depth format, so only `GpuExportKind.opaqueFd` can be here.
   final GpuExportKindFlag depthExportKinds;
 
   @override
@@ -4926,39 +5172,13 @@ final class GpuDeviceCapabilities extends _Value {
   ]);
 }
 
-/// The D3D12 objects of a device, as `GpuDeviceHandle.getD3d12Context()`
-/// reports them.
-///
-/// See `mln_gpu_device_d3d12_context_result` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-final class GpuDeviceD3d12ContextResult extends _Value {
-  const GpuDeviceD3d12ContextResult({
-    this.device = NativePointer.nullPointer,
-    this.commandQueue = NativePointer.nullPointer,
-  });
-
-  /// The `ID3D12Device`.
-  final NativePointer device;
-
-  /// The direct `ID3D12CommandQueue` that sessions on the device submit to.
-  final NativePointer commandQueue;
-
-  @override
-  List<Object?> get _members => [device, commandQueue];
-  @override
-  String toString() => _describe('GpuDeviceD3d12ContextResult', const [
-    'device',
-    'commandQueue',
-  ]);
-}
-
 /// The Vulkan device and queue that a render session uses.
 ///
-/// Keep these objects alive until a detach or release of the session completes,
-/// or an abandon of it returns.
+/// Keep these objects alive until every session on the device detaches or is
+/// released, or is abandoned, and you dispose of the device.
 ///
 /// See `mln_vulkan_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
 final class VulkanContextDescriptor extends _Value {
   const VulkanContextDescriptor({
     required this.instance,
@@ -5032,24 +5252,9 @@ final class VulkanContextDescriptor extends _Value {
   ]);
 }
 
-/// The Vulkan objects of a device, as `GpuDeviceHandle.getVulkanContext()`
-/// reports them.
-///
-/// See `mln_gpu_device_vulkan_context_result` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-final class GpuDeviceVulkanContextResult extends _Value {
-  const GpuDeviceVulkanContextResult({required this.context});
-  final VulkanContextDescriptor context;
-
-  @override
-  List<Object?> get _members => [context];
-  @override
-  String toString() =>
-      _describe('GpuDeviceVulkanContextResult', const ['context']);
-}
-
-/// Your D3D12 device and direct command queue, for
-/// `GpuDeviceHandle.wrapD3d12()`.
+/// A D3D12 device and direct command queue: yours, for
+/// `GpuDeviceHandle.wrap()`, or a device's, from
+/// `GpuDeviceHandle.getNativeContext()`.
 ///
 /// See `mln_d3d12_device_descriptor` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -5059,12 +5264,12 @@ final class D3d12DeviceDescriptor extends _Value {
     required this.commandQueue,
   });
 
-  /// Your `ID3D12Device`.
+  /// The `ID3D12Device`.
   final NativePointer device;
 
-  /// Your `ID3D12CommandQueue` of `D3D12_COMMAND_LIST_TYPE_DIRECT` on `device`,
-  /// which sessions on the device submit to. Submit your reads of a borrowed
-  /// ring's textures to it for `GpuSyncKind.queueOrder`.
+  /// The `ID3D12CommandQueue` of `D3D12_COMMAND_LIST_TYPE_DIRECT` on `device`,
+  /// which sessions on the device submit to. Submit your reads of a borrowed or
+  /// exported ring's textures to it for `GpuSyncKind.queueOrder`.
   final NativePointer commandQueue;
 
   /// A copy of this value with the given members replaced.
@@ -5083,7 +5288,99 @@ final class D3d12DeviceDescriptor extends _Value {
       _describe('D3d12DeviceDescriptor', const ['device', 'commandQueue']);
 }
 
-/// Your Metal device and command queue, for `GpuDeviceHandle.wrapMetal()`.
+/// The native objects of a GPU device, as `GpuDeviceHandle.getNativeContext()`
+/// reports them: one kind of device, and its objects.
+///
+/// See `mln_gpu_device_native_context` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+sealed class GpuDeviceNativeContext {
+  const GpuDeviceNativeContext._();
+
+  /// The Vulkan instance, device, and graphics queue. The sessions on the
+  /// device share the queue. To submit to it yourself, create the device with
+  /// `GpuDeviceOptions.queueLock`.
+  const factory GpuDeviceNativeContext.vulkan(VulkanContextDescriptor value) =
+      GpuDeviceNativeContextVulkan;
+
+  /// The D3D12 device and the direct command queue that sessions on the device
+  /// submit to, which orders your reads after the frames submitted before them.
+  const factory GpuDeviceNativeContext.d3d12(D3d12DeviceDescriptor value) =
+      GpuDeviceNativeContextD3d12;
+}
+
+final class GpuDeviceNativeContextVulkan extends GpuDeviceNativeContext {
+  const GpuDeviceNativeContextVulkan(this.value) : super._();
+  final VulkanContextDescriptor value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuDeviceNativeContextVulkan && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuDeviceNativeContextD3d12 extends GpuDeviceNativeContext {
+  const GpuDeviceNativeContextD3d12(this.value) : super._();
+  final D3d12DeviceDescriptor value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuDeviceNativeContextD3d12 && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuDeviceNativeContextUnknown extends GpuDeviceNativeContext {
+  GpuDeviceNativeContextUnknown(this.tag, Uint8List rawRecord)
+    : rawRecord = Uint8List.fromList(rawRecord).asUnmodifiableView(),
+      super._();
+  final int tag;
+  final Uint8List rawRecord;
+}
+
+/// Your Vulkan device and queue, for `GpuDeviceHandle.wrap()`.
+///
+/// See `mln_vulkan_device_descriptor` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+final class VulkanDeviceDescriptor extends _Value {
+  VulkanDeviceDescriptor({
+    required this.context,
+    this.queueLock,
+    List<String> enabledExtensions = const [],
+  }) : enabledExtensions = List.unmodifiable(enabledExtensions);
+  final VulkanContextDescriptor context;
+
+  /// Your lock on `context.graphics_queue`, when you submit to it yourself.
+  /// Give every device that wraps the queue the same lock.
+  final QueueLock? queueLock;
+
+  /// The names of the device extensions that you enabled on `context.device`,
+  /// such as "VK_KHR_external_semaphore_fd". Vulkan offers no way to ask a
+  /// device which extensions it has, so the device offers the export kinds and
+  /// `GpuSyncKind.syncFd` only when the extensions that they need are listed
+  /// here, and none of them when the list is empty.
+  final List<String> enabledExtensions;
+
+  /// A copy of this value with the given members replaced.
+  VulkanDeviceDescriptor copyWith({
+    VulkanContextDescriptor? context,
+    QueueLock? queueLock,
+    List<String>? enabledExtensions,
+  }) => VulkanDeviceDescriptor(
+    context: context ?? this.context,
+    queueLock: queueLock ?? this.queueLock,
+    enabledExtensions: enabledExtensions ?? this.enabledExtensions,
+  );
+
+  @override
+  List<Object?> get _members => [context, queueLock, enabledExtensions];
+  @override
+  String toString() => _describe('VulkanDeviceDescriptor', const [
+    'context',
+    'queueLock',
+    'enabledExtensions',
+  ]);
+}
+
+/// Your Metal device and command queue, for `GpuDeviceHandle.wrap()`.
 ///
 /// See `mln_metal_device_descriptor` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
@@ -5097,7 +5394,8 @@ final class MetalDeviceDescriptor extends _Value {
   final NativePointer device;
 
   /// Your `MTLCommandQueue` on `device`, or null for a queue of the library's.
-  /// With your queue, borrowed rings can use `GpuSyncKind.queueOrder`.
+  /// With your queue, borrowed and exported rings can use
+  /// `GpuSyncKind.queueOrder`.
   final NativePointer commandQueue;
 
   /// A copy of this value with the given members replaced.
@@ -5119,7 +5417,7 @@ final class MetalDeviceDescriptor extends _Value {
 /// Your WGL context, which each session's context shares objects with.
 ///
 /// See `mln_wgl_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
 final class WglContextDescriptor extends _Value {
   const WglContextDescriptor({
     required this.deviceContext,
@@ -5163,7 +5461,7 @@ final class WglContextDescriptor extends _Value {
 /// and version of `share_context`.
 ///
 /// See `mln_egl_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
 final class EglContextDescriptor extends _Value {
   const EglContextDescriptor({
     required this.display,
@@ -5211,7 +5509,7 @@ final class EglContextDescriptor extends _Value {
 /// The WebGL2 context that an OpenGL device wraps.
 ///
 /// See `mln_web_gl_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
 final class WebGlContextDescriptor extends _Value {
   const WebGlContextDescriptor({required this.context});
 
@@ -5228,116 +5526,110 @@ final class WebGlContextDescriptor extends _Value {
   String toString() => _describe('WebGlContextDescriptor', const ['context']);
 }
 
-/// Your OpenGL context, for `GpuDeviceHandle.wrapOpenGl()`: the root of the
-/// share group that the device's sessions join.
+/// Your GPU device or graphics context, for `GpuDeviceHandle.wrap()`: one kind
+/// of device, and its descriptor.
 ///
-/// See `mln_open_gl_context_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-sealed class OpenGlContextDescriptor {
-  const OpenGlContextDescriptor._();
-  const factory OpenGlContextDescriptor.wgl(WglContextDescriptor value) =
-      OpenGlContextDescriptorWgl;
-  const factory OpenGlContextDescriptor.egl(EglContextDescriptor value) =
-      OpenGlContextDescriptorEgl;
-  const factory OpenGlContextDescriptor.webGl(WebGlContextDescriptor value) =
-      OpenGlContextDescriptorWebGl;
+/// See `mln_gpu_device_descriptor` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+sealed class GpuDeviceDescriptor {
+  const GpuDeviceDescriptor._();
+  const factory GpuDeviceDescriptor.vulkan(VulkanDeviceDescriptor value) =
+      GpuDeviceDescriptorVulkan;
+  const factory GpuDeviceDescriptor.metal(MetalDeviceDescriptor value) =
+      GpuDeviceDescriptorMetal;
+  const factory GpuDeviceDescriptor.d3d12(D3d12DeviceDescriptor value) =
+      GpuDeviceDescriptorD3d12;
+  const factory GpuDeviceDescriptor.wgl(WglContextDescriptor value) =
+      GpuDeviceDescriptorWgl;
+  const factory GpuDeviceDescriptor.egl(EglContextDescriptor value) =
+      GpuDeviceDescriptorEgl;
+  const factory GpuDeviceDescriptor.webGl(WebGlContextDescriptor value) =
+      GpuDeviceDescriptorWebGl;
 }
 
-final class OpenGlContextDescriptorWgl extends OpenGlContextDescriptor {
-  const OpenGlContextDescriptorWgl(this.value) : super._();
+final class GpuDeviceDescriptorVulkan extends GpuDeviceDescriptor {
+  const GpuDeviceDescriptorVulkan(this.value) : super._();
+  final VulkanDeviceDescriptor value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuDeviceDescriptorVulkan && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuDeviceDescriptorMetal extends GpuDeviceDescriptor {
+  const GpuDeviceDescriptorMetal(this.value) : super._();
+  final MetalDeviceDescriptor value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuDeviceDescriptorMetal && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuDeviceDescriptorD3d12 extends GpuDeviceDescriptor {
+  const GpuDeviceDescriptorD3d12(this.value) : super._();
+  final D3d12DeviceDescriptor value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuDeviceDescriptorD3d12 && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuDeviceDescriptorWgl extends GpuDeviceDescriptor {
+  const GpuDeviceDescriptorWgl(this.value) : super._();
   final WglContextDescriptor value;
   @override
   bool operator ==(Object other) =>
-      other is OpenGlContextDescriptorWgl && other.value == value;
+      other is GpuDeviceDescriptorWgl && other.value == value;
   @override
   int get hashCode => value.hashCode;
 }
 
-final class OpenGlContextDescriptorEgl extends OpenGlContextDescriptor {
-  const OpenGlContextDescriptorEgl(this.value) : super._();
+final class GpuDeviceDescriptorEgl extends GpuDeviceDescriptor {
+  const GpuDeviceDescriptorEgl(this.value) : super._();
   final EglContextDescriptor value;
   @override
   bool operator ==(Object other) =>
-      other is OpenGlContextDescriptorEgl && other.value == value;
+      other is GpuDeviceDescriptorEgl && other.value == value;
   @override
   int get hashCode => value.hashCode;
 }
 
-final class OpenGlContextDescriptorWebGl extends OpenGlContextDescriptor {
-  const OpenGlContextDescriptorWebGl(this.value) : super._();
+final class GpuDeviceDescriptorWebGl extends GpuDeviceDescriptor {
+  const GpuDeviceDescriptorWebGl(this.value) : super._();
   final WebGlContextDescriptor value;
   @override
   bool operator ==(Object other) =>
-      other is OpenGlContextDescriptorWebGl && other.value == value;
+      other is GpuDeviceDescriptorWebGl && other.value == value;
   @override
   int get hashCode => value.hashCode;
 }
 
-/// Your Vulkan device and queue, for `GpuDeviceHandle.wrapVulkan()`.
+/// What this build of the library renders with.
 ///
-/// See `mln_vulkan_device_descriptor` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
-final class VulkanDeviceDescriptor extends _Value {
-  VulkanDeviceDescriptor({
-    required this.context,
-    this.queueLock,
-    List<String> enabledExtensions = const [],
-  }) : enabledExtensions = List.unmodifiable(enabledExtensions);
-  final VulkanContextDescriptor context;
+/// See `mln_library_capabilities` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+final class LibraryCapabilities extends _Value {
+  const LibraryCapabilities({
+    this.renderBackends = RenderBackendFlag.none,
+    this.openGlContextProviders = OpenGlContextProviderFlag.none,
+  });
 
-  /// Your lock on `context.graphics_queue`, when you submit to it yourself.
-  /// Give every device that wraps the queue the same lock.
-  final QueueLock? queueLock;
+  /// The render backends that this build draws with.
+  final RenderBackendFlag renderBackends;
 
-  /// The names of the device extensions that you enabled on `context.device`,
-  /// such as "VK_KHR_external_semaphore_fd". Vulkan offers no way to ask a
-  /// device which extensions it has, so the device offers the export kinds and
-  /// `GpuSyncKind.syncFd` only when the extensions that they need are listed
-  /// here, and none of them when the list is empty.
-  final List<String> enabledExtensions;
-
-  /// A copy of this value with the given members replaced.
-  VulkanDeviceDescriptor copyWith({
-    VulkanContextDescriptor? context,
-    QueueLock? queueLock,
-    List<String>? enabledExtensions,
-  }) => VulkanDeviceDescriptor(
-    context: context ?? this.context,
-    queueLock: queueLock ?? this.queueLock,
-    enabledExtensions: enabledExtensions ?? this.enabledExtensions,
-  );
+  /// The OpenGL context platforms that this build's OpenGL devices use.
+  final OpenGlContextProviderFlag openGlContextProviders;
 
   @override
-  List<Object?> get _members => [context, queueLock, enabledExtensions];
+  List<Object?> get _members => [renderBackends, openGlContextProviders];
   @override
-  String toString() => _describe('VulkanDeviceDescriptor', const [
-    'context',
-    'queueLock',
-    'enabledExtensions',
+  String toString() => _describe('LibraryCapabilities', const [
+    'renderBackends',
+    'openGlContextProviders',
   ]);
-}
-
-/// A point in the Web Mercator projection, in meters.
-///
-/// See `mln_projected_meters` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class ProjectedMeters extends _Value {
-  const ProjectedMeters({this.northing = 0, this.easting = 0});
-  final double northing;
-  final double easting;
-
-  /// A copy of this value with the given members replaced.
-  ProjectedMeters copyWith({double? northing, double? easting}) =>
-      ProjectedMeters(
-        northing: northing ?? this.northing,
-        easting: easting ?? this.easting,
-      );
-
-  @override
-  List<Object?> get _members => [northing, easting];
-  @override
-  String toString() =>
-      _describe('ProjectedMeters', const ['northing', 'easting']);
 }
 
 /// Receives a log message.
@@ -5374,140 +5666,24 @@ final class LogHandler {
   final LogSeverityFlag platformSeverities;
 }
 
-/// Options for a GeoJSON
-/// \[source\](https://maplibre.org/maplibre-style-spec/sources/#geojson).
+/// The outcome of `MapHandle.abandonTarget()`.
 ///
-/// Zoom levels are whole numbers.
-///
-/// See `mln_geo_json_source_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-final class GeoJsonSourceOptions extends _Value {
-  const GeoJsonSourceOptions({
-    this.minZoom,
-    this.maxZoom,
-    this.tolerance,
-    this.clusterMaxZoom,
-    this.clusterProperties,
-    this.buffer,
-    this.clusterRadius,
-    this.clusterMinPoints,
-    this.lineMetrics,
-    this.cluster,
+/// See `mln_render_abandon_result` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+final class RenderAbandonResult extends _Value {
+  const RenderAbandonResult({
+    this.disposition = const RenderAbandonDisposition.fromRawValue(0),
+    this.quarantinedResourceCount = 0,
   });
-  final double? minZoom;
-  final double? maxZoom;
-  final double? tolerance;
-
-  /// The last zoom level that has clusters, at most 30.
-  final double? clusterMaxZoom;
-
-  /// The `clusterProperties` object, or empty for none.
-  final Object? clusterProperties;
-  final int? buffer;
-  final int? clusterRadius;
-
-  /// At most 4294967295 on a 32-bit target.
-  final int? clusterMinPoints;
-  final bool? lineMetrics;
-  final bool? cluster;
-
-  /// A copy of this value with the given members replaced.
-  GeoJsonSourceOptions copyWith({
-    double? minZoom,
-    double? maxZoom,
-    double? tolerance,
-    double? clusterMaxZoom,
-    Object? clusterProperties = _unchanged,
-    int? buffer,
-    int? clusterRadius,
-    int? clusterMinPoints,
-    bool? lineMetrics,
-    bool? cluster,
-  }) => GeoJsonSourceOptions(
-    minZoom: minZoom ?? this.minZoom,
-    maxZoom: maxZoom ?? this.maxZoom,
-    tolerance: tolerance ?? this.tolerance,
-    clusterMaxZoom: clusterMaxZoom ?? this.clusterMaxZoom,
-    clusterProperties: identical(clusterProperties, _unchanged)
-        ? this.clusterProperties
-        : clusterProperties,
-    buffer: buffer ?? this.buffer,
-    clusterRadius: clusterRadius ?? this.clusterRadius,
-    clusterMinPoints: clusterMinPoints ?? this.clusterMinPoints,
-    lineMetrics: lineMetrics ?? this.lineMetrics,
-    cluster: cluster ?? this.cluster,
-  );
+  final RenderAbandonDisposition disposition;
+  final int quarantinedResourceCount;
 
   @override
-  List<Object?> get _members => [
-    minZoom,
-    maxZoom,
-    tolerance,
-    clusterMaxZoom,
-    clusterProperties,
-    buffer,
-    clusterRadius,
-    clusterMinPoints,
-    lineMetrics,
-    cluster,
-  ];
+  List<Object?> get _members => [disposition, quarantinedResourceCount];
   @override
-  String toString() => _describe('GeoJsonSourceOptions', const [
-    'minZoom',
-    'maxZoom',
-    'tolerance',
-    'clusterMaxZoom',
-    'clusterProperties',
-    'buffer',
-    'clusterRadius',
-    'clusterMinPoints',
-    'lineMetrics',
-    'cluster',
-  ]);
-}
-
-/// An image of 8-bit RGBA pixels whose colors are multiplied by their alpha.
-///
-/// See `mln_premultiplied_rgba8_image` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-final class PremultipliedRgba8Image extends _Value {
-  PremultipliedRgba8Image({
-    required this.width,
-    required this.height,
-    required this.stride,
-    required Uint8List pixels,
-  }) : pixels = Uint8List.fromList(pixels).asUnmodifiableView();
-  final int width;
-  final int height;
-
-  /// The number of bytes from the start of one row to the start of the next, at
-  /// least `width` \* 4.
-  final int stride;
-
-  /// The rows of pixels, `stride` bytes apart, from the top row down.
-  final Uint8List pixels;
-
-  /// A copy of this value with the given members replaced.
-  PremultipliedRgba8Image copyWith({
-    int? width,
-    int? height,
-    int? stride,
-    Uint8List? pixels,
-  }) => PremultipliedRgba8Image(
-    width: width ?? this.width,
-    height: height ?? this.height,
-    stride: stride ?? this.stride,
-    pixels: pixels ?? this.pixels,
-  );
-
-  @override
-  List<Object?> get _members => [width, height, stride, pixels];
-  @override
-  String toString() => _describe('PremultipliedRgba8Image', const [
-    'width',
-    'height',
-    'stride',
-    'pixels',
+  String toString() => _describe('RenderAbandonResult', const [
+    'disposition',
+    'quarantinedResourceCount',
   ]);
 }
 
@@ -5581,8 +5757,8 @@ final class AnimationOptions extends _Value {
   final double? maxDurationMs;
   final UnitBezier? easing;
 
-  /// An ID that `MapHandle.cancelCameraTransitionsWithId()` cancels the change
-  /// by. Several changes can share one.
+  /// An ID that `MapHandle.cancelCameraTransitions()` cancels the change by.
+  /// Several changes can share one.
   final int? transitionId;
   final CameraTransitionHandler endHandler;
 
@@ -5696,8 +5872,27 @@ final class CameraDelta extends _Value {
   ]);
 }
 
+/// A size in logical pixels, which the map's scale factor turns into pixels.
+///
+/// See `mln_logical_size` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class LogicalSize extends _Value {
+  const LogicalSize({this.width = 0, this.height = 0});
+  final int width;
+  final int height;
+
+  /// A copy of this value with the given members replaced.
+  LogicalSize copyWith({int? width, int? height}) =>
+      LogicalSize(width: width ?? this.width, height: height ?? this.height);
+
+  @override
+  List<Object?> get _members => [width, height];
+  @override
+  String toString() => _describe('LogicalSize', const ['width', 'height']);
+}
+
 /// An image that the session allocates, renders at the map's scale factor, and
-/// reads back with `RenderSessionHandle.readTexture()`.
+/// reads back with `MapHandle.readTexture()`.
 ///
 /// See `mln_offscreen_target` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -5859,11 +6054,11 @@ final class WaylandSurfaceTarget extends _Value {
 /// The session takes its own reference to the window, so you can release yours
 /// once the call returns. When the platform destroys the window, such as in
 /// `SurfaceHolder.Callback.surfaceDestroyed`, release the target with
-/// `RenderSessionHandle.releaseTarget()`, or give the session another window
-/// with `RenderSessionHandle.setTarget()`, without waiting for that to
-/// complete. A frame to the destroyed window finishes with
-/// `RenderResult.targetNotReady`, or with `RenderResult.rendered` if the window
-/// went away while the frame was presenting.
+/// `MapHandle.releaseTarget()`, or give the map another window with
+/// `MapHandle.setTarget()`, without waiting for that to complete. A frame to
+/// the destroyed window finishes with `RenderResult.targetNotReady`, or with
+/// `RenderResult.rendered` if the window went away while the frame was
+/// presenting.
 ///
 /// See `mln_android_window_target` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -5952,7 +6147,7 @@ final class VulkanSurfaceTarget extends _Value {
 }
 
 /// Your OpenGL surface to present to, with the context that
-/// `GpuDeviceHandle.wrapOpenGl()` wrapped.
+/// `GpuDeviceHandle.wrap()` wrapped.
 ///
 /// The session makes its context current on the surface for each frame, and
 /// swaps the surface's buffers to present.
@@ -5983,26 +6178,6 @@ final class OpenGlSurfaceTarget extends _Value {
       _describe('OpenGlSurfaceTarget', const ['logicalSize', 'surface']);
 }
 
-/// A Metal texture of a borrowed ring.
-///
-/// See `mln_metal_borrowed_texture` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-final class MetalBorrowedTexture extends _Value {
-  const MetalBorrowedTexture({required this.texture});
-
-  /// Your `MTLTexture`.
-  final NativePointer texture;
-
-  /// A copy of this value with the given members replaced.
-  MetalBorrowedTexture copyWith({NativePointer? texture}) =>
-      MetalBorrowedTexture(texture: texture ?? this.texture);
-
-  @override
-  List<Object?> get _members => [texture];
-  @override
-  String toString() => _describe('MetalBorrowedTexture', const ['texture']);
-}
-
 /// A ring of your Metal textures to render into, on the Metal device that you
 /// attach on.
 ///
@@ -6013,7 +6188,7 @@ final class MetalBorrowedTexture extends _Value {
 /// `textureRingMaxDepth` distinct textures.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, renders the map's
 /// depth and stencil into it, and stores them. They must have the size of
 /// `textures`, one pixel format of `GpuDeviceCapabilities.depthStencilFormats`,
@@ -6027,23 +6202,27 @@ final class MetalBorrowedTexturesTarget extends _Value {
     required this.logicalSize,
     required this.physicalWidth,
     required this.physicalHeight,
-    required List<MetalBorrowedTexture> textures,
-    List<MetalBorrowedTexture> depthTextures = const [],
+    required List<NativePointer> textures,
+    List<NativePointer> depthTextures = const [],
   }) : textures = List.unmodifiable(textures),
        depthTextures = List.unmodifiable(depthTextures);
   final LogicalSize logicalSize;
   final int physicalWidth;
   final int physicalHeight;
-  final List<MetalBorrowedTexture> textures;
-  final List<MetalBorrowedTexture> depthTextures;
+
+  /// Your `MTLTexture`s.
+  final List<NativePointer> textures;
+
+  /// Your `MTLTexture`s of depth and stencil.
+  final List<NativePointer> depthTextures;
 
   /// A copy of this value with the given members replaced.
   MetalBorrowedTexturesTarget copyWith({
     LogicalSize? logicalSize,
     int? physicalWidth,
     int? physicalHeight,
-    List<MetalBorrowedTexture>? textures,
-    List<MetalBorrowedTexture>? depthTextures,
+    List<NativePointer>? textures,
+    List<NativePointer>? depthTextures,
   }) => MetalBorrowedTexturesTarget(
     logicalSize: logicalSize ?? this.logicalSize,
     physicalWidth: physicalWidth ?? this.physicalWidth,
@@ -6107,7 +6286,7 @@ final class VulkanBorrowedTexture extends _Value {
 /// `textureRingMaxDepth` distinct images.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, renders the map's
 /// depth and stencil into it, stores them, and leaves it in
 /// `depth_final_layout`, with `owner` as for the color image. They must have
@@ -6204,28 +6383,8 @@ final class VulkanBorrowedTexturesTarget extends _Value {
   ]);
 }
 
-/// An OpenGL texture of a borrowed ring.
-///
-/// See `mln_open_gl_borrowed_texture` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-final class OpenGlBorrowedTexture extends _Value {
-  const OpenGlBorrowedTexture({required this.texture});
-
-  /// Your texture name.
-  final int texture;
-
-  /// A copy of this value with the given members replaced.
-  OpenGlBorrowedTexture copyWith({int? texture}) =>
-      OpenGlBorrowedTexture(texture: texture ?? this.texture);
-
-  @override
-  List<Object?> get _members => [texture];
-  @override
-  String toString() => _describe('OpenGlBorrowedTexture', const ['texture']);
-}
-
 /// A ring of your OpenGL textures to render into, on an OpenGL device that
-/// `GpuDeviceHandle.wrapOpenGl()` made from your context.
+/// `GpuDeviceHandle.wrap()` made from your context.
 ///
 /// `physical_width` and `physical_height` give the textures' size in pixels,
 /// which is usually `logical_size` times the map's scale factor. Each texture
@@ -6233,7 +6392,7 @@ final class OpenGlBorrowedTexture extends _Value {
 /// ring holds up to `textureRingMaxDepth` distinct textures.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, and renders the map's
 /// depth and stencil into it. They must be `GL_TEXTURE_2D` textures in the
 /// share group, with storage of the size of `textures` in a format of
@@ -6246,28 +6405,32 @@ final class OpenGlBorrowedTexturesTarget extends _Value {
     required this.logicalSize,
     required this.physicalWidth,
     required this.physicalHeight,
-    required List<OpenGlBorrowedTexture> textures,
+    required List<int> textures,
     required this.target,
-    List<OpenGlBorrowedTexture> depthTextures = const [],
+    List<int> depthTextures = const [],
   }) : textures = List.unmodifiable(textures),
        depthTextures = List.unmodifiable(depthTextures);
   final LogicalSize logicalSize;
   final int physicalWidth;
   final int physicalHeight;
-  final List<OpenGlBorrowedTexture> textures;
+
+  /// Your texture names.
+  final List<int> textures;
 
   /// The textures' target. It must be `GL_TEXTURE_2D`.
   final int target;
-  final List<OpenGlBorrowedTexture> depthTextures;
+
+  /// Your texture names of depth and stencil.
+  final List<int> depthTextures;
 
   /// A copy of this value with the given members replaced.
   OpenGlBorrowedTexturesTarget copyWith({
     LogicalSize? logicalSize,
     int? physicalWidth,
     int? physicalHeight,
-    List<OpenGlBorrowedTexture>? textures,
+    List<int>? textures,
     int? target,
-    List<OpenGlBorrowedTexture>? depthTextures,
+    List<int>? depthTextures,
   }) => OpenGlBorrowedTexturesTarget(
     logicalSize: logicalSize ?? this.logicalSize,
     physicalWidth: physicalWidth ?? this.physicalWidth,
@@ -6294,109 +6457,6 @@ final class OpenGlBorrowedTexturesTarget extends _Value {
     'textures',
     'target',
     'depthTextures',
-  ]);
-}
-
-/// A WebGPU texture of a borrowed ring.
-///
-/// See `mln_web_gpu_borrowed_texture` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-final class WebGpuBorrowedTexture extends _Value {
-  const WebGpuBorrowedTexture({required this.texture});
-
-  /// Your `GPUTexture`.
-  final int texture;
-
-  /// A copy of this value with the given members replaced.
-  WebGpuBorrowedTexture copyWith({int? texture}) =>
-      WebGpuBorrowedTexture(texture: texture ?? this.texture);
-
-  @override
-  List<Object?> get _members => [texture];
-  @override
-  String toString() => _describe('WebGpuBorrowedTexture', const ['texture']);
-}
-
-/// A ring of your WebGPU textures to render into, on a WebGPU device that wraps
-/// yours.
-///
-/// `physical_width` and `physical_height` give the textures' size in pixels,
-/// which is usually `logical_size` times the map's scale factor. Each texture
-/// must be 2D with that size, `format`, one layer, one mip level, one sample,
-/// and `GPUTextureUsage.RENDER_ATTACHMENT`. The ring holds up to
-/// `textureRingMaxDepth` distinct textures.
-///
-/// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
-/// index, or none. Each frame clears the one at its slot, renders the map's
-/// depth and stencil into it, and stores them. They must be 2D with the size of
-/// `textures`, `depth_format`, one layer, one mip level, one sample, and
-/// `GPUTextureUsage.RENDER_ATTACHMENT`.
-///
-/// See `mln_web_gpu_borrowed_textures_target` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-final class WebGpuBorrowedTexturesTarget extends _Value {
-  WebGpuBorrowedTexturesTarget({
-    required this.logicalSize,
-    required this.physicalWidth,
-    required this.physicalHeight,
-    required List<WebGpuBorrowedTexture> textures,
-    required this.format,
-    List<WebGpuBorrowedTexture> depthTextures = const [],
-    this.depthFormat = '',
-  }) : textures = List.unmodifiable(textures),
-       depthTextures = List.unmodifiable(depthTextures);
-  final LogicalSize logicalSize;
-  final int physicalWidth;
-  final int physicalHeight;
-  final List<WebGpuBorrowedTexture> textures;
-
-  /// The textures' `GPUTextureFormat`, such as `rgba8unorm`.
-  final String format;
-  final List<WebGpuBorrowedTexture> depthTextures;
-
-  /// The depth textures' `GPUTextureFormat`, of
-  /// `GpuDeviceCapabilities.depthStencilFormats`.
-  final String depthFormat;
-
-  /// A copy of this value with the given members replaced.
-  WebGpuBorrowedTexturesTarget copyWith({
-    LogicalSize? logicalSize,
-    int? physicalWidth,
-    int? physicalHeight,
-    List<WebGpuBorrowedTexture>? textures,
-    String? format,
-    List<WebGpuBorrowedTexture>? depthTextures,
-    String? depthFormat,
-  }) => WebGpuBorrowedTexturesTarget(
-    logicalSize: logicalSize ?? this.logicalSize,
-    physicalWidth: physicalWidth ?? this.physicalWidth,
-    physicalHeight: physicalHeight ?? this.physicalHeight,
-    textures: textures ?? this.textures,
-    format: format ?? this.format,
-    depthTextures: depthTextures ?? this.depthTextures,
-    depthFormat: depthFormat ?? this.depthFormat,
-  );
-
-  @override
-  List<Object?> get _members => [
-    logicalSize,
-    physicalWidth,
-    physicalHeight,
-    textures,
-    format,
-    depthTextures,
-    depthFormat,
-  ];
-  @override
-  String toString() => _describe('WebGpuBorrowedTexturesTarget', const [
-    'logicalSize',
-    'physicalWidth',
-    'physicalHeight',
-    'textures',
-    'format',
-    'depthTextures',
-    'depthFormat',
   ]);
 }
 
@@ -6429,56 +6489,58 @@ final class DmaBufFormat extends _Value {
 /// you, in one of the ways that you can import.
 ///
 /// Each texture has the size in pixels of `logical_size` at the map's scale
-/// factor. `RenderSessionHandle.resize()` gives the ring textures of the new
-/// size, and a frame that you hold keeps its texture of the old size until you
-/// release or discard it.
+/// factor. `MapHandle.resize()` gives the ring textures of the new size, and a
+/// frame that you hold keeps its texture of the old size until you release or
+/// dispose of it.
 ///
 /// The ring shares its textures in the first kind of `export_kinds` that the
-/// device exports, in this order, and `RenderSessionCapabilities.exportKind`
-/// reports it:
+/// device exports, in this order, and `RenderCapabilities.exportKind` reports
+/// it:
 ///
 /// - `GpuExportKind.ioSurface`: IOSurfaces of the pixel format
 ///   kCVPixelFormatType_32BGRA, which Metal names MTLPixelFormatBGRA8Unorm. Get
-///   each frame's surface with `AcquiredFrameHandle.withIoSurface()`.
+///   each frame's surface as `AcquiredFrameTextureKind.ioSurface`.
 /// - `GpuExportKind.androidHardwareBuffer`: hardware buffers of the format
 ///   AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM, with the usage
 ///   AHARDWAREBUFFER_USAGE_GPU_COLOR_OUTPUT,
 ///   AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE, and the bits of
-///   `android_hardware_buffer_usage`. Get each frame's buffer with
-///   `AcquiredFrameHandle.withAndroidHardwareBuffer()`.
+///   `android_hardware_buffer_usage`. Get each frame's buffer as
+///   `AcquiredFrameTextureKind.androidHardwareBuffer`.
 /// - `GpuExportKind.dxgiSharedHandle`: textures of the format
 ///   DXGI_FORMAT_B8G8R8A8_UNORM on the device's GPU, which bind as shader
-///   resources and render targets: D3D11 textures on a Vulkan device, and
-///   committed D3D12 resources in a shared heap on a D3D12 device, which each
-///   frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or D3D12
-///   device of the same adapter, which you pick with
-///   `GpuDeviceOptions.adapterLuid`. Get each frame's texture with
-///   `AcquiredFrameHandle.withDxgiSharedTexture()`, and on a D3D12 device its
-///   resource with `AcquiredFrameHandle.withD3d12Texture()`.
+///   resources and render targets: D3D11 textures on a Vulkan or OpenGL device,
+///   and committed D3D12 resources in a shared heap on a D3D12 device, which
+///   each frame leaves in D3D12_RESOURCE_STATE_COMMON. Open them on a D3D11 or
+///   D3D12 device of the same adapter, which you pick with
+///   `GpuDeviceOptions.adapterLuid` on Vulkan and D3D12. Get each frame's
+///   texture as `AcquiredFrameTextureKind.dxgiSharedTexture`, and on a D3D12
+///   device its resource as `AcquiredFrameTextureKind.d3d12`.
 /// - `GpuExportKind.dmaBuf`: dmabufs of a format and modifier from
-///   `dma_buf_formats`. Get each frame's buffer with
-///   `AcquiredFrameHandle.withDmaBuf()`.
+///   `dma_buf_formats`. Get each frame's buffer as
+///   `AcquiredFrameTextureKind.dmaBuf`.
 /// - `GpuExportKind.opaqueFd`: the memory of Vulkan images, which only a Vulkan
 ///   device or an OpenGL context with GL_EXT_memory_object_fd on the same GPU
 ///   and driver imports. To pick the GPU, create the device with
 ///   `GpuDeviceOptions.adapterUuid` set to your context's GL_DEVICE_UUID_EXT.
-///   Get each frame's memory with `AcquiredFrameHandle.withOpaqueFd()`.
+///   Get each frame's memory as `AcquiredFrameTextureKind.opaqueFd`.
 ///
 /// `GpuDeviceCapabilities.exportKinds` reports the kinds that a device exports.
 /// Attach with `RenderDriverKind.coreWorker`. Without a device, the session
 /// renders on the first of the platform's backends whose device exports one of
 /// `export_kinds`.
 ///
-/// Each frame hands over with `GpuSyncKind.cpuComplete` or with the sync kind
-/// that crosses APIs on its platform: `GpuSyncKind.metalSharedEvent` for an
-/// IOSurface, `GpuSyncKind.d3d12Fence` for a DXGI shared texture, and
-/// `GpuSyncKind.syncFd` for the others, where the device has them. For a reader
-/// that waits on neither, such as a Wayland compositor without explicit
-/// synchronization or Flutter's `copyPixelBuffer`, leave them out of
-/// `RenderSessionAttachOptions.producerSyncKinds`, so that each frame finishes
-/// before you acquire it, and release each frame only once the reader is done
-/// with its texture. Give the ring 3 textures, so the session can render while
-/// you hold two frames.
+/// Each frame hands over with `GpuSyncKind.cpuComplete`, with
+/// `GpuSyncKind.queueOrder` on a D3D12 device or a Metal device that wraps your
+/// command queue, or with the sync kind that crosses APIs on its platform:
+/// `GpuSyncKind.metalSharedEvent` for an IOSurface, `GpuSyncKind.d3d12Fence`
+/// for a DXGI shared texture, and `GpuSyncKind.syncFd` for the others, where
+/// the device has them. For a reader that waits on none of them, such as a
+/// Wayland compositor without explicit synchronization or Flutter's
+/// `copyPixelBuffer`, leave them out of
+/// `RenderAttachOptions.producerSyncKinds`, so that each frame finishes before
+/// you acquire it, and release each frame only once the reader is done with its
+/// texture. Give the ring 3 textures, so the session can render while you hold
+/// two frames.
 ///
 /// See `mln_exported_ring_target` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -6555,11 +6617,21 @@ final class ExportedRingTarget extends _Value {
 /// has one. For an OpenGL device that wraps your WebGL2 context, the canvas
 /// must be the context's own.
 ///
-/// When the browser loses a WebGPU session's device, the session fails with
-/// `Status.targetLost`, and once you release it, you can attach a new session
-/// to the canvas. After Chromium's GPU process restarts, though, an
+/// When the browser loses a session's WebGPU device or WebGL2 context, the
+/// session fails with `Status.targetLost`, and once you release it, you can
+/// attach a new session to the canvas. A new session on a canvas whose WebGL2
+/// context is still lost attaches once the browser restores the context. An
+/// OpenGL device that wraps your WebGL2 context leaves restoring it to you: the
+/// browser restores a lost context only when a `webglcontextlost` listener
+/// calls `preventDefault()`. After Chromium's GPU process restarts, though, an
 /// `OffscreenCanvas` in a Web Worker shows no new frames, and the worker gets
 /// no more animation frames: the page has to load again.
+///
+/// A WebGL2 context stays with its canvas after you release the session, so
+/// that a new session can attach to the same canvas. Browsers keep only about
+/// 16 WebGL contexts at once and lose the oldest past that, which blanks its
+/// map. When you're done with a canvas, call `loseContext()` on the
+/// `WEBGL_lose_context` extension of its "webgl2" context.
 ///
 /// See `mln_web_canvas_target` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
@@ -6600,26 +6672,6 @@ final class WebCanvasTarget extends _Value {
       _describe('WebCanvasTarget', const ['logicalSize', 'canvas', 'format']);
 }
 
-/// A D3D12 texture of a borrowed ring.
-///
-/// See `mln_d3d12_borrowed_texture` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-final class D3d12BorrowedTexture extends _Value {
-  const D3d12BorrowedTexture({required this.resource});
-
-  /// Your `ID3D12Resource`.
-  final NativePointer resource;
-
-  /// A copy of this value with the given members replaced.
-  D3d12BorrowedTexture copyWith({NativePointer? resource}) =>
-      D3d12BorrowedTexture(resource: resource ?? this.resource);
-
-  @override
-  List<Object?> get _members => [resource];
-  @override
-  String toString() => _describe('D3d12BorrowedTexture', const ['resource']);
-}
-
 /// A ring of your D3D12 textures to render into, on the D3D12 device that you
 /// attach on.
 ///
@@ -6635,7 +6687,7 @@ final class D3d12BorrowedTexture extends _Value {
 /// there.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, renders the map's
 /// depth and stencil into it, stores them, and leaves it in `depth_state`. They
 /// must have the size of `textures`, one format of
@@ -6650,20 +6702,24 @@ final class D3d12BorrowedTexturesTarget extends _Value {
     required this.logicalSize,
     required this.physicalWidth,
     required this.physicalHeight,
-    required List<D3d12BorrowedTexture> textures,
+    required List<NativePointer> textures,
     this.state = 0,
-    List<D3d12BorrowedTexture> depthTextures = const [],
+    List<NativePointer> depthTextures = const [],
     this.depthState = 0,
   }) : textures = List.unmodifiable(textures),
        depthTextures = List.unmodifiable(depthTextures);
   final LogicalSize logicalSize;
   final int physicalWidth;
   final int physicalHeight;
-  final List<D3d12BorrowedTexture> textures;
+
+  /// Your `ID3D12Resource`s.
+  final List<NativePointer> textures;
 
   /// The textures' `D3D12_RESOURCE_STATES`.
   final int state;
-  final List<D3d12BorrowedTexture> depthTextures;
+
+  /// Your `ID3D12Resource`s of depth and stencil.
+  final List<NativePointer> depthTextures;
 
   /// The depth textures' `D3D12_RESOURCE_STATES`.
   final int depthState;
@@ -6673,9 +6729,9 @@ final class D3d12BorrowedTexturesTarget extends _Value {
     LogicalSize? logicalSize,
     int? physicalWidth,
     int? physicalHeight,
-    List<D3d12BorrowedTexture>? textures,
+    List<NativePointer>? textures,
     int? state,
-    List<D3d12BorrowedTexture>? depthTextures,
+    List<NativePointer>? depthTextures,
     int? depthState,
   }) => D3d12BorrowedTexturesTarget(
     logicalSize: logicalSize ?? this.logicalSize,
@@ -6758,28 +6814,8 @@ final class D3d12CompositionTarget extends _Value {
   ]);
 }
 
-/// A WebGL2 texture of a borrowed ring.
-///
-/// See `mln_web_gl_borrowed_texture` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-final class WebGlBorrowedTexture extends _Value {
-  const WebGlBorrowedTexture({required this.texture});
-
-  /// Your `WebGLTexture`.
-  final int texture;
-
-  /// A copy of this value with the given members replaced.
-  WebGlBorrowedTexture copyWith({int? texture}) =>
-      WebGlBorrowedTexture(texture: texture ?? this.texture);
-
-  @override
-  List<Object?> get _members => [texture];
-  @override
-  String toString() => _describe('WebGlBorrowedTexture', const ['texture']);
-}
-
 /// A ring of your WebGL2 textures to render into, on an OpenGL device that
-/// `GpuDeviceHandle.wrapOpenGl()` made from your `WebGL2RenderingContext`.
+/// `GpuDeviceHandle.wrap()` made from your `WebGL2RenderingContext`.
 ///
 /// `physical_width` and `physical_height` give the textures' size in pixels,
 /// which is usually `logical_size` times the map's scale factor. Each texture
@@ -6787,7 +6823,7 @@ final class WebGlBorrowedTexture extends _Value {
 /// that size. The ring holds up to `textureRingMaxDepth` distinct textures.
 ///
 /// Give the ring `depth_textures` to draw into each frame depth-tested against
-/// the map, as `FrameProjection` says: one for each of `textures`, at the same
+/// the map, as `FrameTransform` says: one for each of `textures`, at the same
 /// index, or none. Each frame clears the one at its slot, and renders the map's
 /// depth and stencil into it. They must be distinct `GL_TEXTURE_2D` textures of
 /// your context, with storage of the size of `textures` in a format of
@@ -6800,23 +6836,27 @@ final class WebGlBorrowedTexturesTarget extends _Value {
     required this.logicalSize,
     required this.physicalWidth,
     required this.physicalHeight,
-    required List<WebGlBorrowedTexture> textures,
-    List<WebGlBorrowedTexture> depthTextures = const [],
+    required List<int> textures,
+    List<int> depthTextures = const [],
   }) : textures = List.unmodifiable(textures),
        depthTextures = List.unmodifiable(depthTextures);
   final LogicalSize logicalSize;
   final int physicalWidth;
   final int physicalHeight;
-  final List<WebGlBorrowedTexture> textures;
-  final List<WebGlBorrowedTexture> depthTextures;
+
+  /// Your `WebGLTexture`s.
+  final List<int> textures;
+
+  /// Your `WebGLTexture`s of depth and stencil.
+  final List<int> depthTextures;
 
   /// A copy of this value with the given members replaced.
   WebGlBorrowedTexturesTarget copyWith({
     LogicalSize? logicalSize,
     int? physicalWidth,
     int? physicalHeight,
-    List<WebGlBorrowedTexture>? textures,
-    List<WebGlBorrowedTexture>? depthTextures,
+    List<int>? textures,
+    List<int>? depthTextures,
   }) => WebGlBorrowedTexturesTarget(
     logicalSize: logicalSize ?? this.logicalSize,
     physicalWidth: physicalWidth ?? this.physicalWidth,
@@ -6847,9 +6887,8 @@ final class WebGlBorrowedTexturesTarget extends _Value {
 ///
 /// Every target has a size in logical pixels, which sets the map's size. The
 /// session renders it at the map's scale factor. A borrowed or exported ring
-/// hands each frame to you: acquire it with
-/// `RenderSessionHandle.acquireFrame()`, and release it with your GPU's
-/// synchronization once you have read it.
+/// hands each frame to you: acquire it with `MapHandle.acquireFrame()`, and
+/// release it with your GPU's synchronization once you have read it.
 ///
 /// The session uses the objects that the descriptor names until a replacement
 /// or release of the target completes, a detach or release of the session
@@ -6888,9 +6927,6 @@ sealed class RenderTarget {
   const factory RenderTarget.openGlBorrowedTextures(
     OpenGlBorrowedTexturesTarget value,
   ) = RenderTargetOpenGlBorrowedTextures;
-  const factory RenderTarget.webGpuBorrowedTextures(
-    WebGpuBorrowedTexturesTarget value,
-  ) = RenderTargetWebGpuBorrowedTextures;
   const factory RenderTarget.exportedRing(ExportedRingTarget value) =
       RenderTargetExportedRing;
   const factory RenderTarget.webCanvas(WebCanvasTarget value) =
@@ -7025,16 +7061,6 @@ final class RenderTargetOpenGlBorrowedTextures extends RenderTarget {
   int get hashCode => value.hashCode;
 }
 
-final class RenderTargetWebGpuBorrowedTextures extends RenderTarget {
-  const RenderTargetWebGpuBorrowedTextures(this.value) : super._();
-  final WebGpuBorrowedTexturesTarget value;
-  @override
-  bool operator ==(Object other) =>
-      other is RenderTargetWebGpuBorrowedTextures && other.value == value;
-  @override
-  int get hashCode => value.hashCode;
-}
-
 final class RenderTargetExportedRing extends RenderTarget {
   const RenderTargetExportedRing(this.value) : super._();
   final ExportedRingTarget value;
@@ -7131,12 +7157,12 @@ final class Wake {
   final WakeCallback? callback;
 }
 
-/// Options for attaching a render session to a map.
+/// Options for attaching a render target to a map.
 ///
-/// See `mln_render_session_attach_options` in the
+/// See `mln_render_attach_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-final class RenderSessionAttachOptions extends _Value {
-  const RenderSessionAttachOptions({
+final class RenderAttachOptions extends _Value {
+  const RenderAttachOptions({
     required this.driver,
     this.producerSyncKinds = GpuSyncKindFlag.none,
     this.frameWake = const Wake(),
@@ -7145,11 +7171,8 @@ final class RenderSessionAttachOptions extends _Value {
     this.keepDepth = false,
   });
 
-  /// The thread that runs the session's graphics work, which depends on the
-  /// target:
+  /// The thread that runs the map's graphics work, which depends on the target:
   ///
-  /// - `RenderDriverKind.callerGraphicsThread` for a borrowed ring of WebGPU
-  ///   textures.
   /// - `RenderDriverKind.coreWorker` for an offscreen target, a window, a
   ///   DirectComposition visual, or an exported ring.
   /// - `RenderDriverKind.callerGraphicsThread` for a XAML `SwapChainPanel`, on
@@ -7157,7 +7180,7 @@ final class RenderSessionAttachOptions extends _Value {
   /// - Either one for a web canvas or a borrowed ring of WebGL2 textures. In a
   ///   browser both run on the thread that loaded the library:
   ///   `RenderDriverKind.coreWorker` in the library's own tasks, and
-  ///   `RenderDriverKind.callerGraphicsThread` when you service the session.
+  ///   `RenderDriverKind.callerGraphicsThread` when you service the map.
   /// - Either one for a Metal layer, a Vulkan surface, an OpenGL surface, or a
   ///   borrowed ring of Metal, Vulkan, D3D12, or OpenGL textures. A build may
   ///   drive these on `RenderDriverKind.coreWorker` only, and fails an attach
@@ -7167,53 +7190,56 @@ final class RenderSessionAttachOptions extends _Value {
   ///
   /// An isolate cannot service a caller-graphics-thread driver, because Dart
   /// can resume it on another native thread after any `await`. Host native code
-  /// services such a session on the graphics thread by passing its `id` to
-  /// `mln_render_session_service_driver_work()`.
+  /// services such a map on the graphics thread by passing its `id` to
+  /// `mln_map_service_driver_work()`.
   final RenderDriverKind driver;
 
   /// The kinds of `GpuSync` that you can wait on before you read an acquired
-  /// frame. The session uses one of them that its target supports. Zero lets
-  /// the session pick a kind that names no object to wait on.
+  /// frame. The map uses one of them that its target supports. Zero lets the
+  /// map pick a kind that names no object to wait on.
   final GpuSyncKindFlag producerSyncKinds;
 
-  /// Called when frame results are waiting for
-  /// `RenderSessionHandle.drainFrameResults()`. It isn't called again until a
-  /// drain takes them.
+  /// Called when frame results are waiting for `MapHandle.drainFrameResults()`.
+  /// It isn't called again until a drain takes them. A call that the wake's
+  /// queue holds is skipped when a drain takes the results before the queue
+  /// runs it.
   final Wake frameWake;
 
-  /// Called when the session has something new to draw. Demand a frame at your
-  /// next display refresh. It isn't called again until you demand a frame, or
-  /// while the session has no target.
+  /// Called when the map has something new to draw. Demand a frame at your next
+  /// display refresh. It isn't called again until you demand a frame, or while
+  /// the map has no target. A call that the wake's queue holds is skipped when
+  /// you demand a frame before the queue runs it.
   final Wake redrawWake;
 
-  /// Called when a session driven by `RenderDriverKind.callerGraphicsThread`
-  /// has work for `mln_render_session_service_driver_work()`. It isn't called
-  /// again until a service runs. It's never called on your graphics thread
-  /// during a service: the service runs the work that comes while it runs, so
-  /// you can call `mln_render_session_service_driver_work()` from the wake.
+  /// Called when a target driven by `RenderDriverKind.callerGraphicsThread` has
+  /// work for `mln_map_service_driver_work()`. It isn't called again until a
+  /// service runs. It's never called on your graphics thread during a service:
+  /// the service runs the work that comes while it runs, so you can call
+  /// `mln_map_service_driver_work()` from the wake. A call that the wake's
+  /// queue holds is skipped when a service runs before the queue runs it.
   final Wake driverWorkWake;
 
   /// Whether an exported ring keeps the depth and stencil of each frame for
   /// you, so that you can draw into the frame depth-tested against the map, as
-  /// `FrameProjection` says. The getter of the device's API, such as
-  /// `AcquiredFrameHandle.withVulkanTexture()`, gets a frame's depth texture on
-  /// the device, and `AcquiredFrameHandle.withOpaqueFd()` shares it across APIs
-  /// when `GpuDeviceCapabilities.depthExportKinds` has the ring's kind. Keeping
+  /// `FrameTransform` says. The texture of the device's API, such as
+  /// `AcquiredFrameTextureKind.vulkan`, has a frame's depth texture on the
+  /// device, and `AcquiredFrameTextureKind.opaqueFd` shares it across APIs when
+  /// `GpuDeviceCapabilities.depthExportKinds` has the ring's kind. Keeping
   /// depth costs memory bandwidth, most on tile-based GPUs. A borrowed ring
-  /// keeps depth in the textures that you give it instead, and the other
-  /// targets keep none, so an attach to them with `keep_depth` fails with
-  /// `Status.unsupported`.
+  /// keeps depth in the textures that you give it instead, a DXGI exported ring
+  /// on OpenGL keeps none, and the other targets keep none, so an attach to
+  /// them with `keep_depth` fails with `Status.unsupported`.
   final bool keepDepth;
 
   /// A copy of this value with the given members replaced.
-  RenderSessionAttachOptions copyWith({
+  RenderAttachOptions copyWith({
     RenderDriverKind? driver,
     GpuSyncKindFlag? producerSyncKinds,
     Wake? frameWake,
     Wake? redrawWake,
     Wake? driverWorkWake,
     bool? keepDepth,
-  }) => RenderSessionAttachOptions(
+  }) => RenderAttachOptions(
     driver: driver ?? this.driver,
     producerSyncKinds: producerSyncKinds ?? this.producerSyncKinds,
     frameWake: frameWake ?? this.frameWake,
@@ -7232,7 +7258,7 @@ final class RenderSessionAttachOptions extends _Value {
     keepDepth,
   ];
   @override
-  String toString() => _describe('RenderSessionAttachOptions', const [
+  String toString() => _describe('RenderAttachOptions', const [
     'driver',
     'producerSyncKinds',
     'frameWake',
@@ -7240,6 +7266,98 @@ final class RenderSessionAttachOptions extends _Value {
     'driverWorkWake',
     'keepDepth',
   ]);
+}
+
+/// A rectangle of coordinates, from its southwest to its northeast corner.
+///
+/// See `mln_lat_lng_bounds` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class LatLngBounds extends _Value {
+  const LatLngBounds({
+    this.southwest = const LatLng(),
+    this.northeast = const LatLng(),
+  });
+  final LatLng southwest;
+  final LatLng northeast;
+
+  /// A copy of this value with the given members replaced.
+  LatLngBounds copyWith({LatLng? southwest, LatLng? northeast}) => LatLngBounds(
+    southwest: southwest ?? this.southwest,
+    northeast: northeast ?? this.northeast,
+  );
+
+  @override
+  List<Object?> get _members => [southwest, northeast];
+  @override
+  String toString() =>
+      _describe('LatLngBounds', const ['southwest', 'northeast']);
+}
+
+/// Coordinates that a camera fits around.
+///
+/// See `mln_camera_fit_coordinates` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class CameraFitCoordinates extends _Value {
+  CameraFitCoordinates({List<LatLng> coordinates = const []})
+    : coordinates = List.unmodifiable(coordinates);
+
+  /// At least one coordinate.
+  final List<LatLng> coordinates;
+
+  /// A copy of this value with the given members replaced.
+  CameraFitCoordinates copyWith({List<LatLng>? coordinates}) =>
+      CameraFitCoordinates(coordinates: coordinates ?? this.coordinates);
+
+  @override
+  List<Object?> get _members => [coordinates];
+  @override
+  String toString() => _describe('CameraFitCoordinates', const ['coordinates']);
+}
+
+/// An area for a camera to fit, for `MapHandle.cameraForArea()` and
+/// `MapHandle.fitCamera()`.
+///
+/// See `mln_camera_fit_area` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+sealed class CameraFitArea {
+  const CameraFitArea._();
+  const factory CameraFitArea.bounds(LatLngBounds value) = CameraFitAreaBounds;
+  const factory CameraFitArea.coordinates(CameraFitCoordinates value) =
+      CameraFitAreaCoordinates;
+
+  /// A GeoJSON geometry object with at least one coordinate, not a feature.
+  const factory CameraFitArea.geometryJson(Object? value) =
+      CameraFitAreaGeometryJson;
+}
+
+final class CameraFitAreaBounds extends CameraFitArea {
+  const CameraFitAreaBounds(this.value) : super._();
+  final LatLngBounds value;
+  @override
+  bool operator ==(Object other) =>
+      other is CameraFitAreaBounds && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class CameraFitAreaCoordinates extends CameraFitArea {
+  const CameraFitAreaCoordinates(this.value) : super._();
+  final CameraFitCoordinates value;
+  @override
+  bool operator ==(Object other) =>
+      other is CameraFitAreaCoordinates && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class CameraFitAreaGeometryJson extends CameraFitArea {
+  const CameraFitAreaGeometryJson(this.value) : super._();
+  final Object? value;
+  @override
+  bool operator ==(Object other) =>
+      other is CameraFitAreaGeometryJson && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
 }
 
 /// Options for finding the camera that fits an area.
@@ -7267,7 +7385,9 @@ final class CameraFitOptions extends _Value {
   /// map's camera animations head for, or else the map's padding.
   final EdgeInsets? padding;
 
-  /// The rotation from north, in degrees. Without it, the map's.
+  /// The rotation from north, in degrees clockwise. In a registered projection,
+  /// the rotation is from the projection's y axis, which needn't point north.
+  /// Without it, the map's.
   final double? bearing;
 
   /// The tilt toward the horizon, in degrees. Without it, the map's.
@@ -7304,33 +7424,29 @@ final class CameraFitOptions extends _Value {
   ]);
 }
 
-/// A rectangle of coordinates, from its southwest to its northeast corner.
+/// A demand for one frame.
 ///
-/// See `mln_lat_lng_bounds` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class LatLngBounds extends _Value {
-  const LatLngBounds({
-    this.southwest = const LatLng(),
-    this.northeast = const LatLng(),
-  });
-  final LatLng southwest;
-  final LatLng northeast;
+/// See `mln_frame_demand` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+final class FrameDemand extends _Value {
+  const FrameDemand({this.flags = FrameDemandFlag.none, this.token = 0});
+  final FrameDemandFlag flags;
+
+  /// A value of your choice that the demand's frame result carries, other than
+  /// `frameDemandTokenStillImage` and `frameDemandTokenPaced`.
+  final int token;
 
   /// A copy of this value with the given members replaced.
-  LatLngBounds copyWith({LatLng? southwest, LatLng? northeast}) => LatLngBounds(
-    southwest: southwest ?? this.southwest,
-    northeast: northeast ?? this.northeast,
-  );
+  FrameDemand copyWith({FrameDemandFlag? flags, int? token}) =>
+      FrameDemand(flags: flags ?? this.flags, token: token ?? this.token);
 
   @override
-  List<Object?> get _members => [southwest, northeast];
+  List<Object?> get _members => [flags, token];
   @override
-  String toString() =>
-      _describe('LatLngBounds', const ['southwest', 'northeast']);
+  String toString() => _describe('FrameDemand', const ['flags', 'token']);
 }
 
-/// A camera change that fits an area, for `MapHandle.fitCameraToLatLngBounds()`
-/// and the other fit commands.
+/// A camera change that fits an area, for `MapHandle.fitCamera()`.
 ///
 /// Animations of the padding, bearing, and pitch that `fit` doesn't set keep
 /// running, unless the change's center stops them, as
@@ -7381,6 +7497,58 @@ final class CameraQueryResult extends _Value {
   @override
   String toString() =>
       _describe('CameraQueryResult', const ['generation', 'camera']);
+}
+
+/// A page of a cluster's points: it skips the first `offset` points and then
+/// holds up to `limit` of them, so a `limit` of 0 gives an empty page.
+///
+/// See `mln_cluster_leaf_page` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+final class ClusterLeafPage extends _Value {
+  const ClusterLeafPage({this.limit = 0, this.offset = 0});
+  final int limit;
+  final int offset;
+
+  /// A copy of this value with the given members replaced.
+  ClusterLeafPage copyWith({int? limit, int? offset}) => ClusterLeafPage(
+    limit: limit ?? this.limit,
+    offset: offset ?? this.offset,
+  );
+
+  @override
+  List<Object?> get _members => [limit, offset];
+  @override
+  String toString() => _describe('ClusterLeafPage', const ['limit', 'offset']);
+}
+
+/// The features of a cluster to read, for `MapHandle.getClusterFeatures()`.
+///
+/// See `mln_cluster_feature_selection` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/query_8h.html).
+sealed class ClusterFeatureSelection {
+  const ClusterFeatureSelection._();
+  const factory ClusterFeatureSelection.leaves(ClusterLeafPage value) =
+      ClusterFeatureSelectionLeaves;
+  const factory ClusterFeatureSelection.children() =
+      ClusterFeatureSelectionChildren;
+}
+
+final class ClusterFeatureSelectionLeaves extends ClusterFeatureSelection {
+  const ClusterFeatureSelectionLeaves(this.value) : super._();
+  final ClusterLeafPage value;
+  @override
+  bool operator ==(Object other) =>
+      other is ClusterFeatureSelectionLeaves && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class ClusterFeatureSelectionChildren extends ClusterFeatureSelection {
+  const ClusterFeatureSelectionChildren() : super._();
+  @override
+  bool operator ==(Object other) => other is ClusterFeatureSelectionChildren;
+  @override
+  int get hashCode => (ClusterFeatureSelectionChildren).hashCode;
 }
 
 /// The ID of a feature in a source, as the source's data gives it.
@@ -7489,53 +7657,421 @@ final class FeatureStateSelector extends _Value {
   ]);
 }
 
+/// What an attached render target supports.
+///
+/// See `mln_render_capabilities` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+final class RenderCapabilities extends _Value {
+  const RenderCapabilities({
+    required this.driver,
+    this.textureRingDepth = 0,
+    this.flags = RenderCapabilityFlag.none,
+    this.producerSyncKind = const GpuSyncKind.fromRawValue(0),
+    this.consumerSyncKinds = GpuSyncKindFlag.none,
+    this.exportKind = const GpuExportKind.fromRawValue(0),
+  });
+  final RenderDriverKind driver;
+
+  /// How many textures the target's texture ring has.
+  final int textureRingDepth;
+  final RenderCapabilityFlag flags;
+
+  /// The kind of `GpuSync` that `AcquiredFrameHandle.withProducerSync()`
+  /// reports.
+  final GpuSyncKind producerSyncKind;
+
+  /// The kinds of `GpuSync` that `AcquiredFrameHandle.release()` accepts. They
+  /// depend on the target and on what the device supports.
+  final GpuSyncKindFlag consumerSyncKinds;
+
+  /// How an exported ring shares its textures, which says which
+  /// `AcquiredFrameTextureKind` an acquired frame's shared texture has, or
+  /// `GpuExportKind.none` for another target.
+  final GpuExportKind exportKind;
+
+  @override
+  List<Object?> get _members => [
+    driver,
+    textureRingDepth,
+    flags,
+    producerSyncKind,
+    consumerSyncKinds,
+    exportKind,
+  ];
+  @override
+  String toString() => _describe('RenderCapabilities', const [
+    'driver',
+    'textureRingDepth',
+    'flags',
+    'producerSyncKind',
+    'consumerSyncKinds',
+    'exportKind',
+  ]);
+}
+
+/// The state of a map's rendering at one moment.
+///
+/// See `mln_render_snapshot` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+final class RenderSnapshot extends _Value {
+  const RenderSnapshot({
+    required this.state,
+    this.extent = const LogicalExtent(),
+    this.generation = 0,
+    this.frameGeneration = 0,
+    this.acquiredFrameCount = 0,
+    this.failureStatus = const Status.fromRawValue(0),
+    this.hasTarget = false,
+  });
+  final RenderState state;
+
+  /// The target's logical size, and the map's scale factor.
+  final LogicalExtent extent;
+
+  /// Grows strictly monotonically on each attach, resize, or target replacement
+  /// across the life of the map.
+  final int generation;
+  final int frameGeneration;
+  final int acquiredFrameCount;
+
+  /// `Status.ok` until rendering fails. Then `Status.targetLost` when it failed
+  /// because it lost its target, or `Status.nativeError` when it failed for
+  /// another reason.
+  final Status failureStatus;
+
+  /// Whether the map has an attached target to render to. It's false before
+  /// attaching, after detaching or abandoning, and from when
+  /// `MapHandle.releaseTarget()` completes until you give the map a new target.
+  final bool hasTarget;
+
+  @override
+  List<Object?> get _members => [
+    state,
+    extent,
+    generation,
+    frameGeneration,
+    acquiredFrameCount,
+    failureStatus,
+    hasTarget,
+  ];
+  @override
+  String toString() => _describe('RenderSnapshot', const [
+    'state',
+    'extent',
+    'generation',
+    'frameGeneration',
+    'acquiredFrameCount',
+    'failureStatus',
+    'hasTarget',
+  ]);
+}
+
 /// All the settings for how a map picks the tiles to load.
 ///
-/// Its members mean the same as those of `MapTileOptions`.
+/// Its members mean the same as those of `MapOptions`.
 ///
 /// See `mln_map_tile_settings` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 final class MapTileSettings extends _Value {
   const MapTileSettings({
     this.prefetchZoomDelta = 0,
-    this.lodMinRadius = 0,
-    this.lodScale = 0,
-    this.lodPitchThreshold = 0,
+    this.lodZoomTolerance = 0,
     this.lodZoomShift = 0,
-    this.lodMode = const TileLodMode.fromRawValue(0),
   });
   final int prefetchZoomDelta;
-  final double lodMinRadius;
-  final double lodScale;
-
-  /// The pitch, in degrees, above which the map lowers the detail.
-  final double lodPitchThreshold;
+  final double lodZoomTolerance;
   final double lodZoomShift;
-  final TileLodMode lodMode;
 
   @override
   List<Object?> get _members => [
     prefetchZoomDelta,
-    lodMinRadius,
-    lodScale,
-    lodPitchThreshold,
+    lodZoomTolerance,
     lodZoomShift,
-    lodMode,
   ];
   @override
   String toString() => _describe('MapTileSettings', const [
     'prefetchZoomDelta',
-    'lodMinRadius',
-    'lodScale',
-    'lodPitchThreshold',
+    'lodZoomTolerance',
     'lodZoomShift',
-    'lodMode',
   ]);
+}
+
+/// Parameters of a zoom-curved pitch ceiling.
+///
+/// See `mln_pitch_limit_curve` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class PitchLimitCurve extends _Value {
+  const PitchLimitCurve({
+    this.lowZoom = 0,
+    this.highZoom = 0,
+    this.lowPitch = 0,
+    this.highPitch = 0,
+    this.curve = const UnitBezier(),
+  });
+  final double lowZoom;
+  final double highZoom;
+
+  /// The pitch ceiling at `low_zoom` and below, in degrees.
+  final double lowPitch;
+
+  /// The pitch ceiling at `high_zoom` and above, in degrees.
+  final double highPitch;
+
+  /// Cubic Bézier curve from (0, 0) to (1, 1) over zoom progress.
+  final UnitBezier curve;
+
+  /// A copy of this value with the given members replaced.
+  PitchLimitCurve copyWith({
+    double? lowZoom,
+    double? highZoom,
+    double? lowPitch,
+    double? highPitch,
+    UnitBezier? curve,
+  }) => PitchLimitCurve(
+    lowZoom: lowZoom ?? this.lowZoom,
+    highZoom: highZoom ?? this.highZoom,
+    lowPitch: lowPitch ?? this.lowPitch,
+    highPitch: highPitch ?? this.highPitch,
+    curve: curve ?? this.curve,
+  );
+
+  @override
+  List<Object?> get _members => [lowZoom, highZoom, lowPitch, highPitch, curve];
+  @override
+  String toString() => _describe('PitchLimitCurve', const [
+    'lowZoom',
+    'highZoom',
+    'lowPitch',
+    'highPitch',
+    'curve',
+  ]);
+}
+
+/// Maximum pitch ceiling for a map's camera.
+///
+/// A zeroed value is a fixed ceiling of 0 degrees.
+///
+/// See `mln_pitch_limit` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+sealed class PitchLimit {
+  const PitchLimit._();
+
+  /// The pitch ceiling at every zoom level, in degrees.
+  const factory PitchLimit.fixed(double value) = PitchLimitFixed;
+  const factory PitchLimit.curve(PitchLimitCurve value) =
+      PitchLimitCurveVariant;
+}
+
+final class PitchLimitFixed extends PitchLimit {
+  const PitchLimitFixed(this.value) : super._();
+  final double value;
+  @override
+  bool operator ==(Object other) =>
+      other is PitchLimitFixed && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class PitchLimitCurveVariant extends PitchLimit {
+  const PitchLimitCurveVariant(this.value) : super._();
+  final PitchLimitCurve value;
+  @override
+  bool operator ==(Object other) =>
+      other is PitchLimitCurveVariant && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class PitchLimitUnknown extends PitchLimit {
+  PitchLimitUnknown(this.tag, Uint8List rawRecord)
+    : rawRecord = Uint8List.fromList(rawRecord).asUnmodifiableView(),
+      super._();
+  final int tag;
+  final Uint8List rawRecord;
+}
+
+/// Parameters of a zoom-gated bearing lock.
+///
+/// See `mln_bearing_limit_locked_below` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class BearingLimitLockedBelow extends _Value {
+  const BearingLimitLockedBelow({this.minZoom = 0, this.bearing = 0});
+
+  /// Apparent zoom below which bearing locks to `bearing`.
+  final double minZoom;
+
+  /// The locked bearing, in degrees clockwise from north.
+  final double bearing;
+
+  /// A copy of this value with the given members replaced.
+  BearingLimitLockedBelow copyWith({double? minZoom, double? bearing}) =>
+      BearingLimitLockedBelow(
+        minZoom: minZoom ?? this.minZoom,
+        bearing: bearing ?? this.bearing,
+      );
+
+  @override
+  List<Object?> get _members => [minZoom, bearing];
+  @override
+  String toString() =>
+      _describe('BearingLimitLockedBelow', const ['minZoom', 'bearing']);
+}
+
+/// Bearing constraint for a map's camera.
+///
+/// A zeroed value is unconstrained.
+///
+/// See `mln_bearing_limit` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+sealed class BearingLimit {
+  const BearingLimit._();
+
+  /// The locked bearing, in degrees clockwise from north.
+  const factory BearingLimit.locked(double value) = BearingLimitLocked;
+  const factory BearingLimit.lockedBelow(BearingLimitLockedBelow value) =
+      BearingLimitLockedBelowVariant;
+  const factory BearingLimit.free() = BearingLimitFree;
+}
+
+final class BearingLimitLocked extends BearingLimit {
+  const BearingLimitLocked(this.value) : super._();
+  final double value;
+  @override
+  bool operator ==(Object other) =>
+      other is BearingLimitLocked && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class BearingLimitLockedBelowVariant extends BearingLimit {
+  const BearingLimitLockedBelowVariant(this.value) : super._();
+  final BearingLimitLockedBelow value;
+  @override
+  bool operator ==(Object other) =>
+      other is BearingLimitLockedBelowVariant && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class BearingLimitFree extends BearingLimit {
+  const BearingLimitFree() : super._();
+  @override
+  bool operator ==(Object other) => other is BearingLimitFree;
+  @override
+  int get hashCode => (BearingLimitFree).hashCode;
+}
+
+final class BearingLimitUnknown extends BearingLimit {
+  BearingLimitUnknown(this.tag, Uint8List rawRecord)
+    : rawRecord = Uint8List.fromList(rawRecord).asUnmodifiableView(),
+      super._();
+  final int tag;
+  final Uint8List rawRecord;
+}
+
+/// Interactive rubber-band and spring-back parameters for a single camera axis.
+///
+/// Setting `max_overscroll` to `0` (including zero-initializing the struct)
+/// disables elasticity on that axis so interactive gestures stop hard at the
+/// resting limit.
+///
+/// See `mln_axis_elasticity` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class AxisElasticity extends _Value {
+  const AxisElasticity({
+    this.maxOverscroll = 0,
+    this.resistance = 0,
+    this.responseMs = 0,
+    this.dampingRatio = 0,
+  });
+
+  /// Asymptotic maximum overscroll past a resting limit: zoom levels for zoom,
+  /// degrees for pitch and bearing. `0` disables elasticity on this axis.
+  final double maxOverscroll;
+
+  /// Initial rubber-band slope at the resting limit, in `(0, 1]`. Lower values
+  /// feel stiffer.
+  final double resistance;
+
+  /// Natural period of the return spring, in milliseconds.
+  final int responseMs;
+
+  /// Damping ratio of the return spring (`1.0` = critically damped, `< 1.0` =
+  /// underdamped, `> 1.0` = overdamped).
+  final double dampingRatio;
+
+  /// A copy of this value with the given members replaced.
+  AxisElasticity copyWith({
+    double? maxOverscroll,
+    double? resistance,
+    int? responseMs,
+    double? dampingRatio,
+  }) => AxisElasticity(
+    maxOverscroll: maxOverscroll ?? this.maxOverscroll,
+    resistance: resistance ?? this.resistance,
+    responseMs: responseMs ?? this.responseMs,
+    dampingRatio: dampingRatio ?? this.dampingRatio,
+  );
+
+  @override
+  List<Object?> get _members => [
+    maxOverscroll,
+    resistance,
+    responseMs,
+    dampingRatio,
+  ];
+  @override
+  String toString() => _describe('AxisElasticity', const [
+    'maxOverscroll',
+    'resistance',
+    'responseMs',
+    'dampingRatio',
+  ]);
+}
+
+/// Interactive rubber-band and spring-back configuration for zoom, pitch,
+/// locked bearing, and 2D pan/bounds limits (zoom in zoom levels; pitch and
+/// bearing in degrees; pan in logical pixels).
+///
+/// A zeroed value disables elasticity on every axis.
+///
+/// See `mln_camera_elasticity` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class CameraElasticity extends _Value {
+  const CameraElasticity({
+    this.zoom = const AxisElasticity(),
+    this.pitch = const AxisElasticity(),
+    this.bearing = const AxisElasticity(),
+    this.pan = const AxisElasticity(),
+  });
+  final AxisElasticity zoom;
+  final AxisElasticity pitch;
+  final AxisElasticity bearing;
+  final AxisElasticity pan;
+
+  /// A copy of this value with the given members replaced.
+  CameraElasticity copyWith({
+    AxisElasticity? zoom,
+    AxisElasticity? pitch,
+    AxisElasticity? bearing,
+    AxisElasticity? pan,
+  }) => CameraElasticity(
+    zoom: zoom ?? this.zoom,
+    pitch: pitch ?? this.pitch,
+    bearing: bearing ?? this.bearing,
+    pan: pan ?? this.pan,
+  );
+
+  @override
+  List<Object?> get _members => [zoom, pitch, bearing, pan];
+  @override
+  String toString() =>
+      _describe('CameraElasticity', const ['zoom', 'pitch', 'bearing', 'pan']);
 }
 
 /// All the limits on a map's camera.
 ///
-/// Its members mean the same as those of `BoundOptions`.
+/// Its members mean the same as those of `MapOptions`.
 ///
 /// See `mln_camera_bounds` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -7543,10 +8079,14 @@ final class CameraBounds extends _Value {
   const CameraBounds({
     this.bounds = const LatLngBounds(),
     this.unbounded = false,
+    this.constrainMode = const ConstrainMode.fromRawValue(0),
     this.minZoom = 0,
     this.maxZoom = 0,
     this.minPitch = 0,
-    this.maxPitch = 0,
+    required this.maxPitch,
+    required this.bearing,
+    this.globePanMode = const GlobePanMode.fromRawValue(0),
+    this.elasticity = const CameraElasticity(),
   });
 
   /// The area that the camera's center stays within. When `unbounded` is true,
@@ -7555,32 +8095,50 @@ final class CameraBounds extends _Value {
 
   /// Whether no area limits the camera's center.
   final bool unbounded;
+  final ConstrainMode constrainMode;
   final double minZoom;
   final double maxZoom;
 
   /// The lowest pitch, in degrees.
   final double minPitch;
 
-  /// The highest pitch, in degrees.
-  final double maxPitch;
+  /// The highest pitch ceiling, fixed or curved with zoom.
+  final PitchLimit maxPitch;
+
+  /// Bearing constraint.
+  final BearingLimit bearing;
+
+  /// How pan, fling, and anchored zoom move the camera on a globe.
+  final GlobePanMode globePanMode;
+
+  /// Interactive rubber-band and spring-back parameters.
+  final CameraElasticity elasticity;
 
   @override
   List<Object?> get _members => [
     bounds,
     unbounded,
+    constrainMode,
     minZoom,
     maxZoom,
     minPitch,
     maxPitch,
+    bearing,
+    globePanMode,
+    elasticity,
   ];
   @override
   String toString() => _describe('CameraBounds', const [
     'bounds',
     'unbounded',
+    'constrainMode',
     'minZoom',
     'maxZoom',
     'minPitch',
     'maxPitch',
+    'bearing',
+    'globePanMode',
+    'elasticity',
   ]);
 }
 
@@ -7651,6 +8209,80 @@ final class FreeCamera extends _Value {
       _describe('FreeCamera', const ['position', 'orientation']);
 }
 
+/// How a map runs its style's transitions.
+///
+/// Its members mean the same as those of `MapOptions`.
+///
+/// See `mln_map_transition_settings` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class MapTransitionSettings extends _Value {
+  const MapTransitionSettings({
+    this.easing = const UnitBezier(),
+    this.enablePlacementTransitions = false,
+  });
+  final UnitBezier easing;
+  final bool enablePlacementTransitions;
+
+  @override
+  List<Object?> get _members => [easing, enablePlacementTransitions];
+  @override
+  String toString() => _describe('MapTransitionSettings', const [
+    'easing',
+    'enablePlacementTransitions',
+  ]);
+}
+
+/// Where true geographic North points on screen, ignoring pitch perspective.
+///
+/// See `mln_north_direction` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+sealed class NorthDirection {
+  const NorthDirection._();
+
+  /// Clockwise angle in degrees from screen-up to true geographic North, in
+  /// (-180, 180\].
+  const factory NorthDirection.angleDegrees(double value) =
+      NorthDirectionAngleDegrees;
+  const factory NorthDirection.pole(Pole value) = NorthDirectionPole;
+  const factory NorthDirection.unavailable() = NorthDirectionUnavailable;
+}
+
+final class NorthDirectionAngleDegrees extends NorthDirection {
+  const NorthDirectionAngleDegrees(this.value) : super._();
+  final double value;
+  @override
+  bool operator ==(Object other) =>
+      other is NorthDirectionAngleDegrees && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class NorthDirectionPole extends NorthDirection {
+  const NorthDirectionPole(this.value) : super._();
+  final Pole value;
+  @override
+  bool operator ==(Object other) =>
+      other is NorthDirectionPole && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class NorthDirectionUnavailable extends NorthDirection {
+  const NorthDirectionUnavailable() : super._();
+  @override
+  bool operator ==(Object other) => other is NorthDirectionUnavailable;
+  @override
+  int get hashCode => (NorthDirectionUnavailable).hashCode;
+}
+
+final class NorthDirectionUnknown extends NorthDirection {
+  NorthDirectionUnknown(this.tag, Uint8List rawRecord)
+    : rawRecord = Uint8List.fromList(rawRecord).asUnmodifiableView(),
+      super._();
+  final int tag;
+  final Uint8List rawRecord;
+}
+
 /// A map's state, as `MapHandle.getSnapshot()` reads it.
 ///
 /// See `mln_map_snapshot` in the
@@ -7664,10 +8296,12 @@ final class MapSnapshot extends _Value {
     this.eventMask = RuntimeEventFlag.none,
     this.latestRenderUpdateGeneration = 0,
     this.tile = const MapTileSettings(),
-    this.bounds = const CameraBounds(),
+    required this.bounds,
     this.freeCamera = const FreeCamera(),
-    this.view = const MapView(),
+    required this.view,
     this.globeRendering = false,
+    this.transitions = const MapTransitionSettings(),
+    required this.northDirection,
   });
 
   /// Grows with each change to the map's state.
@@ -7682,7 +8316,7 @@ final class MapSnapshot extends _Value {
   final bool transitionInProgress;
   final RuntimeEventFlag eventMask;
 
-  /// Counts the render updates that the map has made for its render session.
+  /// Counts the render updates that the map has published.
   final int latestRenderUpdateGeneration;
   final MapTileSettings tile;
   final CameraBounds bounds;
@@ -7691,6 +8325,11 @@ final class MapSnapshot extends _Value {
 
   /// Whether the map draws as a globe, alone or blending into Mercator.
   final bool globeRendering;
+  final MapTransitionSettings transitions;
+
+  /// Where true geographic North points on screen at the camera's center,
+  /// ignoring pitch perspective.
+  final NorthDirection northDirection;
 
   @override
   List<Object?> get _members => [
@@ -7705,6 +8344,8 @@ final class MapSnapshot extends _Value {
     freeCamera,
     view,
     globeRendering,
+    transitions,
+    northDirection,
   ];
   @override
   String toString() => _describe('MapSnapshot', const [
@@ -7719,6 +8360,8 @@ final class MapSnapshot extends _Value {
     'freeCamera',
     'view',
     'globeRendering',
+    'transitions',
+    'northDirection',
   ]);
 }
 
@@ -7843,6 +8486,67 @@ final class StyleImageInfo extends _Value {
   ]);
 }
 
+/// A tile's zoom level `z`, column `x`, and row `y`, with row 0 at the north.
+///
+/// See `mln_canonical_tile_id` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class CanonicalTileId extends _Value {
+  const CanonicalTileId({this.z = 0, this.x = 0, this.y = 0});
+  final int z;
+  final int x;
+  final int y;
+
+  /// A copy of this value with the given members replaced.
+  CanonicalTileId copyWith({int? z, int? x, int? y}) =>
+      CanonicalTileId(z: z ?? this.z, x: x ?? this.x, y: y ?? this.y);
+
+  @override
+  List<Object?> get _members => [z, x, y];
+  @override
+  String toString() => _describe('CanonicalTileId', const ['z', 'x', 'y']);
+}
+
+/// The tiles of a plugin source, for `MapHandle.invalidateSourceTiles()`.
+///
+/// See `mln_source_tile_selection` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+sealed class SourceTileSelection {
+  const SourceTileSelection._();
+  const factory SourceTileSelection.tile(CanonicalTileId value) =
+      SourceTileSelectionTile;
+  const factory SourceTileSelection.region(LatLngBounds value) =
+      SourceTileSelectionRegion;
+  const factory SourceTileSelection.all() = SourceTileSelectionAll;
+}
+
+final class SourceTileSelectionTile extends SourceTileSelection {
+  const SourceTileSelectionTile(this.value) : super._();
+  final CanonicalTileId value;
+  @override
+  bool operator ==(Object other) =>
+      other is SourceTileSelectionTile && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class SourceTileSelectionRegion extends SourceTileSelection {
+  const SourceTileSelectionRegion(this.value) : super._();
+  final LatLngBounds value;
+  @override
+  bool operator ==(Object other) =>
+      other is SourceTileSelectionRegion && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class SourceTileSelectionAll extends SourceTileSelection {
+  const SourceTileSelectionAll() : super._();
+  @override
+  bool operator ==(Object other) => other is SourceTileSelectionAll;
+  @override
+  int get hashCode => (SourceTileSelectionAll).hashCode;
+}
+
 /// A layer in the map's style.
 ///
 /// See `mln_style_layer_info` in the
@@ -7894,1011 +8598,6 @@ final class StyleLayerInfo extends _Value {
     'minZoom',
     'maxZoom',
     'visibility',
-  ]);
-}
-
-/// The tiles of a source, as the style lists them.
-///
-/// See `mln_style_source_tile_info` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-final class StyleSourceTileInfo extends _Value {
-  StyleSourceTileInfo({
-    List<String> tileUrls = const [],
-    this.minZoom = 0,
-    this.maxZoom = 0,
-    this.scheme = const StyleTileScheme.fromRawValue(0),
-  }) : tileUrls = List.unmodifiable(tileUrls);
-  final List<String> tileUrls;
-  final double minZoom;
-  final double maxZoom;
-  final StyleTileScheme scheme;
-
-  @override
-  List<Object?> get _members => [tileUrls, minZoom, maxZoom, scheme];
-  @override
-  String toString() => _describe('StyleSourceTileInfo', const [
-    'tileUrls',
-    'minZoom',
-    'maxZoom',
-    'scheme',
-  ]);
-}
-
-/// A source in the map's style.
-///
-/// See `mln_style_source_info` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-final class StyleSourceInfo extends _Value {
-  const StyleSourceInfo({
-    this.id = '',
-    this.type = const StyleSourceType.fromRawValue(0),
-    this.isVolatile = false,
-    this.attribution = '',
-    this.url = '',
-    this.tileJson,
-    this.bounds,
-    this.tileSize,
-    this.vectorEncoding,
-    this.rasterEncoding,
-    this.geoJson,
-  });
-  final String id;
-  final StyleSourceType type;
-  final bool isVolatile;
-  final String attribution;
-  final String url;
-
-  /// The tiles that the style lists in the source itself, instead of at a URL.
-  final StyleSourceTileInfo? tileJson;
-  final LatLngBounds? bounds;
-  final int? tileSize;
-  final StyleVectorTileEncoding? vectorEncoding;
-  final StyleRasterDemEncoding? rasterEncoding;
-
-  /// A GeoJSON source's options, with every field set.
-  final GeoJsonSourceOptions? geoJson;
-
-  @override
-  List<Object?> get _members => [
-    id,
-    type,
-    isVolatile,
-    attribution,
-    url,
-    tileJson,
-    bounds,
-    tileSize,
-    vectorEncoding,
-    rasterEncoding,
-    geoJson,
-  ];
-  @override
-  String toString() => _describe('StyleSourceInfo', const [
-    'id',
-    'type',
-    'isVolatile',
-    'attribution',
-    'url',
-    'tileJson',
-    'bounds',
-    'tileSize',
-    'vectorEncoding',
-    'rasterEncoding',
-    'geoJson',
-  ]);
-}
-
-/// The default
-/// \[transition\](https://maplibre.org/maplibre-style-spec/transition/) for
-/// changes to a style's paint properties.
-///
-/// See `mln_style_transition_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-final class StyleTransitionOptions extends _Value {
-  const StyleTransitionOptions({
-    this.durationMs,
-    this.delayMs,
-    this.enablePlacementTransitions,
-    this.easing,
-  });
-  final double? durationMs;
-  final double? delayMs;
-
-  /// Whether symbols fade in and out as the map places them.
-  final bool? enablePlacementTransitions;
-
-  /// The share of the change that a transition shows over the share of its
-  /// duration. Without it, transitions ease in and out with (0.65, 0, 0.35, 1).
-  /// A style can't set it, so loading a style clears it.
-  final UnitBezier? easing;
-
-  /// A copy of this value with the given members replaced.
-  StyleTransitionOptions copyWith({
-    double? durationMs,
-    double? delayMs,
-    bool? enablePlacementTransitions,
-    UnitBezier? easing,
-  }) => StyleTransitionOptions(
-    durationMs: durationMs ?? this.durationMs,
-    delayMs: delayMs ?? this.delayMs,
-    enablePlacementTransitions:
-        enablePlacementTransitions ?? this.enablePlacementTransitions,
-    easing: easing ?? this.easing,
-  );
-
-  @override
-  List<Object?> get _members => [
-    durationMs,
-    delayMs,
-    enablePlacementTransitions,
-    easing,
-  ];
-  @override
-  String toString() => _describe('StyleTransitionOptions', const [
-    'durationMs',
-    'delayMs',
-    'enablePlacementTransitions',
-    'easing',
-  ]);
-}
-
-/// A projection's camera, as `MapProjectionHandle.getCamera()` reports it.
-///
-/// See `mln_map_projection_camera_result` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-final class MapProjectionCameraResult extends _Value {
-  const MapProjectionCameraResult({this.camera = const Camera()});
-  final Camera camera;
-
-  @override
-  List<Object?> get _members => [camera];
-  @override
-  String toString() => _describe('MapProjectionCameraResult', const ['camera']);
-}
-
-/// The height of the ground at a coordinate.
-///
-/// See `mln_map_projection_terrain_elevation_result` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-final class MapProjectionTerrainElevationResult extends _Value {
-  const MapProjectionTerrainElevationResult({
-    this.hasElevation = false,
-    this.elevationMeters = 0,
-  });
-
-  /// Whether the map drew terrain at the coordinate.
-  final bool hasElevation;
-
-  /// Meters above sea level, with the terrain's exaggeration. 0 without
-  /// `has_elevation`.
-  final double elevationMeters;
-
-  @override
-  List<Object?> get _members => [hasElevation, elevationMeters];
-  @override
-  String toString() => _describe('MapProjectionTerrainElevationResult', const [
-    'hasElevation',
-    'elevationMeters',
-  ]);
-}
-
-/// Limits on the camera, for `MapHandle.setBounds()`.
-///
-/// See `mln_bound_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class BoundOptions extends _Value {
-  const BoundOptions({
-    this.bounds,
-    this.minZoom,
-    this.maxZoom,
-    this.minPitch,
-    this.maxPitch,
-    this.unbounded = false,
-  });
-
-  /// The area that the camera's center stays within.
-  final LatLngBounds? bounds;
-  final double? minZoom;
-  final double? maxZoom;
-
-  /// The lowest pitch, in degrees.
-  final double? minPitch;
-
-  /// The highest pitch, in degrees.
-  final double? maxPitch;
-
-  /// Removes the area that limits the camera's center.
-  final bool unbounded;
-
-  /// A copy of this value with the given members replaced.
-  BoundOptions copyWith({
-    LatLngBounds? bounds,
-    double? minZoom,
-    double? maxZoom,
-    double? minPitch,
-    double? maxPitch,
-    bool? unbounded,
-  }) => BoundOptions(
-    bounds: bounds ?? this.bounds,
-    minZoom: minZoom ?? this.minZoom,
-    maxZoom: maxZoom ?? this.maxZoom,
-    minPitch: minPitch ?? this.minPitch,
-    maxPitch: maxPitch ?? this.maxPitch,
-    unbounded: unbounded ?? this.unbounded,
-  );
-
-  @override
-  List<Object?> get _members => [
-    bounds,
-    minZoom,
-    maxZoom,
-    minPitch,
-    maxPitch,
-    unbounded,
-  ];
-  @override
-  String toString() => _describe('BoundOptions', const [
-    'bounds',
-    'minZoom',
-    'maxZoom',
-    'minPitch',
-    'maxPitch',
-    'unbounded',
-  ]);
-}
-
-/// The camera's position and orientation in three dimensions.
-///
-/// See `mln_free_camera_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class FreeCameraOptions extends _Value {
-  const FreeCameraOptions({this.position, this.orientation});
-
-  /// The camera's position in the map's world, which is 1 wide: (0, 0) is its
-  /// northwest corner and (1, 1) its southeast corner. `z` is the altitude in
-  /// the same units.
-  ///
-  /// On a Mercator map these are Web Mercator units. When the map's style
-  /// projection is a registered one, such as `identity`, they are that
-  /// projection's, as a frame's world coordinates are: (0, 0) is the top-left
-  /// corner of its tile 0/0/0, (1, 1) is its bottom-right corner, and `z`
-  /// counts the projection's units as meters.
-  final Vec3? position;
-
-  /// The camera's rotation from looking straight down with north at the top of
-  /// the screen.
-  final Quaternion? orientation;
-
-  /// A copy of this value with the given members replaced.
-  FreeCameraOptions copyWith({Vec3? position, Quaternion? orientation}) =>
-      FreeCameraOptions(
-        position: position ?? this.position,
-        orientation: orientation ?? this.orientation,
-      );
-
-  @override
-  List<Object?> get _members => [position, orientation];
-  @override
-  String toString() =>
-      _describe('FreeCameraOptions', const ['position', 'orientation']);
-}
-
-/// Settings that skew the map or draw it without perspective.
-///
-/// See `mln_projection_mode_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class ProjectionModeOptions extends _Value {
-  const ProjectionModeOptions({this.axonometric, this.xSkew, this.ySkew});
-
-  /// Whether the map draws without perspective.
-  final bool? axonometric;
-  final double? xSkew;
-  final double? ySkew;
-
-  /// A copy of this value with the given members replaced.
-  ProjectionModeOptions copyWith({
-    bool? axonometric,
-    double? xSkew,
-    double? ySkew,
-  }) => ProjectionModeOptions(
-    axonometric: axonometric ?? this.axonometric,
-    xSkew: xSkew ?? this.xSkew,
-    ySkew: ySkew ?? this.ySkew,
-  );
-
-  @override
-  List<Object?> get _members => [axonometric, xSkew, ySkew];
-  @override
-  String toString() => _describe('ProjectionModeOptions', const [
-    'axonometric',
-    'xSkew',
-    'ySkew',
-  ]);
-}
-
-/// Options for a style image, as the
-/// \[sprite\](https://maplibre.org/maplibre-style-spec/sprite/) spec describes
-/// them.
-///
-/// See `mln_style_image_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-final class StyleImageOptions extends _Value {
-  StyleImageOptions({
-    List<ImageStretch>? stretchX,
-    List<ImageStretch>? stretchY,
-    this.content,
-    this.textFitWidth,
-    this.textFitHeight,
-    this.pixelRatio,
-    this.sdf,
-    this.keepUnused,
-  }) : stretchX = stretchX == null ? null : List.unmodifiable(stretchX),
-       stretchY = stretchY == null ? null : List.unmodifiable(stretchY);
-
-  /// The ranges of columns that stretch, in increasing order without overlap.
-  final List<ImageStretch>? stretchX;
-
-  /// The ranges of rows that stretch, in increasing order without overlap.
-  final List<ImageStretch>? stretchY;
-  final ImageContent? content;
-  final StyleImageTextFit? textFitWidth;
-  final StyleImageTextFit? textFitHeight;
-  final double? pixelRatio;
-  final bool? sdf;
-
-  /// Keeps the image after no layer uses it. Without this, the map can remove
-  /// an image that it asked for through
-  /// `RuntimeEventType.mapStyleImageMissing`.
-  final bool? keepUnused;
-
-  /// A copy of this value with the given members replaced.
-  StyleImageOptions copyWith({
-    List<ImageStretch>? stretchX,
-    List<ImageStretch>? stretchY,
-    ImageContent? content,
-    StyleImageTextFit? textFitWidth,
-    StyleImageTextFit? textFitHeight,
-    double? pixelRatio,
-    bool? sdf,
-    bool? keepUnused,
-  }) => StyleImageOptions(
-    stretchX: stretchX ?? this.stretchX,
-    stretchY: stretchY ?? this.stretchY,
-    content: content ?? this.content,
-    textFitWidth: textFitWidth ?? this.textFitWidth,
-    textFitHeight: textFitHeight ?? this.textFitHeight,
-    pixelRatio: pixelRatio ?? this.pixelRatio,
-    sdf: sdf ?? this.sdf,
-    keepUnused: keepUnused ?? this.keepUnused,
-  );
-
-  @override
-  List<Object?> get _members => [
-    stretchX,
-    stretchY,
-    content,
-    textFitWidth,
-    textFitHeight,
-    pixelRatio,
-    sdf,
-    keepUnused,
-  ];
-  @override
-  String toString() => _describe('StyleImageOptions', const [
-    'stretchX',
-    'stretchY',
-    'content',
-    'textFitWidth',
-    'textFitHeight',
-    'pixelRatio',
-    'sdf',
-    'keepUnused',
-  ]);
-}
-
-/// How the map picks the tiles to load.
-///
-/// The `lod_` members lower the level of detail away from the camera, so the
-/// map loads fewer tiles when the pitch is high.
-///
-/// See `mln_map_tile_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class MapTileOptions extends _Value {
-  const MapTileOptions({
-    this.prefetchZoomDelta,
-    this.lodMinRadius,
-    this.lodScale,
-    this.lodPitchThreshold,
-    this.lodZoomShift,
-    this.lodMode,
-  });
-
-  /// How many zoom levels lower the map also loads tiles for, so it can show a
-  /// coarse map while the current tiles load. 0 loads only the current tiles.
-  final int? prefetchZoomDelta;
-
-  /// The radius around the view point, in tiles, that keeps full detail.
-  final double? lodMinRadius;
-
-  /// Scales the distance to the view point. Above 1 lowers the detail.
-  final double? lodScale;
-
-  /// The pitch, in degrees, above which the map lowers the detail.
-  final double? lodPitchThreshold;
-
-  /// Zoom levels to add for picking the detail. Below 0 loads fewer tiles.
-  final double? lodZoomShift;
-
-  /// `TileLodMode.distance` ignores `lod_min_radius`.
-  final TileLodMode? lodMode;
-
-  /// A copy of this value with the given members replaced.
-  MapTileOptions copyWith({
-    int? prefetchZoomDelta,
-    double? lodMinRadius,
-    double? lodScale,
-    double? lodPitchThreshold,
-    double? lodZoomShift,
-    TileLodMode? lodMode,
-  }) => MapTileOptions(
-    prefetchZoomDelta: prefetchZoomDelta ?? this.prefetchZoomDelta,
-    lodMinRadius: lodMinRadius ?? this.lodMinRadius,
-    lodScale: lodScale ?? this.lodScale,
-    lodPitchThreshold: lodPitchThreshold ?? this.lodPitchThreshold,
-    lodZoomShift: lodZoomShift ?? this.lodZoomShift,
-    lodMode: lodMode ?? this.lodMode,
-  );
-
-  @override
-  List<Object?> get _members => [
-    prefetchZoomDelta,
-    lodMinRadius,
-    lodScale,
-    lodPitchThreshold,
-    lodZoomShift,
-    lodMode,
-  ];
-  @override
-  String toString() => _describe('MapTileOptions', const [
-    'prefetchZoomDelta',
-    'lodMinRadius',
-    'lodScale',
-    'lodPitchThreshold',
-    'lodZoomShift',
-    'lodMode',
-  ]);
-}
-
-/// How the map orients and constrains its view.
-///
-/// See `mln_map_viewport_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class MapViewportOptions extends _Value {
-  const MapViewportOptions({
-    this.northOrientation,
-    this.constrainMode,
-    this.frustumOffset,
-    this.centerClampedToGround,
-    this.globeFreeBearing,
-  });
-  final NorthOrientation? northOrientation;
-  final ConstrainMode? constrainMode;
-  final EdgeInsets? frustumOffset;
-
-  /// Whether the camera's center stands on the terrain, in place of the center
-  /// altitude it's given, the style's included. On by default.
-  final bool? centerClampedToGround;
-
-  /// Whether drags and zooms on a globe turn the bearing to keep the planet's
-  /// orientation, which lets a drag carry the camera over a pole. Off by
-  /// default.
-  final bool? globeFreeBearing;
-
-  /// A copy of this value with the given members replaced.
-  MapViewportOptions copyWith({
-    NorthOrientation? northOrientation,
-    ConstrainMode? constrainMode,
-    EdgeInsets? frustumOffset,
-    bool? centerClampedToGround,
-    bool? globeFreeBearing,
-  }) => MapViewportOptions(
-    northOrientation: northOrientation ?? this.northOrientation,
-    constrainMode: constrainMode ?? this.constrainMode,
-    frustumOffset: frustumOffset ?? this.frustumOffset,
-    centerClampedToGround: centerClampedToGround ?? this.centerClampedToGround,
-    globeFreeBearing: globeFreeBearing ?? this.globeFreeBearing,
-  );
-
-  @override
-  List<Object?> get _members => [
-    northOrientation,
-    constrainMode,
-    frustumOffset,
-    centerClampedToGround,
-    globeFreeBearing,
-  ];
-  @override
-  String toString() => _describe('MapViewportOptions', const [
-    'northOrientation',
-    'constrainMode',
-    'frustumOffset',
-    'centerClampedToGround',
-    'globeFreeBearing',
-  ]);
-}
-
-/// A camera change for `MapHandle.updateCamera()`.
-///
-/// A jump uses only the end handler of `animation`, and the handler runs as
-/// soon as the camera moves.
-///
-/// See `mln_camera_update` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class CameraUpdate extends _Value {
-  const CameraUpdate({
-    this.mode = const CameraUpdateMode.fromRawValue(0),
-    this.camera = const CameraOptions(),
-    this.animation = const AnimationOptions(),
-  });
-  final CameraUpdateMode mode;
-  final CameraOptions camera;
-  final AnimationOptions animation;
-
-  /// A copy of this value with the given members replaced.
-  CameraUpdate copyWith({
-    CameraUpdateMode? mode,
-    CameraOptions? camera,
-    AnimationOptions? animation,
-  }) => CameraUpdate(
-    mode: mode ?? this.mode,
-    camera: camera ?? this.camera,
-    animation: animation ?? this.animation,
-  );
-
-  @override
-  List<Object?> get _members => [mode, camera, animation];
-  @override
-  String toString() =>
-      _describe('CameraUpdate', const ['mode', 'camera', 'animation']);
-}
-
-/// Default GeoJSON tiling options for a
-/// `PluginSourceTypeOptionsKindOptionsGeometry` plugin source.
-///
-/// See `mln_plugin_geometry_source_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-final class PluginGeometrySourceOptions extends _Value {
-  const PluginGeometrySourceOptions({
-    this.buffer,
-    this.tolerance,
-    this.clip,
-    this.wrap,
-  });
-
-  /// Default GeoJSON tile buffer width in pixels (default 128). `buffer` \*
-  /// 8192 / `tile_size` must be at most 65535.
-  final int? buffer;
-
-  /// Default GeoJSON simplification tolerance in pixels (default 0.375).
-  final double? tolerance;
-
-  /// Default whether to cut GeoJSON geometry at the outer edge of a tile's
-  /// margin (default false).
-  final bool? clip;
-
-  /// Default whether to wrap GeoJSON geometry across the antimeridian (default
-  /// false).
-  final bool? wrap;
-
-  /// A copy of this value with the given members replaced.
-  PluginGeometrySourceOptions copyWith({
-    int? buffer,
-    double? tolerance,
-    bool? clip,
-    bool? wrap,
-  }) => PluginGeometrySourceOptions(
-    buffer: buffer ?? this.buffer,
-    tolerance: tolerance ?? this.tolerance,
-    clip: clip ?? this.clip,
-    wrap: wrap ?? this.wrap,
-  );
-
-  @override
-  List<Object?> get _members => [buffer, tolerance, clip, wrap];
-  @override
-  String toString() => _describe('PluginGeometrySourceOptions', const [
-    'buffer',
-    'tolerance',
-    'clip',
-    'wrap',
-  ]);
-}
-
-/// Default elevation options for a
-/// `PluginSourceTypeOptionsKindOptionsRasterDem` plugin source.
-///
-/// See `mln_plugin_raster_dem_source_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-final class PluginRasterDemSourceOptions extends _Value {
-  const PluginRasterDemSourceOptions({this.encoding});
-
-  /// Default elevation pixel encoding (default
-  /// `StyleRasterDemEncoding.mapbox`).
-  final StyleRasterDemEncoding? encoding;
-
-  /// A copy of this value with the given members replaced.
-  PluginRasterDemSourceOptions copyWith({StyleRasterDemEncoding? encoding}) =>
-      PluginRasterDemSourceOptions(encoding: encoding ?? this.encoding);
-
-  @override
-  List<Object?> get _members => [encoding];
-  @override
-  String toString() =>
-      _describe('PluginRasterDemSourceOptions', const ['encoding']);
-}
-
-/// Configuration and defaults for a plugin source type registered with
-/// `RegistryBuilderHandle.registerSourceType()`.
-///
-/// When style JSON creates a source of this type, standard members (`minzoom`,
-/// `maxzoom`, `tileSize`, `scheme`, `bounds`, `attribution`, and kind-specific
-/// members such as `encoding`, `buffer`, `tolerance`, `clip`, and `wrap`)
-/// override these defaults for that source instance, and the raw JSON object is
-/// preserved and passed to `fetch_tile` and `cancel_tile`.
-///
-/// See `mln_plugin_source_type_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-final class PluginSourceTypeOptions {
-  const PluginSourceTypeOptions({
-    required this.name,
-    this.minZoom,
-    this.maxZoom,
-    this.tileSize,
-    this.scheme,
-    this.bounds,
-    this.attribution,
-    this.fetchesOptional,
-    required this.kindOptions,
-  });
-
-  /// Style JSON `"type"` name for this source type. Must not be empty.
-  final String name;
-
-  /// Default minimum zoom level (whole number in \[0, 32\]; default 0).
-  final double? minZoom;
-
-  /// Default maximum zoom level (whole number in \[0, 32\]; default 22).
-  final double? maxZoom;
-
-  /// Default width of a tile in pixels, a power of two in \[1, 8192\] (default
-  /// 512).
-  final int? tileSize;
-
-  /// Default tile row scheme (default `PluginTileScheme.xyz`).
-  final PluginTileScheme? scheme;
-
-  /// Default geographic bounds covering this source's tiles.
-  final LatLngBounds? bounds;
-
-  /// Default attribution text.
-  final String? attribution;
-
-  /// Whether the source also fetches optional (prefetch/fallback) tiles.
-  /// Defaults to false (only required tiles are fetched).
-  final bool? fetchesOptional;
-  final PluginSourceTypeOptionsKindOptions kindOptions;
-}
-
-sealed class PluginSourceTypeOptionsKindOptions {
-  const PluginSourceTypeOptionsKindOptions._();
-}
-
-final class PluginSourceTypeOptionsKindOptionsGeometry
-    extends PluginSourceTypeOptionsKindOptions {
-  const PluginSourceTypeOptionsKindOptionsGeometry(this.value) : super._();
-  final PluginGeometrySourceOptions value;
-}
-
-final class PluginSourceTypeOptionsKindOptionsRasterDem
-    extends PluginSourceTypeOptionsKindOptions {
-  const PluginSourceTypeOptionsKindOptionsRasterDem(this.value) : super._();
-  final PluginRasterDemSourceOptions value;
-}
-
-final class PluginSourceTypeOptionsKindOptionsRaster
-    extends PluginSourceTypeOptionsKindOptions {
-  const PluginSourceTypeOptionsKindOptionsRaster() : super._();
-}
-
-/// A 2D point in a coordinate reference system's planar coordinates.
-///
-/// See `mln_crs_point` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-final class CrsPoint extends _Value {
-  const CrsPoint({this.x = 0, this.y = 0});
-  final double x;
-  final double y;
-
-  @override
-  List<Object?> get _members => [x, y];
-  @override
-  String toString() => _describe('CrsPoint', const ['x', 'y']);
-}
-
-/// An axis-aligned rectangle in CRS coordinates (`min.x < max.x`, `min.y <
-/// max.y`, with `y` growing north/up).
-///
-/// See `mln_crs_bounds` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/projection_8h.html).
-final class CrsBounds extends _Value {
-  const CrsBounds({this.min = const CrsPoint(), this.max = const CrsPoint()});
-  final CrsPoint min;
-  final CrsPoint max;
-
-  @override
-  List<Object?> get _members => [min, max];
-  @override
-  String toString() => _describe('CrsBounds', const ['min', 'max']);
-}
-
-/// Details of a tile fetch requested from a plugin source.
-///
-/// See `mln_plugin_tile_fetch_info` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-final class PluginTileFetchInfo extends _Value {
-  const PluginTileFetchInfo({
-    this.sourceId = '',
-    this.optionsJson,
-    this.tileId = const CanonicalTileId(),
-    this.necessity = const PluginTileNecessity.fromRawValue(0),
-    this.projectionName = '',
-    this.tileBounds = const CrsBounds(),
-  });
-
-  /// The source's ID in the map's style.
-  final String sourceId;
-
-  /// Raw JSON of the source object from the style.
-  final Object? optionsJson;
-
-  /// Tile coordinates (z, x, y), using the source's `scheme`.
-  final CanonicalTileId tileId;
-
-  /// How urgently the map needs the tile.
-  final PluginTileNecessity necessity;
-
-  /// Active map projection name (`"mercator"` or a registered CRS name).
-  final String projectionName;
-
-  /// Tile bounding box in the active projection's CRS coordinates.
-  final CrsBounds tileBounds;
-
-  @override
-  List<Object?> get _members => [
-    sourceId,
-    optionsJson,
-    tileId,
-    necessity,
-    projectionName,
-    tileBounds,
-  ];
-  @override
-  String toString() => _describe('PluginTileFetchInfo', const [
-    'sourceId',
-    'optionsJson',
-    'tileId',
-    'necessity',
-    'projectionName',
-    'tileBounds',
-  ]);
-}
-
-/// Asks a plugin source to load a tile.
-///
-/// Answer `request` now or later from any thread with
-/// `TileRequestHandle.deliver()`. Releasing `request` without an answer fails
-/// the tile load.
-///
-/// See `mln_plugin_source_fetch_tile_callback` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-typedef PluginSourceFetchTileCallback = void Function(
-  PluginTileFetchInfo info,
-  TileRequestHandle request,
-);
-
-/// Details of a tile fetch cancelled by the map.
-///
-/// See `mln_plugin_tile_cancel_info` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-final class PluginTileCancelInfo extends _Value {
-  const PluginTileCancelInfo({
-    this.sourceId = '',
-    this.optionsJson,
-    this.tileId = const CanonicalTileId(),
-  });
-
-  /// The source's ID in the map's style.
-  final String sourceId;
-
-  /// Raw JSON of the source object from the style.
-  final Object? optionsJson;
-
-  /// Tile coordinates (z, x, y), using the source's `scheme`.
-  final CanonicalTileId tileId;
-
-  @override
-  List<Object?> get _members => [sourceId, optionsJson, tileId];
-  @override
-  String toString() => _describe('PluginTileCancelInfo', const [
-    'sourceId',
-    'optionsJson',
-    'tileId',
-  ]);
-}
-
-/// Reports that the map no longer needs a previously requested tile.
-///
-/// See `mln_plugin_source_cancel_tile_callback` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-typedef PluginSourceCancelTileCallback = void Function(
-  PluginTileCancelInfo info,
-);
-
-/// Callback registration for a plugin source type, passed to
-/// `RegistryBuilderHandle.registerSourceType()`.
-///
-/// See `mln_plugin_source_handler` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
-final class PluginSourceHandler {
-  const PluginSourceHandler({required this.fetchTile, this.cancelTile});
-  final PluginSourceFetchTileCallback fetchTile;
-  final PluginSourceCancelTileCallback? cancelTile;
-}
-
-/// The outcome of `RenderSessionHandle.abandon()`.
-///
-/// See `mln_render_abandon_result` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-final class RenderAbandonResult extends _Value {
-  const RenderAbandonResult({
-    this.disposition = const RenderAbandonDisposition.fromRawValue(0),
-    this.quarantinedResourceCount = 0,
-  });
-  final RenderAbandonDisposition disposition;
-  final int quarantinedResourceCount;
-
-  @override
-  List<Object?> get _members => [disposition, quarantinedResourceCount];
-  @override
-  String toString() => _describe('RenderAbandonResult', const [
-    'disposition',
-    'quarantinedResourceCount',
-  ]);
-}
-
-/// A demand for one frame.
-///
-/// See `mln_frame_demand` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-final class FrameDemand extends _Value {
-  const FrameDemand({this.flags = FrameDemandFlag.none, this.token = 0});
-  final FrameDemandFlag flags;
-
-  /// A value of your choice that the demand's frame result carries.
-  final int token;
-
-  /// A copy of this value with the given members replaced.
-  FrameDemand copyWith({FrameDemandFlag? flags, int? token}) =>
-      FrameDemand(flags: flags ?? this.flags, token: token ?? this.token);
-
-  @override
-  List<Object?> get _members => [flags, token];
-  @override
-  String toString() => _describe('FrameDemand', const ['flags', 'token']);
-}
-
-/// What an attached render session supports.
-///
-/// See `mln_render_session_capabilities` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-final class RenderSessionCapabilities extends _Value {
-  const RenderSessionCapabilities({
-    required this.driver,
-    this.textureRingDepth = 0,
-    this.flags = RenderSessionCapabilityFlag.none,
-    this.producerSyncKind = const GpuSyncKind.fromRawValue(0),
-    this.consumerSyncKinds = GpuSyncKindFlag.none,
-    this.exportKind = const GpuExportKind.fromRawValue(0),
-  });
-  final RenderDriverKind driver;
-
-  /// How many textures the session's texture ring has.
-  final int textureRingDepth;
-  final RenderSessionCapabilityFlag flags;
-
-  /// The kind of `GpuSync` that `AcquiredFrameHandle.withProducerSync()`
-  /// reports.
-  final GpuSyncKind producerSyncKind;
-
-  /// The kinds of `GpuSync` that `AcquiredFrameHandle.release()` accepts. They
-  /// depend on the target and on what the device supports.
-  final GpuSyncKindFlag consumerSyncKinds;
-
-  /// How an exported ring shares its textures, which says which getter gets an
-  /// acquired frame's texture, or `GpuExportKind.none` for another target.
-  final GpuExportKind exportKind;
-
-  @override
-  List<Object?> get _members => [
-    driver,
-    textureRingDepth,
-    flags,
-    producerSyncKind,
-    consumerSyncKinds,
-    exportKind,
-  ];
-  @override
-  String toString() => _describe('RenderSessionCapabilities', const [
-    'driver',
-    'textureRingDepth',
-    'flags',
-    'producerSyncKind',
-    'consumerSyncKinds',
-    'exportKind',
-  ]);
-}
-
-/// The state of a render session at one moment.
-///
-/// See `mln_render_session_snapshot` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
-final class RenderSessionSnapshot extends _Value {
-  const RenderSessionSnapshot({
-    required this.state,
-    this.extent = const LogicalExtent(),
-    this.generation = 0,
-    this.frameGeneration = 0,
-    this.acquiredFrameCount = 0,
-    this.failureStatus = const Status.fromRawValue(0),
-    this.hasTarget = false,
-  });
-  final RenderSessionState state;
-
-  /// The target's logical size, and the map's scale factor.
-  final LogicalExtent extent;
-  final int generation;
-  final int frameGeneration;
-  final int acquiredFrameCount;
-
-  /// `Status.ok` until the session fails. Then `Status.targetLost` when it
-  /// failed because it lost its target, or `Status.nativeError` when it failed
-  /// for another reason.
-  final Status failureStatus;
-
-  /// Whether the session is attached and has a target to render to. It's false
-  /// from when `RenderSessionHandle.releaseTarget()` completes until you give
-  /// the session a new target.
-  final bool hasTarget;
-
-  @override
-  List<Object?> get _members => [
-    state,
-    extent,
-    generation,
-    frameGeneration,
-    acquiredFrameCount,
-    failureStatus,
-    hasTarget,
-  ];
-  @override
-  String toString() => _describe('RenderSessionSnapshot', const [
-    'state',
-    'extent',
-    'generation',
-    'frameGeneration',
-    'acquiredFrameCount',
-    'failureStatus',
-    'hasTarget',
   ]);
 }
 
@@ -9096,7 +8795,7 @@ final class SourceFeature extends _Value {
       _describe('SourceFeature', const ['feature', 'sourceLayerId']);
 }
 
-/// The layout of the pixels that `RenderSessionHandle.readTexture()` reads.
+/// The layout of the pixels that `MapHandle.readTexture()` reads.
 ///
 /// See `mln_texture_image_info` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -9125,7 +8824,7 @@ final class TextureImageInfo extends _Value {
   ]);
 }
 
-/// The pixels that `RenderSessionHandle.readTexture()` reads.
+/// The pixels that `MapHandle.readTexture()` reads.
 ///
 /// See `mln_texture_readback_result` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
@@ -9145,10 +8844,10 @@ final class TextureReadbackResult extends _Value {
       _describe('TextureReadbackResult', const ['data', 'info']);
 }
 
-/// Options for `RenderSessionHandle.setFramePacing()`.
+/// Options for `MapHandle.setFramePacing()`.
 ///
 /// See `mln_frame_pacing_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
 final class FramePacingOptions extends _Value {
   const FramePacingOptions({this.maximumFramesPerSecond, this.view});
 
@@ -9158,9 +8857,9 @@ final class FramePacingOptions extends _Value {
   final int? maximumFramesPerSecond;
 
   /// The `NSView*` on macOS, or the `UIView*` on iOS and tvOS, that shows the
-  /// session's frames, to pace them to its window's display rather than the
-  /// main one. On iOS and tvOS, set the pacing again when the scene moves to
-  /// another screen, as `windowScene:didUpdateEffectiveGeometry:` reports.
+  /// map's frames, to pace them to its window's display rather than the main
+  /// one. On iOS and tvOS, set the pacing again when the scene moves to another
+  /// screen, as `windowScene:didUpdateEffectiveGeometry:` reports.
   final NativePointer? view;
 
   /// A copy of this value with the given members replaced.
@@ -9178,6 +8877,979 @@ final class FramePacingOptions extends _Value {
   @override
   String toString() =>
       _describe('FramePacingOptions', const ['maximumFramesPerSecond', 'view']);
+}
+
+/// The camera's position and orientation in three dimensions.
+///
+/// See `mln_free_camera_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class FreeCameraOptions extends _Value {
+  const FreeCameraOptions({this.position, this.orientation});
+
+  /// The camera's position in the map's world, which is 1 wide: (0, 0) is its
+  /// northwest corner and (1, 1) its southeast corner. `z` is the altitude in
+  /// the same units.
+  ///
+  /// On a Mercator map these are Web Mercator units. When the map's style
+  /// projection is a registered one, such as `identity`, they are that
+  /// projection's, as a frame's world coordinates are: (0, 0) is the top-left
+  /// corner of its tile 0/0/0, (1, 1) is its bottom-right corner, and `z`
+  /// counts the projection's units as meters.
+  final Vec3? position;
+
+  /// The camera's rotation from looking straight down with north at the top of
+  /// the screen.
+  final Quaternion? orientation;
+
+  /// A copy of this value with the given members replaced.
+  FreeCameraOptions copyWith({Vec3? position, Quaternion? orientation}) =>
+      FreeCameraOptions(
+        position: position ?? this.position,
+        orientation: orientation ?? this.orientation,
+      );
+
+  @override
+  List<Object?> get _members => [position, orientation];
+  @override
+  String toString() =>
+      _describe('FreeCameraOptions', const ['position', 'orientation']);
+}
+
+/// A JSON document, such as a style or GeoJSON data: a URL to load it from, or
+/// its text.
+///
+/// See `mln_json_document` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+sealed class JsonDocument {
+  const JsonDocument._();
+  const factory JsonDocument.url(String value) = JsonDocumentUrl;
+  const factory JsonDocument.text(Object? value) = JsonDocumentText;
+}
+
+final class JsonDocumentUrl extends JsonDocument {
+  const JsonDocumentUrl(this.value) : super._();
+  final String value;
+  @override
+  bool operator ==(Object other) =>
+      other is JsonDocumentUrl && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class JsonDocumentText extends JsonDocument {
+  const JsonDocumentText(this.value) : super._();
+  final Object? value;
+  @override
+  bool operator ==(Object other) =>
+      other is JsonDocumentText && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+/// Settings of a map, for `MapHandle.setOptions()`: how it orients, limits, and
+/// projects its view, which tiles it loads, which events it reports, and how
+/// its style's transitions run.
+///
+/// The map loads each tile at a zoom of its own. A tile in the middle of the
+/// view loads at the map's zoom. One that the view shows larger or smaller than
+/// that, as a pitched view, a globe, and terrain do, can load at a finer or a
+/// coarser zoom, which keeps the map sharp near the camera and loads fewer
+/// tiles far from it. The `lod_` members set how readily the map does that.
+///
+/// See `mln_map_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class MapOptions extends _Value {
+  const MapOptions({
+    this.northOrientation,
+    this.constrainMode,
+    this.frustumOffset,
+    this.centerClampedToGround,
+    this.globePanMode,
+    this.prefetchZoomDelta,
+    this.lodZoomTolerance,
+    this.lodZoomShift,
+    this.bounds,
+    this.minZoom,
+    this.maxZoom,
+    this.minPitch,
+    this.maxPitch,
+    this.cameraProjection,
+    this.eventMask,
+    this.transitionEasing,
+    this.enablePlacementTransitions,
+    this.bearingLimit,
+    this.boundsAnimation,
+    this.elasticity,
+    this.unbounded = false,
+  });
+  final NorthOrientation? northOrientation;
+  final ConstrainMode? constrainMode;
+  final EdgeInsets? frustumOffset;
+
+  /// Whether the camera's center stands on the terrain, in place of the center
+  /// altitude it's given, the style's included. On by default.
+  final bool? centerClampedToGround;
+
+  /// How pan, fling, and anchored zoom gestures move the camera on a globe.
+  final GlobePanMode? globePanMode;
+
+  /// How many zoom levels lower the map also loads tiles for, so it can show a
+  /// coarse map while the current tiles load. 0 loads only the current tiles.
+  final int? prefetchZoomDelta;
+
+  /// How many zoom levels a tile's zoom may be from the zoom its size in the
+  /// view calls for before the map loads the tile at another zoom. It isn't
+  /// negative, and is 2.5 by default, which keeps a view pitched up to 60
+  /// degrees at one zoom.
+  ///
+  /// At 0, every tile loads at the zoom its size calls for, finer near the
+  /// camera and coarser far from it. A higher tolerance keeps more of the view
+  /// at the map's zoom, with every layer and feature that zoom shows, and loads
+  /// more tiles. A vector tile at a coarser zoom leaves out the layers whose
+  /// `minzoom` is above it, such as buildings far from the camera.
+  ///
+  /// On a globe zoomed out until a source's tiles are at zoom 4 or below, the
+  /// tolerance has no effect on that source: the view's tiles are all at that
+  /// zoom.
+  final double? lodZoomTolerance;
+
+  /// Zoom levels to add to the map's zoom for picking every tile's zoom. Below
+  /// 0 loads fewer, coarser tiles.
+  final double? lodZoomShift;
+
+  /// The area that the camera's center stays within.
+  final LatLngBounds? bounds;
+  final double? minZoom;
+  final double? maxZoom;
+
+  /// The lowest pitch, in degrees.
+  final double? minPitch;
+
+  /// The highest pitch ceiling, fixed or curved with zoom.
+  final PitchLimit? maxPitch;
+
+  /// How the camera projects the 3D scene onto the screen.
+  final CameraProjection? cameraProjection;
+
+  /// The events that the map reports.
+  final RuntimeEventFlag? eventMask;
+
+  /// The share of a style transition's change that shows over the share of its
+  /// duration. It starts as (0.65, 0, 0.35, 1), which eases in and out. A
+  /// style's
+  /// \[transition\](https://maplibre.org/maplibre-style-spec/transition/) sets
+  /// the duration and delay.
+  final UnitBezier? transitionEasing;
+
+  /// Whether symbols fade in and out as the map places them. On by default.
+  final bool? enablePlacementTransitions;
+
+  /// Bearing constraint.
+  final BearingLimit? bearingLimit;
+
+  /// Optional animation used when moving the camera inside newly tightened
+  /// limits.
+  final AnimationOptions? boundsAnimation;
+
+  /// Interactive rubber-band and spring-back parameters.
+  final CameraElasticity? elasticity;
+
+  /// Removes the area that limits the camera's center.
+  final bool unbounded;
+
+  /// A copy of this value with the given members replaced.
+  MapOptions copyWith({
+    NorthOrientation? northOrientation,
+    ConstrainMode? constrainMode,
+    EdgeInsets? frustumOffset,
+    bool? centerClampedToGround,
+    GlobePanMode? globePanMode,
+    int? prefetchZoomDelta,
+    double? lodZoomTolerance,
+    double? lodZoomShift,
+    LatLngBounds? bounds,
+    double? minZoom,
+    double? maxZoom,
+    double? minPitch,
+    PitchLimit? maxPitch,
+    CameraProjection? cameraProjection,
+    RuntimeEventFlag? eventMask,
+    UnitBezier? transitionEasing,
+    bool? enablePlacementTransitions,
+    BearingLimit? bearingLimit,
+    AnimationOptions? boundsAnimation,
+    CameraElasticity? elasticity,
+    bool? unbounded,
+  }) => MapOptions(
+    northOrientation: northOrientation ?? this.northOrientation,
+    constrainMode: constrainMode ?? this.constrainMode,
+    frustumOffset: frustumOffset ?? this.frustumOffset,
+    centerClampedToGround: centerClampedToGround ?? this.centerClampedToGround,
+    globePanMode: globePanMode ?? this.globePanMode,
+    prefetchZoomDelta: prefetchZoomDelta ?? this.prefetchZoomDelta,
+    lodZoomTolerance: lodZoomTolerance ?? this.lodZoomTolerance,
+    lodZoomShift: lodZoomShift ?? this.lodZoomShift,
+    bounds: bounds ?? this.bounds,
+    minZoom: minZoom ?? this.minZoom,
+    maxZoom: maxZoom ?? this.maxZoom,
+    minPitch: minPitch ?? this.minPitch,
+    maxPitch: maxPitch ?? this.maxPitch,
+    cameraProjection: cameraProjection ?? this.cameraProjection,
+    eventMask: eventMask ?? this.eventMask,
+    transitionEasing: transitionEasing ?? this.transitionEasing,
+    enablePlacementTransitions:
+        enablePlacementTransitions ?? this.enablePlacementTransitions,
+    bearingLimit: bearingLimit ?? this.bearingLimit,
+    boundsAnimation: boundsAnimation ?? this.boundsAnimation,
+    elasticity: elasticity ?? this.elasticity,
+    unbounded: unbounded ?? this.unbounded,
+  );
+
+  @override
+  List<Object?> get _members => [
+    northOrientation,
+    constrainMode,
+    frustumOffset,
+    centerClampedToGround,
+    globePanMode,
+    prefetchZoomDelta,
+    lodZoomTolerance,
+    lodZoomShift,
+    bounds,
+    minZoom,
+    maxZoom,
+    minPitch,
+    maxPitch,
+    cameraProjection,
+    eventMask,
+    transitionEasing,
+    enablePlacementTransitions,
+    bearingLimit,
+    boundsAnimation,
+    elasticity,
+    unbounded,
+  ];
+  @override
+  String toString() => _describe('MapOptions', const [
+    'northOrientation',
+    'constrainMode',
+    'frustumOffset',
+    'centerClampedToGround',
+    'globePanMode',
+    'prefetchZoomDelta',
+    'lodZoomTolerance',
+    'lodZoomShift',
+    'bounds',
+    'minZoom',
+    'maxZoom',
+    'minPitch',
+    'maxPitch',
+    'cameraProjection',
+    'eventMask',
+    'transitionEasing',
+    'enablePlacementTransitions',
+    'bearingLimit',
+    'boundsAnimation',
+    'elasticity',
+    'unbounded',
+  ]);
+}
+
+/// An image of 8-bit RGBA pixels whose colors are multiplied by their alpha.
+///
+/// See `mln_premultiplied_rgba8_image` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class PremultipliedRgba8Image extends _Value {
+  PremultipliedRgba8Image({
+    required this.width,
+    required this.height,
+    required this.stride,
+    required Uint8List pixels,
+  }) : pixels = Uint8List.fromList(pixels).asUnmodifiableView();
+  final int width;
+  final int height;
+
+  /// The number of bytes from the start of one row to the start of the next, at
+  /// least `width` \* 4.
+  final int stride;
+
+  /// The rows of pixels, `stride` bytes apart, from the top row down.
+  final Uint8List pixels;
+
+  /// A copy of this value with the given members replaced.
+  PremultipliedRgba8Image copyWith({
+    int? width,
+    int? height,
+    int? stride,
+    Uint8List? pixels,
+  }) => PremultipliedRgba8Image(
+    width: width ?? this.width,
+    height: height ?? this.height,
+    stride: stride ?? this.stride,
+    pixels: pixels ?? this.pixels,
+  );
+
+  @override
+  List<Object?> get _members => [width, height, stride, pixels];
+  @override
+  String toString() => _describe('PremultipliedRgba8Image', const [
+    'width',
+    'height',
+    'stride',
+    'pixels',
+  ]);
+}
+
+/// Options for a style image, as the
+/// \[sprite\](https://maplibre.org/maplibre-style-spec/sprite/) spec describes
+/// them.
+///
+/// See `mln_style_image_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class StyleImageOptions extends _Value {
+  StyleImageOptions({
+    List<ImageStretch>? stretchX,
+    List<ImageStretch>? stretchY,
+    this.content,
+    this.textFitWidth,
+    this.textFitHeight,
+    this.pixelRatio,
+    this.sdf,
+    this.keepUnused,
+  }) : stretchX = stretchX == null ? null : List.unmodifiable(stretchX),
+       stretchY = stretchY == null ? null : List.unmodifiable(stretchY);
+
+  /// The ranges of columns that stretch, in increasing order without overlap.
+  final List<ImageStretch>? stretchX;
+
+  /// The ranges of rows that stretch, in increasing order without overlap.
+  final List<ImageStretch>? stretchY;
+  final ImageContent? content;
+  final StyleImageTextFit? textFitWidth;
+  final StyleImageTextFit? textFitHeight;
+  final double? pixelRatio;
+  final bool? sdf;
+
+  /// Keeps the image after no layer uses it. Without this, the map can remove
+  /// an image that it asked for through
+  /// `RuntimeEventType.mapStyleImageMissing`.
+  final bool? keepUnused;
+
+  /// A copy of this value with the given members replaced.
+  StyleImageOptions copyWith({
+    List<ImageStretch>? stretchX,
+    List<ImageStretch>? stretchY,
+    ImageContent? content,
+    StyleImageTextFit? textFitWidth,
+    StyleImageTextFit? textFitHeight,
+    double? pixelRatio,
+    bool? sdf,
+    bool? keepUnused,
+  }) => StyleImageOptions(
+    stretchX: stretchX ?? this.stretchX,
+    stretchY: stretchY ?? this.stretchY,
+    content: content ?? this.content,
+    textFitWidth: textFitWidth ?? this.textFitWidth,
+    textFitHeight: textFitHeight ?? this.textFitHeight,
+    pixelRatio: pixelRatio ?? this.pixelRatio,
+    sdf: sdf ?? this.sdf,
+    keepUnused: keepUnused ?? this.keepUnused,
+  );
+
+  @override
+  List<Object?> get _members => [
+    stretchX,
+    stretchY,
+    content,
+    textFitWidth,
+    textFitHeight,
+    pixelRatio,
+    sdf,
+    keepUnused,
+  ];
+  @override
+  String toString() => _describe('StyleImageOptions', const [
+    'stretchX',
+    'stretchY',
+    'content',
+    'textFitWidth',
+    'textFitHeight',
+    'pixelRatio',
+    'sdf',
+    'keepUnused',
+  ]);
+}
+
+/// Settings of a source that change while the style holds it, for
+/// `MapHandle.setStyleSourceOptions()`.
+///
+/// See `mln_style_source_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class StyleSourceOptions extends _Value {
+  const StyleSourceOptions({this.isVolatile, this.synchronousTiling});
+
+  /// Keeps the source's tiles out of the persistent cache. The setting replaces
+  /// the `volatile` member of the source's JSON.
+  final bool? isVolatile;
+
+  /// Makes a GeoJSON source build its tiles while the map renders, instead of
+  /// in the background, so new data shows in the next frame. The setting
+  /// replaces the `synchronousUpdate` member of the source's JSON.
+  final bool? synchronousTiling;
+
+  /// A copy of this value with the given members replaced.
+  StyleSourceOptions copyWith({bool? isVolatile, bool? synchronousTiling}) =>
+      StyleSourceOptions(
+        isVolatile: isVolatile ?? this.isVolatile,
+        synchronousTiling: synchronousTiling ?? this.synchronousTiling,
+      );
+
+  @override
+  List<Object?> get _members => [isVolatile, synchronousTiling];
+  @override
+  String toString() => _describe('StyleSourceOptions', const [
+    'isVolatile',
+    'synchronousTiling',
+  ]);
+}
+
+/// A camera change for `MapHandle.updateCamera()`.
+///
+/// A jump uses only the end handler of `animation`, and the handler runs as
+/// soon as the camera moves.
+///
+/// See `mln_camera_update` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class CameraUpdate extends _Value {
+  const CameraUpdate({
+    this.mode = const CameraUpdateMode.fromRawValue(0),
+    this.camera = const CameraOptions(),
+    this.animation = const AnimationOptions(),
+  });
+  final CameraUpdateMode mode;
+  final CameraOptions camera;
+  final AnimationOptions animation;
+
+  /// A copy of this value with the given members replaced.
+  CameraUpdate copyWith({
+    CameraUpdateMode? mode,
+    CameraOptions? camera,
+    AnimationOptions? animation,
+  }) => CameraUpdate(
+    mode: mode ?? this.mode,
+    camera: camera ?? this.camera,
+    animation: animation ?? this.animation,
+  );
+
+  @override
+  List<Object?> get _members => [mode, camera, animation];
+  @override
+  String toString() =>
+      _describe('CameraUpdate', const ['mode', 'camera', 'animation']);
+}
+
+/// Changes to an image source, for `MapHandle.updateImageSource()`: its
+/// corners, and its image, from a URL or from pixels.
+///
+/// See `mln_image_source_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class ImageSourceOptions extends _Value {
+  ImageSourceOptions({List<LatLng>? coordinates, this.url, this.image})
+    : coordinates = coordinates == null ? null : List.unmodifiable(coordinates);
+
+  /// The image's four corners, clockwise from the top left.
+  final List<LatLng>? coordinates;
+
+  /// A URL that the source loads its image from.
+  final String? url;
+
+  /// The source's image, which the source shows instead of a URL's.
+  final PremultipliedRgba8Image? image;
+
+  /// A copy of this value with the given members replaced.
+  ImageSourceOptions copyWith({
+    List<LatLng>? coordinates,
+    String? url,
+    PremultipliedRgba8Image? image,
+  }) => ImageSourceOptions(
+    coordinates: coordinates ?? this.coordinates,
+    url: url ?? this.url,
+    image: image ?? this.image,
+  );
+
+  @override
+  List<Object?> get _members => [coordinates, url, image];
+  @override
+  String toString() =>
+      _describe('ImageSourceOptions', const ['coordinates', 'url', 'image']);
+}
+
+/// Whether the library may use the network, and how it decides.
+///
+/// See `mln_network_state` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+final class NetworkState extends _Value {
+  const NetworkState({required this.mode, required this.status});
+  final NetworkMode mode;
+
+  /// Whether the library may use the network now. In `NetworkMode.automatic`
+  /// this follows the latest operating-system reachability observation while a
+  /// runtime is alive, and is `NetworkStatus.online` otherwise.
+  final NetworkStatus status;
+
+  @override
+  List<Object?> get _members => [mode, status];
+  @override
+  String toString() => _describe('NetworkState', const ['mode', 'status']);
+}
+
+/// A plugin loaded from a shared library file on disk.
+///
+/// See `mln_plugin_library_path_module` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+final class PluginLibraryPathModule extends _Value {
+  PluginLibraryPathModule({
+    required this.path,
+    this.symbol = '',
+    Uint8List? config,
+  }) : config = Uint8List.fromList(config ?? const <int>[])
+           .asUnmodifiableView();
+
+  /// Filesystem path to the shared library (`.so`, `.dylib`, `.dll`).
+  final String path;
+
+  /// Exported entry symbol name. Empty defaults to `"mln_plugin_entry"`.
+  final String symbol;
+
+  /// Optional opaque configuration bytes forwarded to the plugin entry point.
+  final Uint8List config;
+
+  /// A copy of this value with the given members replaced.
+  PluginLibraryPathModule copyWith({
+    String? path,
+    String? symbol,
+    Uint8List? config,
+  }) => PluginLibraryPathModule(
+    path: path ?? this.path,
+    symbol: symbol ?? this.symbol,
+    config: config ?? this.config,
+  );
+
+  @override
+  List<Object?> get _members => [path, symbol, config];
+  @override
+  String toString() =>
+      _describe('PluginLibraryPathModule', const ['path', 'symbol', 'config']);
+}
+
+/// A plugin loaded directly from an in-process entry function pointer.
+///
+/// See `mln_plugin_entry_point_module` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+final class PluginEntryPointModule extends _Value {
+  PluginEntryPointModule({
+    required this.entry,
+    this.userData = NativePointer.nullPointer,
+    Uint8List? config,
+  }) : config = Uint8List.fromList(config ?? const <int>[])
+           .asUnmodifiableView();
+
+  /// Plugin entry point to invoke synchronously during loading.
+  final NativePointer entry;
+
+  /// Optional opaque context pointer forwarded to `entry`.
+  final NativePointer userData;
+
+  /// Optional opaque configuration bytes forwarded to `entry`.
+  final Uint8List config;
+
+  /// A copy of this value with the given members replaced.
+  PluginEntryPointModule copyWith({
+    NativePointer? entry,
+    NativePointer? userData,
+    Uint8List? config,
+  }) => PluginEntryPointModule(
+    entry: entry ?? this.entry,
+    userData: userData ?? this.userData,
+    config: config ?? this.config,
+  );
+
+  @override
+  List<Object?> get _members => [entry, userData, config];
+  @override
+  String toString() => _describe('PluginEntryPointModule', const [
+    'entry',
+    'userData',
+    'config',
+  ]);
+}
+
+/// A separately compiled WebAssembly plugin module for the browser.
+///
+/// See `mln_plugin_web_module` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+final class PluginWebModule extends _Value {
+  PluginWebModule({required this.module, Uint8List? config})
+    : config = Uint8List.fromList(config ?? const <int>[]).asUnmodifiableView();
+
+  /// A compiled `WebAssembly.Module` inserted via `mlnWebObjectInsert()`.
+  ///
+  /// The library retains its own reference to the module before
+  /// `RegistryBuilderHandle.loadPlugin()` returns, so you may release the
+  /// handle right after the call.
+  final int module;
+
+  /// Optional opaque configuration bytes forwarded to the plugin entry point.
+  final Uint8List config;
+
+  /// A copy of this value with the given members replaced.
+  PluginWebModule copyWith({int? module, Uint8List? config}) => PluginWebModule(
+    module: module ?? this.module,
+    config: config ?? this.config,
+  );
+
+  @override
+  List<Object?> get _members => [module, config];
+  @override
+  String toString() => _describe('PluginWebModule', const ['module', 'config']);
+}
+
+/// A compiled plugin module to load into a registry builder via
+/// `RegistryBuilderHandle.loadPlugin()`.
+///
+/// See `mln_plugin_module` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+sealed class PluginModule {
+  const PluginModule._();
+  const factory PluginModule.libraryPath(PluginLibraryPathModule value) =
+      PluginModuleLibraryPath;
+  const factory PluginModule.entryPoint(PluginEntryPointModule value) =
+      PluginModuleEntryPoint;
+  const factory PluginModule.webModule(PluginWebModule value) =
+      PluginModuleWebModule;
+}
+
+final class PluginModuleLibraryPath extends PluginModule {
+  const PluginModuleLibraryPath(this.value) : super._();
+  final PluginLibraryPathModule value;
+  @override
+  bool operator ==(Object other) =>
+      other is PluginModuleLibraryPath && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class PluginModuleEntryPoint extends PluginModule {
+  const PluginModuleEntryPoint(this.value) : super._();
+  final PluginEntryPointModule value;
+  @override
+  bool operator ==(Object other) =>
+      other is PluginModuleEntryPoint && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class PluginModuleWebModule extends PluginModule {
+  const PluginModuleWebModule(this.value) : super._();
+  final PluginWebModule value;
+  @override
+  bool operator ==(Object other) =>
+      other is PluginModuleWebModule && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+/// Default GeoJSON tiling options for a
+/// `PluginSourceTypeOptionsKindOptionsGeometry` plugin source.
+///
+/// See `mln_plugin_geometry_source_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class PluginGeometrySourceOptions extends _Value {
+  const PluginGeometrySourceOptions({
+    this.buffer,
+    this.tolerance,
+    this.clip,
+    this.wrap,
+  });
+
+  /// Default GeoJSON tile buffer width in pixels (default 128). `buffer` \*
+  /// 8192 / `tile_size` must be at most 65535.
+  final int? buffer;
+
+  /// Default GeoJSON simplification tolerance in pixels (default 0.375).
+  final double? tolerance;
+
+  /// Default whether to cut GeoJSON geometry at the outer edge of a tile's
+  /// margin (default false).
+  final bool? clip;
+
+  /// Default whether to wrap GeoJSON geometry across the antimeridian (default
+  /// false).
+  final bool? wrap;
+
+  /// A copy of this value with the given members replaced.
+  PluginGeometrySourceOptions copyWith({
+    int? buffer,
+    double? tolerance,
+    bool? clip,
+    bool? wrap,
+  }) => PluginGeometrySourceOptions(
+    buffer: buffer ?? this.buffer,
+    tolerance: tolerance ?? this.tolerance,
+    clip: clip ?? this.clip,
+    wrap: wrap ?? this.wrap,
+  );
+
+  @override
+  List<Object?> get _members => [buffer, tolerance, clip, wrap];
+  @override
+  String toString() => _describe('PluginGeometrySourceOptions', const [
+    'buffer',
+    'tolerance',
+    'clip',
+    'wrap',
+  ]);
+}
+
+/// Default elevation options for a
+/// `PluginSourceTypeOptionsKindOptionsRasterDem` plugin source.
+///
+/// See `mln_plugin_raster_dem_source_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class PluginRasterDemSourceOptions extends _Value {
+  const PluginRasterDemSourceOptions({this.encoding});
+
+  /// Default elevation pixel encoding (default
+  /// `StyleRasterDemEncoding.mapbox`).
+  final StyleRasterDemEncoding? encoding;
+
+  /// A copy of this value with the given members replaced.
+  PluginRasterDemSourceOptions copyWith({StyleRasterDemEncoding? encoding}) =>
+      PluginRasterDemSourceOptions(encoding: encoding ?? this.encoding);
+
+  @override
+  List<Object?> get _members => [encoding];
+  @override
+  String toString() =>
+      _describe('PluginRasterDemSourceOptions', const ['encoding']);
+}
+
+/// Configuration and defaults for a plugin source type registered with
+/// `RegistryBuilderHandle.registerSourceType()`.
+///
+/// When style JSON creates a source of this type, standard members (`minzoom`,
+/// `maxzoom`, `tileSize`, `scheme`, `bounds`, `attribution`, and kind-specific
+/// members such as `encoding`, `buffer`, `tolerance`, `clip`, and `wrap`)
+/// override these defaults for that source instance, and the raw JSON object is
+/// preserved and passed to `fetch_tile` and `cancel_tile`.
+///
+/// See `mln_plugin_source_type_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class PluginSourceTypeOptions {
+  const PluginSourceTypeOptions({
+    required this.name,
+    this.minZoom,
+    this.maxZoom,
+    this.tileSize,
+    this.scheme,
+    this.bounds,
+    this.attribution,
+    this.fetchesOptional,
+    required this.kindOptions,
+  });
+
+  /// Style JSON `"type"` name for this source type. Must not be empty.
+  final String name;
+
+  /// Default minimum zoom level (whole number in \[0, 32\]; default 0).
+  final double? minZoom;
+
+  /// Default maximum zoom level (whole number in \[0, 32\]; default 22).
+  final double? maxZoom;
+
+  /// Default width of a tile in pixels, a power of two in \[1, 8192\] (default
+  /// 512).
+  final int? tileSize;
+
+  /// Default tile row scheme (default `StyleTileScheme.xyz`).
+  final StyleTileScheme? scheme;
+
+  /// Default geographic bounds covering this source's tiles.
+  final LatLngBounds? bounds;
+
+  /// Default attribution text.
+  final String? attribution;
+
+  /// Whether the source also fetches optional (prefetch/fallback) tiles.
+  /// Defaults to false (only required tiles are fetched).
+  final bool? fetchesOptional;
+  final PluginSourceTypeOptionsKindOptions kindOptions;
+}
+
+sealed class PluginSourceTypeOptionsKindOptions {
+  const PluginSourceTypeOptionsKindOptions._();
+}
+
+final class PluginSourceTypeOptionsKindOptionsGeometry
+    extends PluginSourceTypeOptionsKindOptions {
+  const PluginSourceTypeOptionsKindOptionsGeometry(this.value) : super._();
+  final PluginGeometrySourceOptions value;
+}
+
+final class PluginSourceTypeOptionsKindOptionsRasterDem
+    extends PluginSourceTypeOptionsKindOptions {
+  const PluginSourceTypeOptionsKindOptionsRasterDem(this.value) : super._();
+  final PluginRasterDemSourceOptions value;
+}
+
+final class PluginSourceTypeOptionsKindOptionsRaster
+    extends PluginSourceTypeOptionsKindOptions {
+  const PluginSourceTypeOptionsKindOptionsRaster() : super._();
+}
+
+/// A 2D point in a coordinate reference system's planar coordinates.
+///
+/// See `mln_crs_point` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class CrsPoint extends _Value {
+  const CrsPoint({this.x = 0, this.y = 0});
+  final double x;
+  final double y;
+
+  @override
+  List<Object?> get _members => [x, y];
+  @override
+  String toString() => _describe('CrsPoint', const ['x', 'y']);
+}
+
+/// An axis-aligned rectangle in CRS coordinates (`min.x < max.x`, `min.y <
+/// max.y`, with `y` growing north/up).
+///
+/// See `mln_crs_bounds` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class CrsBounds extends _Value {
+  const CrsBounds({this.min = const CrsPoint(), this.max = const CrsPoint()});
+  final CrsPoint min;
+  final CrsPoint max;
+
+  @override
+  List<Object?> get _members => [min, max];
+  @override
+  String toString() => _describe('CrsBounds', const ['min', 'max']);
+}
+
+/// Details of a tile fetch requested from a plugin source.
+///
+/// See `mln_plugin_tile_fetch_info` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class PluginTileFetchInfo extends _Value {
+  const PluginTileFetchInfo({
+    this.sourceId = '',
+    this.optionsJson,
+    this.tileId = const CanonicalTileId(),
+    this.necessity = const PluginTileNecessity.fromRawValue(0),
+    this.projectionName = '',
+    this.tileBounds = const CrsBounds(),
+  });
+
+  /// The source's ID in the map's style.
+  final String sourceId;
+
+  /// Raw JSON of the source object from the style.
+  final Object? optionsJson;
+
+  /// Tile coordinates (z, x, y), using the source's `scheme`.
+  final CanonicalTileId tileId;
+
+  /// How urgently the map needs the tile.
+  final PluginTileNecessity necessity;
+
+  /// Active map projection name (`"mercator"` or a registered CRS name).
+  final String projectionName;
+
+  /// Tile bounding box in the active projection's CRS coordinates.
+  final CrsBounds tileBounds;
+
+  @override
+  List<Object?> get _members => [
+    sourceId,
+    optionsJson,
+    tileId,
+    necessity,
+    projectionName,
+    tileBounds,
+  ];
+  @override
+  String toString() => _describe('PluginTileFetchInfo', const [
+    'sourceId',
+    'optionsJson',
+    'tileId',
+    'necessity',
+    'projectionName',
+    'tileBounds',
+  ]);
+}
+
+/// Asks a plugin source to load a tile.
+///
+/// Answer `request` now or later from any thread with
+/// `TileRequestHandle.deliver()`. Disposing of `request` without an answer
+/// fails the tile load.
+///
+/// See `mln_plugin_source_fetch_tile_callback` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+typedef PluginSourceFetchTileCallback = void Function(
+  PluginTileFetchInfo info,
+  TileRequestHandle request,
+);
+
+/// Details of a tile fetch cancelled by the map.
+///
+/// See `mln_plugin_tile_cancel_info` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class PluginTileCancelInfo extends _Value {
+  const PluginTileCancelInfo({
+    this.sourceId = '',
+    this.optionsJson,
+    this.tileId = const CanonicalTileId(),
+  });
+
+  /// The source's ID in the map's style.
+  final String sourceId;
+
+  /// Raw JSON of the source object from the style.
+  final Object? optionsJson;
+
+  /// Tile coordinates (z, x, y), using the source's `scheme`.
+  final CanonicalTileId tileId;
+
+  @override
+  List<Object?> get _members => [sourceId, optionsJson, tileId];
+  @override
+  String toString() => _describe('PluginTileCancelInfo', const [
+    'sourceId',
+    'optionsJson',
+    'tileId',
+  ]);
+}
+
+/// Reports that the map no longer needs a previously requested tile.
+///
+/// See `mln_plugin_source_cancel_tile_callback` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+typedef PluginSourceCancelTileCallback = void Function(
+  PluginTileCancelInfo info,
+);
+
+/// Callback registration for a plugin source type, passed to
+/// `RegistryBuilderHandle.registerSourceType()`.
+///
+/// See `mln_plugin_source_handler` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
+final class PluginSourceHandler {
+  const PluginSourceHandler({required this.fetchTile, this.cancelTile});
+  final PluginSourceFetchTileCallback fetchTile;
+  final PluginSourceCancelTileCallback? cancelTile;
 }
 
 /// The answer to a resource request.
@@ -9282,8 +9954,8 @@ final class ResourceResponse extends _Value {
 
 /// Reports that the library no longer needs a resource request.
 ///
-/// The request no longer accepts an answer, so stop working on it and release
-/// it.
+/// The request no longer accepts an answer, so stop working on it and dispose
+/// of it.
 ///
 /// See `mln_resource_request_cancel_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -9296,6 +9968,70 @@ typedef ResourceRequestCancelCallback = void Function();
 final class ResourceRequestCancelHandler {
   const ResourceRequestCancelHandler({required this.callback});
   final ResourceRequestCancelCallback callback;
+}
+
+/// An HTTP header.
+///
+/// See `mln_http_header` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+final class HttpHeader extends _Value {
+  const HttpHeader({required this.name, this.value = ''});
+  final String name;
+  final String value;
+
+  /// A copy of this value with the given members replaced.
+  HttpHeader copyWith({String? name, String? value}) =>
+      HttpHeader(name: name ?? this.name, value: value ?? this.value);
+
+  @override
+  List<Object?> get _members => [name, value];
+  @override
+  String toString() => _describe('HttpHeader', const ['name', 'value']);
+}
+
+/// The changes that a resource transform makes to a request, for
+/// `ResourceTransformRequestHandle.complete()`.
+///
+/// See `mln_resource_transform_response` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+final class ResourceTransformResponse extends _Value {
+  ResourceTransformResponse({
+    this.url = '',
+    List<HttpHeader> headers = const [],
+  }) : headers = List.unmodifiable(headers);
+
+  /// The URL to load instead. Empty keeps the request's URL.
+  final String url;
+
+  /// Headers to add to the request when it goes out over HTTP.
+  ///
+  /// Header names ignore letter case, and a header named again replaces the one
+  /// before. `Accept` and `User-Agent` replace the defaults the library sends
+  /// for the request. A name can't be a header that the library or the platform
+  /// manages: `Accept-Encoding`, `Connection`, `Content-Length`, `Host`,
+  /// `If-Modified-Since`, `If-None-Match`, `Keep-Alive`, `Proxy-Authorization`,
+  /// `Proxy-Connection`, `Range`, `TE`, `Trailer`, `Transfer-Encoding`, or
+  /// `Upgrade`.
+  ///
+  /// A redirect to another origin drops these headers. In a browser, a request
+  /// with added headers fails if the server redirects it, and a cross-origin
+  /// one needs the server's CORS preflight to allow the headers.
+  final List<HttpHeader> headers;
+
+  /// A copy of this value with the given members replaced.
+  ResourceTransformResponse copyWith({
+    String? url,
+    List<HttpHeader>? headers,
+  }) => ResourceTransformResponse(
+    url: url ?? this.url,
+    headers: headers ?? this.headers,
+  );
+
+  @override
+  List<Object?> get _members => [url, headers];
+  @override
+  String toString() =>
+      _describe('ResourceTransformResponse', const ['url', 'headers']);
 }
 
 /// Why a resource transform fails a request.
@@ -9356,14 +10092,13 @@ final class RuntimeOptions extends _Value {
   /// memory.
   final String cachePath;
 
-  /// An optional registry of layer types, source types, and expression
-  /// functions. Pass `null` to use the library's default registry (the MapLibre
-  /// Style Spec built-ins plus bundled layer plugins such as
-  /// `org.maplibre.location-puck`).
+  /// An optional registry of layer types, source types, expression functions,
+  /// and projections. Pass `null` to use the library's default registry (the
+  /// MapLibre Style Spec built-ins).
   final RegistryHandle? registry;
 
   /// The `User-Agent` header of the runtime's HTTP requests outside the
-  /// browser, when a header transform doesn't set its own. Empty uses the
+  /// browser, when the resource transform doesn't set its own. Empty uses the
   /// library's default.
   final String userAgent;
 
@@ -9393,10 +10128,10 @@ final class RuntimeOptions extends _Value {
 
 /// Options for `RuntimeHandle.createMap()`.
 ///
-/// See `mln_map_options` in the
+/// See `mln_map_create_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class MapOptions extends _Value {
-  const MapOptions({
+final class MapCreateOptions extends _Value {
+  const MapCreateOptions({
     required this.initialExtent,
     this.mapMode = const MapMode.fromRawValue(0),
     this.eventMask,
@@ -9406,11 +10141,11 @@ final class MapOptions extends _Value {
     this.localIdeographsEnabled,
     this.terrainSkirtLength,
     this.terrainDrapeMemoryLimit,
+    this.textLanguage = '',
   });
 
-  /// The map's first size, and its scale factor. Render sessions of the map
-  /// render at its scale factor. `MapHandle.resize()` changes both, or
-  /// `RenderSessionHandle.resize()` while a render session is attached.
+  /// The map's first size, and its scale factor. The map renders at its scale
+  /// factor, and `MapHandle.resize()` changes both.
   final LogicalExtent initialExtent;
   final MapMode mapMode;
 
@@ -9453,8 +10188,16 @@ final class MapOptions extends _Value {
   /// Without it, there's no limit.
   final int? terrainDrapeMemoryLimit;
 
+  /// The language of the map's text, a BCP 47 tag such as `sr` or `zh-Hant`.
+  /// Fonts that draw some letters in forms of their own for a language, such as
+  /// Serbian Cyrillic's or Traditional Chinese's, draw the text in that
+  /// language's forms. It applies to the text that the map shapes with font
+  /// files: a style's `font-faces`, `fallback_font_faces` and the system's
+  /// fonts. Empty for each font's default forms.
+  final String textLanguage;
+
   /// A copy of this value with the given members replaced.
-  MapOptions copyWith({
+  MapCreateOptions copyWith({
     LogicalExtent? initialExtent,
     MapMode? mapMode,
     RuntimeEventFlag? eventMask,
@@ -9464,7 +10207,8 @@ final class MapOptions extends _Value {
     bool? localIdeographsEnabled,
     TerrainSkirtLength? terrainSkirtLength,
     int? terrainDrapeMemoryLimit,
-  }) => MapOptions(
+    String? textLanguage,
+  }) => MapCreateOptions(
     initialExtent: initialExtent ?? this.initialExtent,
     mapMode: mapMode ?? this.mapMode,
     eventMask: eventMask ?? this.eventMask,
@@ -9476,6 +10220,7 @@ final class MapOptions extends _Value {
     terrainSkirtLength: terrainSkirtLength ?? this.terrainSkirtLength,
     terrainDrapeMemoryLimit:
         terrainDrapeMemoryLimit ?? this.terrainDrapeMemoryLimit,
+    textLanguage: textLanguage ?? this.textLanguage,
   );
 
   @override
@@ -9489,9 +10234,10 @@ final class MapOptions extends _Value {
     localIdeographsEnabled,
     terrainSkirtLength,
     terrainDrapeMemoryLimit,
+    textLanguage,
   ];
   @override
-  String toString() => _describe('MapOptions', const [
+  String toString() => _describe('MapCreateOptions', const [
     'initialExtent',
     'mapMode',
     'eventMask',
@@ -9501,27 +10247,27 @@ final class MapOptions extends _Value {
     'localIdeographsEnabled',
     'terrainSkirtLength',
     'terrainDrapeMemoryLimit',
+    'textLanguage',
   ]);
 }
 
-/// An offline region that covers a rectangle of the map.
+/// The area, zoom range, and style that an offline region covers.
 ///
-/// See `mln_offline_tile_pyramid_region_definition` in the
+/// See `mln_offline_region_definition` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class OfflineTilePyramidRegionDefinition extends _Value {
-  const OfflineTilePyramidRegionDefinition({
+final class OfflineRegionDefinition {
+  const OfflineRegionDefinition({
     this.styleUrl = '',
-    this.bounds = const LatLngBounds(),
     this.minZoom = 0,
     this.maxZoom = 0,
     this.pixelRatio = 0,
     this.includeIdeographs = false,
+    required this.shape,
   });
 
   /// The style whose resources the region holds. Maps use the region when they
   /// load the same style URL.
   final String styleUrl;
-  final LatLngBounds bounds;
   final double minZoom;
 
   /// INFINITY covers every zoom level that the style's sources have.
@@ -9532,140 +10278,29 @@ final class OfflineTilePyramidRegionDefinition extends _Value {
 
   /// Whether the region holds the glyphs of CJK ideographs.
   final bool includeIdeographs;
-
-  /// A copy of this value with the given members replaced.
-  OfflineTilePyramidRegionDefinition copyWith({
-    String? styleUrl,
-    LatLngBounds? bounds,
-    double? minZoom,
-    double? maxZoom,
-    double? pixelRatio,
-    bool? includeIdeographs,
-  }) => OfflineTilePyramidRegionDefinition(
-    styleUrl: styleUrl ?? this.styleUrl,
-    bounds: bounds ?? this.bounds,
-    minZoom: minZoom ?? this.minZoom,
-    maxZoom: maxZoom ?? this.maxZoom,
-    pixelRatio: pixelRatio ?? this.pixelRatio,
-    includeIdeographs: includeIdeographs ?? this.includeIdeographs,
-  );
-
-  @override
-  List<Object?> get _members => [
-    styleUrl,
-    bounds,
-    minZoom,
-    maxZoom,
-    pixelRatio,
-    includeIdeographs,
-  ];
-  @override
-  String toString() => _describe('OfflineTilePyramidRegionDefinition', const [
-    'styleUrl',
-    'bounds',
-    'minZoom',
-    'maxZoom',
-    'pixelRatio',
-    'includeIdeographs',
-  ]);
+  final OfflineRegionDefinitionShape shape;
 }
 
-/// An offline region that covers a GeoJSON geometry.
-///
-/// The members other than `geometry` mean the same as those of
-/// `OfflineTilePyramidRegionDefinition`.
-///
-/// See `mln_offline_geometry_region_definition` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-final class OfflineGeometryRegionDefinition extends _Value {
-  const OfflineGeometryRegionDefinition({
-    this.styleUrl = '',
-    required this.geometry,
-    this.minZoom = 0,
-    this.maxZoom = 0,
-    this.pixelRatio = 0,
-    this.includeIdeographs = false,
-  });
-  final String styleUrl;
-  final Object? geometry;
-  final double minZoom;
-  final double maxZoom;
-  final double pixelRatio;
-  final bool includeIdeographs;
-
-  /// A copy of this value with the given members replaced.
-  OfflineGeometryRegionDefinition copyWith({
-    String? styleUrl,
-    Object? geometry = _unchanged,
-    double? minZoom,
-    double? maxZoom,
-    double? pixelRatio,
-    bool? includeIdeographs,
-  }) => OfflineGeometryRegionDefinition(
-    styleUrl: styleUrl ?? this.styleUrl,
-    geometry: identical(geometry, _unchanged) ? this.geometry : geometry,
-    minZoom: minZoom ?? this.minZoom,
-    maxZoom: maxZoom ?? this.maxZoom,
-    pixelRatio: pixelRatio ?? this.pixelRatio,
-    includeIdeographs: includeIdeographs ?? this.includeIdeographs,
-  );
-
-  @override
-  List<Object?> get _members => [
-    styleUrl,
-    geometry,
-    minZoom,
-    maxZoom,
-    pixelRatio,
-    includeIdeographs,
-  ];
-  @override
-  String toString() => _describe('OfflineGeometryRegionDefinition', const [
-    'styleUrl',
-    'geometry',
-    'minZoom',
-    'maxZoom',
-    'pixelRatio',
-    'includeIdeographs',
-  ]);
+sealed class OfflineRegionDefinitionShape {
+  const OfflineRegionDefinitionShape._();
 }
 
-/// The area, zoom range, and style that an offline region covers.
-///
-/// See `mln_offline_region_definition` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-sealed class OfflineRegionDefinition {
-  const OfflineRegionDefinition._();
-  const factory OfflineRegionDefinition.tilePyramid(
-    OfflineTilePyramidRegionDefinition value,
-  ) = OfflineRegionDefinitionTilePyramid;
-  const factory OfflineRegionDefinition.geometry(
-    OfflineGeometryRegionDefinition value,
-  ) = OfflineRegionDefinitionGeometry;
+final class OfflineRegionDefinitionShapeBounds
+    extends OfflineRegionDefinitionShape {
+  const OfflineRegionDefinitionShapeBounds(this.value) : super._();
+  final LatLngBounds value;
 }
 
-final class OfflineRegionDefinitionTilePyramid extends OfflineRegionDefinition {
-  const OfflineRegionDefinitionTilePyramid(this.value) : super._();
-  final OfflineTilePyramidRegionDefinition value;
-  @override
-  bool operator ==(Object other) =>
-      other is OfflineRegionDefinitionTilePyramid && other.value == value;
-  @override
-  int get hashCode => value.hashCode;
+/// A GeoJSON geometry object with at least one coordinate.
+final class OfflineRegionDefinitionShapeGeometry
+    extends OfflineRegionDefinitionShape {
+  const OfflineRegionDefinitionShapeGeometry(this.value) : super._();
+  final Object? value;
 }
 
-final class OfflineRegionDefinitionGeometry extends OfflineRegionDefinition {
-  const OfflineRegionDefinitionGeometry(this.value) : super._();
-  final OfflineGeometryRegionDefinition value;
-  @override
-  bool operator ==(Object other) =>
-      other is OfflineRegionDefinitionGeometry && other.value == value;
-  @override
-  int get hashCode => value.hashCode;
-}
-
-final class OfflineRegionDefinitionUnknown extends OfflineRegionDefinition {
-  OfflineRegionDefinitionUnknown(this.tag, Uint8List rawRecord)
+final class OfflineRegionDefinitionShapeUnknown
+    extends OfflineRegionDefinitionShape {
+  OfflineRegionDefinitionShapeUnknown(this.tag, Uint8List rawRecord)
     : rawRecord = Uint8List.fromList(rawRecord).asUnmodifiableView(),
       super._();
   final int tag;
@@ -10214,76 +10849,6 @@ final class RuntimeEventHandler {
   final RuntimeEventCallback callback;
 }
 
-/// An HTTP header.
-///
-/// See `mln_http_header` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-final class HttpHeader extends _Value {
-  const HttpHeader({required this.name, this.value = ''});
-  final String name;
-  final String value;
-
-  /// A copy of this value with the given members replaced.
-  HttpHeader copyWith({String? name, String? value}) =>
-      HttpHeader(name: name ?? this.name, value: value ?? this.value);
-
-  @override
-  List<Object?> get _members => [name, value];
-  @override
-  String toString() => _describe('HttpHeader', const ['name', 'value']);
-}
-
-/// Headers to add to the HTTP requests whose URL matches a pattern.
-///
-/// See `mln_http_header_rule` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-final class HttpHeaderRule extends _Value {
-  HttpHeaderRule({
-    this.kinds = ResourceKindFlag.none,
-    this.flags = UrlMatchFlag.none,
-    this.url = '',
-    List<HttpHeader> headers = const [],
-  }) : headers = List.unmodifiable(headers);
-
-  /// The kinds of resource that the rule covers. Zero covers every kind.
-  final ResourceKindFlag kinds;
-  final UrlMatchFlag flags;
-  final String url;
-  final List<HttpHeader> headers;
-
-  /// A copy of this value with the given members replaced.
-  HttpHeaderRule copyWith({
-    ResourceKindFlag? kinds,
-    UrlMatchFlag? flags,
-    String? url,
-    List<HttpHeader>? headers,
-  }) => HttpHeaderRule(
-    kinds: kinds ?? this.kinds,
-    flags: flags ?? this.flags,
-    url: url ?? this.url,
-    headers: headers ?? this.headers,
-  );
-
-  @override
-  List<Object?> get _members => [kinds, flags, url, headers];
-  @override
-  String toString() =>
-      _describe('HttpHeaderRule', const ['kinds', 'flags', 'url', 'headers']);
-}
-
-/// Headers to add to HTTP requests, for
-/// `RuntimeHandle.setHttpHeaderTransform()`.
-///
-/// See `mln_http_header_transform` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-final class HttpHeaderTransform {
-  HttpHeaderTransform({List<HttpHeaderRule> rules = const []})
-    : rules = List.unmodifiable(rules);
-
-  /// The first rule that matches a request adds its headers, and no other.
-  final List<HttpHeaderRule> rules;
-}
-
 /// The bytes from `start` to `end` of a resource, both included.
 ///
 /// See `mln_resource_range` in the
@@ -10309,7 +10874,6 @@ final class ResourceRange extends _Value {
 final class ResourceRequestInfo extends _Value {
   ResourceRequestInfo({
     this.requestedUrl = '',
-    this.resolvedUrl = '',
     this.kind = const ResourceKind.fromRawValue(0),
     this.loadingMethod = const ResourceLoadingMethod.fromRawValue(0),
     this.priority = const ResourcePriority.fromRawValue(0),
@@ -10323,12 +10887,8 @@ final class ResourceRequestInfo extends _Value {
   }) : priorData = Uint8List.fromList(priorData ?? const <int>[])
            .asUnmodifiableView();
 
-  /// The URL as the style names it.
+  /// The URL to load, before any resource transform. Routes match this URL.
   final String requestedUrl;
-
-  /// The URL to load, after the library expands any shorthand in
-  /// `requested_url` and before any resource transform. Routes match this URL.
-  final String resolvedUrl;
   final ResourceKind kind;
   final ResourceLoadingMethod loadingMethod;
   final ResourcePriority priority;
@@ -10347,7 +10907,6 @@ final class ResourceRequestInfo extends _Value {
   @override
   List<Object?> get _members => [
     requestedUrl,
-    resolvedUrl,
     kind,
     loadingMethod,
     priority,
@@ -10362,7 +10921,6 @@ final class ResourceRequestInfo extends _Value {
   @override
   String toString() => _describe('ResourceRequestInfo', const [
     'requestedUrl',
-    'resolvedUrl',
     'kind',
     'loadingMethod',
     'priority',
@@ -10378,9 +10936,9 @@ final class ResourceRequestInfo extends _Value {
 
 /// Serves a network request in place of the library.
 ///
-/// Answer with `ResourceRequestHandle.complete()`, or hand the request back to
-/// the library with `ResourceRequestHandle.passThrough()`. Either can come now
-/// or later, from any thread. A request released without an answer fails.
+/// Answer with `ResourceRequestHandle.complete()`, now or later, from any
+/// thread. `ResourceResponseStatus.passThrough` hands the request back to the
+/// library. A request disposed of without an answer fails.
 ///
 /// See `mln_resource_provider_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -10396,31 +10954,27 @@ typedef ResourceProviderCallback = void Function(
 final class ResourceRoute extends _Value {
   const ResourceRoute({
     this.kinds = ResourceKindFlag.none,
-    this.flags = UrlMatchFlag.none,
-    this.url = '',
+    this.urlPrefix = '',
   });
 
   /// The kinds of resource that the route covers. Zero covers every kind.
   final ResourceKindFlag kinds;
-  final UrlMatchFlag flags;
-  final String url;
+
+  /// The start of the URLs that the route covers, such as `app://`. The route
+  /// covers a URL that begins with these exact bytes. Empty covers every URL.
+  final String urlPrefix;
 
   /// A copy of this value with the given members replaced.
-  ResourceRoute copyWith({
-    ResourceKindFlag? kinds,
-    UrlMatchFlag? flags,
-    String? url,
-  }) => ResourceRoute(
-    kinds: kinds ?? this.kinds,
-    flags: flags ?? this.flags,
-    url: url ?? this.url,
-  );
+  ResourceRoute copyWith({ResourceKindFlag? kinds, String? urlPrefix}) =>
+      ResourceRoute(
+        kinds: kinds ?? this.kinds,
+        urlPrefix: urlPrefix ?? this.urlPrefix,
+      );
 
   @override
-  List<Object?> get _members => [kinds, flags, url];
+  List<Object?> get _members => [kinds, urlPrefix];
   @override
-  String toString() =>
-      _describe('ResourceRoute', const ['kinds', 'flags', 'url']);
+  String toString() => _describe('ResourceRoute', const ['kinds', 'urlPrefix']);
 }
 
 /// A resource provider, for `RuntimeHandle.setResourceProvider()`.
@@ -10439,13 +10993,16 @@ final class ResourceProvider {
   final List<ResourceRoute> routes;
 }
 
-/// Rewrites the URL of a network request before the library sends it.
+/// Changes a network request before the library sends it.
 ///
 /// The request waits until you answer with
 /// `ResourceTransformRequestHandle.complete()` or
-/// `ResourceTransformRequestHandle.fail()`. To keep `url`, complete with it.
-/// Releasing `request` without an answer fails the request. You can answer now
-/// or later, from any thread.
+/// `ResourceTransformRequestHandle.fail()`. Disposing of `request` without an
+/// answer fails the request. You can answer now or later, from any thread.
+///
+/// The library calls the transform before every attempt to send a request: the
+/// first, each retry, and each check of a cached copy with its server. `url` is
+/// the request's URL before any transform, every time.
 ///
 /// See `mln_resource_transform_callback` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -10455,91 +11012,62 @@ typedef ResourceTransformCallback = void Function(
   ResourceTransformRequestHandle request,
 );
 
-/// A query parameter that a resource transform rule adds to a URL.
-///
-/// Pass `name` and `value` unencoded. The library percent-encodes every byte of
-/// them except the letters, digits, `-`, `.`, `_`, and `~`, and adds them as
-/// `name=value`.
-///
-/// See `mln_url_query_parameter` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-final class UrlQueryParameter extends _Value {
-  const UrlQueryParameter({required this.name, this.value = ''});
-  final String name;
-  final String value;
-
-  /// A copy of this value with the given members replaced.
-  UrlQueryParameter copyWith({String? name, String? value}) =>
-      UrlQueryParameter(name: name ?? this.name, value: value ?? this.value);
-
-  @override
-  List<Object?> get _members => [name, value];
-  @override
-  String toString() => _describe('UrlQueryParameter', const ['name', 'value']);
-}
-
-/// Query parameters to add to the URLs of requests that match a pattern.
-///
-/// The library adds the parameters, in order, at the end of the URL's query and
-/// before any fragment. It keeps the parameters that the URL already has, even
-/// one with the same name.
-///
-/// See `mln_resource_transform_rule` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
-final class ResourceTransformRule extends _Value {
-  ResourceTransformRule({
-    this.kinds = ResourceKindFlag.none,
-    this.flags = UrlMatchFlag.none,
-    this.url = '',
-    List<UrlQueryParameter> parameters = const [],
-  }) : parameters = List.unmodifiable(parameters);
-
-  /// The kinds of resource that the rule covers. Zero covers every kind.
-  final ResourceKindFlag kinds;
-  final UrlMatchFlag flags;
-  final String url;
-  final List<UrlQueryParameter> parameters;
-
-  /// A copy of this value with the given members replaced.
-  ResourceTransformRule copyWith({
-    ResourceKindFlag? kinds,
-    UrlMatchFlag? flags,
-    String? url,
-    List<UrlQueryParameter>? parameters,
-  }) => ResourceTransformRule(
-    kinds: kinds ?? this.kinds,
-    flags: flags ?? this.flags,
-    url: url ?? this.url,
-    parameters: parameters ?? this.parameters,
-  );
-
-  @override
-  List<Object?> get _members => [kinds, flags, url, parameters];
-  @override
-  String toString() => _describe('ResourceTransformRule', const [
-    'kinds',
-    'flags',
-    'url',
-    'parameters',
-  ]);
-}
-
-/// How to rewrite request URLs, for `RuntimeHandle.setResourceTransform()`.
-///
-/// Set either `callback` or `rules`, not both.
+/// A resource transform, for `RuntimeHandle.setResourceTransform()`.
 ///
 /// See `mln_resource_transform` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
 final class ResourceTransform {
-  ResourceTransform({
-    this.callback,
-    List<ResourceTransformRule> rules = const [],
-  }) : rules = List.unmodifiable(rules);
-  final ResourceTransformCallback? callback;
+  const ResourceTransform({required this.callback});
+  final ResourceTransformCallback callback;
+}
 
-  /// The first rule that matches a request adds its parameters, and no other. A
-  /// request that no rule matches keeps its URL.
-  final List<ResourceTransformRule> rules;
+/// Changes to an offline region, for `RuntimeHandle.updateOfflineRegion()`.
+///
+/// See `mln_offline_region_update` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class OfflineRegionUpdate extends _Value {
+  OfflineRegionUpdate({
+    Uint8List? metadata,
+    this.downloadState,
+    this.observedEvents,
+  }) : metadata = metadata == null
+           ? null
+           : Uint8List.fromList(metadata).asUnmodifiableView();
+
+  /// Bytes that replace the region's metadata.
+  final Uint8List? metadata;
+
+  /// Starts or pauses the region's download. A download fetches the resources
+  /// that the region lacks, and checks those that are stale with the server,
+  /// keeping each stored copy until its refresh arrives. Setting the state that
+  /// the download already has does nothing. A download stops when the runtime
+  /// closes.
+  final OfflineRegionDownloadState? downloadState;
+
+  /// The events that the runtime reports about the region's download, bits of
+  /// `RuntimeEventFlag.allRuntimeEvents`. They replace the region's previous
+  /// selection, and `RuntimeEventFlag.none` stops the region's events.
+  final RuntimeEventFlag? observedEvents;
+
+  /// A copy of this value with the given members replaced.
+  OfflineRegionUpdate copyWith({
+    Uint8List? metadata,
+    OfflineRegionDownloadState? downloadState,
+    RuntimeEventFlag? observedEvents,
+  }) => OfflineRegionUpdate(
+    metadata: metadata ?? this.metadata,
+    downloadState: downloadState ?? this.downloadState,
+    observedEvents: observedEvents ?? this.observedEvents,
+  );
+
+  @override
+  List<Object?> get _members => [metadata, downloadState, observedEvents];
+  @override
+  String toString() => _describe('OfflineRegionUpdate', const [
+    'metadata',
+    'downloadState',
+    'observedEvents',
+  ]);
 }
 
 /// The type of a style expression's result.
@@ -10629,7 +11157,8 @@ final class StyleExpressionCamera extends _Value {
   });
   final double zoom;
 
-  /// Bearing in degrees clockwise from north.
+  /// Bearing in degrees clockwise from north, or from a registered projection's
+  /// y axis.
   final double bearing;
 
   /// Pitch in degrees from nadir.
@@ -11011,34 +11540,157 @@ final class PluginTileResponseMissing extends PluginTileResponse {
   int get hashCode => (PluginTileResponseMissing).hashCode;
 }
 
+/// A bearing result, as `ViewConverterHandle.getBearingForHeading()` reports
+/// it.
+///
+/// See `mln_view_converter_bearing_result` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+final class ViewConverterBearingResult extends _Value {
+  const ViewConverterBearingResult({this.hasBearing = false, this.bearing = 0});
+
+  /// Whether a bearing is defined at the queried coordinate.
+  final bool hasBearing;
+
+  /// Camera bearing in degrees clockwise in (-180, 180\] that aligns the
+  /// requested geographic heading with the map's up axis. 0 without
+  /// `has_bearing`.
+  final double bearing;
+
+  @override
+  List<Object?> get _members => [hasBearing, bearing];
+  @override
+  String toString() =>
+      _describe('ViewConverterBearingResult', const ['hasBearing', 'bearing']);
+}
+
+/// A converter's camera, as `ViewConverterHandle.getCamera()` reports it.
+///
+/// See `mln_view_converter_camera_result` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+final class ViewConverterCameraResult extends _Value {
+  const ViewConverterCameraResult({this.camera = const Camera()});
+  final Camera camera;
+
+  @override
+  List<Object?> get _members => [camera];
+  @override
+  String toString() => _describe('ViewConverterCameraResult', const ['camera']);
+}
+
+/// Properties of one location in a view, as
+/// `ViewConverterHandle.getLocationInfo()` reads them.
+///
+/// See `mln_view_location_info` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+final class ViewLocationInfo extends _Value {
+  const ViewLocationInfo({
+    this.isGeographic = false,
+    this.occluded,
+    this.elevationMeters,
+    this.metersPerPixel,
+    this.northDirection,
+  });
+
+  /// Whether the converter's projection represents geographic coordinates with
+  /// a meaningful North direction (true on Mercator, the globe, and spherical
+  /// registered projections; false on planar projections such as `identity` or
+  /// `org.maplibre.planar`). Always populated.
+  final bool isGeographic;
+
+  /// Whether the globe hides the location from the camera. False on planar
+  /// projections.
+  final bool? occluded;
+
+  /// Height of the terrain that the map drew, in meters above sea level with
+  /// the terrain's exaggeration. Present in `fields` only when requested and
+  /// terrain was drawn at the location.
+  final double? elevationMeters;
+
+  /// How many meters a screen pixel covers at the converter's zoom, ignoring
+  /// pitch. In a registered projection, where a pixel can cover more meters in
+  /// one direction than in another, it is the meters that a pixel covers from
+  /// left to right on screen.
+  final double? metersPerPixel;
+
+  /// Where true geographic North points on screen, ignoring pitch perspective.
+  final NorthDirection? northDirection;
+
+  @override
+  List<Object?> get _members => [
+    isGeographic,
+    occluded,
+    elevationMeters,
+    metersPerPixel,
+    northDirection,
+  ];
+  @override
+  String toString() => _describe('ViewLocationInfo', const [
+    'isGeographic',
+    'occluded',
+    'elevationMeters',
+    'metersPerPixel',
+    'northDirection',
+  ]);
+}
+
+/// A point in a map projection's world square: (0, 0) is the top-left corner of
+/// tile 0/0/0, (1, 1) is its bottom-right corner, and `y` grows down.
+///
+/// This is the horizontal coordinate space of `FrameTransform.matrix` and
+/// `FreeCamera.position`. In a wrapping projection such as Web Mercator, `x`
+/// extends past \[0, 1\] into neighboring world copies.
+///
+/// See `mln_world_point` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view__converter_8h.html).
+final class WorldPoint extends _Value {
+  const WorldPoint({this.x = 0, this.y = 0});
+  final double x;
+  final double y;
+
+  /// A copy of this value with the given members replaced.
+  WorldPoint copyWith({double? x, double? y}) =>
+      WorldPoint(x: x ?? this.x, y: y ?? this.y);
+
+  @override
+  List<Object?> get _members => [x, y];
+  @override
+  String toString() => _describe('WorldPoint', const ['x', 'y']);
+}
+
 /// The size of a diagnostic message in bytes, with its terminator.
 ///
 /// See `MLN_DIAGNOSTIC_MESSAGE_CAPACITY` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
 const int diagnosticMessageCapacity = 4096;
 
-/// The token of the frame results of the demand that a session holds for an
-/// image of `MapHandle.requestStillImage()`, which says how that demand runs.
-/// Your own demands can't use it.
+/// The token of the frame results of the demands of a map's frame pacing, which
+/// `MapHandle.setFramePacing()` sets. Your own demands can't use it.
+///
+/// See `MLN_FRAME_DEMAND_TOKEN_PACED` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+const int frameDemandTokenPaced = 0xFFFFFFFFFFFFFFFE;
+
+/// The token of the frame results of the demand that a map holds for an image
+/// of `MapHandle.requestStillImage()`, which says how that demand runs. Your
+/// own demands can't use it.
 ///
 /// See `MLN_FRAME_DEMAND_TOKEN_STILL_IMAGE` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__session_8h.html).
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
 const int frameDemandTokenStillImage = -1;
 
-/// The most events that one input or tick reports.
+/// The most events that one input reports.
 ///
 /// See `MLN_GESTURE_RESULT_EVENT_CAPACITY` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
 const int gestureResultEventCapacity = 4;
 
-/// Coordinate extent of one tile along each axis (`[0,
-/// MLN_PLUGIN_TILE_EXTENT]`).
+/// Maximum byte length of a projection name, including its NUL terminator.
 ///
-/// See `MLN_PLUGIN_TILE_EXTENT` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__layer_8h.html).
-const int pluginTileExtent = 8192;
+/// See `MLN_PROJECTION_NAME_CAPACITY` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+const int projectionNameCapacity = 128;
 
-/// The most textures that a render session's texture ring can have.
+/// The most textures that a map's texture ring can have.
 ///
 /// See `MLN_TEXTURE_RING_MAX_DEPTH` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).

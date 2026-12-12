@@ -3,24 +3,31 @@
 
 part of 'values.dart';
 
-JSObject encodeAndroidHardwareBufferFrame(AndroidHardwareBufferFrame v) =>
-    _object({
-      'width': v.width.toJS,
-      'height': v.height.toJS,
-      'scaleFactor': v.scaleFactor.toJS,
-      'slot': v.slot.toJS,
-      'buffer': v.buffer.address.toJS,
-    });
+JSObject encodeAcquiredFrameInfo(AcquiredFrameInfo v) => _object({
+  'width': v.width.toJS,
+  'height': v.height.toJS,
+  'scaleFactor': v.scaleFactor.toJS,
+  'slot': v.slot.toJS,
+});
 
-AndroidHardwareBufferFrame decodeAndroidHardwareBufferFrame(JSAny? a) {
+AcquiredFrameInfo decodeAcquiredFrameInfo(JSAny? a) {
   final o = a! as JSObject;
-  return AndroidHardwareBufferFrame(
+  return AcquiredFrameInfo(
     width: o.has('width') ? _int(o['width']) : 0,
     height: o.has('height') ? _int(o['height']) : 0,
     scaleFactor: o.has('scaleFactor')
         ? (o['scaleFactor'] as JSNumber).toDartDouble
         : 0,
     slot: o.has('slot') ? _int(o['slot']) : 0,
+  );
+}
+
+JSObject encodeAndroidHardwareBufferFrame(AndroidHardwareBufferFrame v) =>
+    _object({'buffer': v.buffer.address.toJS});
+
+AndroidHardwareBufferFrame decodeAndroidHardwareBufferFrame(JSAny? a) {
+  final o = a! as JSObject;
+  return AndroidHardwareBufferFrame(
     buffer: o.has('buffer')
         ? NativePointer(_int(o['buffer']))
         : NativePointer.nullPointer,
@@ -71,30 +78,37 @@ AnimationOptions decodeAnimationOptions(JSAny? a) {
   );
 }
 
-JSObject encodeBoundOptions(BoundOptions v) => _object({
-  'bounds': v.bounds == null ? null : encodeLatLngBounds(v.bounds!),
-  'minZoom': v.minZoom == null ? null : v.minZoom!.toJS,
-  'maxZoom': v.maxZoom == null ? null : v.maxZoom!.toJS,
-  'minPitch': v.minPitch == null ? null : v.minPitch!.toJS,
-  'maxPitch': v.maxPitch == null ? null : v.maxPitch!.toJS,
-  'unbounded': v.unbounded.toJS,
+JSObject encodeAxisElasticity(AxisElasticity v) => _object({
+  'maxOverscroll': v.maxOverscroll.toJS,
+  'resistance': v.resistance.toJS,
+  'responseMs': _big(v.responseMs),
+  'dampingRatio': v.dampingRatio.toJS,
 });
 
-BoundOptions decodeBoundOptions(JSAny? a) {
+AxisElasticity decodeAxisElasticity(JSAny? a) {
   final o = a! as JSObject;
-  return BoundOptions(
-    bounds: o.has('bounds') ? decodeLatLngBounds(o['bounds']) : null,
-    minZoom: o.has('minZoom') ? (o['minZoom'] as JSNumber).toDartDouble : null,
-    maxZoom: o.has('maxZoom') ? (o['maxZoom'] as JSNumber).toDartDouble : null,
-    minPitch: o.has('minPitch')
-        ? (o['minPitch'] as JSNumber).toDartDouble
-        : null,
-    maxPitch: o.has('maxPitch')
-        ? (o['maxPitch'] as JSNumber).toDartDouble
-        : null,
-    unbounded: o.has('unbounded')
-        ? (o['unbounded'] as JSBoolean).toDart
-        : false,
+  return AxisElasticity(
+    maxOverscroll: o.has('maxOverscroll')
+        ? (o['maxOverscroll'] as JSNumber).toDartDouble
+        : 0,
+    resistance: o.has('resistance')
+        ? (o['resistance'] as JSNumber).toDartDouble
+        : 0,
+    responseMs: o.has('responseMs') ? _int(o['responseMs']) : 0,
+    dampingRatio: o.has('dampingRatio')
+        ? (o['dampingRatio'] as JSNumber).toDartDouble
+        : 0,
+  );
+}
+
+JSObject encodeBearingLimitLockedBelow(BearingLimitLockedBelow v) =>
+    _object({'minZoom': v.minZoom.toJS, 'bearing': v.bearing.toJS});
+
+BearingLimitLockedBelow decodeBearingLimitLockedBelow(JSAny? a) {
+  final o = a! as JSObject;
+  return BearingLimitLockedBelow(
+    minZoom: o.has('minZoom') ? (o['minZoom'] as JSNumber).toDartDouble : 0,
+    bearing: o.has('bearing') ? (o['bearing'] as JSNumber).toDartDouble : 0,
   );
 }
 
@@ -132,10 +146,14 @@ Camera decodeCamera(JSAny? a) {
 JSObject encodeCameraBounds(CameraBounds v) => _object({
   'bounds': encodeLatLngBounds(v.bounds),
   'unbounded': v.unbounded.toJS,
+  'constrainMode': v.constrainMode.rawValue.toJS,
   'minZoom': v.minZoom.toJS,
   'maxZoom': v.maxZoom.toJS,
   'minPitch': v.minPitch.toJS,
-  'maxPitch': v.maxPitch.toJS,
+  'maxPitch': encodePitchLimit(v.maxPitch),
+  'bearing': encodeBearingLimit(v.bearing),
+  'globePanMode': v.globePanMode.rawValue.toJS,
+  'elasticity': encodeCameraElasticity(v.elasticity),
 });
 
 CameraBounds decodeCameraBounds(JSAny? a) {
@@ -147,10 +165,20 @@ CameraBounds decodeCameraBounds(JSAny? a) {
     unbounded: o.has('unbounded')
         ? (o['unbounded'] as JSBoolean).toDart
         : false,
+    constrainMode: o.has('constrainMode')
+        ? ConstrainMode.fromRawValue(_int(o['constrainMode']))
+        : const ConstrainMode.fromRawValue(0),
     minZoom: o.has('minZoom') ? (o['minZoom'] as JSNumber).toDartDouble : 0,
     maxZoom: o.has('maxZoom') ? (o['maxZoom'] as JSNumber).toDartDouble : 0,
     minPitch: o.has('minPitch') ? (o['minPitch'] as JSNumber).toDartDouble : 0,
-    maxPitch: o.has('maxPitch') ? (o['maxPitch'] as JSNumber).toDartDouble : 0,
+    maxPitch: decodePitchLimit(o['maxPitch']),
+    bearing: decodeBearingLimit(o['bearing']),
+    globePanMode: o.has('globePanMode')
+        ? GlobePanMode.fromRawValue(_int(o['globePanMode']))
+        : const GlobePanMode.fromRawValue(0),
+    elasticity: o.has('elasticity')
+        ? decodeCameraElasticity(o['elasticity'])
+        : const CameraElasticity(),
   );
 }
 
@@ -174,6 +202,45 @@ CameraDelta decodeCameraDelta(JSAny? a) {
     animation: o.has('animation')
         ? decodeAnimationOptions(o['animation'])
         : const AnimationOptions(),
+  );
+}
+
+JSObject encodeCameraElasticity(CameraElasticity v) => _object({
+  'zoom': encodeAxisElasticity(v.zoom),
+  'pitch': encodeAxisElasticity(v.pitch),
+  'bearing': encodeAxisElasticity(v.bearing),
+  'pan': encodeAxisElasticity(v.pan),
+});
+
+CameraElasticity decodeCameraElasticity(JSAny? a) {
+  final o = a! as JSObject;
+  return CameraElasticity(
+    zoom: o.has('zoom')
+        ? decodeAxisElasticity(o['zoom'])
+        : const AxisElasticity(),
+    pitch: o.has('pitch')
+        ? decodeAxisElasticity(o['pitch'])
+        : const AxisElasticity(),
+    bearing: o.has('bearing')
+        ? decodeAxisElasticity(o['bearing'])
+        : const AxisElasticity(),
+    pan: o.has('pan') ? decodeAxisElasticity(o['pan']) : const AxisElasticity(),
+  );
+}
+
+JSObject encodeCameraFitCoordinates(CameraFitCoordinates v) => _object({
+  'coordinates': [for (final e in v.coordinates) encodeLatLng(e)].toJS,
+});
+
+CameraFitCoordinates decodeCameraFitCoordinates(JSAny? a) {
+  final o = a! as JSObject;
+  return CameraFitCoordinates(
+    coordinates: o.has('coordinates')
+        ? [
+            for (final e in (o['coordinates'] as JSArray<JSAny?>).toDart)
+              decodeLatLng(e),
+          ]
+        : const [],
   );
 }
 
@@ -320,6 +387,17 @@ CanonicalTileId decodeCanonicalTileId(JSAny? a) {
   );
 }
 
+JSObject encodeClusterLeafPage(ClusterLeafPage v) =>
+    _object({'limit': v.limit.toJS, 'offset': v.offset.toJS});
+
+ClusterLeafPage decodeClusterLeafPage(JSAny? a) {
+  final o = a! as JSObject;
+  return ClusterLeafPage(
+    limit: o.has('limit') ? _int(o['limit']) : 0,
+    offset: o.has('offset') ? _int(o['offset']) : 0,
+  );
+}
+
 JSObject encodeCrsBounds(CrsBounds v) =>
     _object({'min': encodeCrsPoint(v.min), 'max': encodeCrsPoint(v.max)});
 
@@ -341,25 +419,14 @@ CrsPoint decodeCrsPoint(JSAny? a) {
   );
 }
 
-JSObject encodeD3d12BorrowedTexture(D3d12BorrowedTexture v) =>
-    _object({'resource': v.resource.address.toJS});
-
-D3d12BorrowedTexture decodeD3d12BorrowedTexture(JSAny? a) {
-  final o = a! as JSObject;
-  return D3d12BorrowedTexture(resource: NativePointer(_int(o['resource'])));
-}
-
 JSObject encodeD3d12BorrowedTexturesTarget(D3d12BorrowedTexturesTarget v) =>
     _object({
       'logicalSize': encodeLogicalSize(v.logicalSize),
       'physicalWidth': v.physicalWidth.toJS,
       'physicalHeight': v.physicalHeight.toJS,
-      'textures': [for (final e in v.textures) encodeD3d12BorrowedTexture(e)]
-          .toJS,
+      'textures': [for (final e in v.textures) e.address.toJS].toJS,
       'state': v.state.toJS,
-      'depthTextures': [
-        for (final e in v.depthTextures) encodeD3d12BorrowedTexture(e),
-      ].toJS,
+      'depthTextures': [for (final e in v.depthTextures) e.address.toJS].toJS,
       'depthState': v.depthState.toJS,
     });
 
@@ -371,13 +438,13 @@ D3d12BorrowedTexturesTarget decodeD3d12BorrowedTexturesTarget(JSAny? a) {
     physicalHeight: _int(o['physicalHeight']),
     textures: [
       for (final e in (o['textures'] as JSArray<JSAny?>).toDart)
-        decodeD3d12BorrowedTexture(e),
+        NativePointer(_int(e)),
     ],
     state: o.has('state') ? _int(o['state']) : 0,
     depthTextures: o.has('depthTextures')
         ? [
             for (final e in (o['depthTextures'] as JSArray<JSAny?>).toDart)
-              decodeD3d12BorrowedTexture(e),
+              NativePointer(_int(e)),
           ]
         : const [],
     depthState: o.has('depthState') ? _int(o['depthState']) : 0,
@@ -413,10 +480,6 @@ D3d12DeviceDescriptor decodeD3d12DeviceDescriptor(JSAny? a) {
 }
 
 JSObject encodeD3d12TextureFrame(D3d12TextureFrame v) => _object({
-  'width': v.width.toJS,
-  'height': v.height.toJS,
-  'scaleFactor': v.scaleFactor.toJS,
-  'slot': v.slot.toJS,
   'resource': v.resource.address.toJS,
   'device': v.device.address.toJS,
   'format': v.format.toJS,
@@ -429,12 +492,6 @@ JSObject encodeD3d12TextureFrame(D3d12TextureFrame v) => _object({
 D3d12TextureFrame decodeD3d12TextureFrame(JSAny? a) {
   final o = a! as JSObject;
   return D3d12TextureFrame(
-    width: o.has('width') ? _int(o['width']) : 0,
-    height: o.has('height') ? _int(o['height']) : 0,
-    scaleFactor: o.has('scaleFactor')
-        ? (o['scaleFactor'] as JSNumber).toDartDouble
-        : 0,
-    slot: o.has('slot') ? _int(o['slot']) : 0,
     resource: o.has('resource')
         ? NativePointer(_int(o['resource']))
         : NativePointer.nullPointer,
@@ -463,10 +520,6 @@ DmaBufFormat decodeDmaBufFormat(JSAny? a) {
 }
 
 JSObject encodeDmaBufFrame(DmaBufFrame v) => _object({
-  'width': v.width.toJS,
-  'height': v.height.toJS,
-  'scaleFactor': v.scaleFactor.toJS,
-  'slot': v.slot.toJS,
   'fourcc': v.fourcc.toJS,
   'modifier': _big(v.modifier),
   'planes': [for (final e in v.planes) encodeDmaBufPlane(e)].toJS,
@@ -475,12 +528,6 @@ JSObject encodeDmaBufFrame(DmaBufFrame v) => _object({
 DmaBufFrame decodeDmaBufFrame(JSAny? a) {
   final o = a! as JSObject;
   return DmaBufFrame(
-    width: o.has('width') ? _int(o['width']) : 0,
-    height: o.has('height') ? _int(o['height']) : 0,
-    scaleFactor: o.has('scaleFactor')
-        ? (o['scaleFactor'] as JSNumber).toDartDouble
-        : 0,
-    slot: o.has('slot') ? _int(o['slot']) : 0,
     fourcc: o.has('fourcc') ? _int(o['fourcc']) : 0,
     modifier: o.has('modifier') ? _int(o['modifier']) : 0,
     planes: o.has('planes')
@@ -507,24 +554,12 @@ DmaBufPlane decodeDmaBufPlane(JSAny? a) {
   );
 }
 
-JSObject encodeDxgiSharedTextureFrame(DxgiSharedTextureFrame v) => _object({
-  'width': v.width.toJS,
-  'height': v.height.toJS,
-  'scaleFactor': v.scaleFactor.toJS,
-  'slot': v.slot.toJS,
-  'format': v.format.toJS,
-  'handle': v.handle.address.toJS,
-});
+JSObject encodeDxgiSharedTextureFrame(DxgiSharedTextureFrame v) =>
+    _object({'format': v.format.toJS, 'handle': v.handle.address.toJS});
 
 DxgiSharedTextureFrame decodeDxgiSharedTextureFrame(JSAny? a) {
   final o = a! as JSObject;
   return DxgiSharedTextureFrame(
-    width: o.has('width') ? _int(o['width']) : 0,
-    height: o.has('height') ? _int(o['height']) : 0,
-    scaleFactor: o.has('scaleFactor')
-        ? (o['scaleFactor'] as JSNumber).toDartDouble
-        : 0,
-    slot: o.has('slot') ? _int(o['slot']) : 0,
     format: o.has('format') ? _int(o['format']) : 0,
     handle: o.has('handle')
         ? NativePointer(_int(o['handle']))
@@ -644,7 +679,7 @@ FramePacingOptions decodeFramePacingOptions(JSAny? a) {
   );
 }
 
-JSObject encodeFrameProjection(FrameProjection v) => _object({
+JSObject encodeFrameTransform(FrameTransform v) => _object({
   'matrix': encodeMat4(v.matrix),
   'clipDepthRange': v.clipDepthRange.rawValue.toJS,
   'nearDistance': v.nearDistance.toJS,
@@ -653,9 +688,9 @@ JSObject encodeFrameProjection(FrameProjection v) => _object({
   'globe': v.globe.toJS,
 });
 
-FrameProjection decodeFrameProjection(JSAny? a) {
+FrameTransform decodeFrameTransform(JSAny? a) {
   final o = a! as JSObject;
-  return FrameProjection(
+  return FrameTransform(
     matrix: o.has('matrix') ? decodeMat4(o['matrix']) : const Mat4(),
     clipDepthRange: ClipDepthRange.fromRawValue(_int(o['clipDepthRange'])),
     nearDistance: o.has('nearDistance')
@@ -701,47 +736,6 @@ FreeCameraOptions decodeFreeCameraOptions(JSAny? a) {
   );
 }
 
-JSObject encodeGeoJsonSourceOptions(GeoJsonSourceOptions v) => _object({
-  'minZoom': v.minZoom == null ? null : v.minZoom!.toJS,
-  'maxZoom': v.maxZoom == null ? null : v.maxZoom!.toJS,
-  'tolerance': v.tolerance == null ? null : v.tolerance!.toJS,
-  'clusterMaxZoom': v.clusterMaxZoom == null ? null : v.clusterMaxZoom!.toJS,
-  'clusterProperties': v.clusterProperties?.jsify(),
-  'buffer': v.buffer == null ? null : v.buffer!.toJS,
-  'clusterRadius': v.clusterRadius == null ? null : v.clusterRadius!.toJS,
-  'clusterMinPoints': v.clusterMinPoints == null
-      ? null
-      : _big(v.clusterMinPoints!),
-  'lineMetrics': v.lineMetrics == null ? null : v.lineMetrics!.toJS,
-  'cluster': v.cluster == null ? null : v.cluster!.toJS,
-});
-
-GeoJsonSourceOptions decodeGeoJsonSourceOptions(JSAny? a) {
-  final o = a! as JSObject;
-  return GeoJsonSourceOptions(
-    minZoom: o.has('minZoom') ? (o['minZoom'] as JSNumber).toDartDouble : null,
-    maxZoom: o.has('maxZoom') ? (o['maxZoom'] as JSNumber).toDartDouble : null,
-    tolerance: o.has('tolerance')
-        ? (o['tolerance'] as JSNumber).toDartDouble
-        : null,
-    clusterMaxZoom: o.has('clusterMaxZoom')
-        ? (o['clusterMaxZoom'] as JSNumber).toDartDouble
-        : null,
-    clusterProperties: o.has('clusterProperties')
-        ? decodeJson(o['clusterProperties'])
-        : null,
-    buffer: o.has('buffer') ? _int(o['buffer']) : null,
-    clusterRadius: o.has('clusterRadius') ? _int(o['clusterRadius']) : null,
-    clusterMinPoints: o.has('clusterMinPoints')
-        ? _int(o['clusterMinPoints'])
-        : null,
-    lineMetrics: o.has('lineMetrics')
-        ? (o['lineMetrics'] as JSBoolean).toDart
-        : null,
-    cluster: o.has('cluster') ? (o['cluster'] as JSBoolean).toDart : null,
-  );
-}
-
 JSObject encodeGestureAxes(GestureAxes v) => _object({
   'pan': encodeGesturePanOptions(v.pan),
   'zoom': encodeGestureAxisOptions(v.zoom),
@@ -770,6 +764,8 @@ JSObject encodeGestureAxisOptions(GestureAxisOptions v) => _object({
   'notches': v.notches == null
       ? null
       : [for (final e in v.notches!) encodeGestureNotch(e)].toJS,
+  'detents': v.detents == null ? null : v.detents!.toJS,
+  'detent': v.detent == null ? null : encodeGestureDetent(v.detent!),
 });
 
 GestureAxisOptions decodeGestureAxisOptions(JSAny? a) {
@@ -786,6 +782,8 @@ GestureAxisOptions decodeGestureAxisOptions(JSAny? a) {
               decodeGestureNotch(e),
           ]
         : null,
+    detents: o.has('detents') ? (o['detents'] as JSBoolean).toDart : null,
+    detent: o.has('detent') ? decodeGestureDetent(o['detent']) : null,
   );
 }
 
@@ -839,6 +837,14 @@ GestureBoxZoomOptions decodeGestureBoxZoomOptions(JSAny? a) {
         ? (o['durationMs'] as JSNumber).toDartDouble
         : null,
   );
+}
+
+JSObject encodeGestureConfirmTap(GestureConfirmTap v) =>
+    _object({'id': v.id.toJS});
+
+GestureConfirmTap decodeGestureConfirmTap(JSAny? a) {
+  final o = a! as JSObject;
+  return GestureConfirmTap(id: o.has('id') ? _int(o['id']) : 0);
 }
 
 JSObject encodeGestureDelta(GestureDelta v) => _object({
@@ -899,6 +905,25 @@ GestureDeltaOptions decodeGestureDeltaOptions(JSAny? a) {
         ? (o['maxStepZoom'] as JSNumber).toDartDouble
         : null,
     idleMs: o.has('idleMs') ? (o['idleMs'] as JSNumber).toDartDouble : null,
+  );
+}
+
+JSObject encodeGestureDetent(GestureDetent v) => _object({
+  'spacing': v.spacing == null ? null : v.spacing!.toJS,
+  'offset': v.offset == null ? null : v.offset!.toJS,
+  'width': v.width == null ? null : v.width!.toJS,
+  'strength': v.strength == null ? null : v.strength!.toJS,
+});
+
+GestureDetent decodeGestureDetent(JSAny? a) {
+  final o = a! as JSObject;
+  return GestureDetent(
+    spacing: o.has('spacing') ? (o['spacing'] as JSNumber).toDartDouble : null,
+    offset: o.has('offset') ? (o['offset'] as JSNumber).toDartDouble : null,
+    width: o.has('width') ? (o['width'] as JSNumber).toDartDouble : null,
+    strength: o.has('strength')
+        ? (o['strength'] as JSNumber).toDartDouble
+        : null,
   );
 }
 
@@ -1052,6 +1077,7 @@ JSObject encodeGestureNotchEvent(GestureNotchEvent v) => _object({
   'axis': v.axis.rawValue.toJS,
   'kind': v.kind.toJS,
   'value': v.value.toJS,
+  'source': v.source.rawValue.toJS,
 });
 
 GestureNotchEvent decodeGestureNotchEvent(JSAny? a) {
@@ -1062,6 +1088,9 @@ GestureNotchEvent decodeGestureNotchEvent(JSAny? a) {
         : const GestureAxis.fromRawValue(0),
     kind: o.has('kind') ? _int(o['kind']) : 0,
     value: o.has('value') ? (o['value'] as JSNumber).toDartDouble : 0,
+    source: o.has('source')
+        ? GestureNotchSource.fromRawValue(_int(o['source']))
+        : const GestureNotchSource.fromRawValue(0),
   );
 }
 
@@ -1294,24 +1323,6 @@ GpuDeviceCapabilities decodeGpuDeviceCapabilities(JSAny? a) {
   );
 }
 
-JSObject encodeGpuDeviceD3d12ContextResult(GpuDeviceD3d12ContextResult v) =>
-    _object({
-      'device': v.device.address.toJS,
-      'commandQueue': v.commandQueue.address.toJS,
-    });
-
-GpuDeviceD3d12ContextResult decodeGpuDeviceD3d12ContextResult(JSAny? a) {
-  final o = a! as JSObject;
-  return GpuDeviceD3d12ContextResult(
-    device: o.has('device')
-        ? NativePointer(_int(o['device']))
-        : NativePointer.nullPointer,
-    commandQueue: o.has('commandQueue')
-        ? NativePointer(_int(o['commandQueue']))
-        : NativePointer.nullPointer,
-  );
-}
-
 JSObject encodeGpuDeviceOptions(GpuDeviceOptions v) => _object({
   'backend': v.backend == null ? null : v.backend!.rawValue.toJS,
   'adapterIndex': v.adapterIndex == null ? null : v.adapterIndex!.toJS,
@@ -1323,6 +1334,9 @@ JSObject encodeGpuDeviceOptions(GpuDeviceOptions v) => _object({
   'openGlSingleContext': v.openGlSingleContext == null
       ? null
       : v.openGlSingleContext!.toJS,
+  'powerPreference': v.powerPreference == null
+      ? null
+      : v.powerPreference!.rawValue.toJS,
 });
 
 GpuDeviceOptions decodeGpuDeviceOptions(JSAny? a) {
@@ -1344,16 +1358,9 @@ GpuDeviceOptions decodeGpuDeviceOptions(JSAny? a) {
     openGlSingleContext: o.has('openGlSingleContext')
         ? (o['openGlSingleContext'] as JSBoolean).toDart
         : null,
-  );
-}
-
-JSObject encodeGpuDeviceVulkanContextResult(GpuDeviceVulkanContextResult v) =>
-    _object({'context': encodeVulkanContextDescriptor(v.context)});
-
-GpuDeviceVulkanContextResult decodeGpuDeviceVulkanContextResult(JSAny? a) {
-  final o = a! as JSObject;
-  return GpuDeviceVulkanContextResult(
-    context: decodeVulkanContextDescriptor(o['context']),
+    powerPreference: o.has('powerPreference')
+        ? GpuPowerPreference.fromRawValue(_int(o['powerPreference']))
+        : null,
   );
 }
 
@@ -1385,48 +1392,6 @@ HttpHeader decodeHttpHeader(JSAny? a) {
   );
 }
 
-JSObject encodeHttpHeaderRule(HttpHeaderRule v) => _object({
-  'kinds': v.kinds.rawValue.toJS,
-  'flags': v.flags.rawValue.toJS,
-  'url': v.url.toJS,
-  'headers': [for (final e in v.headers) encodeHttpHeader(e)].toJS,
-});
-
-HttpHeaderRule decodeHttpHeaderRule(JSAny? a) {
-  final o = a! as JSObject;
-  return HttpHeaderRule(
-    kinds: o.has('kinds')
-        ? ResourceKindFlag.fromRawValue(_int(o['kinds']))
-        : ResourceKindFlag.none,
-    flags: o.has('flags')
-        ? UrlMatchFlag.fromRawValue(_int(o['flags']))
-        : UrlMatchFlag.none,
-    url: o.has('url') ? (o['url'] as JSString).toDart : '',
-    headers: o.has('headers')
-        ? [
-            for (final e in (o['headers'] as JSArray<JSAny?>).toDart)
-              decodeHttpHeader(e),
-          ]
-        : const [],
-  );
-}
-
-JSObject encodeHttpHeaderTransform(HttpHeaderTransform v) => _object({
-  'rules': [for (final e in v.rules) encodeHttpHeaderRule(e)].toJS,
-});
-
-HttpHeaderTransform decodeHttpHeaderTransform(JSAny? a) {
-  final o = a! as JSObject;
-  return HttpHeaderTransform(
-    rules: o.has('rules')
-        ? [
-            for (final e in (o['rules'] as JSArray<JSAny?>).toDart)
-              decodeHttpHeaderRule(e),
-          ]
-        : const [],
-  );
-}
-
 JSObject encodeImageContent(ImageContent v) => _object({
   'left': v.left.toJS,
   'top': v.top.toJS,
@@ -1444,6 +1409,28 @@ ImageContent decodeImageContent(JSAny? a) {
   );
 }
 
+JSObject encodeImageSourceOptions(ImageSourceOptions v) => _object({
+  'coordinates': v.coordinates == null
+      ? null
+      : [for (final e in v.coordinates!) encodeLatLng(e)].toJS,
+  'url': v.url == null ? null : v.url!.toJS,
+  'image': v.image == null ? null : encodePremultipliedRgba8Image(v.image!),
+});
+
+ImageSourceOptions decodeImageSourceOptions(JSAny? a) {
+  final o = a! as JSObject;
+  return ImageSourceOptions(
+    coordinates: o.has('coordinates')
+        ? [
+            for (final e in (o['coordinates'] as JSArray<JSAny?>).toDart)
+              decodeLatLng(e),
+          ]
+        : null,
+    url: o.has('url') ? (o['url'] as JSString).toDart : null,
+    image: o.has('image') ? decodePremultipliedRgba8Image(o['image']) : null,
+  );
+}
+
 JSObject encodeImageStretch(ImageStretch v) =>
     _object({'from': v.from.toJS, 'to': v.to.toJS});
 
@@ -1455,23 +1442,12 @@ ImageStretch decodeImageStretch(JSAny? a) {
   );
 }
 
-JSObject encodeIoSurfaceFrame(IoSurfaceFrame v) => _object({
-  'width': v.width.toJS,
-  'height': v.height.toJS,
-  'scaleFactor': v.scaleFactor.toJS,
-  'slot': v.slot.toJS,
-  'surface': v.surface.address.toJS,
-});
+JSObject encodeIoSurfaceFrame(IoSurfaceFrame v) =>
+    _object({'surface': v.surface.address.toJS});
 
 IoSurfaceFrame decodeIoSurfaceFrame(JSAny? a) {
   final o = a! as JSObject;
   return IoSurfaceFrame(
-    width: o.has('width') ? _int(o['width']) : 0,
-    height: o.has('height') ? _int(o['height']) : 0,
-    scaleFactor: o.has('scaleFactor')
-        ? (o['scaleFactor'] as JSNumber).toDartDouble
-        : 0,
-    slot: o.has('slot') ? _int(o['slot']) : 0,
     surface: o.has('surface')
         ? NativePointer(_int(o['surface']))
         : NativePointer.nullPointer,
@@ -1508,6 +1484,25 @@ LatLngBounds decodeLatLngBounds(JSAny? a) {
   );
 }
 
+JSObject encodeLibraryCapabilities(LibraryCapabilities v) => _object({
+  'renderBackends': v.renderBackends.rawValue.toJS,
+  'openGlContextProviders': v.openGlContextProviders.rawValue.toJS,
+});
+
+LibraryCapabilities decodeLibraryCapabilities(JSAny? a) {
+  final o = a! as JSObject;
+  return LibraryCapabilities(
+    renderBackends: o.has('renderBackends')
+        ? RenderBackendFlag.fromRawValue(_int(o['renderBackends']))
+        : RenderBackendFlag.none,
+    openGlContextProviders: o.has('openGlContextProviders')
+        ? OpenGlContextProviderFlag.fromRawValue(
+            _int(o['openGlContextProviders']),
+          )
+        : OpenGlContextProviderFlag.none,
+  );
+}
+
 JSObject encodeLogHandler(LogHandler v) => _object({
   'callback': _encodeLogCallback(v.callback),
   'platformSeverities': v.platformSeverities.rawValue.toJS,
@@ -1541,7 +1536,7 @@ LogicalSize decodeLogicalSize(JSAny? a) {
   );
 }
 
-JSObject encodeMapOptions(MapOptions v) => _object({
+JSObject encodeMapCreateOptions(MapCreateOptions v) => _object({
   'initialExtent': encodeLogicalExtent(v.initialExtent),
   'mapMode': v.mapMode.rawValue.toJS,
   'eventMask': v.eventMask == null ? null : _big(v.eventMask!.rawValue),
@@ -1561,11 +1556,12 @@ JSObject encodeMapOptions(MapOptions v) => _object({
   'terrainDrapeMemoryLimit': v.terrainDrapeMemoryLimit == null
       ? null
       : _big(v.terrainDrapeMemoryLimit!),
+  'textLanguage': v.textLanguage.toJS,
 });
 
-MapOptions decodeMapOptions(JSAny? a) {
+MapCreateOptions decodeMapCreateOptions(JSAny? a) {
   final o = a! as JSObject;
-  return MapOptions(
+  return MapCreateOptions(
     initialExtent: decodeLogicalExtent(o['initialExtent']),
     mapMode: o.has('mapMode')
         ? MapMode.fromRawValue(_int(o['mapMode']))
@@ -1591,37 +1587,118 @@ MapOptions decodeMapOptions(JSAny? a) {
     terrainDrapeMemoryLimit: o.has('terrainDrapeMemoryLimit')
         ? _int(o['terrainDrapeMemoryLimit'])
         : null,
+    textLanguage: o.has('textLanguage')
+        ? (o['textLanguage'] as JSString).toDart
+        : '',
   );
 }
 
-JSObject encodeMapProjectionCameraResult(MapProjectionCameraResult v) =>
-    _object({'camera': encodeCamera(v.camera)});
-
-MapProjectionCameraResult decodeMapProjectionCameraResult(JSAny? a) {
-  final o = a! as JSObject;
-  return MapProjectionCameraResult(
-    camera: o.has('camera') ? decodeCamera(o['camera']) : const Camera(),
-  );
-}
-
-JSObject encodeMapProjectionTerrainElevationResult(
-  MapProjectionTerrainElevationResult v,
-) => _object({
-  'hasElevation': v.hasElevation.toJS,
-  'elevationMeters': v.elevationMeters.toJS,
+JSObject encodeMapOptions(MapOptions v) => _object({
+  'northOrientation': v.northOrientation == null
+      ? null
+      : v.northOrientation!.rawValue.toJS,
+  'constrainMode': v.constrainMode == null
+      ? null
+      : v.constrainMode!.rawValue.toJS,
+  'frustumOffset': v.frustumOffset == null
+      ? null
+      : encodeEdgeInsets(v.frustumOffset!),
+  'centerClampedToGround': v.centerClampedToGround == null
+      ? null
+      : v.centerClampedToGround!.toJS,
+  'globePanMode': v.globePanMode == null ? null : v.globePanMode!.rawValue.toJS,
+  'prefetchZoomDelta': v.prefetchZoomDelta == null
+      ? null
+      : v.prefetchZoomDelta!.toJS,
+  'lodZoomTolerance': v.lodZoomTolerance == null
+      ? null
+      : v.lodZoomTolerance!.toJS,
+  'lodZoomShift': v.lodZoomShift == null ? null : v.lodZoomShift!.toJS,
+  'bounds': v.bounds == null ? null : encodeLatLngBounds(v.bounds!),
+  'minZoom': v.minZoom == null ? null : v.minZoom!.toJS,
+  'maxZoom': v.maxZoom == null ? null : v.maxZoom!.toJS,
+  'minPitch': v.minPitch == null ? null : v.minPitch!.toJS,
+  'maxPitch': v.maxPitch == null ? null : encodePitchLimit(v.maxPitch!),
+  'cameraProjection': v.cameraProjection == null
+      ? null
+      : encodeCameraProjection(v.cameraProjection!),
+  'eventMask': v.eventMask == null ? null : _big(v.eventMask!.rawValue),
+  'transitionEasing': v.transitionEasing == null
+      ? null
+      : encodeUnitBezier(v.transitionEasing!),
+  'enablePlacementTransitions': v.enablePlacementTransitions == null
+      ? null
+      : v.enablePlacementTransitions!.toJS,
+  'bearingLimit': v.bearingLimit == null
+      ? null
+      : encodeBearingLimit(v.bearingLimit!),
+  'boundsAnimation': v.boundsAnimation == null
+      ? null
+      : encodeAnimationOptions(v.boundsAnimation!),
+  'elasticity': v.elasticity == null
+      ? null
+      : encodeCameraElasticity(v.elasticity!),
+  'unbounded': v.unbounded.toJS,
 });
 
-MapProjectionTerrainElevationResult decodeMapProjectionTerrainElevationResult(
-  JSAny? a,
-) {
+MapOptions decodeMapOptions(JSAny? a) {
   final o = a! as JSObject;
-  return MapProjectionTerrainElevationResult(
-    hasElevation: o.has('hasElevation')
-        ? (o['hasElevation'] as JSBoolean).toDart
+  return MapOptions(
+    northOrientation: o.has('northOrientation')
+        ? NorthOrientation.fromRawValue(_int(o['northOrientation']))
+        : null,
+    constrainMode: o.has('constrainMode')
+        ? ConstrainMode.fromRawValue(_int(o['constrainMode']))
+        : null,
+    frustumOffset: o.has('frustumOffset')
+        ? decodeEdgeInsets(o['frustumOffset'])
+        : null,
+    centerClampedToGround: o.has('centerClampedToGround')
+        ? (o['centerClampedToGround'] as JSBoolean).toDart
+        : null,
+    globePanMode: o.has('globePanMode')
+        ? GlobePanMode.fromRawValue(_int(o['globePanMode']))
+        : null,
+    prefetchZoomDelta: o.has('prefetchZoomDelta')
+        ? _int(o['prefetchZoomDelta'])
+        : null,
+    lodZoomTolerance: o.has('lodZoomTolerance')
+        ? (o['lodZoomTolerance'] as JSNumber).toDartDouble
+        : null,
+    lodZoomShift: o.has('lodZoomShift')
+        ? (o['lodZoomShift'] as JSNumber).toDartDouble
+        : null,
+    bounds: o.has('bounds') ? decodeLatLngBounds(o['bounds']) : null,
+    minZoom: o.has('minZoom') ? (o['minZoom'] as JSNumber).toDartDouble : null,
+    maxZoom: o.has('maxZoom') ? (o['maxZoom'] as JSNumber).toDartDouble : null,
+    minPitch: o.has('minPitch')
+        ? (o['minPitch'] as JSNumber).toDartDouble
+        : null,
+    maxPitch: o.has('maxPitch') ? decodePitchLimit(o['maxPitch']) : null,
+    cameraProjection: o.has('cameraProjection')
+        ? decodeCameraProjection(o['cameraProjection'])
+        : null,
+    eventMask: o.has('eventMask')
+        ? RuntimeEventFlag.fromRawValue(_int(o['eventMask']))
+        : null,
+    transitionEasing: o.has('transitionEasing')
+        ? decodeUnitBezier(o['transitionEasing'])
+        : null,
+    enablePlacementTransitions: o.has('enablePlacementTransitions')
+        ? (o['enablePlacementTransitions'] as JSBoolean).toDart
+        : null,
+    bearingLimit: o.has('bearingLimit')
+        ? decodeBearingLimit(o['bearingLimit'])
+        : null,
+    boundsAnimation: o.has('boundsAnimation')
+        ? decodeAnimationOptions(o['boundsAnimation'])
+        : null,
+    elasticity: o.has('elasticity')
+        ? decodeCameraElasticity(o['elasticity'])
+        : null,
+    unbounded: o.has('unbounded')
+        ? (o['unbounded'] as JSBoolean).toDart
         : false,
-    elevationMeters: o.has('elevationMeters')
-        ? (o['elevationMeters'] as JSNumber).toDartDouble
-        : 0,
   );
 }
 
@@ -1637,6 +1714,8 @@ JSObject encodeMapSnapshot(MapSnapshot v) => _object({
   'freeCamera': encodeFreeCamera(v.freeCamera),
   'view': encodeMapView(v.view),
   'globeRendering': v.globeRendering.toJS,
+  'transitions': encodeMapTransitionSettings(v.transitions),
+  'northDirection': encodeNorthDirection(v.northDirection),
 });
 
 MapSnapshot decodeMapSnapshot(JSAny? a) {
@@ -1661,63 +1740,25 @@ MapSnapshot decodeMapSnapshot(JSAny? a) {
     tile: o.has('tile')
         ? decodeMapTileSettings(o['tile'])
         : const MapTileSettings(),
-    bounds: o.has('bounds')
-        ? decodeCameraBounds(o['bounds'])
-        : const CameraBounds(),
+    bounds: decodeCameraBounds(o['bounds']),
     freeCamera: o.has('freeCamera')
         ? decodeFreeCamera(o['freeCamera'])
         : const FreeCamera(),
-    view: o.has('view') ? decodeMapView(o['view']) : const MapView(),
+    view: decodeMapView(o['view']),
     globeRendering: o.has('globeRendering')
         ? (o['globeRendering'] as JSBoolean).toDart
         : false,
-  );
-}
-
-JSObject encodeMapTileOptions(MapTileOptions v) => _object({
-  'prefetchZoomDelta': v.prefetchZoomDelta == null
-      ? null
-      : v.prefetchZoomDelta!.toJS,
-  'lodMinRadius': v.lodMinRadius == null ? null : v.lodMinRadius!.toJS,
-  'lodScale': v.lodScale == null ? null : v.lodScale!.toJS,
-  'lodPitchThreshold': v.lodPitchThreshold == null
-      ? null
-      : v.lodPitchThreshold!.toJS,
-  'lodZoomShift': v.lodZoomShift == null ? null : v.lodZoomShift!.toJS,
-  'lodMode': v.lodMode == null ? null : v.lodMode!.rawValue.toJS,
-});
-
-MapTileOptions decodeMapTileOptions(JSAny? a) {
-  final o = a! as JSObject;
-  return MapTileOptions(
-    prefetchZoomDelta: o.has('prefetchZoomDelta')
-        ? _int(o['prefetchZoomDelta'])
-        : null,
-    lodMinRadius: o.has('lodMinRadius')
-        ? (o['lodMinRadius'] as JSNumber).toDartDouble
-        : null,
-    lodScale: o.has('lodScale')
-        ? (o['lodScale'] as JSNumber).toDartDouble
-        : null,
-    lodPitchThreshold: o.has('lodPitchThreshold')
-        ? (o['lodPitchThreshold'] as JSNumber).toDartDouble
-        : null,
-    lodZoomShift: o.has('lodZoomShift')
-        ? (o['lodZoomShift'] as JSNumber).toDartDouble
-        : null,
-    lodMode: o.has('lodMode')
-        ? TileLodMode.fromRawValue(_int(o['lodMode']))
-        : null,
+    transitions: o.has('transitions')
+        ? decodeMapTransitionSettings(o['transitions'])
+        : const MapTransitionSettings(),
+    northDirection: decodeNorthDirection(o['northDirection']),
   );
 }
 
 JSObject encodeMapTileSettings(MapTileSettings v) => _object({
   'prefetchZoomDelta': v.prefetchZoomDelta.toJS,
-  'lodMinRadius': v.lodMinRadius.toJS,
-  'lodScale': v.lodScale.toJS,
-  'lodPitchThreshold': v.lodPitchThreshold.toJS,
+  'lodZoomTolerance': v.lodZoomTolerance.toJS,
   'lodZoomShift': v.lodZoomShift.toJS,
-  'lodMode': v.lodMode.rawValue.toJS,
 });
 
 MapTileSettings decodeMapTileSettings(JSAny? a) {
@@ -1726,26 +1767,35 @@ MapTileSettings decodeMapTileSettings(JSAny? a) {
     prefetchZoomDelta: o.has('prefetchZoomDelta')
         ? _int(o['prefetchZoomDelta'])
         : 0,
-    lodMinRadius: o.has('lodMinRadius')
-        ? (o['lodMinRadius'] as JSNumber).toDartDouble
-        : 0,
-    lodScale: o.has('lodScale') ? (o['lodScale'] as JSNumber).toDartDouble : 0,
-    lodPitchThreshold: o.has('lodPitchThreshold')
-        ? (o['lodPitchThreshold'] as JSNumber).toDartDouble
+    lodZoomTolerance: o.has('lodZoomTolerance')
+        ? (o['lodZoomTolerance'] as JSNumber).toDartDouble
         : 0,
     lodZoomShift: o.has('lodZoomShift')
         ? (o['lodZoomShift'] as JSNumber).toDartDouble
         : 0,
-    lodMode: o.has('lodMode')
-        ? TileLodMode.fromRawValue(_int(o['lodMode']))
-        : const TileLodMode.fromRawValue(0),
+  );
+}
+
+JSObject encodeMapTransitionSettings(MapTransitionSettings v) => _object({
+  'easing': encodeUnitBezier(v.easing),
+  'enablePlacementTransitions': v.enablePlacementTransitions.toJS,
+});
+
+MapTransitionSettings decodeMapTransitionSettings(JSAny? a) {
+  final o = a! as JSObject;
+  return MapTransitionSettings(
+    easing: o.has('easing')
+        ? decodeUnitBezier(o['easing'])
+        : const UnitBezier(),
+    enablePlacementTransitions: o.has('enablePlacementTransitions')
+        ? (o['enablePlacementTransitions'] as JSBoolean).toDart
+        : false,
   );
 }
 
 JSObject encodeMapView(MapView v) => _object({
   'camera': encodeCamera(v.camera),
   'extent': encodeLogicalExtent(v.extent),
-  'projectionMode': encodeProjectionMode(v.projectionMode),
   'viewport': encodeMapViewport(v.viewport),
   'projection': encodeProjectionDefinition(v.projection),
 });
@@ -1757,12 +1807,7 @@ MapView decodeMapView(JSAny? a) {
     extent: o.has('extent')
         ? decodeLogicalExtent(o['extent'])
         : const LogicalExtent(),
-    projectionMode: o.has('projectionMode')
-        ? decodeProjectionMode(o['projectionMode'])
-        : const ProjectionMode(),
-    viewport: o.has('viewport')
-        ? decodeMapViewport(o['viewport'])
-        : const MapViewport(),
+    viewport: decodeMapViewport(o['viewport']),
     projection: o.has('projection')
         ? decodeProjectionDefinition(o['projection'])
         : const ProjectionDefinition(),
@@ -1771,10 +1816,9 @@ MapView decodeMapView(JSAny? a) {
 
 JSObject encodeMapViewport(MapViewport v) => _object({
   'northOrientation': v.northOrientation.rawValue.toJS,
-  'constrainMode': v.constrainMode.rawValue.toJS,
   'frustumOffset': encodeEdgeInsets(v.frustumOffset),
   'centerClampedToGround': v.centerClampedToGround.toJS,
-  'globeFreeBearing': v.globeFreeBearing.toJS,
+  'cameraProjection': encodeCameraProjection(v.cameraProjection),
 });
 
 MapViewport decodeMapViewport(JSAny? a) {
@@ -1783,57 +1827,13 @@ MapViewport decodeMapViewport(JSAny? a) {
     northOrientation: o.has('northOrientation')
         ? NorthOrientation.fromRawValue(_int(o['northOrientation']))
         : const NorthOrientation.fromRawValue(0),
-    constrainMode: o.has('constrainMode')
-        ? ConstrainMode.fromRawValue(_int(o['constrainMode']))
-        : const ConstrainMode.fromRawValue(0),
     frustumOffset: o.has('frustumOffset')
         ? decodeEdgeInsets(o['frustumOffset'])
         : const EdgeInsets(),
     centerClampedToGround: o.has('centerClampedToGround')
         ? (o['centerClampedToGround'] as JSBoolean).toDart
         : false,
-    globeFreeBearing: o.has('globeFreeBearing')
-        ? (o['globeFreeBearing'] as JSBoolean).toDart
-        : false,
-  );
-}
-
-JSObject encodeMapViewportOptions(MapViewportOptions v) => _object({
-  'northOrientation': v.northOrientation == null
-      ? null
-      : v.northOrientation!.rawValue.toJS,
-  'constrainMode': v.constrainMode == null
-      ? null
-      : v.constrainMode!.rawValue.toJS,
-  'frustumOffset': v.frustumOffset == null
-      ? null
-      : encodeEdgeInsets(v.frustumOffset!),
-  'centerClampedToGround': v.centerClampedToGround == null
-      ? null
-      : v.centerClampedToGround!.toJS,
-  'globeFreeBearing': v.globeFreeBearing == null
-      ? null
-      : v.globeFreeBearing!.toJS,
-});
-
-MapViewportOptions decodeMapViewportOptions(JSAny? a) {
-  final o = a! as JSObject;
-  return MapViewportOptions(
-    northOrientation: o.has('northOrientation')
-        ? NorthOrientation.fromRawValue(_int(o['northOrientation']))
-        : null,
-    constrainMode: o.has('constrainMode')
-        ? ConstrainMode.fromRawValue(_int(o['constrainMode']))
-        : null,
-    frustumOffset: o.has('frustumOffset')
-        ? decodeEdgeInsets(o['frustumOffset'])
-        : null,
-    centerClampedToGround: o.has('centerClampedToGround')
-        ? (o['centerClampedToGround'] as JSBoolean).toDart
-        : null,
-    globeFreeBearing: o.has('globeFreeBearing')
-        ? (o['globeFreeBearing'] as JSBoolean).toDart
-        : null,
+    cameraProjection: decodeCameraProjection(o['cameraProjection']),
   );
 }
 
@@ -1854,24 +1854,13 @@ Mat4 decodeMat4(JSAny? a) {
   );
 }
 
-JSObject encodeMetalBorrowedTexture(MetalBorrowedTexture v) =>
-    _object({'texture': v.texture.address.toJS});
-
-MetalBorrowedTexture decodeMetalBorrowedTexture(JSAny? a) {
-  final o = a! as JSObject;
-  return MetalBorrowedTexture(texture: NativePointer(_int(o['texture'])));
-}
-
 JSObject encodeMetalBorrowedTexturesTarget(MetalBorrowedTexturesTarget v) =>
     _object({
       'logicalSize': encodeLogicalSize(v.logicalSize),
       'physicalWidth': v.physicalWidth.toJS,
       'physicalHeight': v.physicalHeight.toJS,
-      'textures': [for (final e in v.textures) encodeMetalBorrowedTexture(e)]
-          .toJS,
-      'depthTextures': [
-        for (final e in v.depthTextures) encodeMetalBorrowedTexture(e),
-      ].toJS,
+      'textures': [for (final e in v.textures) e.address.toJS].toJS,
+      'depthTextures': [for (final e in v.depthTextures) e.address.toJS].toJS,
     });
 
 MetalBorrowedTexturesTarget decodeMetalBorrowedTexturesTarget(JSAny? a) {
@@ -1882,12 +1871,12 @@ MetalBorrowedTexturesTarget decodeMetalBorrowedTexturesTarget(JSAny? a) {
     physicalHeight: _int(o['physicalHeight']),
     textures: [
       for (final e in (o['textures'] as JSArray<JSAny?>).toDart)
-        decodeMetalBorrowedTexture(e),
+        NativePointer(_int(e)),
     ],
     depthTextures: o.has('depthTextures')
         ? [
             for (final e in (o['depthTextures'] as JSArray<JSAny?>).toDart)
-              decodeMetalBorrowedTexture(e),
+              NativePointer(_int(e)),
           ]
         : const [],
   );
@@ -1922,10 +1911,6 @@ MetalLayerTarget decodeMetalLayerTarget(JSAny? a) {
 }
 
 JSObject encodeMetalTextureFrame(MetalTextureFrame v) => _object({
-  'width': v.width.toJS,
-  'height': v.height.toJS,
-  'scaleFactor': v.scaleFactor.toJS,
-  'slot': v.slot.toJS,
   'texture': v.texture.address.toJS,
   'device': v.device.address.toJS,
   'pixelFormat': _big(v.pixelFormat),
@@ -1936,12 +1921,6 @@ JSObject encodeMetalTextureFrame(MetalTextureFrame v) => _object({
 MetalTextureFrame decodeMetalTextureFrame(JSAny? a) {
   final o = a! as JSObject;
   return MetalTextureFrame(
-    width: o.has('width') ? _int(o['width']) : 0,
-    height: o.has('height') ? _int(o['height']) : 0,
-    scaleFactor: o.has('scaleFactor')
-        ? (o['scaleFactor'] as JSNumber).toDartDouble
-        : 0,
-    slot: o.has('slot') ? _int(o['slot']) : 0,
     texture: o.has('texture')
         ? NativePointer(_int(o['texture']))
         : NativePointer.nullPointer,
@@ -2028,24 +2007,42 @@ MomentumSnap decodeMomentumSnap(JSAny? a) {
   );
 }
 
-JSObject encodeOfflineGeometryRegionDefinition(
-  OfflineGeometryRegionDefinition v,
-) => _object({
+JSObject encodeNetworkState(NetworkState v) =>
+    _object({'mode': v.mode.rawValue.toJS, 'status': v.status.rawValue.toJS});
+
+NetworkState decodeNetworkState(JSAny? a) {
+  final o = a! as JSObject;
+  return NetworkState(
+    mode: NetworkMode.fromRawValue(_int(o['mode'])),
+    status: NetworkStatus.fromRawValue(_int(o['status'])),
+  );
+}
+
+JSObject encodeObliqueProjection(ObliqueProjection v) =>
+    _object({'heightOffset': encodeScreenPoint(v.heightOffset)});
+
+ObliqueProjection decodeObliqueProjection(JSAny? a) {
+  final o = a! as JSObject;
+  return ObliqueProjection(
+    heightOffset: o.has('heightOffset')
+        ? decodeScreenPoint(o['heightOffset'])
+        : const ScreenPoint(),
+  );
+}
+
+JSObject encodeOfflineRegionDefinition(OfflineRegionDefinition v) => _object({
   'styleUrl': v.styleUrl.toJS,
-  'geometry': v.geometry?.jsify(),
   'minZoom': v.minZoom.toJS,
   'maxZoom': v.maxZoom.toJS,
   'pixelRatio': v.pixelRatio.toJS,
   'includeIdeographs': v.includeIdeographs.toJS,
+  'shape': encodeOfflineRegionDefinitionShape(v.shape),
 });
 
-OfflineGeometryRegionDefinition decodeOfflineGeometryRegionDefinition(
-  JSAny? a,
-) {
+OfflineRegionDefinition decodeOfflineRegionDefinition(JSAny? a) {
   final o = a! as JSObject;
-  return OfflineGeometryRegionDefinition(
+  return OfflineRegionDefinition(
     styleUrl: o.has('styleUrl') ? (o['styleUrl'] as JSString).toDart : '',
-    geometry: o.has('geometry') ? decodeJson(o['geometry']) : null,
     minZoom: o.has('minZoom') ? (o['minZoom'] as JSNumber).toDartDouble : 0,
     maxZoom: o.has('maxZoom') ? (o['maxZoom'] as JSNumber).toDartDouble : 0,
     pixelRatio: o.has('pixelRatio')
@@ -2054,6 +2051,7 @@ OfflineGeometryRegionDefinition decodeOfflineGeometryRegionDefinition(
     includeIdeographs: o.has('includeIdeographs')
         ? (o['includeIdeographs'] as JSBoolean).toDart
         : false,
+    shape: decodeOfflineRegionDefinitionShape(o['shape']),
   );
 }
 
@@ -2144,34 +2142,26 @@ OfflineRegionStatus decodeOfflineRegionStatus(JSAny? a) {
   );
 }
 
-JSObject encodeOfflineTilePyramidRegionDefinition(
-  OfflineTilePyramidRegionDefinition v,
-) => _object({
-  'styleUrl': v.styleUrl.toJS,
-  'bounds': encodeLatLngBounds(v.bounds),
-  'minZoom': v.minZoom.toJS,
-  'maxZoom': v.maxZoom.toJS,
-  'pixelRatio': v.pixelRatio.toJS,
-  'includeIdeographs': v.includeIdeographs.toJS,
+JSObject encodeOfflineRegionUpdate(OfflineRegionUpdate v) => _object({
+  'metadata': v.metadata == null ? null : encodeBytes(v.metadata!),
+  'downloadState': v.downloadState == null
+      ? null
+      : v.downloadState!.rawValue.toJS,
+  'observedEvents': v.observedEvents == null
+      ? null
+      : _big(v.observedEvents!.rawValue),
 });
 
-OfflineTilePyramidRegionDefinition decodeOfflineTilePyramidRegionDefinition(
-  JSAny? a,
-) {
+OfflineRegionUpdate decodeOfflineRegionUpdate(JSAny? a) {
   final o = a! as JSObject;
-  return OfflineTilePyramidRegionDefinition(
-    styleUrl: o.has('styleUrl') ? (o['styleUrl'] as JSString).toDart : '',
-    bounds: o.has('bounds')
-        ? decodeLatLngBounds(o['bounds'])
-        : const LatLngBounds(),
-    minZoom: o.has('minZoom') ? (o['minZoom'] as JSNumber).toDartDouble : 0,
-    maxZoom: o.has('maxZoom') ? (o['maxZoom'] as JSNumber).toDartDouble : 0,
-    pixelRatio: o.has('pixelRatio')
-        ? (o['pixelRatio'] as JSNumber).toDartDouble
-        : 0,
-    includeIdeographs: o.has('includeIdeographs')
-        ? (o['includeIdeographs'] as JSBoolean).toDart
-        : false,
+  return OfflineRegionUpdate(
+    metadata: o.has('metadata') ? (o['metadata'] as JSUint8Array).toDart : null,
+    downloadState: o.has('downloadState')
+        ? OfflineRegionDownloadState.fromRawValue(_int(o['downloadState']))
+        : null,
+    observedEvents: o.has('observedEvents')
+        ? RuntimeEventFlag.fromRawValue(_int(o['observedEvents']))
+        : null,
   );
 }
 
@@ -2197,10 +2187,6 @@ OhosWindowTarget decodeOhosWindowTarget(JSAny? a) {
 }
 
 JSObject encodeOpaqueFdFrame(OpaqueFdFrame v) => _object({
-  'width': v.width.toJS,
-  'height': v.height.toJS,
-  'scaleFactor': v.scaleFactor.toJS,
-  'slot': v.slot.toJS,
   'fd': v.fd.toJS,
   'allocationSize': _big(v.allocationSize),
   'dedicated': v.dedicated.toJS,
@@ -2214,12 +2200,6 @@ JSObject encodeOpaqueFdFrame(OpaqueFdFrame v) => _object({
 OpaqueFdFrame decodeOpaqueFdFrame(JSAny? a) {
   final o = a! as JSObject;
   return OpaqueFdFrame(
-    width: o.has('width') ? _int(o['width']) : 0,
-    height: o.has('height') ? _int(o['height']) : 0,
-    scaleFactor: o.has('scaleFactor')
-        ? (o['scaleFactor'] as JSNumber).toDartDouble
-        : 0,
-    slot: o.has('slot') ? _int(o['slot']) : 0,
     fd: o.has('fd') ? _int(o['fd']) : 0,
     allocationSize: o.has('allocationSize') ? _int(o['allocationSize']) : 0,
     dedicated: o.has('dedicated')
@@ -2237,25 +2217,14 @@ OpaqueFdFrame decodeOpaqueFdFrame(JSAny? a) {
   );
 }
 
-JSObject encodeOpenGlBorrowedTexture(OpenGlBorrowedTexture v) =>
-    _object({'texture': v.texture.toJS});
-
-OpenGlBorrowedTexture decodeOpenGlBorrowedTexture(JSAny? a) {
-  final o = a! as JSObject;
-  return OpenGlBorrowedTexture(texture: _int(o['texture']));
-}
-
 JSObject encodeOpenGlBorrowedTexturesTarget(OpenGlBorrowedTexturesTarget v) =>
     _object({
       'logicalSize': encodeLogicalSize(v.logicalSize),
       'physicalWidth': v.physicalWidth.toJS,
       'physicalHeight': v.physicalHeight.toJS,
-      'textures': [for (final e in v.textures) encodeOpenGlBorrowedTexture(e)]
-          .toJS,
+      'textures': [for (final e in v.textures) e.toJS].toJS,
       'target': v.target.toJS,
-      'depthTextures': [
-        for (final e in v.depthTextures) encodeOpenGlBorrowedTexture(e),
-      ].toJS,
+      'depthTextures': [for (final e in v.depthTextures) e.toJS].toJS,
     });
 
 OpenGlBorrowedTexturesTarget decodeOpenGlBorrowedTexturesTarget(JSAny? a) {
@@ -2265,14 +2234,13 @@ OpenGlBorrowedTexturesTarget decodeOpenGlBorrowedTexturesTarget(JSAny? a) {
     physicalWidth: _int(o['physicalWidth']),
     physicalHeight: _int(o['physicalHeight']),
     textures: [
-      for (final e in (o['textures'] as JSArray<JSAny?>).toDart)
-        decodeOpenGlBorrowedTexture(e),
+      for (final e in (o['textures'] as JSArray<JSAny?>).toDart) _int(e),
     ],
     target: _int(o['target']),
     depthTextures: o.has('depthTextures')
         ? [
             for (final e in (o['depthTextures'] as JSArray<JSAny?>).toDart)
-              decodeOpenGlBorrowedTexture(e),
+              _int(e),
           ]
         : const [],
   );
@@ -2292,10 +2260,6 @@ OpenGlSurfaceTarget decodeOpenGlSurfaceTarget(JSAny? a) {
 }
 
 JSObject encodeOpenGlTextureFrame(OpenGlTextureFrame v) => _object({
-  'width': v.width.toJS,
-  'height': v.height.toJS,
-  'scaleFactor': v.scaleFactor.toJS,
-  'slot': v.slot.toJS,
   'texture': v.texture.toJS,
   'target': v.target.toJS,
   'depthTexture': v.depthTexture.toJS,
@@ -2305,18 +2269,50 @@ JSObject encodeOpenGlTextureFrame(OpenGlTextureFrame v) => _object({
 OpenGlTextureFrame decodeOpenGlTextureFrame(JSAny? a) {
   final o = a! as JSObject;
   return OpenGlTextureFrame(
-    width: o.has('width') ? _int(o['width']) : 0,
-    height: o.has('height') ? _int(o['height']) : 0,
-    scaleFactor: o.has('scaleFactor')
-        ? (o['scaleFactor'] as JSNumber).toDartDouble
-        : 0,
-    slot: o.has('slot') ? _int(o['slot']) : 0,
     texture: o.has('texture') ? _int(o['texture']) : 0,
     target: o.has('target') ? _int(o['target']) : 0,
     depthTexture: o.has('depthTexture') ? _int(o['depthTexture']) : 0,
     depthInternalFormat: o.has('depthInternalFormat')
         ? _int(o['depthInternalFormat'])
         : 0,
+  );
+}
+
+JSObject encodePitchLimitCurve(PitchLimitCurve v) => _object({
+  'lowZoom': v.lowZoom.toJS,
+  'highZoom': v.highZoom.toJS,
+  'lowPitch': v.lowPitch.toJS,
+  'highPitch': v.highPitch.toJS,
+  'curve': encodeUnitBezier(v.curve),
+});
+
+PitchLimitCurve decodePitchLimitCurve(JSAny? a) {
+  final o = a! as JSObject;
+  return PitchLimitCurve(
+    lowZoom: o.has('lowZoom') ? (o['lowZoom'] as JSNumber).toDartDouble : 0,
+    highZoom: o.has('highZoom') ? (o['highZoom'] as JSNumber).toDartDouble : 0,
+    lowPitch: o.has('lowPitch') ? (o['lowPitch'] as JSNumber).toDartDouble : 0,
+    highPitch: o.has('highPitch')
+        ? (o['highPitch'] as JSNumber).toDartDouble
+        : 0,
+    curve: o.has('curve') ? decodeUnitBezier(o['curve']) : const UnitBezier(),
+  );
+}
+
+JSObject encodePluginEntryPointModule(PluginEntryPointModule v) => _object({
+  'entry': v.entry.address.toJS,
+  'userData': v.userData.address.toJS,
+  'config': encodeBytes(v.config),
+});
+
+PluginEntryPointModule decodePluginEntryPointModule(JSAny? a) {
+  final o = a! as JSObject;
+  return PluginEntryPointModule(
+    entry: NativePointer(_int(o['entry'])),
+    userData: o.has('userData')
+        ? NativePointer(_int(o['userData']))
+        : NativePointer.nullPointer,
+    config: o.has('config') ? (o['config'] as JSUint8Array).toDart : null,
   );
 }
 
@@ -2337,6 +2333,21 @@ PluginGeometrySourceOptions decodePluginGeometrySourceOptions(JSAny? a) {
         : null,
     clip: o.has('clip') ? (o['clip'] as JSBoolean).toDart : null,
     wrap: o.has('wrap') ? (o['wrap'] as JSBoolean).toDart : null,
+  );
+}
+
+JSObject encodePluginLibraryPathModule(PluginLibraryPathModule v) => _object({
+  'path': v.path.toJS,
+  'symbol': v.symbol.toJS,
+  'config': encodeBytes(v.config),
+});
+
+PluginLibraryPathModule decodePluginLibraryPathModule(JSAny? a) {
+  final o = a! as JSObject;
+  return PluginLibraryPathModule(
+    path: (o['path'] as JSString).toDart,
+    symbol: o.has('symbol') ? (o['symbol'] as JSString).toDart : '',
+    config: o.has('config') ? (o['config'] as JSUint8Array).toDart : null,
   );
 }
 
@@ -2376,7 +2387,7 @@ PluginSourceTypeOptions decodePluginSourceTypeOptions(JSAny? a) {
     maxZoom: o.has('maxZoom') ? (o['maxZoom'] as JSNumber).toDartDouble : null,
     tileSize: o.has('tileSize') ? _int(o['tileSize']) : null,
     scheme: o.has('scheme')
-        ? PluginTileScheme.fromRawValue(_int(o['scheme']))
+        ? StyleTileScheme.fromRawValue(_int(o['scheme']))
         : null,
     bounds: o.has('bounds') ? decodeLatLngBounds(o['bounds']) : null,
     attribution: o.has('attribution')
@@ -2487,6 +2498,17 @@ PluginTileTimes decodePluginTileTimes(JSAny? a) {
   );
 }
 
+JSObject encodePluginWebModule(PluginWebModule v) =>
+    _object({'module': v.module.toJS, 'config': encodeBytes(v.config)});
+
+PluginWebModule decodePluginWebModule(JSAny? a) {
+  final o = a! as JSObject;
+  return PluginWebModule(
+    module: _int(o['module']),
+    config: o.has('config') ? (o['config'] as JSUint8Array).toDart : null,
+  );
+}
+
 JSObject encodePremultipliedRgba8Image(PremultipliedRgba8Image v) => _object({
   'width': v.width.toJS,
   'height': v.height.toJS,
@@ -2504,69 +2526,20 @@ PremultipliedRgba8Image decodePremultipliedRgba8Image(JSAny? a) {
   );
 }
 
-JSObject encodeProjectedMeters(ProjectedMeters v) =>
-    _object({'northing': v.northing.toJS, 'easting': v.easting.toJS});
-
-ProjectedMeters decodeProjectedMeters(JSAny? a) {
-  final o = a! as JSObject;
-  return ProjectedMeters(
-    northing: o.has('northing') ? (o['northing'] as JSNumber).toDartDouble : 0,
-    easting: o.has('easting') ? (o['easting'] as JSNumber).toDartDouble : 0,
-  );
-}
-
 JSObject encodeProjectionDefinition(ProjectionDefinition v) => _object({
-  'from': v.from.rawValue.toJS,
-  'to': v.to.rawValue.toJS,
+  'from': v.from.toJS,
+  'to': v.to.toJS,
   'transition': v.transition.toJS,
 });
 
 ProjectionDefinition decodeProjectionDefinition(JSAny? a) {
   final o = a! as JSObject;
   return ProjectionDefinition(
-    from: o.has('from')
-        ? ProjectionType.fromRawValue(_int(o['from']))
-        : const ProjectionType.fromRawValue(0),
-    to: o.has('to')
-        ? ProjectionType.fromRawValue(_int(o['to']))
-        : const ProjectionType.fromRawValue(0),
+    from: o.has('from') ? (o['from'] as JSString).toDart : '',
+    to: o.has('to') ? (o['to'] as JSString).toDart : '',
     transition: o.has('transition')
         ? (o['transition'] as JSNumber).toDartDouble
         : 0,
-  );
-}
-
-JSObject encodeProjectionMode(ProjectionMode v) => _object({
-  'axonometric': v.axonometric.toJS,
-  'xSkew': v.xSkew.toJS,
-  'ySkew': v.ySkew.toJS,
-});
-
-ProjectionMode decodeProjectionMode(JSAny? a) {
-  final o = a! as JSObject;
-  return ProjectionMode(
-    axonometric: o.has('axonometric')
-        ? (o['axonometric'] as JSBoolean).toDart
-        : false,
-    xSkew: o.has('xSkew') ? (o['xSkew'] as JSNumber).toDartDouble : 0,
-    ySkew: o.has('ySkew') ? (o['ySkew'] as JSNumber).toDartDouble : 0,
-  );
-}
-
-JSObject encodeProjectionModeOptions(ProjectionModeOptions v) => _object({
-  'axonometric': v.axonometric == null ? null : v.axonometric!.toJS,
-  'xSkew': v.xSkew == null ? null : v.xSkew!.toJS,
-  'ySkew': v.ySkew == null ? null : v.ySkew!.toJS,
-});
-
-ProjectionModeOptions decodeProjectionModeOptions(JSAny? a) {
-  final o = a! as JSObject;
-  return ProjectionModeOptions(
-    axonometric: o.has('axonometric')
-        ? (o['axonometric'] as JSBoolean).toDart
-        : null,
-    xSkew: o.has('xSkew') ? (o['xSkew'] as JSNumber).toDartDouble : null,
-    ySkew: o.has('ySkew') ? (o['ySkew'] as JSNumber).toDartDouble : null,
   );
 }
 
@@ -2600,6 +2573,66 @@ RenderAbandonResult decodeRenderAbandonResult(JSAny? a) {
   );
 }
 
+JSObject encodeRenderAttachOptions(RenderAttachOptions v) => _object({
+  'driver': v.driver.rawValue.toJS,
+  'producerSyncKinds': v.producerSyncKinds.rawValue.toJS,
+  'frameWake': encodeWake(v.frameWake),
+  'redrawWake': encodeWake(v.redrawWake),
+  'driverWorkWake': encodeWake(v.driverWorkWake),
+  'keepDepth': v.keepDepth.toJS,
+});
+
+RenderAttachOptions decodeRenderAttachOptions(JSAny? a) {
+  final o = a! as JSObject;
+  return RenderAttachOptions(
+    driver: RenderDriverKind.fromRawValue(_int(o['driver'])),
+    producerSyncKinds: o.has('producerSyncKinds')
+        ? GpuSyncKindFlag.fromRawValue(_int(o['producerSyncKinds']))
+        : GpuSyncKindFlag.none,
+    frameWake: o.has('frameWake') ? decodeWake(o['frameWake']) : const Wake(),
+    redrawWake: o.has('redrawWake')
+        ? decodeWake(o['redrawWake'])
+        : const Wake(),
+    driverWorkWake: o.has('driverWorkWake')
+        ? decodeWake(o['driverWorkWake'])
+        : const Wake(),
+    keepDepth: o.has('keepDepth')
+        ? (o['keepDepth'] as JSBoolean).toDart
+        : false,
+  );
+}
+
+JSObject encodeRenderCapabilities(RenderCapabilities v) => _object({
+  'driver': v.driver.rawValue.toJS,
+  'textureRingDepth': v.textureRingDepth.toJS,
+  'flags': v.flags.rawValue.toJS,
+  'producerSyncKind': v.producerSyncKind.rawValue.toJS,
+  'consumerSyncKinds': v.consumerSyncKinds.rawValue.toJS,
+  'exportKind': v.exportKind.rawValue.toJS,
+});
+
+RenderCapabilities decodeRenderCapabilities(JSAny? a) {
+  final o = a! as JSObject;
+  return RenderCapabilities(
+    driver: RenderDriverKind.fromRawValue(_int(o['driver'])),
+    textureRingDepth: o.has('textureRingDepth')
+        ? _int(o['textureRingDepth'])
+        : 0,
+    flags: o.has('flags')
+        ? RenderCapabilityFlag.fromRawValue(_int(o['flags']))
+        : RenderCapabilityFlag.none,
+    producerSyncKind: o.has('producerSyncKind')
+        ? GpuSyncKind.fromRawValue(_int(o['producerSyncKind']))
+        : const GpuSyncKind.fromRawValue(0),
+    consumerSyncKinds: o.has('consumerSyncKinds')
+        ? GpuSyncKindFlag.fromRawValue(_int(o['consumerSyncKinds']))
+        : GpuSyncKindFlag.none,
+    exportKind: o.has('exportKind')
+        ? GpuExportKind.fromRawValue(_int(o['exportKind']))
+        : const GpuExportKind.fromRawValue(0),
+  );
+}
+
 JSObject encodeRenderFrameResult(RenderFrameResult v) => _object({
   'disposition': v.disposition.rawValue.toJS,
   'token': _big(v.token),
@@ -2608,7 +2641,7 @@ JSObject encodeRenderFrameResult(RenderFrameResult v) => _object({
   'frameGeneration': _big(v.frameGeneration),
   'needsRepaint': v.needsRepaint.toJS,
   'view': encodeMapView(v.view),
-  'frameProjection': encodeFrameProjection(v.frameProjection),
+  'frameTransform': encodeFrameTransform(v.frameTransform),
   'mode': v.mode.rawValue.toJS,
 });
 
@@ -2627,77 +2660,15 @@ RenderFrameResult decodeRenderFrameResult(JSAny? a) {
     needsRepaint: o.has('needsRepaint')
         ? (o['needsRepaint'] as JSBoolean).toDart
         : false,
-    view: o.has('view') ? decodeMapView(o['view']) : const MapView(),
-    frameProjection: decodeFrameProjection(o['frameProjection']),
+    view: decodeMapView(o['view']),
+    frameTransform: decodeFrameTransform(o['frameTransform']),
     mode: o.has('mode')
         ? RenderMode.fromRawValue(_int(o['mode']))
         : const RenderMode.fromRawValue(0),
   );
 }
 
-JSObject encodeRenderSessionAttachOptions(RenderSessionAttachOptions v) =>
-    _object({
-      'driver': v.driver.rawValue.toJS,
-      'producerSyncKinds': v.producerSyncKinds.rawValue.toJS,
-      'frameWake': encodeWake(v.frameWake),
-      'redrawWake': encodeWake(v.redrawWake),
-      'driverWorkWake': encodeWake(v.driverWorkWake),
-      'keepDepth': v.keepDepth.toJS,
-    });
-
-RenderSessionAttachOptions decodeRenderSessionAttachOptions(JSAny? a) {
-  final o = a! as JSObject;
-  return RenderSessionAttachOptions(
-    driver: RenderDriverKind.fromRawValue(_int(o['driver'])),
-    producerSyncKinds: o.has('producerSyncKinds')
-        ? GpuSyncKindFlag.fromRawValue(_int(o['producerSyncKinds']))
-        : GpuSyncKindFlag.none,
-    frameWake: o.has('frameWake') ? decodeWake(o['frameWake']) : const Wake(),
-    redrawWake: o.has('redrawWake')
-        ? decodeWake(o['redrawWake'])
-        : const Wake(),
-    driverWorkWake: o.has('driverWorkWake')
-        ? decodeWake(o['driverWorkWake'])
-        : const Wake(),
-    keepDepth: o.has('keepDepth')
-        ? (o['keepDepth'] as JSBoolean).toDart
-        : false,
-  );
-}
-
-JSObject encodeRenderSessionCapabilities(RenderSessionCapabilities v) =>
-    _object({
-      'driver': v.driver.rawValue.toJS,
-      'textureRingDepth': v.textureRingDepth.toJS,
-      'flags': v.flags.rawValue.toJS,
-      'producerSyncKind': v.producerSyncKind.rawValue.toJS,
-      'consumerSyncKinds': v.consumerSyncKinds.rawValue.toJS,
-      'exportKind': v.exportKind.rawValue.toJS,
-    });
-
-RenderSessionCapabilities decodeRenderSessionCapabilities(JSAny? a) {
-  final o = a! as JSObject;
-  return RenderSessionCapabilities(
-    driver: RenderDriverKind.fromRawValue(_int(o['driver'])),
-    textureRingDepth: o.has('textureRingDepth')
-        ? _int(o['textureRingDepth'])
-        : 0,
-    flags: o.has('flags')
-        ? RenderSessionCapabilityFlag.fromRawValue(_int(o['flags']))
-        : RenderSessionCapabilityFlag.none,
-    producerSyncKind: o.has('producerSyncKind')
-        ? GpuSyncKind.fromRawValue(_int(o['producerSyncKind']))
-        : const GpuSyncKind.fromRawValue(0),
-    consumerSyncKinds: o.has('consumerSyncKinds')
-        ? GpuSyncKindFlag.fromRawValue(_int(o['consumerSyncKinds']))
-        : GpuSyncKindFlag.none,
-    exportKind: o.has('exportKind')
-        ? GpuExportKind.fromRawValue(_int(o['exportKind']))
-        : const GpuExportKind.fromRawValue(0),
-  );
-}
-
-JSObject encodeRenderSessionSnapshot(RenderSessionSnapshot v) => _object({
+JSObject encodeRenderSnapshot(RenderSnapshot v) => _object({
   'state': v.state.rawValue.toJS,
   'extent': encodeLogicalExtent(v.extent),
   'generation': _big(v.generation),
@@ -2707,10 +2678,10 @@ JSObject encodeRenderSessionSnapshot(RenderSessionSnapshot v) => _object({
   'hasTarget': v.hasTarget.toJS,
 });
 
-RenderSessionSnapshot decodeRenderSessionSnapshot(JSAny? a) {
+RenderSnapshot decodeRenderSnapshot(JSAny? a) {
   final o = a! as JSObject;
-  return RenderSessionSnapshot(
-    state: RenderSessionState.fromRawValue(_int(o['state'])),
+  return RenderSnapshot(
+    state: RenderState.fromRawValue(_int(o['state'])),
     extent: o.has('extent')
         ? decodeLogicalExtent(o['extent'])
         : const LogicalExtent(),
@@ -2815,7 +2786,6 @@ JSObject encodeResourceRequestCancelHandler(ResourceRequestCancelHandler v) =>
 
 JSObject encodeResourceRequestInfo(ResourceRequestInfo v) => _object({
   'requestedUrl': v.requestedUrl.toJS,
-  'resolvedUrl': v.resolvedUrl.toJS,
   'kind': v.kind.rawValue.toJS,
   'loadingMethod': v.loadingMethod.rawValue.toJS,
   'priority': v.priority.rawValue.toJS,
@@ -2837,9 +2807,6 @@ ResourceRequestInfo decodeResourceRequestInfo(JSAny? a) {
   return ResourceRequestInfo(
     requestedUrl: o.has('requestedUrl')
         ? (o['requestedUrl'] as JSString).toDart
-        : '',
-    resolvedUrl: o.has('resolvedUrl')
-        ? (o['resolvedUrl'] as JSString).toDart
         : '',
     kind: o.has('kind')
         ? ResourceKind.fromRawValue(_int(o['kind']))
@@ -2911,11 +2878,8 @@ ResourceResponse decodeResourceResponse(JSAny? a) {
   );
 }
 
-JSObject encodeResourceRoute(ResourceRoute v) => _object({
-  'kinds': v.kinds.rawValue.toJS,
-  'flags': v.flags.rawValue.toJS,
-  'url': v.url.toJS,
-});
+JSObject encodeResourceRoute(ResourceRoute v) =>
+    _object({'kinds': v.kinds.rawValue.toJS, 'urlPrefix': v.urlPrefix.toJS});
 
 ResourceRoute decodeResourceRoute(JSAny? a) {
   final o = a! as JSObject;
@@ -2923,31 +2887,12 @@ ResourceRoute decodeResourceRoute(JSAny? a) {
     kinds: o.has('kinds')
         ? ResourceKindFlag.fromRawValue(_int(o['kinds']))
         : ResourceKindFlag.none,
-    flags: o.has('flags')
-        ? UrlMatchFlag.fromRawValue(_int(o['flags']))
-        : UrlMatchFlag.none,
-    url: o.has('url') ? (o['url'] as JSString).toDart : '',
+    urlPrefix: o.has('urlPrefix') ? (o['urlPrefix'] as JSString).toDart : '',
   );
 }
 
-JSObject encodeResourceTransform(ResourceTransform v) => _object({
-  'callback': v.callback == null
-      ? null
-      : _encodeResourceTransformCallback(v.callback!),
-  'rules': [for (final e in v.rules) encodeResourceTransformRule(e)].toJS,
-});
-
-ResourceTransform decodeResourceTransform(JSAny? a) {
-  final o = a! as JSObject;
-  return ResourceTransform(
-    rules: o.has('rules')
-        ? [
-            for (final e in (o['rules'] as JSArray<JSAny?>).toDart)
-              decodeResourceTransformRule(e),
-          ]
-        : const [],
-  );
-}
+JSObject encodeResourceTransform(ResourceTransform v) =>
+    _object({'callback': _encodeResourceTransformCallback(v.callback)});
 
 JSObject encodeResourceTransformError(ResourceTransformError v) => _object({
   'reason': v.reason.rawValue.toJS,
@@ -2970,27 +2915,20 @@ ResourceTransformError decodeResourceTransformError(JSAny? a) {
   );
 }
 
-JSObject encodeResourceTransformRule(ResourceTransformRule v) => _object({
-  'kinds': v.kinds.rawValue.toJS,
-  'flags': v.flags.rawValue.toJS,
-  'url': v.url.toJS,
-  'parameters': [for (final e in v.parameters) encodeUrlQueryParameter(e)].toJS,
-});
+JSObject encodeResourceTransformResponse(ResourceTransformResponse v) =>
+    _object({
+      'url': v.url.toJS,
+      'headers': [for (final e in v.headers) encodeHttpHeader(e)].toJS,
+    });
 
-ResourceTransformRule decodeResourceTransformRule(JSAny? a) {
+ResourceTransformResponse decodeResourceTransformResponse(JSAny? a) {
   final o = a! as JSObject;
-  return ResourceTransformRule(
-    kinds: o.has('kinds')
-        ? ResourceKindFlag.fromRawValue(_int(o['kinds']))
-        : ResourceKindFlag.none,
-    flags: o.has('flags')
-        ? UrlMatchFlag.fromRawValue(_int(o['flags']))
-        : UrlMatchFlag.none,
+  return ResourceTransformResponse(
     url: o.has('url') ? (o['url'] as JSString).toDart : '',
-    parameters: o.has('parameters')
+    headers: o.has('headers')
         ? [
-            for (final e in (o['parameters'] as JSArray<JSAny?>).toDart)
-              decodeUrlQueryParameter(e),
+            for (final e in (o['headers'] as JSArray<JSAny?>).toDart)
+              decodeHttpHeader(e),
           ]
         : const [],
   );
@@ -3530,99 +3468,22 @@ StyleLayerInfo decodeStyleLayerInfo(JSAny? a) {
   );
 }
 
-JSObject encodeStyleSourceInfo(StyleSourceInfo v) => _object({
-  'id': v.id.toJS,
-  'type': v.type.rawValue.toJS,
-  'isVolatile': v.isVolatile.toJS,
-  'attribution': v.attribution.toJS,
-  'url': v.url.toJS,
-  'tileJson': v.tileJson == null
+JSObject encodeStyleSourceOptions(StyleSourceOptions v) => _object({
+  'isVolatile': v.isVolatile == null ? null : v.isVolatile!.toJS,
+  'synchronousTiling': v.synchronousTiling == null
       ? null
-      : encodeStyleSourceTileInfo(v.tileJson!),
-  'bounds': v.bounds == null ? null : encodeLatLngBounds(v.bounds!),
-  'tileSize': v.tileSize == null ? null : v.tileSize!.toJS,
-  'vectorEncoding': v.vectorEncoding == null
-      ? null
-      : v.vectorEncoding!.rawValue.toJS,
-  'rasterEncoding': v.rasterEncoding == null
-      ? null
-      : v.rasterEncoding!.rawValue.toJS,
-  'geoJson': v.geoJson == null ? null : encodeGeoJsonSourceOptions(v.geoJson!),
+      : v.synchronousTiling!.toJS,
 });
 
-StyleSourceInfo decodeStyleSourceInfo(JSAny? a) {
+StyleSourceOptions decodeStyleSourceOptions(JSAny? a) {
   final o = a! as JSObject;
-  return StyleSourceInfo(
-    id: o.has('id') ? (o['id'] as JSString).toDart : '',
-    type: o.has('type')
-        ? StyleSourceType.fromRawValue(_int(o['type']))
-        : const StyleSourceType.fromRawValue(0),
+  return StyleSourceOptions(
     isVolatile: o.has('isVolatile')
         ? (o['isVolatile'] as JSBoolean).toDart
-        : false,
-    attribution: o.has('attribution')
-        ? (o['attribution'] as JSString).toDart
-        : '',
-    url: o.has('url') ? (o['url'] as JSString).toDart : '',
-    tileJson: o.has('tileJson')
-        ? decodeStyleSourceTileInfo(o['tileJson'])
         : null,
-    bounds: o.has('bounds') ? decodeLatLngBounds(o['bounds']) : null,
-    tileSize: o.has('tileSize') ? _int(o['tileSize']) : null,
-    vectorEncoding: o.has('vectorEncoding')
-        ? StyleVectorTileEncoding.fromRawValue(_int(o['vectorEncoding']))
+    synchronousTiling: o.has('synchronousTiling')
+        ? (o['synchronousTiling'] as JSBoolean).toDart
         : null,
-    rasterEncoding: o.has('rasterEncoding')
-        ? StyleRasterDemEncoding.fromRawValue(_int(o['rasterEncoding']))
-        : null,
-    geoJson: o.has('geoJson') ? decodeGeoJsonSourceOptions(o['geoJson']) : null,
-  );
-}
-
-JSObject encodeStyleSourceTileInfo(StyleSourceTileInfo v) => _object({
-  'tileUrls': [for (final e in v.tileUrls) e.toJS].toJS,
-  'minZoom': v.minZoom.toJS,
-  'maxZoom': v.maxZoom.toJS,
-  'scheme': v.scheme.rawValue.toJS,
-});
-
-StyleSourceTileInfo decodeStyleSourceTileInfo(JSAny? a) {
-  final o = a! as JSObject;
-  return StyleSourceTileInfo(
-    tileUrls: o.has('tileUrls')
-        ? [
-            for (final e in (o['tileUrls'] as JSArray<JSAny?>).toDart)
-              (e as JSString).toDart,
-          ]
-        : const [],
-    minZoom: o.has('minZoom') ? (o['minZoom'] as JSNumber).toDartDouble : 0,
-    maxZoom: o.has('maxZoom') ? (o['maxZoom'] as JSNumber).toDartDouble : 0,
-    scheme: o.has('scheme')
-        ? StyleTileScheme.fromRawValue(_int(o['scheme']))
-        : const StyleTileScheme.fromRawValue(0),
-  );
-}
-
-JSObject encodeStyleTransitionOptions(StyleTransitionOptions v) => _object({
-  'durationMs': v.durationMs == null ? null : v.durationMs!.toJS,
-  'delayMs': v.delayMs == null ? null : v.delayMs!.toJS,
-  'enablePlacementTransitions': v.enablePlacementTransitions == null
-      ? null
-      : v.enablePlacementTransitions!.toJS,
-  'easing': v.easing == null ? null : encodeUnitBezier(v.easing!),
-});
-
-StyleTransitionOptions decodeStyleTransitionOptions(JSAny? a) {
-  final o = a! as JSObject;
-  return StyleTransitionOptions(
-    durationMs: o.has('durationMs')
-        ? (o['durationMs'] as JSNumber).toDartDouble
-        : null,
-    delayMs: o.has('delayMs') ? (o['delayMs'] as JSNumber).toDartDouble : null,
-    enablePlacementTransitions: o.has('enablePlacementTransitions')
-        ? (o['enablePlacementTransitions'] as JSBoolean).toDart
-        : null,
-    easing: o.has('easing') ? decodeUnitBezier(o['easing']) : null,
   );
 }
 
@@ -3694,17 +3555,6 @@ UnitBezier decodeUnitBezier(JSAny? a) {
   );
 }
 
-JSObject encodeUrlQueryParameter(UrlQueryParameter v) =>
-    _object({'name': v.name.toJS, 'value': v.value.toJS});
-
-UrlQueryParameter decodeUrlQueryParameter(JSAny? a) {
-  final o = a! as JSObject;
-  return UrlQueryParameter(
-    name: (o['name'] as JSString).toDart,
-    value: o.has('value') ? (o['value'] as JSString).toDart : '',
-  );
-}
-
 JSObject encodeVec3(Vec3 v) =>
     _object({'x': v.x.toJS, 'y': v.y.toJS, 'z': v.z.toJS});
 
@@ -3727,6 +3577,58 @@ Vec4 decodeVec4(JSAny? a) {
     y: o.has('y') ? (o['y'] as JSNumber).toDartDouble : 0,
     z: o.has('z') ? (o['z'] as JSNumber).toDartDouble : 0,
     w: o.has('w') ? (o['w'] as JSNumber).toDartDouble : 0,
+  );
+}
+
+JSObject encodeViewConverterBearingResult(ViewConverterBearingResult v) =>
+    _object({'hasBearing': v.hasBearing.toJS, 'bearing': v.bearing.toJS});
+
+ViewConverterBearingResult decodeViewConverterBearingResult(JSAny? a) {
+  final o = a! as JSObject;
+  return ViewConverterBearingResult(
+    hasBearing: o.has('hasBearing')
+        ? (o['hasBearing'] as JSBoolean).toDart
+        : false,
+    bearing: o.has('bearing') ? (o['bearing'] as JSNumber).toDartDouble : 0,
+  );
+}
+
+JSObject encodeViewConverterCameraResult(ViewConverterCameraResult v) =>
+    _object({'camera': encodeCamera(v.camera)});
+
+ViewConverterCameraResult decodeViewConverterCameraResult(JSAny? a) {
+  final o = a! as JSObject;
+  return ViewConverterCameraResult(
+    camera: o.has('camera') ? decodeCamera(o['camera']) : const Camera(),
+  );
+}
+
+JSObject encodeViewLocationInfo(ViewLocationInfo v) => _object({
+  'isGeographic': v.isGeographic.toJS,
+  'occluded': v.occluded == null ? null : v.occluded!.toJS,
+  'elevationMeters': v.elevationMeters == null ? null : v.elevationMeters!.toJS,
+  'metersPerPixel': v.metersPerPixel == null ? null : v.metersPerPixel!.toJS,
+  'northDirection': v.northDirection == null
+      ? null
+      : encodeNorthDirection(v.northDirection!),
+});
+
+ViewLocationInfo decodeViewLocationInfo(JSAny? a) {
+  final o = a! as JSObject;
+  return ViewLocationInfo(
+    isGeographic: o.has('isGeographic')
+        ? (o['isGeographic'] as JSBoolean).toDart
+        : false,
+    occluded: o.has('occluded') ? (o['occluded'] as JSBoolean).toDart : null,
+    elevationMeters: o.has('elevationMeters')
+        ? (o['elevationMeters'] as JSNumber).toDartDouble
+        : null,
+    metersPerPixel: o.has('metersPerPixel')
+        ? (o['metersPerPixel'] as JSNumber).toDartDouble
+        : null,
+    northDirection: o.has('northDirection')
+        ? decodeNorthDirection(o['northDirection'])
+        : null,
   );
 }
 
@@ -3847,10 +3749,6 @@ VulkanSurfaceTarget decodeVulkanSurfaceTarget(JSAny? a) {
 }
 
 JSObject encodeVulkanTextureFrame(VulkanTextureFrame v) => _object({
-  'width': v.width.toJS,
-  'height': v.height.toJS,
-  'scaleFactor': v.scaleFactor.toJS,
-  'slot': v.slot.toJS,
   'image': _big(v.image),
   'imageView': _big(v.imageView),
   'device': v.device.address.toJS,
@@ -3865,12 +3763,6 @@ JSObject encodeVulkanTextureFrame(VulkanTextureFrame v) => _object({
 VulkanTextureFrame decodeVulkanTextureFrame(JSAny? a) {
   final o = a! as JSObject;
   return VulkanTextureFrame(
-    width: o.has('width') ? _int(o['width']) : 0,
-    height: o.has('height') ? _int(o['height']) : 0,
-    scaleFactor: o.has('scaleFactor')
-        ? (o['scaleFactor'] as JSNumber).toDartDouble
-        : 0,
-    slot: o.has('slot') ? _int(o['slot']) : 0,
     image: o.has('image') ? _int(o['image']) : 0,
     imageView: o.has('imageView') ? _int(o['imageView']) : 0,
     device: o.has('device')
@@ -3924,24 +3816,13 @@ WebCanvasTarget decodeWebCanvasTarget(JSAny? a) {
   );
 }
 
-JSObject encodeWebGlBorrowedTexture(WebGlBorrowedTexture v) =>
-    _object({'texture': v.texture.toJS});
-
-WebGlBorrowedTexture decodeWebGlBorrowedTexture(JSAny? a) {
-  final o = a! as JSObject;
-  return WebGlBorrowedTexture(texture: _int(o['texture']));
-}
-
 JSObject encodeWebGlBorrowedTexturesTarget(WebGlBorrowedTexturesTarget v) =>
     _object({
       'logicalSize': encodeLogicalSize(v.logicalSize),
       'physicalWidth': v.physicalWidth.toJS,
       'physicalHeight': v.physicalHeight.toJS,
-      'textures': [for (final e in v.textures) encodeWebGlBorrowedTexture(e)]
-          .toJS,
-      'depthTextures': [
-        for (final e in v.depthTextures) encodeWebGlBorrowedTexture(e),
-      ].toJS,
+      'textures': [for (final e in v.textures) e.toJS].toJS,
+      'depthTextures': [for (final e in v.depthTextures) e.toJS].toJS,
     });
 
 WebGlBorrowedTexturesTarget decodeWebGlBorrowedTexturesTarget(JSAny? a) {
@@ -3951,13 +3832,12 @@ WebGlBorrowedTexturesTarget decodeWebGlBorrowedTexturesTarget(JSAny? a) {
     physicalWidth: _int(o['physicalWidth']),
     physicalHeight: _int(o['physicalHeight']),
     textures: [
-      for (final e in (o['textures'] as JSArray<JSAny?>).toDart)
-        decodeWebGlBorrowedTexture(e),
+      for (final e in (o['textures'] as JSArray<JSAny?>).toDart) _int(e),
     ],
     depthTextures: o.has('depthTextures')
         ? [
             for (final e in (o['depthTextures'] as JSArray<JSAny?>).toDart)
-              decodeWebGlBorrowedTexture(e),
+              _int(e),
           ]
         : const [],
   );
@@ -3971,48 +3851,18 @@ WebGlContextDescriptor decodeWebGlContextDescriptor(JSAny? a) {
   return WebGlContextDescriptor(context: _int(o['context']));
 }
 
-JSObject encodeWebGpuBorrowedTexture(WebGpuBorrowedTexture v) =>
-    _object({'texture': v.texture.toJS});
+JSObject encodeWebGlTextureFrame(WebGlTextureFrame v) => _object({
+  'texture': v.texture.toJS,
+  'target': v.target.toJS,
+  'depthTexture': v.depthTexture.toJS,
+});
 
-WebGpuBorrowedTexture decodeWebGpuBorrowedTexture(JSAny? a) {
+WebGlTextureFrame decodeWebGlTextureFrame(JSAny? a) {
   final o = a! as JSObject;
-  return WebGpuBorrowedTexture(texture: _int(o['texture']));
-}
-
-JSObject encodeWebGpuBorrowedTexturesTarget(WebGpuBorrowedTexturesTarget v) =>
-    _object({
-      'logicalSize': encodeLogicalSize(v.logicalSize),
-      'physicalWidth': v.physicalWidth.toJS,
-      'physicalHeight': v.physicalHeight.toJS,
-      'textures': [for (final e in v.textures) encodeWebGpuBorrowedTexture(e)]
-          .toJS,
-      'format': v.format.toJS,
-      'depthTextures': [
-        for (final e in v.depthTextures) encodeWebGpuBorrowedTexture(e),
-      ].toJS,
-      'depthFormat': v.depthFormat.toJS,
-    });
-
-WebGpuBorrowedTexturesTarget decodeWebGpuBorrowedTexturesTarget(JSAny? a) {
-  final o = a! as JSObject;
-  return WebGpuBorrowedTexturesTarget(
-    logicalSize: decodeLogicalSize(o['logicalSize']),
-    physicalWidth: _int(o['physicalWidth']),
-    physicalHeight: _int(o['physicalHeight']),
-    textures: [
-      for (final e in (o['textures'] as JSArray<JSAny?>).toDart)
-        decodeWebGpuBorrowedTexture(e),
-    ],
-    format: (o['format'] as JSString).toDart,
-    depthTextures: o.has('depthTextures')
-        ? [
-            for (final e in (o['depthTextures'] as JSArray<JSAny?>).toDart)
-              decodeWebGpuBorrowedTexture(e),
-          ]
-        : const [],
-    depthFormat: o.has('depthFormat')
-        ? (o['depthFormat'] as JSString).toDart
-        : '',
+  return WebGlTextureFrame(
+    texture: o.has('texture') ? _int(o['texture']) : 0,
+    target: o.has('target') ? _int(o['target']) : 0,
+    depthTexture: o.has('depthTexture') ? _int(o['depthTexture']) : 0,
   );
 }
 
@@ -4046,6 +3896,17 @@ Win32WindowTarget decodeWin32WindowTarget(JSAny? a) {
   );
 }
 
+JSObject encodeWorldPoint(WorldPoint v) =>
+    _object({'x': v.x.toJS, 'y': v.y.toJS});
+
+WorldPoint decodeWorldPoint(JSAny? a) {
+  final o = a! as JSObject;
+  return WorldPoint(
+    x: o.has('x') ? (o['x'] as JSNumber).toDartDouble : 0,
+    y: o.has('y') ? (o['y'] as JSNumber).toDartDouble : 0,
+  );
+}
+
 JSObject encodeXlibWindowTarget(XlibWindowTarget v) => _object({
   'logicalSize': encodeLogicalSize(v.logicalSize),
   'display': v.display.address.toJS,
@@ -4059,6 +3920,167 @@ XlibWindowTarget decodeXlibWindowTarget(JSAny? a) {
     display: NativePointer(_int(o['display'])),
     window: _int(o['window']),
   );
+}
+
+JSObject encodeAcquiredFrameTexture(AcquiredFrameTexture v) => switch (v) {
+  AcquiredFrameTextureMetal(:final value) => _union(
+    'metal',
+    encodeMetalTextureFrame(value),
+  ),
+  AcquiredFrameTextureVulkan(:final value) => _union(
+    'vulkan',
+    encodeVulkanTextureFrame(value),
+  ),
+  AcquiredFrameTextureOpenGl(:final value) => _union(
+    'openGl',
+    encodeOpenGlTextureFrame(value),
+  ),
+  AcquiredFrameTextureWebGl(:final value) => _union(
+    'webGl',
+    encodeWebGlTextureFrame(value),
+  ),
+  AcquiredFrameTextureD3d12(:final value) => _union(
+    'd3d12',
+    encodeD3d12TextureFrame(value),
+  ),
+  AcquiredFrameTextureIoSurface(:final value) => _union(
+    'ioSurface',
+    encodeIoSurfaceFrame(value),
+  ),
+  AcquiredFrameTextureDmaBuf(:final value) => _union(
+    'dmaBuf',
+    encodeDmaBufFrame(value),
+  ),
+  AcquiredFrameTextureAndroidHardwareBuffer(:final value) => _union(
+    'androidHardwareBuffer',
+    encodeAndroidHardwareBufferFrame(value),
+  ),
+  AcquiredFrameTextureDxgiSharedTexture(:final value) => _union(
+    'dxgiSharedTexture',
+    encodeDxgiSharedTextureFrame(value),
+  ),
+  AcquiredFrameTextureOpaqueFd(:final value) => _union(
+    'opaqueFd',
+    encodeOpaqueFdFrame(value),
+  ),
+  AcquiredFrameTextureUnknown() => _union('unknown', null),
+};
+
+AcquiredFrameTexture decodeAcquiredFrameTexture(JSAny? a) {
+  final o = a! as JSObject;
+  return switch ((o['kind']! as JSString).toDart) {
+    'metal' => AcquiredFrameTextureMetal(decodeMetalTextureFrame(o['value'])),
+    'vulkan' => AcquiredFrameTextureVulkan(
+      decodeVulkanTextureFrame(o['value']),
+    ),
+    'openGl' => AcquiredFrameTextureOpenGl(
+      decodeOpenGlTextureFrame(o['value']),
+    ),
+    'webGl' => AcquiredFrameTextureWebGl(decodeWebGlTextureFrame(o['value'])),
+    'd3d12' => AcquiredFrameTextureD3d12(decodeD3d12TextureFrame(o['value'])),
+    'ioSurface' => AcquiredFrameTextureIoSurface(
+      decodeIoSurfaceFrame(o['value']),
+    ),
+    'dmaBuf' => AcquiredFrameTextureDmaBuf(decodeDmaBufFrame(o['value'])),
+    'androidHardwareBuffer' => AcquiredFrameTextureAndroidHardwareBuffer(
+      decodeAndroidHardwareBufferFrame(o['value']),
+    ),
+    'dxgiSharedTexture' => AcquiredFrameTextureDxgiSharedTexture(
+      decodeDxgiSharedTextureFrame(o['value']),
+    ),
+    'opaqueFd' => AcquiredFrameTextureOpaqueFd(decodeOpaqueFdFrame(o['value'])),
+    'unknown' => AcquiredFrameTextureUnknown(0, Uint8List(0)),
+    _ => AcquiredFrameTextureUnknown(0, Uint8List(0)),
+  };
+}
+
+JSObject encodeBearingLimit(BearingLimit v) => switch (v) {
+  BearingLimitLocked(:final value) => _union('locked', value.toJS),
+  BearingLimitLockedBelowVariant(:final value) => _union(
+    'lockedBelowVariant',
+    encodeBearingLimitLockedBelow(value),
+  ),
+  BearingLimitFree() => _union('free', null),
+  BearingLimitUnknown() => _union('unknown', null),
+};
+
+BearingLimit decodeBearingLimit(JSAny? a) {
+  final o = a! as JSObject;
+  return switch ((o['kind']! as JSString).toDart) {
+    'locked' => BearingLimitLocked((o['value'] as JSNumber).toDartDouble),
+    'lockedBelowVariant' => BearingLimitLockedBelowVariant(
+      decodeBearingLimitLockedBelow(o['value']),
+    ),
+    'free' => const BearingLimitFree(),
+    'unknown' => BearingLimitUnknown(0, Uint8List(0)),
+    _ => BearingLimitUnknown(0, Uint8List(0)),
+  };
+}
+
+JSObject encodeCameraFitArea(CameraFitArea v) => switch (v) {
+  CameraFitAreaBounds(:final value) => _union(
+    'bounds',
+    encodeLatLngBounds(value),
+  ),
+  CameraFitAreaCoordinates(:final value) => _union(
+    'coordinates',
+    encodeCameraFitCoordinates(value),
+  ),
+  CameraFitAreaGeometryJson(:final value) => _union(
+    'geometryJson',
+    value?.jsify(),
+  ),
+};
+
+CameraFitArea decodeCameraFitArea(JSAny? a) {
+  final o = a! as JSObject;
+  return switch ((o['kind']! as JSString).toDart) {
+    'bounds' => CameraFitAreaBounds(decodeLatLngBounds(o['value'])),
+    'coordinates' => CameraFitAreaCoordinates(
+      decodeCameraFitCoordinates(o['value']),
+    ),
+    'geometryJson' => CameraFitAreaGeometryJson(decodeJson(o['value'])),
+    _ => throw UnsupportedError(o['kind'].toString()),
+  };
+}
+
+JSObject encodeCameraProjection(CameraProjection v) => switch (v) {
+  CameraProjectionOblique(:final value) => _union(
+    'oblique',
+    encodeObliqueProjection(value),
+  ),
+  CameraProjectionPerspective() => _union('perspective', null),
+  CameraProjectionUnknown() => _union('unknown', null),
+};
+
+CameraProjection decodeCameraProjection(JSAny? a) {
+  final o = a! as JSObject;
+  return switch ((o['kind']! as JSString).toDart) {
+    'oblique' => CameraProjectionOblique(decodeObliqueProjection(o['value'])),
+    'perspective' => const CameraProjectionPerspective(),
+    'unknown' => CameraProjectionUnknown(0, Uint8List(0)),
+    _ => CameraProjectionUnknown(0, Uint8List(0)),
+  };
+}
+
+JSObject encodeClusterFeatureSelection(ClusterFeatureSelection v) =>
+    switch (v) {
+      ClusterFeatureSelectionLeaves(:final value) => _union(
+        'leaves',
+        encodeClusterLeafPage(value),
+      ),
+      ClusterFeatureSelectionChildren() => _union('children', null),
+    };
+
+ClusterFeatureSelection decodeClusterFeatureSelection(JSAny? a) {
+  final o = a! as JSObject;
+  return switch ((o['kind']! as JSString).toDart) {
+    'leaves' => ClusterFeatureSelectionLeaves(
+      decodeClusterLeafPage(o['value']),
+    ),
+    'children' => const ClusterFeatureSelectionChildren(),
+    _ => throw UnsupportedError(o['kind'].toString()),
+  };
 }
 
 JSObject encodeFeatureId(FeatureId v) => switch (v) {
@@ -4154,7 +4176,12 @@ JSObject encodeGestureInput(GestureInput v) => switch (v) {
     'dragDecision',
     encodeGestureDragDecision(value),
   ),
+  GestureInputConfirmTap(:final value) => _union(
+    'confirmTap',
+    encodeGestureConfirmTap(value),
+  ),
   GestureInputDeltaCancel() => _union('deltaCancel', null),
+  GestureInputTick() => _union('tick', null),
 };
 
 GestureInput decodeGestureInput(JSAny? a) {
@@ -4174,62 +4201,193 @@ GestureInput decodeGestureInput(JSAny? a) {
     'dragDecision' => GestureInputDragDecision(
       decodeGestureDragDecision(o['value']),
     ),
+    'confirmTap' => GestureInputConfirmTap(decodeGestureConfirmTap(o['value'])),
     'deltaCancel' => const GestureInputDeltaCancel(),
+    'tick' => const GestureInputTick(),
     _ => throw UnsupportedError(o['kind'].toString()),
   };
 }
 
-JSObject encodeOfflineRegionDefinition(OfflineRegionDefinition v) =>
-    switch (v) {
-      OfflineRegionDefinitionTilePyramid(:final value) => _union(
-        'tilePyramid',
-        encodeOfflineTilePyramidRegionDefinition(value),
-      ),
-      OfflineRegionDefinitionGeometry(:final value) => _union(
-        'geometry',
-        encodeOfflineGeometryRegionDefinition(value),
-      ),
-      OfflineRegionDefinitionUnknown() => _union('unknown', null),
-    };
+JSObject encodeGpuDeviceDescriptor(GpuDeviceDescriptor v) => switch (v) {
+  GpuDeviceDescriptorVulkan(:final value) => _union(
+    'vulkan',
+    encodeVulkanDeviceDescriptor(value),
+  ),
+  GpuDeviceDescriptorMetal(:final value) => _union(
+    'metal',
+    encodeMetalDeviceDescriptor(value),
+  ),
+  GpuDeviceDescriptorD3d12(:final value) => _union(
+    'd3d12',
+    encodeD3d12DeviceDescriptor(value),
+  ),
+  GpuDeviceDescriptorWgl(:final value) => _union(
+    'wgl',
+    encodeWglContextDescriptor(value),
+  ),
+  GpuDeviceDescriptorEgl(:final value) => _union(
+    'egl',
+    encodeEglContextDescriptor(value),
+  ),
+  GpuDeviceDescriptorWebGl(:final value) => _union(
+    'webGl',
+    encodeWebGlContextDescriptor(value),
+  ),
+};
 
-OfflineRegionDefinition decodeOfflineRegionDefinition(JSAny? a) {
+GpuDeviceDescriptor decodeGpuDeviceDescriptor(JSAny? a) {
   final o = a! as JSObject;
   return switch ((o['kind']! as JSString).toDart) {
-    'tilePyramid' => OfflineRegionDefinitionTilePyramid(
-      decodeOfflineTilePyramidRegionDefinition(o['value']),
+    'vulkan' => GpuDeviceDescriptorVulkan(
+      decodeVulkanDeviceDescriptor(o['value']),
     ),
-    'geometry' => OfflineRegionDefinitionGeometry(
-      decodeOfflineGeometryRegionDefinition(o['value']),
+    'metal' => GpuDeviceDescriptorMetal(
+      decodeMetalDeviceDescriptor(o['value']),
     ),
-    'unknown' => OfflineRegionDefinitionUnknown(0, Uint8List(0)),
-    _ => OfflineRegionDefinitionUnknown(0, Uint8List(0)),
+    'd3d12' => GpuDeviceDescriptorD3d12(
+      decodeD3d12DeviceDescriptor(o['value']),
+    ),
+    'wgl' => GpuDeviceDescriptorWgl(decodeWglContextDescriptor(o['value'])),
+    'egl' => GpuDeviceDescriptorEgl(decodeEglContextDescriptor(o['value'])),
+    'webGl' => GpuDeviceDescriptorWebGl(
+      decodeWebGlContextDescriptor(o['value']),
+    ),
+    _ => throw UnsupportedError(o['kind'].toString()),
   };
 }
 
-JSObject encodeOpenGlContextDescriptor(OpenGlContextDescriptor v) =>
-    switch (v) {
-      OpenGlContextDescriptorWgl(:final value) => _union(
-        'wgl',
-        encodeWglContextDescriptor(value),
-      ),
-      OpenGlContextDescriptorEgl(:final value) => _union(
-        'egl',
-        encodeEglContextDescriptor(value),
-      ),
-      OpenGlContextDescriptorWebGl(:final value) => _union(
-        'webGl',
-        encodeWebGlContextDescriptor(value),
-      ),
-    };
+JSObject encodeGpuDeviceNativeContext(GpuDeviceNativeContext v) => switch (v) {
+  GpuDeviceNativeContextVulkan(:final value) => _union(
+    'vulkan',
+    encodeVulkanContextDescriptor(value),
+  ),
+  GpuDeviceNativeContextD3d12(:final value) => _union(
+    'd3d12',
+    encodeD3d12DeviceDescriptor(value),
+  ),
+  GpuDeviceNativeContextUnknown() => _union('unknown', null),
+};
 
-OpenGlContextDescriptor decodeOpenGlContextDescriptor(JSAny? a) {
+GpuDeviceNativeContext decodeGpuDeviceNativeContext(JSAny? a) {
   final o = a! as JSObject;
   return switch ((o['kind']! as JSString).toDart) {
-    'wgl' => OpenGlContextDescriptorWgl(decodeWglContextDescriptor(o['value'])),
-    'egl' => OpenGlContextDescriptorEgl(decodeEglContextDescriptor(o['value'])),
-    'webGl' => OpenGlContextDescriptorWebGl(
-      decodeWebGlContextDescriptor(o['value']),
+    'vulkan' => GpuDeviceNativeContextVulkan(
+      decodeVulkanContextDescriptor(o['value']),
     ),
+    'd3d12' => GpuDeviceNativeContextD3d12(
+      decodeD3d12DeviceDescriptor(o['value']),
+    ),
+    'unknown' => GpuDeviceNativeContextUnknown(0, Uint8List(0)),
+    _ => GpuDeviceNativeContextUnknown(0, Uint8List(0)),
+  };
+}
+
+JSObject encodeJsonDocument(JsonDocument v) => switch (v) {
+  JsonDocumentUrl(:final value) => _union('url', value.toJS),
+  JsonDocumentText(:final value) => _union('text', value?.jsify()),
+};
+
+JsonDocument decodeJsonDocument(JSAny? a) {
+  final o = a! as JSObject;
+  return switch ((o['kind']! as JSString).toDart) {
+    'url' => JsonDocumentUrl((o['value'] as JSString).toDart),
+    'text' => JsonDocumentText(decodeJson(o['value'])),
+    _ => throw UnsupportedError(o['kind'].toString()),
+  };
+}
+
+JSObject encodeNorthDirection(NorthDirection v) => switch (v) {
+  NorthDirectionAngleDegrees(:final value) => _union(
+    'angleDegrees',
+    value.toJS,
+  ),
+  NorthDirectionPole(:final value) => _union('pole', value.rawValue.toJS),
+  NorthDirectionUnavailable() => _union('unavailable', null),
+  NorthDirectionUnknown() => _union('unknown', null),
+};
+
+NorthDirection decodeNorthDirection(JSAny? a) {
+  final o = a! as JSObject;
+  return switch ((o['kind']! as JSString).toDart) {
+    'angleDegrees' => NorthDirectionAngleDegrees(
+      (o['value'] as JSNumber).toDartDouble,
+    ),
+    'pole' => NorthDirectionPole(Pole.fromRawValue(_int(o['value']))),
+    'unavailable' => const NorthDirectionUnavailable(),
+    'unknown' => NorthDirectionUnknown(0, Uint8List(0)),
+    _ => NorthDirectionUnknown(0, Uint8List(0)),
+  };
+}
+
+JSObject encodeOfflineRegionDefinitionShape(OfflineRegionDefinitionShape v) =>
+    switch (v) {
+      OfflineRegionDefinitionShapeBounds(:final value) => _union(
+        'bounds',
+        encodeLatLngBounds(value),
+      ),
+      OfflineRegionDefinitionShapeGeometry(:final value) => _union(
+        'geometry',
+        value?.jsify(),
+      ),
+      OfflineRegionDefinitionShapeUnknown() => _union('unknown', null),
+    };
+
+OfflineRegionDefinitionShape decodeOfflineRegionDefinitionShape(JSAny? a) {
+  final o = a! as JSObject;
+  return switch ((o['kind']! as JSString).toDart) {
+    'bounds' => OfflineRegionDefinitionShapeBounds(
+      decodeLatLngBounds(o['value']),
+    ),
+    'geometry' => OfflineRegionDefinitionShapeGeometry(decodeJson(o['value'])),
+    'unknown' => OfflineRegionDefinitionShapeUnknown(0, Uint8List(0)),
+    _ => OfflineRegionDefinitionShapeUnknown(0, Uint8List(0)),
+  };
+}
+
+JSObject encodePitchLimit(PitchLimit v) => switch (v) {
+  PitchLimitFixed(:final value) => _union('fixed', value.toJS),
+  PitchLimitCurveVariant(:final value) => _union(
+    'curveVariant',
+    encodePitchLimitCurve(value),
+  ),
+  PitchLimitUnknown() => _union('unknown', null),
+};
+
+PitchLimit decodePitchLimit(JSAny? a) {
+  final o = a! as JSObject;
+  return switch ((o['kind']! as JSString).toDart) {
+    'fixed' => PitchLimitFixed((o['value'] as JSNumber).toDartDouble),
+    'curveVariant' => PitchLimitCurveVariant(decodePitchLimitCurve(o['value'])),
+    'unknown' => PitchLimitUnknown(0, Uint8List(0)),
+    _ => PitchLimitUnknown(0, Uint8List(0)),
+  };
+}
+
+JSObject encodePluginModule(PluginModule v) => switch (v) {
+  PluginModuleLibraryPath(:final value) => _union(
+    'libraryPath',
+    encodePluginLibraryPathModule(value),
+  ),
+  PluginModuleEntryPoint(:final value) => _union(
+    'entryPoint',
+    encodePluginEntryPointModule(value),
+  ),
+  PluginModuleWebModule(:final value) => _union(
+    'webModule',
+    encodePluginWebModule(value),
+  ),
+};
+
+PluginModule decodePluginModule(JSAny? a) {
+  final o = a! as JSObject;
+  return switch ((o['kind']! as JSString).toDart) {
+    'libraryPath' => PluginModuleLibraryPath(
+      decodePluginLibraryPathModule(o['value']),
+    ),
+    'entryPoint' => PluginModuleEntryPoint(
+      decodePluginEntryPointModule(o['value']),
+    ),
+    'webModule' => PluginModuleWebModule(decodePluginWebModule(o['value'])),
     _ => throw UnsupportedError(o['kind'].toString()),
   };
 }
@@ -4357,10 +4515,6 @@ JSObject encodeRenderTarget(RenderTarget v) => switch (v) {
     'openGlBorrowedTextures',
     encodeOpenGlBorrowedTexturesTarget(value),
   ),
-  RenderTargetWebGpuBorrowedTextures(:final value) => _union(
-    'webGpuBorrowedTextures',
-    encodeWebGpuBorrowedTexturesTarget(value),
-  ),
   RenderTargetExportedRing(:final value) => _union(
     'exportedRing',
     encodeExportedRingTarget(value),
@@ -4413,9 +4567,6 @@ RenderTarget decodeRenderTarget(JSAny? a) {
     ),
     'openGlBorrowedTextures' => RenderTargetOpenGlBorrowedTextures(
       decodeOpenGlBorrowedTexturesTarget(o['value']),
-    ),
-    'webGpuBorrowedTextures' => RenderTargetWebGpuBorrowedTextures(
-      decodeWebGpuBorrowedTexturesTarget(o['value']),
     ),
     'exportedRing' => RenderTargetExportedRing(
       decodeExportedRingTarget(o['value']),
@@ -4539,5 +4690,27 @@ RuntimeEventPayload decodeRuntimeEventPayload(JSAny? a) {
     'none' => const RuntimeEventPayloadNone(),
     'unknown' => RuntimeEventPayloadUnknown(0, Uint8List(0)),
     _ => RuntimeEventPayloadUnknown(0, Uint8List(0)),
+  };
+}
+
+JSObject encodeSourceTileSelection(SourceTileSelection v) => switch (v) {
+  SourceTileSelectionTile(:final value) => _union(
+    'tile',
+    encodeCanonicalTileId(value),
+  ),
+  SourceTileSelectionRegion(:final value) => _union(
+    'region',
+    encodeLatLngBounds(value),
+  ),
+  SourceTileSelectionAll() => _union('all', null),
+};
+
+SourceTileSelection decodeSourceTileSelection(JSAny? a) {
+  final o = a! as JSObject;
+  return switch ((o['kind']! as JSString).toDart) {
+    'tile' => SourceTileSelectionTile(decodeCanonicalTileId(o['value'])),
+    'region' => SourceTileSelectionRegion(decodeLatLngBounds(o['value'])),
+    'all' => const SourceTileSelectionAll(),
+    _ => throw UnsupportedError(o['kind'].toString()),
   };
 }

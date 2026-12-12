@@ -228,8 +228,8 @@ print('records %d unions %d enums %d' % (len(records), len(unions), len(enums)))
 
 # --- Handles ----------------------------------------------------------------
 ops = (ffi_dir / 'lib/src/runtime/generated_operations.dart').read_text()
-handles = ['RuntimeHandle', 'MapHandle', 'RenderSessionHandle',
-           'MapProjectionHandle', 'GestureRecognizerHandle']
+handles = ['RuntimeHandle', 'MapHandle', 'ViewConverterHandle',
+           'GestureRecognizerHandle']
 handle_types = set(handles) | {'AcquiredFrameHandle', 'GpuDeviceHandle'}
 manual = {'toString', 'create', 'acquireFrame'}
 
@@ -296,13 +296,13 @@ def dec_ret(t, e):
 
 
 gen = [header, "part of 'runtime.dart';\n"]
-for cls in handles + ['MapHandleDiscarding', 'RenderSessionHandleDiscarding']:
+for cls in handles + ['MapHandleDiscarding']:
     ts = ts_methods(cls)
     if cls.endswith('Discarding'):
         gen.append('extension type %s._(JSObject js) {' % cls)
     else:
         gen.append('final class %s {\n  %s._(this.js);\n\n  /// The JS handle.\n  final JSObject js;\n' % (cls, cls))
-        if cls + 'Discarding' in ('MapHandleDiscarding', 'RenderSessionHandleDiscarding'):
+        if cls + 'Discarding' == 'MapHandleDiscarding':
             gen.append("  %sDiscarding get discarding =>\n      %sDiscarding._(js['discarding']! as JSObject);\n" % (cls, cls))
     for ret, name, params in dart_methods(cls):
         if name in manual or name not in ts or ret.startswith('static'):
