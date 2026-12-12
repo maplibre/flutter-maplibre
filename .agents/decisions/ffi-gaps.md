@@ -61,10 +61,10 @@
   `GL_EXT_memory_object_fd`; Wayland compositors share frames as dma-buf
   EGLImages, which would be the alternative. The texture callbacks set a
   `GError` with every `FALSE`, as Flutter's engine dereferences it.
-- x86_64 iOS simulators have no published C library (0.202610.3 publishes a
-  macOS x64 one).
-- The C library targets macOS 14.3, above Flutter 3.47's minimum of 12.0,
-  so apps must raise their macOS target.
+- x86_64 iOS simulators have no published C library (macOS has an x64
+  one).
+- The C library targets macOS 14.3, above Flutter's minimum of 12.0, so
+  apps must raise their macOS target.
 - The IOSurface ring has only run in CI. Not checked: iOS devices, and
   whether a GPU read of Flutter outlasts the two slots the ring holds for it
   (tearing; none seen).
