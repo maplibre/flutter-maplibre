@@ -344,6 +344,11 @@ jobs:
     defaults: { run: { working-directory: examples } }
     steps:
       - uses: actions/checkout@v7
+      # flutter-action unpacks the SDK with unzip, which the runner image
+      # no longer has.
+      - name: "Install unzip"
+        shell: pwsh
+        run: choco install unzip -y --no-progress
       - uses: subosito/flutter-action@v2
         with: { cache: true }
       # The runner has no GPU and no Vulkan loader. The Vulkan runtime

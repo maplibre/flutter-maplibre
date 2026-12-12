@@ -314,7 +314,7 @@ void runTests() {
         'blue',
       ]);
       // The style can't move the layers of the widget.
-      expect(() => map.style.layers.move('red'), throwsStateError);
+      await expectLater(map.style.layers.move('red'), throwsStateError);
     });
 
     testWidgets('keeps the layers and their icons when the style changes', (

@@ -578,7 +578,7 @@ void runTests() {
       await map.style.layers.add(_icon('b', 'src'));
       await _waitForIconOf(map, 'b');
 
-      map.style.layers.move('b', belowLayerId: 'a');
+      await map.style.layers.move('b', belowLayerId: 'a');
       expect(map.style.layers.map((layer) => layer.id), [
         'background',
         'b',
@@ -586,10 +586,10 @@ void runTests() {
       ]);
       await _waitForIconOf(map, 'a');
 
-      a.moveBelow('b');
+      await a.moveBelow('b');
       await _waitForIconOf(map, 'b');
 
-      a.moveBelow(null);
+      await a.moveBelow(null);
       expect(map.style.layers.last, a);
       await _waitForIconOf(map, 'a');
     });
@@ -998,7 +998,7 @@ void runTests() {
       await map.style.layers.add(layer);
       await map.waitForFeatures(map.center, (features) => features.isNotEmpty);
 
-      map.style.batch(() {
+      await map.style.batch(() {
         layer.visible = false;
         map.style.layers.add(
           CircleStyleLayer(

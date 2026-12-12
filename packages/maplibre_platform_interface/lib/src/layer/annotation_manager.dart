@@ -224,7 +224,15 @@ class AnnotationManager implements StyleOwner {
     if (style == null) return changes();
     _writing++;
     try {
-      style.batch(changes);
+      // A throw of [changes] reaches the caller; the map's failure to end
+      // the batch is reported.
+      unawaited(
+        style.batch(changes).catchError((Object error, StackTrace stack) {
+          if (identical(_style, style)) {
+            _report(error, stack, 'while updating MapLibreMap.layers');
+          }
+        }),
+      );
     } finally {
       _writing--;
     }
@@ -595,7 +603,7 @@ class AnnotationManager implements StyleOwner {
     for (final step in steps) {
       switch (step.kind) {
         case PlacementKind.move:
-          style.layers.move(step.id, belowLayerId: step.belowLayerId);
+          unawaited(_moveStyleLayer(style, step.id, step.belowLayerId));
         case PlacementKind.add:
           final entry = onStyle[step.id]!;
           final styleLayer = entry._styleLayer = _createStyleLayer(entry);
@@ -653,6 +661,22 @@ class AnnotationManager implements StyleOwner {
       if (identical(entry._styleLayer, styleLayer)) entry._styleLayer = null;
       if (identical(_style, style)) {
         _report(error, stack, 'while adding MapLibreMap.layers');
+      }
+    }
+  }
+
+  /// Moves the style layer [id] below [belowLayerId]. If the map rejects it,
+  /// the error is reported.
+  Future<void> _moveStyleLayer(
+    StyleController style,
+    String id,
+    String? belowLayerId,
+  ) async {
+    try {
+      await style.layers.move(id, belowLayerId: belowLayerId);
+    } on Object catch (error, stack) {
+      if (identical(_style, style)) {
+        _report(error, stack, 'while ordering MapLibreMap.layers');
       }
     }
   }

@@ -26,7 +26,7 @@ void main() {
     await layers.add(CircleStyleLayer(id: 'a', sourceId: 's'));
     await layers.add(CircleStyleLayer(id: 'b', sourceId: 's'));
     expect(notified, 3);
-    layers.move('b', belowLayerId: 'a');
+    await layers.move('b', belowLayerId: 'a');
     expect(notified, 4);
     // Properties and data are not the structure of the style.
     (layers['a']! as CircleStyleLayer).radius = const Literal(2);
@@ -150,16 +150,16 @@ void main() {
       expect(backend.calls, ['removeLayer middle']);
     });
 
-    test('moves, also through the layer', () {
-      layers.move('bottom');
+    test('moves, also through the layer', () async {
+      await layers.move('bottom');
       expect(ids(), ['middle', 'top', 'bottom']);
-      layers.move('bottom', belowLayerId: 'top');
+      await layers.move('bottom', belowLayerId: 'top');
       expect(ids(), ['middle', 'bottom', 'top']);
-      layers['top']!.moveBelow('middle');
+      await layers['top']!.moveBelow('middle');
       expect(ids(), ['top', 'middle', 'bottom']);
-      layers['top']!.moveBelow(null);
+      await layers['top']!.moveBelow(null);
       expect(ids(), ['middle', 'bottom', 'top']);
-      layers.move('top', belowLayerId: 'top');
+      await layers.move('top', belowLayerId: 'top');
       expect(ids(), ['middle', 'bottom', 'top']);
       expect(backend.calls, [
         'moveLayer bottom below null',
@@ -167,11 +167,25 @@ void main() {
         'moveLayer top below middle',
         'moveLayer top below null',
       ]);
-      expect(() => layers.move('none'), throwsArgumentError);
-      expect(
-        () => layers.move('top', belowLayerId: 'none'),
+      await expectLater(layers.move('none'), throwsArgumentError);
+      await expectLater(
+        layers.move('top', belowLayerId: 'none'),
         throwsArgumentError,
       );
+    });
+
+    test('moves in the collection at once and fails with the map', () async {
+      backend.failNext = true;
+      final moved = layers.move('bottom');
+      expect(ids(), ['middle', 'top', 'bottom']);
+      await expectLater(moved, throwsStateError);
+    });
+
+    test('gets a layer of a type', () {
+      expect(layers.get<LineStyleLayer>('top'), same(layers['top']));
+      expect(layers.get<StyleLayer>('top'), same(layers['top']));
+      expect(layers.get<LineStyleLayer>('none'), isNull);
+      expect(() => layers.get<FillStyleLayer>('top'), throwsArgumentError);
     });
 
     test('setters of a layer on the map reach it in order', () {
@@ -207,9 +221,8 @@ void main() {
       final layer = layers['top']! as LineStyleLayer;
       await layers.remove('top');
       backend.calls.clear();
-      layer
-        ..width = const .literal(2)
-        ..moveBelow('bottom');
+      layer.width = const .literal(2);
+      await layer.moveBelow('bottom');
       expect(layer.width, const Literal<num>(2));
       expect(backend.calls, isEmpty);
     });
@@ -244,7 +257,7 @@ void main() {
       // layers of the style still on screen stay readable.
       await layers.add(FillStyleLayer(id: 'a', sourceId: 'src'));
       await layers.remove('top');
-      layers.move('top', belowLayerId: 'bottom');
+      await layers.move('top', belowLayerId: 'bottom');
       expect(ids(), ['bottom', 'middle', 'top']);
       expect(backend.calls, isEmpty);
     });
@@ -335,6 +348,10 @@ void main() {
       expect(sources['future'].runtimeType, Source);
       expect(sources['missing'], isNull);
       expect(backend.calls, isEmpty);
+      expect(sources.get<VectorSourceTiles>('vector')?.maxZoom, 10);
+      expect(sources.get<VectorSource>('vector'), same(sources['vector']));
+      expect(sources.get<GeoJsonSource>('missing'), isNull);
+      expect(() => sources.get<RasterSource>('vector'), throwsArgumentError);
     });
 
     test('adds, rejects a taken id and removes', () async {

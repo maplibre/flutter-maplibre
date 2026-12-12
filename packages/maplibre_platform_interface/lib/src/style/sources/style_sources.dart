@@ -84,6 +84,19 @@ final class StyleSources extends Iterable<Source> implements Listenable {
   /// The source [id], or null if the style has none.
   Source? operator [](String id) => _sources[id];
 
+  /// The source [id] as a [T], or null if the style has none.
+  ///
+  /// Fails with an [ArgumentError] if the source is not a [T].
+  T? get<T extends Source>(String id) => switch (_sources[id]) {
+    null => null,
+    final T source => source,
+    final source => throw ArgumentError.value(
+      id,
+      'id',
+      'The source is a ${source.runtimeType}, not a $T',
+    ),
+  };
+
   /// Adds [source].
   ///
   /// The source is in this collection at once. The future completes when the

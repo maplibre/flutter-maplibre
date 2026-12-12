@@ -146,7 +146,10 @@ class _Style extends StyleController {
   List<String> get attributions => const [];
 
   @override
-  void batch(void Function() updates) => updates();
+  Future<void> batch(void Function() updates) {
+    updates();
+    return Future.value();
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

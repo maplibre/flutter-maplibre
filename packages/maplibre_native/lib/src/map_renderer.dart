@@ -10,9 +10,10 @@ import 'package:maplibre_native/src/darwin/darwin_target.dart';
 import 'package:maplibre_native/src/database.dart';
 import 'package:maplibre_native/src/desktop/desktop_target.dart';
 import 'package:maplibre_native/src/frame_target.dart';
+import 'package:maplibre_native/src/logging.dart';
 import 'package:maplibre_native_ffi/maplibre_native_ffi.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
-    show MapLibreLog, MapLogCategory, MapLogMessage, MapLogSeverity;
+    show MapLibreLog, MapLogCategory;
 
 /// Creates the frame target of the current platform.
 FrameTarget _createTarget(LogicalExtent extent) {
@@ -404,21 +405,8 @@ final class MapRenderer implements FrameTargetHost {
     demandFrame();
   }
 
-  /// Logs [message] to [MapLibreLog.onMessage], or prints it while no
-  /// callback is set, so it is never lost.
-  static void _logError(String message) {
-    if (MapLibreLog.onMessage == null) {
-      debugPrint('maplibre_native: $message');
-      return;
-    }
-    MapLibreLog.log(
-      MapLogMessage(
-        severity: MapLogSeverity.error,
-        category: MapLogCategory.setup,
-        message: message,
-      ),
-    );
-  }
+  static void _logError(String message) =>
+      logError(MapLogCategory.setup, message);
 
   /// Counts the changes of the style's transition options, see
   /// [transitionOptionsSet].

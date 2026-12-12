@@ -65,5 +65,10 @@ macOS.
   double tap zoom. A two-finger tap zooms out (`MapGestures.twoFingerTap`).
   A map in a scroll view takes every drag that starts on it while it can
   pan, and a scroll wheel over it doesn't scroll the view.
+- `StyleLayers.move`, `StyleLayer.moveBelow` and `StyleController.batch`
+  return a `Future` that completes once the map made the changes. Await
+  them, or wrap them in `unawaited()` where the `unawaited_futures` lint
+  asks for it. A style change that returns no future and that the map
+  rejects, such as a layer property, now goes to `MapLibreLog`.
 - `MapOptions.minPitch` and `maxPitch` accept up to 180° on every platform,
   not only up to 60° off web and 85° on web.

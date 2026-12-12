@@ -4,7 +4,8 @@ part of 'style_layer.dart';
 ///
 /// Reading is synchronous: the collection is filled once when the style loads
 /// and follows every change made through it. Changes apply to the collection
-/// at once and reach the map in the order they were made.
+/// at once and reach the map in the order they were made. Their futures
+/// complete when the map has made the change.
 ///
 /// It notifies its listeners when a layer is added, removed or moved, but
 /// not when the properties of a layer change.
@@ -84,6 +85,24 @@ final class StyleLayers extends Iterable<StyleLayer> implements Listenable {
     final index => _layers[index],
   };
 
+  /// The layer [id] as a [T], or null if the style has none.
+  ///
+  /// ```dart
+  /// final roads = style.layers.get<LineStyleLayer>('roads');
+  /// roads?.width = const .literal(4);
+  /// ```
+  ///
+  /// Fails with an [ArgumentError] if the layer is not a [T].
+  T? get<T extends StyleLayer>(String id) => switch (this[id]) {
+    null => null,
+    final T layer => layer,
+    final layer => throw ArgumentError.value(
+      id,
+      'id',
+      'The layer is a ${layer.runtimeType}, not a $T',
+    ),
+  };
+
   /// Adds [layer] below the layer [belowLayerId], or on top if it is null. Its
   /// source must be in [StyleController.sources].
   ///
@@ -158,9 +177,12 @@ final class StyleLayers extends Iterable<StyleLayer> implements Listenable {
   /// is null. Fails with an [ArgumentError] if either isn't a layer of this
   /// style.
   ///
+  /// The layer moves in this collection at once. The future completes when
+  /// the map moved it.
+  ///
   /// Fails with a [StateError] for a layer of [MapLibreMap.layers]: change
   /// the order of that list or the [Layer.anchor] of the layer instead.
-  void move(String id, {String? belowLayerId}) {
+  Future<void> move(String id, {String? belowLayerId}) async {
     if (_detachedOrWarn()) return;
     final index = _indexOf(id);
     if (index == -1) {
@@ -180,8 +202,9 @@ final class StyleLayers extends Iterable<StyleLayer> implements Listenable {
       belowLayerId == null ? _layers.length : _indexOf(belowLayerId),
       layer,
     );
-    _backend.moveLayer(id, belowLayerId: belowLayerId);
+    final moved = _backend.moveLayer(id, belowLayerId: belowLayerId);
     _layoutChanged();
+    await moved;
   }
 
   /// Fills the collection with the layers of a loaded style, by the `layers`

@@ -36,12 +36,14 @@ Widget build(BuildContext context) {
 ```
 
 `style.layers` also holds the layers of the loaded style. Read them by id,
-change their properties, move or remove them:
+change their properties, move or remove them. Adding, moving and removing
+return a future that completes once the map made the change, and fails if
+the map rejects it:
 
 ```dart
 final roads = style.layers['roads'];
 roads?.visible = false;
-style.layers.move('route', belowLayerId: 'labels');
+await style.layers.move('route', belowLayerId: 'labels');
 await style.layers.remove('earthquakes');
 ```
 

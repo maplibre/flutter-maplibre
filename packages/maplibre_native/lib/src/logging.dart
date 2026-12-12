@@ -1,7 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
-    show MapLibreLog, MapLogMessage;
+    show MapLibreLog, MapLogCategory, MapLogMessage, MapLogSeverity;
 
 /// Whether this isolate passes the C library's log to [MapLibreLog], or
 /// null before it first used the library.
@@ -51,3 +52,19 @@ void _onLog(
     code: code,
   ),
 );
+
+/// Logs the error [message] of this package to [MapLibreLog.onMessage], or
+/// prints it while no callback is set, so that it is never lost.
+void logError(MapLogCategory category, String message) {
+  if (MapLibreLog.onMessage == null) {
+    debugPrint('maplibre_native: $message');
+    return;
+  }
+  MapLibreLog.log(
+    MapLogMessage(
+      severity: MapLogSeverity.error,
+      category: category,
+      message: message,
+    ),
+  );
+}
