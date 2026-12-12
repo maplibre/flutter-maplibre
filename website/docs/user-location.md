@@ -128,9 +128,12 @@ UserLocationLayer(
 ```
 
 The layer sets the camera `padding` for it, so a pitched map also tilts
-around the location, and the padding stays when tracking stops. Without
-`trackingAlignment`, the location goes to the center of the padding that the
-camera has, for example one that keeps it clear of a bottom sheet.
+around the location. The padding stays when tracking stops, and the padding
+from before comes back once `trackingAlignment` is null again. Without
+`trackingAlignment`, the location goes to the center of the camera padding
+of your app, for example one that keeps it clear of a bottom sheet. The
+alignment is within the whole map, so put the layer straight into the
+`children` of the map.
 
 ## Style
 

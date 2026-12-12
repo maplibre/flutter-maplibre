@@ -8,7 +8,11 @@
   from the map size of the plugin's `LayoutBuilder`: mln-rs puts the center
   in the middle of the padding even on a pitched, turned map, and moves the
   horizon with it, which a center offset in Dart would not. A new map size
-  follows again. Permissions are left to `geolocator` or
+  follows again in a jump, so the location stays in place while the map
+  keeps resizing. The padding stays when tracking stops: restoring it then
+  would move the view under the user's gesture. The padding from before the
+  first alignment comes back once the alignment is null again, so null means
+  the app's padding. Permissions are left to `geolocator` or
   `permission_handler`; `maplibre_geolocator` adapts `geolocator` positions.
 - **The user location is drawn with style layers, styled by a
   `UserLocationStyle` (user decision on #689: one `style` object in the

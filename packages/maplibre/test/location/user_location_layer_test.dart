@@ -36,6 +36,16 @@ void main() {
         () =>
             controller.animateCamera(any(), animation: any(named: 'animation')),
       ).thenAnswer((_) async => CameraAnimationResult.completed);
+      when(() => controller.moveCamera(any())).thenAnswer((_) async {});
+      when(controller.getCamera).thenReturn(
+        const CameraPosition(
+          center: Geographic(lon: 0, lat: 0),
+          zoom: 10,
+          bearing: 30,
+          pitch: 0,
+          padding: EdgeInsets.only(bottom: 100),
+        ),
+      );
     });
 
     tearDown(() => locations.close());
@@ -185,17 +195,29 @@ void main() {
         ),
       ).called(1);
 
-      // So does a new size of the map.
+      // A new size of the map jumps, so the location stays in place while
+      // the map keeps resizing.
       tester.view.physicalSize = const Size(400, 600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pump();
       await tester.pump();
       verify(
-        () => controller.animateCamera(
+        () => controller.moveCamera(
           const CameraUpdate.position(
             center: Geographic(lon: 1, lat: 2),
             padding: EdgeInsets.only(right: 200),
+          ),
+        ),
+      ).called(1);
+
+      // Without the alignment, the padding of the app comes back.
+      await pump(tester, tracking: UserLocationTracking.position);
+      verify(
+        () => controller.animateCamera(
+          const CameraUpdate.position(
+            center: Geographic(lon: 1, lat: 2),
+            padding: EdgeInsets.only(bottom: 100),
           ),
           animation: any(named: 'animation'),
         ),

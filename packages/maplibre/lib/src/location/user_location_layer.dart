@@ -60,14 +60,20 @@ class UserLocationLayer extends StatefulWidget {
   final Duration trackingDuration;
 
   /// Where on the map the location stays while tracking, or null to center
-  /// it in the [CameraPosition.padding] that the camera has.
+  /// it in the [CameraPosition.padding] of the app.
   ///
   /// [Alignment.center] is the center of the map and [Alignment.bottomCenter]
   /// the middle of its bottom edge, so `Alignment(0, 0.5)` keeps the location
   /// halfway between them and shows more of the map ahead of it, as
   /// navigation apps do. The layer sets the [CameraPosition.padding] for it,
   /// which also moves the horizon of a pitched map, so the map tilts around
-  /// the location. The padding stays when the tracking stops.
+  /// the location. The padding stays when the tracking stops, and goes back
+  /// to the one from before the first alignment when the alignment becomes
+  /// null.
+  ///
+  /// The alignment is within the whole map, so put the layer straight into
+  /// [MapLibreMap.children], not into a widget such as [Positioned] or
+  /// [SafeArea] that makes it smaller.
   final Alignment? trackingAlignment;
 
   /// How the location is drawn.
@@ -96,6 +102,11 @@ class _UserLocationLayerState extends State<UserLocationLayer> {
   /// The size of the map, once it is laid out, for
   /// [UserLocationLayer.trackingAlignment].
   Size? _mapSize;
+
+  /// The [CameraPosition.padding] from before the layer set one for
+  /// [UserLocationLayer.trackingAlignment], which it restores once the
+  /// alignment is null again.
+  EdgeInsets? _appPadding;
 
   /// The PNGs of the heading cone, by color, the most recently used last.
   static final _headingImages = <Color, Future<Uint8List>>{};
@@ -159,8 +170,9 @@ class _UserLocationLayerState extends State<UserLocationLayer> {
     });
   }
 
-  /// Moves the camera to the latest location while tracking.
-  void _follow() {
+  /// Moves the camera to the latest location while tracking, in a jump if
+  /// [jump] is true.
+  void _follow({bool jump = false}) {
     final location = _location;
     final controller = MapController.maybeOf(context);
     if (location == null ||
@@ -172,20 +184,29 @@ class _UserLocationLayerState extends State<UserLocationLayer> {
     _tracked = true;
     final alignment = widget.trackingAlignment;
     final size = _mapSize;
+    EdgeInsets? padding;
+    if (alignment != null && size != null) {
+      _appPadding ??= controller.getCamera().padding;
+      padding = trackingPadding(alignment, size);
+    } else if (alignment == null) {
+      padding = _appPadding;
+      _appPadding = null;
+    }
+    final update = CameraUpdate.position(
+      center: location.position,
+      zoom: zoom,
+      bearing: _tracking == UserLocationTracking.positionAndHeading
+          ? location.heading
+          : null,
+      padding: padding,
+    );
     unawaited(
-      controller.animateCamera(
-        CameraUpdate.position(
-          center: location.position,
-          zoom: zoom,
-          bearing: _tracking == UserLocationTracking.positionAndHeading
-              ? location.heading
-              : null,
-          padding: alignment == null || size == null
-              ? null
-              : trackingPadding(alignment, size),
-        ),
-        animation: CameraAnimation.fly(duration: widget.trackingDuration),
-      ),
+      jump
+          ? controller.moveCamera(update)
+          : controller.animateCamera(
+              update,
+              animation: CameraAnimation.fly(duration: widget.trackingDuration),
+            ),
     );
   }
 
@@ -266,14 +287,16 @@ class _UserLocationLayerState extends State<UserLocationLayer> {
   }
 
   /// Follows the location again when the map changes its size, so that it
-  /// stays at [UserLocationLayer.trackingAlignment].
+  /// stays at [UserLocationLayer.trackingAlignment]. It jumps, so that it
+  /// stays there while the map keeps resizing, for example while a window
+  /// is dragged.
   void _onMapSize(Size size) {
     if (size == _mapSize) return;
     final hadSize = _mapSize != null;
     _mapSize = size;
     if (!hadSize || widget.trackingAlignment == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _follow();
+      if (mounted) _follow(jump: true);
     });
   }
 
