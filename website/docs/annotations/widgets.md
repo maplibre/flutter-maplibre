@@ -76,6 +76,44 @@ widget, so that the layer keeps every widget that is partly on the map.
 To add, remove or alter annotation layers, just use `setState()` like you'd do
 with Flutter widgets.
 
+## Animate a marker
+
+A marker that gets a new `point` moves there and keeps its state. To move it
+smoothly, rebuild the `WidgetLayer` on each frame of an animation with a
+position between the old and the new one. Wrap only the layer in an
+`AnimatedBuilder`, so that the map doesn't rebuild:
+
+```dart linenums="1"
+import 'package:geobase/geobase.dart' show SphericalGreatCircleExtension;
+
+AnimatedBuilder(
+  animation: _animation, // an AnimationController
+  builder: (context, _) => WidgetLayer(
+    markers: [
+      Marker(
+        point: _from.spherical.intermediatePointTo(
+          _to,
+          fraction: _animation.value,
+        ),
+        size: const Size.square(36),
+        child: const Icon(Icons.navigation, size: 36),
+      ),
+    ],
+  ),
+),
+```
+
+Start the animation with `_animation.forward(from: 0)` when a new position
+arrives. The [geobase](https://pub.dev/packages/geobase) package, which
+provides `Geographic`, interpolates along the great circle between two
+positions, which takes the short way, also across the antimeridian. It also
+calculates bearings and destinations. The
+[animated markers example](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/animated_markers_page.dart)
+moves several markers to positions from a simulated live feed this way.
+
+The other annotation layers animate the same way: rebuild them with the
+features at their new positions.
+
 Check out
 the [example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/widget_layer_page.dart)
 if you want to see how things come together.
