@@ -1,21 +1,21 @@
 # Map API: options, events, plugins, camera and queries
 
 - **Network settings are static, on `MapLibreNetwork`, not in
-  `MapOptions`.** The header rules and the URL transform belong to
-  a runtime, and the `OfflineManager` has a runtime of its own, so a per-map
-  option couldn't reach its downloads. `useNetworkSettings()` (`network.dart`,
-  shared with web) applies them to every runtime and again on each change. Headers are the runtime's header
-  rules (glob URL, first match wins) because the C API runs header callbacks
-  synchronously on a library thread, which Dart can't answer. The
-  URL transform is a Dart callback, set only while there is one,
-  as each request then waits for Dart. `offline` is the C library's network
-  status, which is process-wide and outlives the isolate: the first runtime
-  of an isolate reads it and turns `offline` true if the process is offline,
-  so neither a second engine's default nor a hot restart leaves the setting
-  and the process apart; later only changes are set. A change of one setting
-  doesn't send the others to the runtimes again. `offline` has no effect on
-  web, where the browser owns the network. Resource providers are not
-  exposed yet.
+  `MapOptions`.** The request transform and `offline` belong to a runtime,
+  and the `OfflineManager` has a runtime of its own, so a per-map option
+  couldn't reach its downloads. `useNetworkSettings()` (`network.dart`,
+  shared with web) applies them to every runtime and again on each change.
+  `requestTransform` is one asynchronous Dart callback that may change the
+  URL and add headers, because the C API's resource transform waits for an
+  answer to each request; it is set only while there is a callback, as each
+  request then waits for Dart. `offline` picks the C library's network mode
+  (`offline`, otherwise `automatic`, which follows the system's
+  reachability). The mode is process-wide and outlives the isolate: the
+  first runtime of an isolate reads it and turns `offline` true if the
+  process is offline, so neither a second engine's default nor a hot
+  restart leaves the setting and the process apart; later only changes are
+  set. A change of one setting doesn't send the other to the runtimes
+  again. Resource providers are not exposed yet.
 - **Events follow the "Events" rules of the [API guidelines](../../website/docs/contributing/api-guidelines.md).** The
   former `onEvent` took a sealed event, so every new event broke the
   exhaustive switches of apps. An unsubscribed callback costs nothing:
@@ -77,9 +77,14 @@
   altitude with the ground's, so `centerAltitude` and `lookAt` need it off
   there. An update that turned it off by itself would leave the gestures
   floating above the ground afterwards.
+- **The map sets its camera limits itself: a free bearing and a fixed pitch
+  ceiling (`MapOptions.maxPitch`).** mln-rs locks the bearing below zoom 5.5
+  and curves the pitch ceiling with the zoom by default. The map state
+  loosens both before its first style loads, which moves no camera, so the
+  style's camera still applies.
 - **There are no Web Mercator helpers.** geobase's `WGS84.webMercator`
   converts the same way, and `CameraUpdateLookAtExt` uses it.
-- **There is no unwrapped `toLngLat` (`latLngForPixelUnwrapped`).** geobase's
+- **There is no unwrapped `toLngLat` (`latLngsForPixels` with `wrapped` false).** geobase's
   `Geographic` and `GeoBox` wrap every longitude into ±180. Bounds across
   the antimeridian follow `GeoBox.spansAntimeridian` instead: both
   `getVisibleBounds` (from the unwrapped corners) and `visibleBoundsFor`
@@ -142,14 +147,13 @@
   is read, so its first frames already use them. A map can keep global
   state across a style switch, so the new style also resets the keys that the previous
   one set and the options no longer have, once its defaults are read.
-- **The log is static, `MapLibreLog.onMessage`; the state dump is
-  imperative, `MapController.dumpDebugLogs()`.** The C library's log callback belongs to the
+- **The log is static, `MapLibreLog.onMessage`.** The C library's log callback belongs to the
   process, so the log is static like `MapLibreNetwork`, and native clears
   it only when its own isolate set it, so that an engine without a callback
-  keeps another engine's. The dump is an action. `MapLogCategory` follows
+  keeps another engine's. `MapLogCategory` follows
   the C library's log events; an unknown event is `general`, and a new
   value is not breaking, as apps get one message at a time. Left out: the
-  render session's `getCapabilities` (it describes how the plugin moves
+  map's `getRenderCapabilities` (it describes how the plugin moves
   frames, nothing an app can act on). No API is only on web: a feature that
   mln-rs lacks is left out, see `ffi-gaps.md`.
 - **`MapController.takeSnapshot()` captures what the map shows, each
@@ -166,8 +170,8 @@
   test. Flutter cannot rasterize a web map, whose canvas is outside its
   layer tree, so the web renderer asks for a repaint and copies the canvas
   in the task that drew that frame, before the browser shows it: the canvas
-  keeps no drawing buffer, and a session on a web canvas can't read its
-  frames back. A
+  keeps no drawing buffer, and a map attached to a web canvas can't read
+  its frames back. A
   default implementation in `MapLibreMapState` would have wrapped every map
   in a repaint boundary, including the web maps that never draw one, so
   there is no default.

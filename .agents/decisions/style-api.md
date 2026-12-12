@@ -11,7 +11,7 @@
 - **Clustering is an optional `GeoJsonCluster` on `GeoJsonSource`, not a
   separate source type.** Sources are immutable data, so the cluster queries
   live on `MapController` next to the other queries, which call the typed
-  cluster queries of the render session.
+  cluster queries of the map (`getClusterFeatures`).
 - **`setProjection` takes an `Expression<MapProjection>`**, the projection
   definition of the style spec, so a style can interpolate projections by
   zoom. `MapProjection` is a `StyleEnum`. The C API's `ProjectionMode` (axonometric, skew) is a render

@@ -26,7 +26,7 @@ final class OfflineManagerNative implements OfflineManager {
     final manager = OfflineManagerNative._(runtime);
     try {
       await runtime.setEventHandler(
-        mln.RuntimeEventHandler(callback: manager._onEvents),
+        handler: mln.RuntimeEventHandler(callback: manager._onEvents),
       );
     } on Object {
       await runtime.release();
@@ -61,8 +61,10 @@ final class OfflineManagerNative implements OfflineManager {
 
   @override
   Future<OfflineRegion?> getOfflineRegion({required int regionId}) async {
-    final info = await _runtime.getOfflineRegion(regionId);
-    return info?.toOfflineRegion();
+    for (final info in await _runtime.listOfflineRegions()) {
+      if (info.id == regionId) return info.toOfflineRegion();
+    }
+    return null;
   }
 
   @override
@@ -77,9 +79,9 @@ final class OfflineManagerNative implements OfflineManager {
   Future<OfflineRegion> updateRegionMetadata({
     required int regionId,
     required Map<String, Object?> metadata,
-  }) async => (await _runtime.updateOfflineRegionMetadata(
+  }) async => (await _runtime.updateOfflineRegion(
     regionId,
-    encodeRegionMetadata(metadata),
+    mln.OfflineRegionUpdate(metadata: encodeRegionMetadata(metadata)),
   )).toOfflineRegion();
 
   @override
@@ -157,10 +159,12 @@ final class OfflineManagerNative implements OfflineManager {
           final id = started.id;
           await _stopDownload(id);
           download = _downloads[id] = _Download(started, controller);
-          await _runtime.setOfflineRegionObserved(id, _offlineEvents);
-          await _runtime.setOfflineRegionDownloadState(
+          await _runtime.updateOfflineRegion(
             id,
-            mln.OfflineRegionDownloadState.active,
+            mln.OfflineRegionUpdate(
+              observedEvents: _offlineEvents,
+              downloadState: mln.OfflineRegionDownloadState.active,
+            ),
           );
         } on Object catch (error, stackTrace) {
           if (controller.isClosed) return;
@@ -184,13 +188,12 @@ final class OfflineManagerNative implements OfflineManager {
     unawaited(download.controller.close());
     if (_disposed) return;
     try {
-      await _runtime.setOfflineRegionDownloadState(
+      await _runtime.updateOfflineRegion(
         regionId,
-        mln.OfflineRegionDownloadState.inactive,
-      );
-      await _runtime.setOfflineRegionObserved(
-        regionId,
-        mln.RuntimeEventFlag.none,
+        mln.OfflineRegionUpdate(
+          downloadState: mln.OfflineRegionDownloadState.inactive,
+          observedEvents: mln.RuntimeEventFlag.none,
+        ),
       );
     } on mln.MaplibreException {
       // The region was deleted meanwhile, which stopped its download.

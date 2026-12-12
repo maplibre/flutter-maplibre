@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/logging.dart';
@@ -26,7 +28,7 @@ void main() {
 
     final runtime = mln.RuntimeHandle.create();
     final map = runtime.createMap(
-      const mln.MapOptions(
+      const mln.MapCreateOptions(
         initialExtent: mln.LogicalExtent(
           width: 256,
           height: 256,
@@ -35,7 +37,17 @@ void main() {
       ),
     );
     await map.ready;
-    await map.dumpDebugLogs();
+    // A style that can't load logs why.
+    try {
+      await map.setStyle(
+        mln.JsonDocument.url(
+          Uri.file('${Directory.systemTemp.path}/missing_style.json')
+              .toString(),
+        ),
+      );
+    } on mln.MaplibreException {
+      // The load fails, which the log reports.
+    }
     final deadline = DateTime.now().add(const Duration(seconds: 10));
     while (messages.isEmpty && DateTime.now().isBefore(deadline)) {
       await Future<void>.delayed(const Duration(milliseconds: 50));

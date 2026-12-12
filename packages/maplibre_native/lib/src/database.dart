@@ -39,11 +39,6 @@ Future<RuntimeHandle> createRuntime() async {
   final path = await databasePath();
   // Android needs the C library initialized before its first use.
   if (Platform.isAndroid) AndroidPlugin.initialize();
-  _applyNetworkStatus();
-  if (!_listensToStatus) {
-    MapLibreNetwork.changes.addListener(_applyNetworkStatus);
-    _listensToStatus = true;
-  }
   listenToLog();
   final runtime = RuntimeHandle.create(
     options: RuntimeOptions(cachePath: path),
@@ -55,33 +50,4 @@ Future<RuntimeHandle> createRuntime() async {
     rethrow;
   }
   return runtime;
-}
-
-var _listensToStatus = false;
-
-/// The network status of the C library as this isolate last saw or set it,
-/// or null before the isolate first used the library.
-bool? _offline;
-
-/// Sets [MapLibreNetwork.offline] as the network status of the C library,
-/// which applies to every runtime of the process.
-///
-/// The status outlives the isolate: another engine, or this one before a hot
-/// restart, may have set it. So the first call reads it, and if the process
-/// is offline, sets [MapLibreNetwork.offline] to match. Later calls set only
-/// changes.
-void _applyNetworkStatus() {
-  if (_offline == null) {
-    final offline = getNetworkStatus() == NetworkStatus.offline;
-    _offline = offline;
-    if (offline && !MapLibreNetwork.offline) {
-      // The first call comes before the listener, so this sets nothing.
-      MapLibreNetwork.offline = true;
-      return;
-    }
-  }
-  final offline = MapLibreNetwork.offline;
-  if (offline == _offline) return;
-  setNetworkStatus(offline ? NetworkStatus.offline : NetworkStatus.online);
-  _offline = offline;
 }

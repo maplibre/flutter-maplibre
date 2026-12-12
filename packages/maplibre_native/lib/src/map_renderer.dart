@@ -26,23 +26,17 @@ FrameTarget _createTarget(LogicalExtent extent) {
 ///
 /// The [FrameTarget] of each platform decides how frames reach Flutter: see
 /// `createDesktopTarget` (Windows and Linux), `createAndroidTarget`, and
-/// `createDarwinTarget` (iOS and macOS). The renderer drives the session the
-/// same way on every platform: it demands a frame, hands each rendered one to
-/// its target, and demands the next.
+/// `createDarwinTarget` (iOS and macOS). The renderer drives the map the same
+/// way on every platform: it demands a frame, hands each rendered one to its
+/// target, and demands the next.
 final class MapRenderer implements FrameTargetHost {
-  MapRenderer._(
-    this._runtime,
-    this._map,
-    this._session,
-    this._target,
-    this._extent,
-  ) : _scaleFactor = _extent.scaleFactor {
+  MapRenderer._(this._runtime, this._map, this._target, this._extent)
+    : _scaleFactor = _extent.scaleFactor {
     _target.host = this;
   }
 
   final RuntimeHandle _runtime;
   final MapHandle _map;
-  RenderSessionHandle _session;
   final FrameTarget _target;
 
   /// The Flutter texture id to show in a `Texture` widget. It can change
@@ -65,22 +59,22 @@ final class MapRenderer implements FrameTargetHost {
   double _scaleFactor;
 
   /// Serializes frame presentation and target changes, because a frame must
-  /// not be acquired while the session replaces its target.
+  /// not be acquired while the map replaces its target.
   Future<void> _gpuQueue = Future.value();
 
   /// The map, for camera, style, and projection calls.
   MapHandle get map => _map;
 
   /// Queries the features rendered at [geometry], in logical pixels. The
-  /// C API answers asynchronously from the session's latest frame. Finds
-  /// none while the renderer sleeps, see [querySession].
+  /// C API answers asynchronously from the map's latest frame. Finds none
+  /// while the renderer sleeps, see [queryFrame].
   Future<List<RenderedFeature>> queryRenderedFeatures(
     RenderedQueryGeometry geometry, {
     List<String>? layerIds,
     Object? filter,
   }) async =>
-      await querySession(
-        (session) => session.queryRenderedFeatures(
+      await queryFrame(
+        (map) => map.queryRenderedFeatures(
           geometry,
           options: layerIds == null && filter == null
               ? null
@@ -90,14 +84,14 @@ final class MapRenderer implements FrameTargetHost {
       const [];
 
   /// Queries the features that the source [sourceId] loaded for rendering.
-  /// Finds none while the renderer sleeps, see [querySession].
+  /// Finds none while the renderer sleeps, see [queryFrame].
   Future<List<SourceFeature>> querySourceFeatures(
     String sourceId, {
     List<String>? sourceLayerIds,
     Object? filter,
   }) async =>
-      await querySession(
-        (session) => session.querySourceFeatures(
+      await queryFrame(
+        (map) => map.querySourceFeatures(
           sourceId,
           options: sourceLayerIds == null && filter == null
               ? null
@@ -109,24 +103,28 @@ final class MapRenderer implements FrameTargetHost {
       ) ??
       const [];
 
-  /// The session, for queries of its latest frame, such as clusters of a
-  /// GeoJSON source, or null while the renderer sleeps and has none.
-  RenderSessionHandle? get session => _asleep ? null : _session;
+  /// Whether the map renders into the target now, so that queries of its
+  /// latest frame, such as clusters of a GeoJSON source, find anything.
+  /// False while the renderer sleeps.
+  bool get attached => !_asleep;
 
-  /// Asks the session [query], or returns null while the renderer sleeps,
-  /// also when a sleep releases the session before it answers.
-  Future<T?> querySession<T>(
-    Future<T> Function(RenderSessionHandle session) query,
-  ) async {
-    final session = this.session;
-    if (session == null) return null;
+  /// Asks [query] of the map's latest frame, or returns null while the
+  /// renderer sleeps, also when a sleep detaches the target before the map
+  /// answers.
+  Future<T?> queryFrame<T>(Future<T> Function(MapHandle map) query) async {
+    if (_asleep) return null;
+    final attachment = _attachment;
     try {
-      return await query(session);
+      return await query(_map);
     } on Object {
-      if (_asleep || !identical(session, _session)) return null;
+      if (_asleep || attachment != _attachment) return null;
       rethrow;
     }
   }
+
+  /// Counts the attaches, so that a query knows whether the target it asked
+  /// was detached meanwhile.
+  var _attachment = 0;
 
   @override
   bool get disposed => _disposed;
@@ -138,24 +136,23 @@ final class MapRenderer implements FrameTargetHost {
   /// Receives every runtime event the map queues.
   void Function(RuntimeEvent event)? onEvent;
 
-  /// Receives the projection and render result of each frame once
+  /// Receives the view converter and render result of each frame once
   /// Flutter can show it, so overlays can follow what is on screen rather than
   /// the latest camera, which the map image reaches a frame or two later. The
-  /// projection converts for the view the frame drew, and the receiver owns
+  /// converter converts for the view the frame drew, and the receiver owns
   /// it.
   ///
   /// On Windows, Linux, iOS, and macOS Flutter shows the frame in its next
   /// frame. On Android the frame went to the Surface, and Flutter takes the
   /// newest image there, which is nearly always the same one.
-  void Function(MapProjectionHandle projection, RenderFrameResult frame)?
+  void Function(ViewConverterHandle converter, RenderFrameResult frame)?
   onFrameShown;
 
   /// Creates a renderer of [extent] whose map queues the events of
   /// [eventMask] and draws CJK ideographs, kana and Hangul with the system's
   /// fonts if [localIdeographs], or the style's glyphs otherwise. [setUp]
   /// submits the map's first commands, such as its camera and style, which
-  /// the map runs once it is created and before the session renders its
-  /// first frame.
+  /// the map runs once it is created and before it renders its first frame.
   /// Tests can render into the target that [createTarget] creates instead of
   /// the platform's.
   static Future<MapRenderer> create({
@@ -164,7 +161,7 @@ final class MapRenderer implements FrameTargetHost {
     RuntimeEventFlag? eventMask,
     Future<void> Function(MapHandle map)? setUp,
     void Function(RuntimeEvent event)? onEvent,
-    void Function(MapProjectionHandle projection, RenderFrameResult frame)?
+    void Function(ViewConverterHandle converter, RenderFrameResult frame)?
     onFrameShown,
     @visibleForTesting FrameTarget Function(LogicalExtent extent)? createTarget,
   }) async {
@@ -179,18 +176,17 @@ final class MapRenderer implements FrameTargetHost {
     final early = <RuntimeEvent>[];
     RuntimeHandle? runtime;
     MapHandle? map;
-    final RenderSessionHandle session;
     try {
       runtime = await createRuntime();
       await runtime.setEventHandler(
-        RuntimeEventHandler(
+        handler: RuntimeEventHandler(
           callback: (events) => renderer?._started ?? false
               ? renderer!._onEvents(events)
               : early.addAll(events),
         ),
       );
       map = runtime.createMap(
-        MapOptions(
+        MapCreateOptions(
           initialExtent: extent,
           eventMask: eventMask,
           localIdeographsEnabled: localIdeographs,
@@ -198,15 +194,14 @@ final class MapRenderer implements FrameTargetHost {
       );
       // Commands run once the map is created, so they need not wait for it.
       await Future.wait([map.ready, ?setUp?.call(map)]);
-      session = target.attach(
-        map,
-        extent,
-        Wake(callback: () => renderer?._drainFrames()),
-      );
       try {
-        await session.ready;
+        await target.attach(
+          map,
+          extent,
+          Wake(callback: () => renderer?._drainFrames()),
+        );
       } on Object {
-        await target.endSession(session);
+        await _detachQuietly(target, map);
         rethrow;
       }
     } on Object {
@@ -216,7 +211,7 @@ final class MapRenderer implements FrameTargetHost {
       rethrow;
     }
 
-    return renderer = MapRenderer._(runtime, map, session, target, extent)
+    return renderer = MapRenderer._(runtime, map, target, extent)
       ..onEvent = onEvent
       ..onFrameShown = onFrameShown
       .._early = early
@@ -263,7 +258,7 @@ final class MapRenderer implements FrameTargetHost {
         await onGpuQueue(() async {
           // A sleeping renderer takes the extent when it wakes.
           if (_disposed || _asleep) return;
-          await _target.resize(_session, extent);
+          await _target.resize(_map, extent);
           _scaleFactor = extent.scaleFactor;
         });
       }
@@ -274,7 +269,7 @@ final class MapRenderer implements FrameTargetHost {
     }
   }
 
-  /// Whether the renderer stops demanding frames. The map, its session and
+  /// Whether the renderer stops demanding frames. The map, its target and
   /// the texture stay, and the texture keeps the last frame. A demand that is
   /// already armed still renders one more frame. On resume, the next frame
   /// shows the map's latest update. A woken renderer renders until its first
@@ -287,7 +282,7 @@ final class MapRenderer implements FrameTargetHost {
     if (!paused) demandFrame();
   }
 
-  /// Whether the session is released and the texture given up, see
+  /// Whether the target is detached and the texture given up, see
   /// [setAsleep].
   var _asleep = false;
 
@@ -341,10 +336,11 @@ final class MapRenderer implements FrameTargetHost {
   /// Puts the map to sleep while the app is hidden, or wakes it; the last
   /// call wins however the transitions queued before it interleave.
   ///
-  /// Asleep, the session is released, which frees the renderer's GPU memory,
+  /// Asleep, the target is detached, which frees the renderer's GPU memory,
   /// the target gives up its texture where the platform keeps memory for it,
-  /// and [session] is null; the map keeps its style, sources and camera.
-  /// Awake again, a new session renders the map's loaded data, under a new
+  /// and [attached] is false; the map keeps its style, sources and camera.
+  /// Awake again, the target attaches and renders the map's loaded data,
+  /// under a new
   /// [textureId] on iOS and macOS, and renders even while [paused] until its
   /// first complete frame. A wake that fails is logged to [MapLibreLog] and
   /// leaves the renderer asleep, and the next wake tries again. See "A map
@@ -360,42 +356,34 @@ final class MapRenderer implements FrameTargetHost {
     if (_wantAsleep) {
       _asleep = true;
       _pendingToken = null;
+      await _turnOffPlacementTransitions();
       try {
-        await _target.endSession(_session);
+        await _target.detach(_map);
       } on Object catch (error) {
-        _logError('releasing the render session failed: $error');
+        _logError('detaching the render target failed: $error');
       }
       _target.releaseTexture();
-      await _turnOffPlacementTransitions();
       return;
     }
     final extent = this.extent;
-    RenderSessionHandle? session;
     try {
       _target.restoreTexture();
-      session = _target.attach(_map, extent, Wake(callback: _drainFrames));
-      await session.ready;
+      await _target.attach(_map, extent, Wake(callback: _drainFrames));
       // A target takes only the logical size, and the map keeps the scale
       // factor it had, so a scale factor that changed during the sleep needs
       // a resize.
       if (extent.scaleFactor != _scaleFactor) {
-        await _target.resize(session, extent);
+        await _target.resize(_map, extent);
       }
     } on Object catch (error) {
       _logError('waking the map failed: $error');
-      if (session != null) {
-        try {
-          await _target.endSession(session);
-        } on Object {
-          // The session never rendered.
-        }
-      }
+      await _detachQuietly(_target, _map);
       _target.releaseTexture();
       // Asleep is where the renderer is, so the next wake tries again.
       _wantAsleep = true;
       return;
     }
-    _session = session;
+    _attachment++;
     _extent = extent;
     _scaleFactor = extent.scaleFactor;
     _pendingExtent = null;
@@ -405,59 +393,61 @@ final class MapRenderer implements FrameTargetHost {
     demandFrame();
   }
 
-  static void _logError(String message) =>
-      logError(MapLogCategory.setup, message);
-
-  /// Counts the changes of the style's transition options, see
-  /// [transitionOptionsSet].
-  var _transitionGeneration = 0;
-
-  /// The transition options that the woken map's first idle restores, and
-  /// the [_transitionGeneration] they were read at, see
-  /// [_turnOffPlacementTransitions].
-  (int, StyleTransitionOptions)? _placementRestore;
-
-  /// Tells the renderer that the style's transition options change, before
-  /// the map gets them, so it leaves them as they are then: the app set them,
-  /// or a newer style brings its own.
-  void transitionOptionsSet() => _transitionGeneration++;
-
-  /// Turns placement transitions off while the map sleeps, so that its woken
-  /// session shows the labels with the rest of the map; see `ffi-gaps.md`.
-  /// The write follows the read only if the options did not change
-  /// meanwhile, and a change after it wins by order.
-  Future<void> _turnOffPlacementTransitions() async {
-    final generation = _transitionGeneration;
-    // Still off since an earlier sleep.
-    if (_placementRestore?.$1 == generation) return;
-    _placementRestore = null;
+  /// Detaches [target] from [map] after an attach that failed, which leaves
+  /// the map failed until it detaches.
+  static Future<void> _detachQuietly(FrameTarget target, MapHandle map) async {
     try {
-      final options = await _map.getStyleTransitionOptions();
-      if (generation != _transitionGeneration ||
-          options.enablePlacementTransitions == false) {
-        return;
-      }
-      final off = _map.setStyleTransitionOptions(
-        options.copyWith(enablePlacementTransitions: false),
-      );
-      _placementRestore = (generation, options);
-      await off;
+      await target.detach(map);
     } on Object {
-      // A map without a loaded style has no labels to place yet.
+      // The target never attached.
     }
   }
 
-  /// Writes the transition options back as they were before the sleep, once
-  /// the woken map is idle, unless they changed since they were read: they
-  /// are then still the ones the sleep wrote, so no read is needed, and a
-  /// change after the write wins by order.
+  static void _logError(String message) =>
+      logError(MapLogCategory.setup, message);
+
+  /// Whether the app wants label placement transitions, see
+  /// [setPlacementTransitions].
+  var _placementTransitions = true;
+
+  /// Whether placement transitions are off for a sleep, until the woken map
+  /// is idle; see [_turnOffPlacementTransitions].
+  var _placementOff = false;
+
+  /// Switches label placement transitions on or off, a setting of the map
+  /// that styles leave as it is. While the renderer sleeps and until the
+  /// woken map is idle, they stay off and turn to [enabled] then.
+  Future<void> setPlacementTransitions({required bool enabled}) async {
+    if (enabled == _placementTransitions) return;
+    _placementTransitions = enabled;
+    if (_placementOff) return;
+    await _map.setOptions(MapOptions(enablePlacementTransitions: enabled));
+  }
+
+  /// Turns placement transitions off while the map sleeps, so that the woken
+  /// map shows the labels with the rest of the map; see `ffi-gaps.md`.
+  Future<void> _turnOffPlacementTransitions() async {
+    if (_placementOff) return;
+    _placementOff = true;
+    if (!_placementTransitions) return;
+    try {
+      await _map.setOptions(
+        const MapOptions(enablePlacementTransitions: false),
+      );
+    } on Object catch (error) {
+      _logError('turning placement transitions off failed: $error');
+    }
+  }
+
+  /// Turns placement transitions back to what the app wants, once the woken
+  /// map is idle.
   void _restorePlacementTransitions() {
-    final restore = _placementRestore;
-    if (restore == null || _asleep) return;
-    _placementRestore = null;
-    final (generation, options) = restore;
-    if (generation != _transitionGeneration) return;
-    _map.discarding.setStyleTransitionOptions(options);
+    if (!_placementOff || _asleep) return;
+    _placementOff = false;
+    if (!_placementTransitions) return;
+    _map.discarding.setOptions(
+      const MapOptions(enablePlacementTransitions: true),
+    );
   }
 
   /// Arms a demand that renders the map's next update, and waits for one
@@ -473,38 +463,65 @@ final class MapRenderer implements FrameTargetHost {
     }
     final token = _nextToken++;
     _pendingToken = token;
-    _session.demandFrame(FrameDemand(flags: _target.demandFlags, token: token));
+    try {
+      _map.demandFrame(FrameDemand(flags: _target.demandFlags, token: token));
+    } on MaplibreException catch (error) {
+      // Rendering failed before the demand, which the next drain reports.
+      _pendingToken = null;
+      _recover('a frame demand failed: $error');
+    }
   }
 
   void _drainFrames() {
     if (_disposed || _asleep) return;
-    final session = _session;
+    final attachment = _attachment;
     RenderFrameResult? result;
-    for (final candidate in session.drainFrameResults()) {
+    for (final candidate in _map.drainFrameResults()) {
       if (candidate.token == _pendingToken) result = candidate;
     }
     if (result == null) return;
     _pendingToken = null;
     if (result.disposition == RenderResult.rendered) {
       final frame = result;
-      unawaited(onGpuQueue(() => _present(session, frame)));
+      unawaited(onGpuQueue(() => _present(attachment, frame)));
     } else if (result.disposition == RenderResult.targetNotReady) {
       Timer(const Duration(milliseconds: 16), demandFrame);
+    } else if (result.disposition == RenderResult.failed) {
+      _recover(_map.getRenderFailure());
     } else {
       demandFrame();
     }
   }
 
-  /// Hands the latest frame of [session] to Flutter through the target, then
-  /// demands the next one. A session that a sleep released meanwhile
-  /// presents nothing.
-  Future<void> _present(
-    RenderSessionHandle session,
-    RenderFrameResult result,
-  ) async {
+  /// Whether a recovery from a render failure is queued, see [_recover].
+  var _recovering = false;
+
+  /// Detaches the failed target and attaches it again, as a sleep and a wake
+  /// do, after the map reported a render failure such as a lost GPU device.
+  /// The failure goes to [MapLibreLog].
+  void _recover(String failure) {
+    if (_recovering || _disposed || _asleep) return;
+    _recovering = true;
+    _logError('rendering failed, attaching the target again: $failure');
+    unawaited(
+      onGpuQueue(() async {
+        _recovering = false;
+        if (_disposed || _asleep || _wantAsleep) return;
+        _wantAsleep = true;
+        await _settle();
+        _wantAsleep = false;
+        await _settle();
+      }),
+    );
+  }
+
+  /// Hands the latest frame of the map to Flutter through the target, then
+  /// demands the next one. A frame of an [attachment] that a sleep detached
+  /// meanwhile presents nothing.
+  Future<void> _present(int attachment, RenderFrameResult result) async {
     try {
-      if (_disposed || _asleep || !identical(session, _session)) return;
-      if (!await _target.present(session) || _disposed) return;
+      if (_disposed || _asleep || attachment != _attachment) return;
+      if (!await _target.present(_map) || _disposed) return;
       if (result.mode == RenderMode.full) _owesCompleteFrame = false;
       _showFrame(result);
     } on Object catch (error) {
@@ -514,17 +531,17 @@ final class MapRenderer implements FrameTargetHost {
     }
   }
 
-  /// Hands [frame] and the projection of the view it drew to [onFrameShown]
+  /// Hands [frame] and the converter of the view it drew to [onFrameShown]
   /// once the frame reached Flutter.
   void _showFrame(RenderFrameResult frame) {
     final onFrameShown = this.onFrameShown;
     if (_disposed || onFrameShown == null) return;
-    onFrameShown(_map.projectionCreate(view: frame.view), frame);
+    onFrameShown(_map.viewConverterCreate(view: frame.view), frame);
   }
 
   void _onEvents(List<RuntimeEvent> events) {
     if (_disposed) return;
-    if (_placementRestore != null &&
+    if (_placementOff &&
         !_asleep &&
         events.any((event) => event.type == RuntimeEventType.mapIdle)) {
       unawaited(onGpuQueue(() async => _restorePlacementTransitions()));
@@ -534,13 +551,13 @@ final class MapRenderer implements FrameTargetHost {
     events.forEach(onEvent);
   }
 
-  /// Releases the session, map, runtime, and texture.
+  /// Detaches the target and releases the map, runtime, and texture.
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
-    // A frame in presentation is released before the session goes.
+    // A frame in presentation is released before the target detaches.
     await _gpuQueue;
-    if (!_asleep) await _target.endSession(_session);
+    if (!_asleep) await _detachQuietly(_target, _map);
     await _map.release();
     await _runtime.release();
     _target.dispose();

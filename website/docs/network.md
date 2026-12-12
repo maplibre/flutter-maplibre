@@ -1,6 +1,6 @@
 ---
 icon: lucide/globe
-description: 'Request headers, URL transforms and an offline switch for the styles, tiles and other resources that maps load.'
+description: 'Request headers, URLs and an offline switch for the styles, tiles and other resources that maps load.'
 ---
 
 # Network
@@ -11,58 +11,31 @@ exist and the ones created later, and to the downloads of the
 [`OfflineManager`](offline.md). A change reaches the requests that follow it;
 resources that are already loaded or cached stay as they are.
 
-## Request headers
+## Request transform
 
-`requestHeaders` sends extra HTTP headers, for example an API key for your
-own tile server:
-
-```dart
-MapLibreNetwork.requestHeaders = [
-  RequestHeaders(
-    {'Authorization': 'Bearer $token'},
-    url: 'https://tiles.example.com/**',
-  ),
-  RequestHeaders(
-    {'X-Client': 'my-app'},
-    kinds: {MapResourceKind.style},
-  ),
-];
-```
-
-The first entry that matches a request adds its headers, and no other. An
-entry matches when the whole URL, query included, matches its glob `url` and
-the request is of one of its `kinds` (every kind by default):
-
-| Pattern | Matches                                    |
-|---------|--------------------------------------------|
-| `*`     | Any characters except `/`                  |
-| `**`    | Any characters                             |
-| `?`     | One character except `/`                   |
-| `\`     | Makes the next character match only itself |
-
-A `User-Agent` header replaces the map's own, except on web, where the
-browser sets it. Headers that the HTTP client manages, such as `Host` or
-`Range`, can't be set. On web, a cross-origin request with custom headers needs the
-server to allow them (a CORS preflight).
-
-## URL transform
-
-`urlTransform` rewrites the URL of each request before it is sent, for
-example to add a key as a query parameter or to point a style at another
-server:
+`requestTransform` changes the requests before they are sent: it can load
+another URL, for example with a key as a query parameter, and add HTTP
+headers, for example an API key for your own tile server:
 
 ```dart
-MapLibreNetwork.urlTransform = (url, kind) {
-  if (kind == MapResourceKind.tile && url.startsWith('https://tiles.example.com/')) {
-    return '$url?key=$apiKey';
-  }
-  return url;
+MapLibreNetwork.requestTransform = (url, kind) {
+  if (!url.startsWith('https://tiles.example.com/')) return null;
+  return RequestChange(
+    url: kind == MapResourceKind.tile ? '$url?key=$apiKey' : null,
+    headers: {'Authorization': 'Bearer $token'},
+  );
 };
 ```
 
-Return the URL unchanged to keep it. The transform runs for every request, so
-keep it fast. If it throws, the error goes to `FlutterError.onError` and the
-request keeps its URL. Request headers match the transformed URL.
+Return null to send a request as it is, and leave `url` null to keep its
+URL. The transform may be asynchronous, for example to refresh an access
+token, but every request waits for it, so answer quickly. If it throws, the
+error goes to `FlutterError.onError` and the request goes out as it is.
+
+A `User-Agent` header replaces the map's own, except on web, where the
+browser sets it. Headers that the HTTP client manages, such as `Host` or
+`Range`, can't be set. On web, a cross-origin request with custom headers
+needs the server to allow them (a CORS preflight).
 
 ## Offline
 
@@ -80,7 +53,6 @@ Requests for other resources, and offline region downloads, wait and start
 once `offline` is false again. The setting applies to the whole app process,
 also to the maps of other Flutter engines, and outlives a hot restart: when
 the first map or `OfflineManager` of an engine starts while the process is
-offline, `offline` turns true to match. Not on web, where it has no effect.
+offline, `offline` turns true to match.
 
-`MapLibreNetwork.reset()` removes the headers and the transform and goes
-online again.
+`MapLibreNetwork.reset()` removes the transform and goes online again.

@@ -1,6 +1,6 @@
 ---
 icon: lucide/bug
-description: 'The map log in Dart, and a dump of the map state for bug reports.'
+description: 'The map log in Dart, for app logs and bug reports.'
 ---
 
 # Debugging
@@ -24,22 +24,3 @@ Each `MapLogMessage` has a `severity`, a `category` such as `httpRequest` or
 status. The messages still go to the platform's log too. The setting is
 static, as the log belongs to the whole app process. Errors also reach
 [`onError`](events.md).
-
-## Dump the map state
-
-`MapController.dumpDebugLogs()` logs the internal state of a map and its
-renderer to the map log. The future completes once the map ran the dump, and
-the messages arrive shortly after, so keep `onMessage` set and attach what it
-collected to a bug report:
-
-```dart
-// At app start: keep the latest messages.
-final mapLog = Queue<MapLogMessage>();
-MapLibreLog.onMessage = (message) {
-  mapLog.add(message);
-  if (mapLog.length > 500) mapLog.removeFirst();
-};
-
-// When the user reports a bug.
-await controller.dumpDebugLogs();
-```

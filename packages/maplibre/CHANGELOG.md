@@ -3,7 +3,7 @@
 ### Breaking Changes
 
 - Android, iOS, macOS, Windows and Linux render with mln-rs through
-  maplibre-native-ffi 0.202612.2. The `maplibre_native_ffi` backend user
+  maplibre-native-ffi 0.202612.3. The `maplibre_native_ffi` backend user
   define is gone. See the
   [migration guide](https://maplibre.org/flutter-maplibre/docs/migrate/upgrade-from-v0.4.x/).
 - `MapDebugOverlays.renderingStats` and `OfflineTileCountLimitException` were
@@ -27,6 +27,11 @@
   `MapLibreMapState.gestureDetector`.
 - `StyleLayers.move`, `StyleLayer.moveBelow` and `StyleController.batch`
   return a `Future` that completes once the map made the changes.
+- `MapLibreNetwork.requestTransform` with `RequestChange` replaces
+  `requestHeaders` and `urlTransform`: one callback, which may be
+  asynchronous, changes the URL and headers of each request.
+- `MapController.dumpDebugLogs()` and the `shader`, `jni` and `android`
+  values of `MapLogCategory` were removed.
 
 ### Features
 
@@ -54,7 +59,12 @@
 - `QueryGeometry.line` queries the features along a line.
 - A two-finger tap zooms out (`MapGestures.twoFingerTap`), and a map in a
   scroll view keeps its drags and scroll wheel zooms.
-- `RequestHeaders` can set `User-Agent`. Not on web.
+- A request transform can set `User-Agent` (not on web) and refresh a token
+  asynchronously.
+- `MapLibreNetwork.offline` works on web, and maps go back online when the
+  device does.
+- A turn gesture slows down near north, and a drag or fling past `maxBounds`
+  rubber-bands and springs back.
 - `style.layers.get<T>()` and `style.sources.get<T>()` return a layer or
   source of a type.
 - Style changes that the map rejects, such as a layer property or feature
@@ -62,12 +72,15 @@
 - The style API follows the style spec of mln-rs: `Expression.pitch`,
   `bearing`, `interpolateOklch` and `interpolateOklab`,
   `FillStyleLayer.roundedCornerDistance`, `RasterStyleLayer.layerBlend`,
-  more blend modes and `VectorSource.sparse`.
+  more blend modes, `VectorSource.sparse` and the roof properties of
+  `FillExtrusionStyleLayer`.
 
 ### Bug Fixes
 
 - `MapController.getVisibleBounds` of a view across the antimeridian spans
   it instead of almost the whole world.
+- A map whose renderer fails, for example after a GPU reset, attaches its
+  render target again instead of freezing.
 - A map fills its whole area after the screen's pixel ratio changes, such as
   the first map of an Android app
   ([#726](https://github.com/maplibre/flutter-maplibre/issues/726)).

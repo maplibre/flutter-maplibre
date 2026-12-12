@@ -6,38 +6,37 @@
   the move. Hit testing of annotation layers therefore ranks hits by the
   index in `style.layers`, and the integration test checks the order by
   color.
-- A new render session can't take over the symbol placement of the one
-  before it: MapLibre Native keeps placement in the renderer, and the C API
-  has no way to hand it over or to place a session's first labels without a
-  fade. So a map that wakes from sleep (see `architecture.md`) placed every
+- A newly attached target can't take over the symbol placement of the
+  one before it: MapLibre Native keeps placement in the renderer, and the C
+  API has no way to hand it over or to place the first labels without a
+  fade. So a map that wakes from sleep (see `architecture.md`) places every
   label as if its tile had just loaded and, with placement transitions on,
-  faded the labels in after the rest of the map. The renderer turns
-  placement transitions off when the map goes to sleep, with the duration
-  and delay it read (the C API sets every option a call leaves out to its
-  default), and writes the options it read back at the woken map's first
-  idle, on its GPU queue. `StyleControllerNative` reports every change of
-  the options before the map gets it (`setPlacementTransitions`,
-  `setTransition`, a newer style), and the renderer writes only if none
-  came since its read, right after the check, so an app call after it wins
-  by order. Remove this once a new session can keep the placement or place
-  without fading.
+  fades the labels in after the rest of the map. The renderer turns
+  placement transitions off (`MapOptions.enablePlacementTransitions`, a host
+  setting apart from the style's `transition`) before the map goes to
+  sleep, and on again at the woken map's first idle, unless
+  `setPlacementTransitions` turned them off meanwhile. Remove this once a
+  new target can keep the placement or place without fading.
 - MapLibre Native moves to the style's camera on load only while no camera
-  change happened, and `mln_map_set_bounds` counts as one (it always passes
-  bounds, even `unbounded`). The C API has no getter for the style's camera.
+  change happened, and `MapHandle.setOptions` with bounds counts as one (it
+  passes bounds even for `unbounded`). The C API has no getter for the style's camera.
   So a map without `MapOptions.initCamera` sets its camera constraints after
   the first style loaded, and frames before that are unconstrained.
 - `maplibre_native_ffi` has no call to change the tiles or the TileJSON URL of
   raster, raster DEM and vector sources. `StyleControllerNative` removes the
   layers that use the source, swaps the source and adds the layers back at
-  their positions, in one command group. `getStyleSource` is lossy (no
-  inline tiles or GeoJSON data), so sources are read from
-  `getLoadedStyleJson` instead.
+  their positions, in one command group. `getStyleSourceJson` and
+  `listStyleSources` are lossy (no inline tiles or GeoJSON data), so sources
+  are read from `getLoadedStyleJson` instead.
+- `listStyleSources` reports the attribution of a TileJSON source, but the
+  default zoom range and world bounds instead of the TileJSON's, so
+  `refreshAttributions` takes only the attribution from it.
 - `getLoadedStyleJson` returns the style document as it was parsed, so it only
   fills the cache on load.
 - Feature queries on native don't return layers in their order, and layers with
   the same layout share one symbol placement. So the tests check the order of
   layers through symbol placement, with icons of slightly different sizes.
-- `MapHandle.setStyleUrl` and `setStyleJson` complete once the style
+- `MapHandle.setStyle` completes once the style
   document parsed, and fail when it doesn't load. The map state only submits
   the style and doesn't wait: later commands run after it anyway, a failure
   reaches `onError` through the loading failed event, and a newer style

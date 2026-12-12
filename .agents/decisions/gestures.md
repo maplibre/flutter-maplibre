@@ -180,7 +180,10 @@
   pointer; a box takes the focus for Escape even without `keyboard`), and the keys move a map that a mouse click focused, as in GL
   JS: arrows pan 100 px, `+` and `-` zoom one level (two with Shift), Shift
   + left and right rotate 15° and Shift + up and down tilt 10°. A touch
-  doesn't focus the map, so it doesn't close the on-screen keyboard.
+  doesn't focus the map, so it doesn't close the on-screen keyboard. A turn
+  slows down within 12° of north (the recognizer's north detent), and a
+  drag or fling past `maxBounds` or the edge of the world rubber-bands up
+  to 120 px and springs back on release; camera calls keep to the limits.
 - **A pinch rotates only after its fingers travel
   `MapGestures.rotateThreshold` logical pixels (default 25) along their
   circle**, the recognizer's `pinchRotateThreshold`, as GL JS; zoom and pan

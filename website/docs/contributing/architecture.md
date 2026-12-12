@@ -94,8 +94,8 @@ flowchart TB
     Plugin -- "texture registry" --> Tex
 ```
 
-1. `MapRenderer` owns the map and its render session in the C library, and
-   asks for a frame whenever the map changed.
+1. `MapRenderer` owns the map in the C library, attaches it to the render
+   target of the platform and asks for a frame whenever the map changed.
 2. mln-rs renders the frame on its own thread into the render target
    of the platform.
 3. The `FrameTarget` of the platform hands the frame to its plugin, which

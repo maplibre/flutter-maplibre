@@ -123,12 +123,20 @@ RuntimeHandle createRuntime({RuntimeOptions? options}) {
   );
 }
 
-/// Sets the log callback of the library.
-void setLogCallback(LogHandler handler) =>
-    _call(mlnModule, 'setLogCallback', [encodeLogHandler(handler)]);
+/// Sets the log callback of the library, or clears it without [handler].
+void setLogCallback({LogHandler? handler}) => _call(
+  mlnModule,
+  'setLogCallback',
+  [if (handler != null) encodeLogHandler(handler)],
+);
 
-/// Clears the log callback of the library.
-void clearLogCallback() => _call(mlnModule, 'clearLogCallback', []);
+/// Reads whether the library may use the network, and how it decides.
+NetworkState getNetworkState() =>
+    decodeNetworkState(_call(mlnModule, 'getNetworkState', []));
+
+/// Sets how the library decides whether it may use the network.
+void setNetworkMode(NetworkMode mode) =>
+    _call(mlnModule, 'setNetworkMode', [mode.rawValue.toJS]);
 
 /// A GPU device; on the web the runtime creates its own.
 final class GpuDeviceHandle {
@@ -138,7 +146,7 @@ final class GpuDeviceHandle {
   final JSObject js;
 }
 
-/// A frame acquired from a render session; not used on the web.
+/// A frame acquired from a map; not used on the web.
 final class AcquiredFrameHandle {
   AcquiredFrameHandle._(this.js);
 
@@ -155,7 +163,7 @@ final class RegistryHandle {}
 /// A resource request; not used on the web.
 final class ResourceRequestHandle {}
 
-/// A request that a resource transform answers with the URL to load.
+/// A request that a resource transform answers with the changes to make.
 final class ResourceTransformRequestHandle {
   /// Wraps the JS handle of a request.
   ResourceTransformRequestHandle.fromJs(this.js);
@@ -163,15 +171,20 @@ final class ResourceTransformRequestHandle {
   /// The JS handle.
   final JSObject js;
 
-  /// Answers the request with the URL to load instead.
-  void complete(String url) => _call(js, 'complete', [url.toJS]);
+  /// Answers the request with the changes to make to it, or sends it as it
+  /// is without [response].
+  void complete({ResourceTransformResponse? response}) => _call(
+    js,
+    'complete',
+    [if (response != null) encodeResourceTransformResponse(response)],
+  );
 
   /// Fails the request without sending it.
   void fail(ResourceTransformError error) =>
       _call(js, 'fail', [encodeResourceTransformError(error)]);
 
-  /// Releases the request, which fails it without an answer.
-  void release() => _call(js, 'release', []);
+  /// Disposes of the request, which fails it without an answer.
+  void dispose() => _call(js, 'dispose', []);
 }
 
 /// Whether a runtime is released.
@@ -183,12 +196,6 @@ extension RuntimeHandleClosed on RuntimeHandle {
 /// The asynchronous readiness of a map.
 extension MapHandleReady on MapHandle {
   /// Completes once the map can render.
-  Future<void> get ready => _await(js['ready']);
-}
-
-/// The asynchronous readiness of a render session.
-extension RenderSessionHandleReady on RenderSessionHandle {
-  /// Completes once the session renders to its target.
   Future<void> get ready => _await(js['ready']);
 }
 

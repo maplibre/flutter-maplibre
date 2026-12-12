@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
@@ -30,95 +32,59 @@ enum MapResourceKind {
   image,
 }
 
-/// Rewrites the URL of a request before a map sends it.
+/// Changes a request before a map sends it: the URL to load instead, and
+/// headers to send with it. Return null to send the request as it is.
 ///
-/// Return [url] to keep it. Runs for every request of every map, so return
-/// quickly.
+/// Runs for every request of every map and of the [OfflineManager], and the
+/// request waits for it, so answer quickly. It may be asynchronous, for
+/// example to refresh an access token.
 ///
 /// {@category Network}
-typedef UrlTransform = String Function(String url, MapResourceKind kind);
+typedef RequestTransform = FutureOr<RequestChange?> Function(
+  String url,
+  MapResourceKind kind,
+);
 
-/// HTTP headers to send with the requests whose URL matches [url].
+/// What a [RequestTransform] changes about a request.
 ///
 /// {@category Network}
 @immutable
-class RequestHeaders {
-  /// Sends [headers] with the requests whose URL matches the glob [url], of
-  /// the [kinds] given or of every kind.
-  const RequestHeaders(this.headers, {this.url = '**', this.kinds});
+class RequestChange {
+  /// Loads [url] instead of the request's URL, if given, and sends
+  /// [headers] with the request.
+  const RequestChange({this.url, this.headers = const {}});
+
+  /// The URL to load instead, or null to keep the request's URL.
+  final String? url;
 
   /// The headers to send, by name.
   ///
-  /// Header names ignore letter case. `User-Agent` replaces the map's own,
-  /// except on web, where the browser sets it. Headers that the HTTP client
-  /// manages, such as `Host` or `Range`, can't be set. On web, the browser
-  /// asks the server for permission (a CORS preflight) before a cross-origin
-  /// request with custom headers.
+  /// Header names ignore letter case. `User-Agent` and `Accept` replace the
+  /// map's own, except on web, where the browser sets the user agent.
+  /// Headers that the HTTP client manages, such as `Host` or `Range`, can't
+  /// be set, and a redirect to another origin drops the headers. On web, the
+  /// browser asks the server for permission (a CORS preflight) before a
+  /// cross-origin request with custom headers, and a request with custom
+  /// headers fails if the server redirects it.
   final Map<String, String> headers;
-
-  /// The glob pattern that the whole request URL, query included, must match.
-  ///
-  /// `*` matches any characters except `/`, `**` any characters, and `?` one
-  /// character except `/`. `\` makes the next character match only itself.
-  /// For example, `https://*.example.com/tiles/**` matches every URL under
-  /// `/tiles/` on each subdomain of `example.com`. Defaults to `**`, every
-  /// URL.
-  final String url;
-
-  /// The kinds of resource to send the headers with, or null for every kind.
-  /// An empty set matches no request.
-  final Set<MapResourceKind>? kinds;
-
-  /// The patterns of the [url]s, as regular expressions.
-  static final _patterns = <String, RegExp>{};
-
-  /// Whether a request for [requestUrl] of [kind] gets these headers.
-  bool matches(String requestUrl, MapResourceKind kind) =>
-      (kinds?.contains(kind) ?? true) &&
-      _patterns.putIfAbsent(url, () => _globToRegExp(url)).hasMatch(requestUrl);
-
-  static RegExp _globToRegExp(String glob) {
-    final pattern = StringBuffer('^');
-    for (var i = 0; i < glob.length; i++) {
-      final char = glob[i];
-      switch (char) {
-        case r'\' when i + 1 < glob.length:
-          pattern.write(RegExp.escape(glob[++i]));
-        case '*' when i + 1 < glob.length && glob[i + 1] == '*':
-          pattern.write('.*');
-          i++;
-        case '*':
-          pattern.write('[^/]*');
-        case '?':
-          pattern.write('[^/]');
-        default:
-          pattern.write(RegExp.escape(char));
-      }
-    }
-    pattern.write(r'$');
-    return RegExp(pattern.toString(), dotAll: true);
-  }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is RequestHeaders &&
+      other is RequestChange &&
           url == other.url &&
-          setEquals(kinds, other.kinds) &&
           mapEquals(headers, other.headers);
 
   @override
   int get hashCode => Object.hash(
     url,
-    kinds == null ? null : Object.hashAllUnordered(kinds!),
     Object.hashAllUnordered(
       headers.entries.map((e) => Object.hash(e.key, e.value)),
     ),
   );
 
   @override
-  String toString() =>
-      'RequestHeaders($headers, url: $url, kinds: ${kinds?.toList()})';
+  String toString() => 'RequestChange(url: $url, headers: $headers)';
 }
 
 /// How every map and the [OfflineManager] request their resources.
@@ -127,52 +93,34 @@ class RequestHeaders {
 /// later, and to the downloads of the [OfflineManager]:
 ///
 /// ```dart
-/// MapLibreNetwork.requestHeaders = [
-///   RequestHeaders(
-///     {'Authorization': 'Bearer $token'},
-///     url: 'https://tiles.example.com/**',
-///   ),
-/// ];
-/// MapLibreNetwork.urlTransform = (url, kind) =>
-///     url.replaceFirst('http://', 'https://');
+/// MapLibreNetwork.requestTransform = (url, kind) {
+///   if (!url.startsWith('https://tiles.example.com/')) return null;
+///   return RequestChange(headers: {'Authorization': 'Bearer $token'});
+/// };
 /// ```
 ///
 /// {@category Network}
 abstract final class MapLibreNetwork {
-  static List<RequestHeaders> _requestHeaders = const [];
-  static UrlTransform? _urlTransform;
+  static RequestTransform? _requestTransform;
   static var _offline = false;
   static final _changes = _Changes();
 
-  /// The headers to send with requests. The first entry whose
-  /// [RequestHeaders.matches] the request adds its headers, and no other.
-  /// Requests that no entry matches get no extra headers.
-  ///
-  /// Headers match the URL after [urlTransform]. Defaults to none.
-  static List<RequestHeaders> get requestHeaders => _requestHeaders;
-
-  static set requestHeaders(List<RequestHeaders> value) {
-    if (listEquals(value, _requestHeaders)) return;
-    _requestHeaders = List.unmodifiable(value);
-    _changes.notify();
-  }
-
-  /// Rewrites the URL of every request, or null to keep the URLs. Defaults
-  /// to null.
+  /// Changes the URL and headers of every request, or null to send every
+  /// request as it is. Defaults to null.
   ///
   /// An error that it throws is reported to [FlutterError.onError], and the
-  /// request keeps its URL.
-  static UrlTransform? get urlTransform => _urlTransform;
+  /// request goes out as it is.
+  static RequestTransform? get requestTransform => _requestTransform;
 
-  static set urlTransform(UrlTransform? value) {
-    if (value == _urlTransform) return;
-    _urlTransform = value;
+  static set requestTransform(RequestTransform? value) {
+    if (value == _requestTransform) return;
+    _requestTransform = value;
     _changes.notify();
   }
 
   /// Whether maps and the [OfflineManager] use only the cache and the
   /// offline regions, and request nothing from the network. Defaults to
-  /// false.
+  /// false, where they use the network while the device has one.
   ///
   /// While offline, maps show the resources that are cached or in an
   /// offline region. Requests for the others, and offline region
@@ -183,8 +131,7 @@ abstract final class MapLibreNetwork {
   /// The setting applies to the whole app process, also to the maps of
   /// other Flutter engines, and it outlives a hot restart. When the first
   /// map or [OfflineManager] of an engine starts while the process is
-  /// offline, [offline] turns true to match. Not on web, where it has no
-  /// effect.
+  /// offline, [offline] turns true to match.
   static bool get offline => _offline;
 
   static set offline(bool value) {
@@ -196,39 +143,32 @@ abstract final class MapLibreNetwork {
   /// Notifies the platform implementations when a setting changes.
   static Listenable get changes => _changes;
 
-  /// The headers for a request for [url] of [kind], from the first entry of
-  /// [requestHeaders] that matches it, or null if none does.
-  static Map<String, String>? headersFor(String url, MapResourceKind kind) {
-    for (final entry in _requestHeaders) {
-      if (entry.matches(url, kind)) return entry.headers;
-    }
-    return null;
-  }
-
-  /// The URL that [urlTransform] gives for a request for [url] of [kind], or
-  /// [url] if it is null or throws.
-  static String transformUrl(String url, MapResourceKind kind) {
-    final transform = _urlTransform;
-    if (transform == null) return url;
+  /// What [requestTransform] changes about a request for [url] of [kind], or
+  /// null if it is null, keeps the request or fails.
+  static Future<RequestChange?> transformRequest(
+    String url,
+    MapResourceKind kind,
+  ) async {
+    final transform = _requestTransform;
+    if (transform == null) return null;
     try {
-      return transform(url, kind);
+      return await transform(url, kind);
     } on Object catch (error, stack) {
       FlutterError.reportError(
         FlutterErrorDetails(
           exception: error,
           stack: stack,
           library: 'maplibre',
-          context: ErrorDescription('while transforming the URL $url'),
+          context: ErrorDescription('while transforming the request for $url'),
         ),
       );
-      return url;
+      return null;
     }
   }
 
-  /// Restores the defaults: no headers, no URL transform and online.
+  /// Restores the defaults: no request transform and online.
   static void reset() {
-    requestHeaders = const [];
-    urlTransform = null;
+    requestTransform = null;
     offline = false;
   }
 }

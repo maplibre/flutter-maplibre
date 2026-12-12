@@ -44,7 +44,6 @@ extension MlnLogEventExt on mln.LogEvent {
   /// event that this plugin doesn't know.
   MapLogCategory toMapLogCategory() => switch (this) {
     mln.LogEvent.setup => .setup,
-    mln.LogEvent.shader => .shader,
     mln.LogEvent.parseStyle => .parseStyle,
     mln.LogEvent.parseTile => .parseTile,
     mln.LogEvent.render => .render,
@@ -54,8 +53,6 @@ extension MlnLogEventExt on mln.LogEvent {
     mln.LogEvent.sprite => .sprite,
     mln.LogEvent.image => .image,
     mln.LogEvent.graphicsBackend => .graphicsBackend,
-    mln.LogEvent.jni => .jni,
-    mln.LogEvent.android => .android,
     mln.LogEvent.crash => .crash,
     mln.LogEvent.glyph => .glyph,
     mln.LogEvent.timing => .timing,
@@ -337,30 +334,21 @@ extension CameraAnimationExt on CameraAnimation {
 /// Extension methods for the [OfflineRegionDefinition] class.
 extension OfflineRegionDefinitionExt on OfflineRegionDefinition {
   /// This region definition in the C API.
-  mln.OfflineRegionDefinition toMln() => switch (this) {
-    final OfflineTilePyramidRegionDefinition definition =>
-      mln.OfflineRegionDefinition.tilePyramid(
-        mln.OfflineTilePyramidRegionDefinition(
-          styleUrl: definition.styleUrl,
-          bounds: definition.bounds.toMln(),
-          minZoom: definition.minZoom,
-          maxZoom: definition.maxZoom,
-          pixelRatio: definition.pixelRatio,
-          includeIdeographs: definition.includeIdeographs,
+  mln.OfflineRegionDefinition toMln() => mln.OfflineRegionDefinition(
+    styleUrl: styleUrl,
+    minZoom: minZoom,
+    maxZoom: maxZoom,
+    pixelRatio: pixelRatio,
+    includeIdeographs: includeIdeographs,
+    shape: switch (this) {
+      final OfflineTilePyramidRegionDefinition definition =>
+        mln.OfflineRegionDefinitionShapeBounds(definition.bounds.toMln()),
+      final OfflineGeometryRegionDefinition definition =>
+        mln.OfflineRegionDefinitionShapeGeometry(
+          jsonDecode(definition.geometry.toText()),
         ),
-      ),
-    final OfflineGeometryRegionDefinition definition =>
-      mln.OfflineRegionDefinition.geometry(
-        mln.OfflineGeometryRegionDefinition(
-          styleUrl: definition.styleUrl,
-          geometry: jsonDecode(definition.geometry.toText()),
-          minZoom: definition.minZoom,
-          maxZoom: definition.maxZoom,
-          pixelRatio: definition.pixelRatio,
-          includeIdeographs: definition.includeIdeographs,
-        ),
-      ),
-  };
+    },
+  );
 }
 
 /// Extension methods for the [mln.LatLng] class.
@@ -472,32 +460,33 @@ extension MlnOfflineRegionInfoExt on mln.OfflineRegionInfo {
   /// This region as an [OfflineRegion].
   OfflineRegion toOfflineRegion() => OfflineRegion(
     id: id,
-    definition: switch (definition) {
-      mln.OfflineRegionDefinitionUnknown(:final tag) => throw UnsupportedError(
-        'Offline region $id has a definition of unknown type $tag.',
-      ),
-      mln.OfflineRegionDefinitionTilePyramid(:final value) =>
+    definition: switch (definition.shape) {
+      mln.OfflineRegionDefinitionShapeUnknown(:final tag) =>
+        throw UnsupportedError(
+          'Offline region $id has a shape of unknown type $tag.',
+        ),
+      mln.OfflineRegionDefinitionShapeBounds(:final value) =>
         OfflineTilePyramidRegionDefinition(
           bounds: GeoBox(
-            west: value.bounds.southwest.longitude,
-            south: value.bounds.southwest.latitude,
-            east: value.bounds.northeast.longitude,
-            north: value.bounds.northeast.latitude,
+            west: value.southwest.longitude,
+            south: value.southwest.latitude,
+            east: value.northeast.longitude,
+            north: value.northeast.latitude,
           ),
-          styleUrl: value.styleUrl,
-          minZoom: value.minZoom,
-          maxZoom: value.maxZoom,
-          pixelRatio: value.pixelRatio,
-          includeIdeographs: value.includeIdeographs,
+          styleUrl: definition.styleUrl,
+          minZoom: definition.minZoom,
+          maxZoom: definition.maxZoom,
+          pixelRatio: definition.pixelRatio,
+          includeIdeographs: definition.includeIdeographs,
         ),
-      mln.OfflineRegionDefinitionGeometry(:final value) =>
+      mln.OfflineRegionDefinitionShapeGeometry(:final value) =>
         OfflineGeometryRegionDefinition(
-          geometry: GeometryBuilder.parse(jsonEncode(value.geometry)),
-          styleUrl: value.styleUrl,
-          minZoom: value.minZoom,
-          maxZoom: value.maxZoom,
-          pixelRatio: value.pixelRatio,
-          includeIdeographs: value.includeIdeographs,
+          geometry: GeometryBuilder.parse(jsonEncode(value)),
+          styleUrl: definition.styleUrl,
+          minZoom: definition.minZoom,
+          maxZoom: definition.maxZoom,
+          pixelRatio: definition.pixelRatio,
+          includeIdeographs: definition.includeIdeographs,
         ),
     },
     metadata: decodeRegionMetadata(metadata),
@@ -519,37 +508,11 @@ extension MlnResourceKindExt on mln.ResourceKind {
   };
 }
 
-/// Converts a resource kind to the C API.
-extension MapResourceKindExt on MapResourceKind {
-  /// The flag of this kind.
-  mln.ResourceKindFlag toMln() => switch (this) {
-    MapResourceKind.unknown => mln.ResourceKindFlag.unknown,
-    MapResourceKind.style => mln.ResourceKindFlag.style,
-    MapResourceKind.source => mln.ResourceKindFlag.source,
-    MapResourceKind.tile => mln.ResourceKindFlag.tile,
-    MapResourceKind.glyphs => mln.ResourceKindFlag.glyphs,
-    MapResourceKind.spriteImage => mln.ResourceKindFlag.spriteImage,
-    MapResourceKind.spriteJson => mln.ResourceKindFlag.spriteJson,
-    MapResourceKind.image => mln.ResourceKindFlag.image,
-  };
-}
-
-/// Converts request headers to the C API.
-extension RequestHeadersExt on RequestHeaders {
-  /// The header rule of these headers. Leave out ones with no [kinds],
-  /// which match nothing.
-  mln.HttpHeaderRule toMln() => mln.HttpHeaderRule(
-    // No flags select every kind. An empty set of kinds matches nothing,
-    // so it has no rule.
-    kinds: switch (kinds) {
-      null => mln.ResourceKindFlag.none,
-      final kinds => kinds.fold(
-        mln.ResourceKindFlag.none,
-        (flags, kind) => flags | kind.toMln(),
-      ),
-    },
-    flags: mln.UrlMatchFlag.glob,
-    url: url,
+/// Converts a request change to the C API.
+extension RequestChangeExt on RequestChange {
+  /// The response of a resource transform that makes this change.
+  mln.ResourceTransformResponse toMln() => mln.ResourceTransformResponse(
+    url: url ?? '',
     headers: [
       for (final MapEntry(:key, :value) in headers.entries)
         mln.HttpHeader(name: key, value: value),

@@ -44,4 +44,4 @@
   them works on any thread. If Dart's first call to the plugin is not on the
   main thread (unmerged threads), frames are read back to the CPU.
 - **The plugin lives as long as the process.** Linux plugins get no
-  shutdown call, and sessions on core workers can outlive the engine.
+  shutdown call, and targets on core workers can outlive the engine.

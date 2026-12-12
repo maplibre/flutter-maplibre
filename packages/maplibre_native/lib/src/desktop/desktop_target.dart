@@ -27,9 +27,9 @@ final (GpuDeviceHandle?, String?) _gpuDevice = _createGpuDevice();
 }
 
 /// Creates the target of a Windows or Linux map, which renders through Vulkan
-/// on its session's core worker, on the GPU that Flutter renders on.
+/// on the map's core worker, on the GPU that Flutter renders on.
 ///
-/// The session renders into a ring of images that the C library allocates
+/// The map renders into a ring of images that the C library allocates
 /// and Flutter's graphics API shares, without a CPU copy: DXGI shared
 /// textures on Windows, and images whose memory OpenGL imports on Linux.
 /// Where the GPU can't share them, each frame is read back as RGBA8 into a
@@ -85,16 +85,25 @@ final class _DxgiRingTarget extends _DesktopRingTarget {
   GpuExportKindFlag get exportKind => GpuExportKindFlag.dxgiSharedHandle;
 
   @override
-  int presentFrame(AcquiredFrameHandle frame) =>
-      frame.withDxgiSharedTexture((view) {
-        DesktopPlugin.presentSharedTexture(
-          textureId,
-          ring: ring,
-          slot: view.slot,
-          handle: view.handle.address,
-        );
-        return view.slot;
-      });
+  AcquiredFrameTextureKind get textureKind =>
+      AcquiredFrameTextureKind.dxgiSharedTexture;
+
+  @override
+  void presentFrame(
+    ScopedAcquiredFrameTexture texture,
+    AcquiredFrameInfo info,
+  ) {
+    if (texture case ScopedAcquiredFrameTextureDxgiSharedTexture(
+      :final value,
+    )) {
+      DesktopPlugin.presentSharedTexture(
+        textureId,
+        ring: ring,
+        slot: info.slot,
+        handle: value.handle.address,
+      );
+    }
+  }
 }
 
 /// A ring of Vulkan images whose memory Flutter's OpenGL context imports and
@@ -109,25 +118,32 @@ final class _GlRingTarget extends _DesktopRingTarget {
   GpuExportKindFlag get exportKind => GpuExportKindFlag.opaqueFd;
 
   @override
-  int presentFrame(AcquiredFrameHandle frame) => frame.withOpaqueFd((view) {
-    DesktopPlugin.presentGpuTexture(
-      textureId,
-      ring: ring,
-      slot: view.slot,
-      fd: view.fd,
-      size: view.allocationSize,
-      dedicated: view.dedicated,
-      width: view.width,
-      height: view.height,
-    );
-    return view.slot;
-  });
+  AcquiredFrameTextureKind get textureKind => AcquiredFrameTextureKind.opaqueFd;
+
+  @override
+  void presentFrame(
+    ScopedAcquiredFrameTexture texture,
+    AcquiredFrameInfo info,
+  ) {
+    if (texture case ScopedAcquiredFrameTextureOpaqueFd(:final value)) {
+      DesktopPlugin.presentGpuTexture(
+        textureId,
+        ring: ring,
+        slot: info.slot,
+        fd: value.fd,
+        size: value.allocationSize,
+        dedicated: value.dedicated,
+        width: info.width,
+        height: info.height,
+      );
+    }
+  }
 
   @override
   bool slotInUse(int slot) => DesktopPlugin.slotInUse(textureId, slot);
 }
 
-/// An offscreen session whose frames are read back to the CPU into a pixel
+/// An offscreen target whose frames are read back to the CPU into a pixel
 /// buffer texture, where the GPU can't share memory with Flutter.
 final class _PixelBufferTarget extends FrameTarget {
   _PixelBufferTarget(this.textureId);
@@ -139,23 +155,22 @@ final class _PixelBufferTarget extends FrameTarget {
   bool get isZeroCopy => false;
 
   @override
-  RenderSessionHandle attach(
-    MapHandle map,
-    LogicalExtent extent,
-    Wake frameWake,
-  ) => map.attach(
-    RenderTarget.offscreen(OffscreenTarget(logicalSize: logicalSize(extent))),
-    attachOptions(frameWake),
-    device: _gpuDevice.$1,
-  );
+  Future<void> attach(MapHandle map, LogicalExtent extent, Wake frameWake) =>
+      map.attachTarget(
+        RenderTarget.offscreen(
+          OffscreenTarget(logicalSize: logicalSize(extent)),
+        ),
+        attachOptions(frameWake),
+        device: _gpuDevice.$1,
+      );
 
   @override
-  Future<void> resize(RenderSessionHandle session, LogicalExtent extent) =>
-      session.resize(extent);
+  Future<void> resize(MapHandle map, LogicalExtent extent) =>
+      map.resize(extent);
 
   @override
-  Future<bool> present(RenderSessionHandle session) async {
-    final image = await session.readTexture();
+  Future<bool> present(MapHandle map) async {
+    final image = await map.readTexture();
     DesktopPlugin.updatePixelTexture(
       textureId,
       width: image.info.width,

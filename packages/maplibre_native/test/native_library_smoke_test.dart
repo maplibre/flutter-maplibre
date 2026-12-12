@@ -6,22 +6,24 @@ import 'package:maplibre_native_ffi/maplibre_native_ffi.dart';
 void main() {
   test('loads the native library', () {
     expect(cVersion(), isNotNull);
-    expect(supportedRenderBackendMask().rawValue, isNonZero);
+    expect(getLibraryCapabilities(), isNotNull);
   });
 
   test('creates and releases a runtime and a map', () async {
     final runtime = RuntimeHandle.create();
     final map = runtime.createMap(
-      const MapOptions(
+      const MapCreateOptions(
         initialExtent: LogicalExtent(width: 256, height: 256, scaleFactor: 1),
       ),
     );
     await map.ready;
-    await map.setStyleJson({
-      'version': 8,
-      'sources': <String, Object?>{},
-      'layers': <Object?>[],
-    });
+    await map.setStyle(
+      const JsonDocument.text({
+        'version': 8,
+        'sources': <String, Object?>{},
+        'layers': <Object?>[],
+      }),
+    );
     await map.release();
     await runtime.release();
   });

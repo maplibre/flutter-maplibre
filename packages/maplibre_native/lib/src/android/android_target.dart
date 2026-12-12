@@ -3,7 +3,7 @@ import 'package:maplibre_native/src/frame_target.dart';
 import 'package:maplibre_native_ffi/maplibre_native_ffi.dart';
 
 /// Creates the target of an Android map, which presents to the window of a
-/// Flutter SurfaceProducer texture's Surface on its session's core worker,
+/// Flutter SurfaceProducer texture's Surface on the map's core worker,
 /// through an OpenGL ES device that the C library creates; see `android.md`.
 FrameTarget createAndroidTarget(LogicalExtent extent) {
   AndroidPlugin.initialize();
@@ -30,8 +30,9 @@ final class _SurfaceTarget extends FrameTarget {
 
   late final SurfaceTexture _texture;
 
-  /// The attached session, or null while the map sleeps.
-  RenderSessionHandle? _session;
+  /// The map while the target is attached to it, or null while the map
+  /// sleeps.
+  MapHandle? _map;
 
   /// Whether the Surface accepts frames: false from [_onSurfaceCleanup] until
   /// [_onSurfaceAvailable].
@@ -44,42 +45,41 @@ final class _SurfaceTarget extends FrameTarget {
   bool get acceptsFrames => _surfaceAvailable;
 
   @override
-  RenderSessionHandle attach(
-    MapHandle map,
-    LogicalExtent extent,
-    Wake frameWake,
-  ) => _session = AndroidPlugin.withWindow<RenderSessionHandle>(
-    textureId,
-    (window) => map.attach(
-      _windowTarget(extent, window),
-      attachOptions(frameWake),
-      device: _device,
-    ),
-  );
-
-  /// Sizes the SurfaceProducer's buffers and the session. Flutter may hand
-  /// out a new Surface for the new size, which the session then moves to.
-  /// A new target carries only the logical size, so the session is resized
-  /// after the move too, which sets the scale factor.
-  @override
-  Future<void> resize(RenderSessionHandle session, LogicalExtent extent) async {
-    final (width, height) = physicalSize(extent);
-    if (AndroidPlugin.resizeSurfaceTexture(textureId, width, height)) {
-      await _setSurface(session, extent);
-    }
-    await session.resize(extent);
+  Future<void> attach(MapHandle map, LogicalExtent extent, Wake frameWake) {
+    _map = map;
+    return AndroidPlugin.withWindow(
+      textureId,
+      (window) => map.attachTarget(
+        _windowTarget(extent, window),
+        attachOptions(frameWake),
+        device: _device,
+      ),
+    );
   }
 
-  /// The session presented the frame to the Surface, and Flutter takes the
+  /// Sizes the SurfaceProducer's buffers and the map. Flutter may hand out a
+  /// new Surface for the new size, which the map then moves to. A new target
+  /// carries only the logical size, so the map is resized after the move
+  /// too, which sets the scale factor.
+  @override
+  Future<void> resize(MapHandle map, LogicalExtent extent) async {
+    final (width, height) = physicalSize(extent);
+    if (AndroidPlugin.resizeSurfaceTexture(textureId, width, height)) {
+      await _setSurface(map, extent);
+    }
+    await map.resize(extent);
+  }
+
+  /// The map presented the frame to the Surface, and Flutter takes the
   /// newest image there.
   @override
-  Future<bool> present(RenderSessionHandle session) async => true;
+  Future<bool> present(MapHandle map) async => true;
 
-  /// Moves [session] to the texture's current Surface.
-  Future<void> _setSurface(RenderSessionHandle session, LogicalExtent extent) =>
+  /// Moves [map] to the texture's current Surface.
+  Future<void> _setSurface(MapHandle map, LogicalExtent extent) =>
       AndroidPlugin.withWindow(
         textureId,
-        (window) => session.setTarget(_windowTarget(extent, window)),
+        (window) => map.setTarget(_windowTarget(extent, window)),
       );
 
   /// The render target of the Surface's [window] at [extent].
@@ -90,16 +90,16 @@ final class _SurfaceTarget extends FrameTarget {
     AndroidWindowTarget(logicalSize: logicalSize(extent), window: window),
   );
 
-  /// The Surface callbacks act on the session that is attached when their
-  /// turn on the GPU queue comes, so none reaches a released one.
+  /// The Surface callbacks act on the map while the target is attached when
+  /// their turn on the GPU queue comes, so none reaches a detached one.
   @override
-  Future<void> endSession(RenderSessionHandle session) {
-    if (identical(session, _session)) _session = null;
-    return super.endSession(session);
+  Future<void> detach(MapHandle map) {
+    if (identical(map, _map)) _map = null;
+    return super.detach(map);
   }
 
-  /// The Surface goes away: the session lets go of it, and frames pause until
-  /// it is back. The session keeps its own reference to the window, so a frame
+  /// The Surface goes away: the map lets go of it, and frames pause until
+  /// it is back. The map keeps its own reference to the window, so a frame
   /// in flight finishes.
   ///
   /// Flutter keeps the Surface of a SurfaceProducer with the `manual`
@@ -111,27 +111,27 @@ final class _SurfaceTarget extends FrameTarget {
     final host = this.host;
     if (host == null || host.disposed) return;
     host.onGpuQueue(() async {
-      await _session?.releaseTarget();
+      await _map?.releaseTarget();
     }).ignore();
   }
 
-  /// The Surface is back, maybe as a new one: the session presents to it and
-  /// rendering resumes. Without a session, as while the map sleeps, the next
+  /// The Surface is back, maybe as a new one: the map presents to it and
+  /// rendering resumes. While detached, as while the map sleeps, the next
   /// [attach] takes the current Surface.
   void _onSurfaceAvailable() {
     final host = this.host;
     if (host == null || host.disposed) return;
     host.onGpuQueue(() async {
       if (host.disposed) return;
-      if (_session case final session?) {
-        await _setSurface(session, host.extent);
+      if (_map case final map?) {
+        await _setSurface(map, host.extent);
       }
       _surfaceAvailable = true;
       host.demandFrame();
     }).ignore();
   }
 
-  /// The session closed, so nothing presents to the surface anymore.
+  /// The map detached, so nothing presents to the surface anymore.
   @override
   void dispose() {
     AndroidPlugin.disposeTexture(_texture);

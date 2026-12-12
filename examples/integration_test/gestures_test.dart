@@ -15,11 +15,14 @@ void main() {
   runTests();
 }
 
-MapOptions _options({MapGestures gestures = const MapGestures()}) =>
-    offlineOptions(
-      center: const Geographic(lon: 10, lat: 50),
-      gestures: gestures,
-    );
+MapOptions _options({
+  MapGestures gestures = const MapGestures(),
+  double bearing = 0,
+}) => offlineOptions(
+  center: const Geographic(lon: 10, lat: 50),
+  gestures: gestures,
+  bearing: bearing,
+);
 
 /// Drags with the mouse from [from] by [step] ten times, holding [buttons].
 Future<void> _mouseDrag(
@@ -275,7 +278,7 @@ void runTests() {
       expect(map.events.skip(since).whereType<MapEventDrag>(), isNotEmpty);
     });
 
-    testWidgets('a drag at maxBounds moves the map with the pointer', (
+    testWidgets('a drag at maxBounds rubber-bands and moves with the pointer', (
       tester,
     ) async {
       await _dragAtBounds(tester, _atEastBound(zoom: 6, bounds: _bounds));
@@ -422,7 +425,8 @@ void runTests() {
     });
 
     testWidgets('right drag turns the map', (tester) async {
-      final map = await pumpMap(tester, options: _options());
+      // Away from north, whose detent slows the turn.
+      final map = await pumpMap(tester, options: _options(bearing: 90));
       final before = map.controller.getCamera();
       await _mouseDrag(
         tester,
@@ -484,7 +488,7 @@ void runTests() {
     testWidgets('ctrl and left drag rotates instead of panning', (
       tester,
     ) async {
-      final map = await pumpMap(tester, options: _options());
+      final map = await pumpMap(tester, options: _options(bearing: 90));
       final before = map.controller.getCamera();
       await simulateKeyDownEvent(LogicalKeyboardKey.controlLeft);
       await _mouseDrag(
@@ -525,34 +529,42 @@ MapOptions _atEastBound({
   ),
 );
 
-/// Drags a map at the east edge of its bounds outwards, which the bounds
-/// don't allow, and back inwards, starting near the edge of the view.
+/// Drags a map at the east edge of its bounds outwards, past the bounds,
+/// where it rubber-bands and springs back once released, then inwards,
+/// where it follows the pointer.
 Future<void> _dragAtBounds(WidgetTester tester, MapOptions options) async {
   final map = await pumpMap(tester, options: options);
   await map.waitForLatestFrame();
   final atEdge = map.controller.getCamera();
+  final metersPerPixel = map.controller.getMetersPerPixelAtLatitude(0);
+  final degreesPerPixel = metersPerPixel / 111320;
+  final tolerance = 2 * degreesPerPixel;
   final from = Offset(map.size.width - 150, map.center.dy);
-  final gesture = await tester.startGesture(map.toGlobal(from));
+  final outwards = await tester.startGesture(map.toGlobal(from));
   for (var i = 0; i < 5; i++) {
-    await gesture.moveBy(const Offset(-20, 0));
+    await outwards.moveBy(const Offset(-20, 0));
     await tester.pump(const Duration(milliseconds: 16));
   }
   await tester.pump(const Duration(milliseconds: 200));
   await map.waitForLatestFrame();
-  // The map stayed at the bounds instead of jumping inwards.
-  final metersPerPixel = map.controller.getMetersPerPixelAtLatitude(0);
-  final tolerance = 2 * metersPerPixel / 111320;
-  expect(
-    map.controller.getCamera().center.lon,
-    closeTo(atEdge.center.lon, tolerance),
+  // The map went past the bounds by less than the pointer moved, and
+  // didn't jump inwards.
+  final overscroll = map.controller.getCamera().center.lon - atEdge.center.lon;
+  expect(overscroll, inExclusiveRange(-tolerance, 100 * degreesPerPixel));
+  await outwards.up();
+  await map.waitForCamera(
+    (camera) => (camera.center.lon - atEdge.center.lon).abs() < tolerance,
   );
-  final location = map.controller.toLngLat(from - const Offset(100, 0));
-  for (var i = 0; i < 10; i++) {
-    await gesture.moveBy(const Offset(20, 0));
+  await tester.pump(const Duration(milliseconds: 500));
+  await map.waitForLatestFrame();
+  final location = map.controller.toLngLat(from);
+  final inwards = await tester.startGesture(map.toGlobal(from));
+  for (var i = 0; i < 5; i++) {
+    await inwards.moveBy(const Offset(20, 0));
     await tester.pump(const Duration(milliseconds: 16));
   }
   await tester.pump(const Duration(milliseconds: 200));
-  await gesture.up();
+  await inwards.up();
   await map.waitForCamera(
     (camera) => camera.center.lon < atEdge.center.lon - 10 * tolerance,
   );

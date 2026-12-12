@@ -178,7 +178,6 @@ void runTests() {
           controller.getClusterExpansionZoom('clustered', clusterId),
           throwsStateError,
         );
-        await controller.dumpDebugLogs();
       });
 
       final features = await map.waitForFeatures(

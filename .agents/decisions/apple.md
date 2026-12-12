@@ -7,7 +7,7 @@
   Swift Package Manager by default since 3.44, so there is no podspec, and
   the example's iOS and macOS projects have no Podfile. The Flutter minimum
   of 3.47 means apps need no `flutter config` step.
-- **Sessions render into the library's ring of three BGRA8 IOSurfaces
+- **Maps render into the library's ring of three BGRA8 IOSurfaces
   (an `exportedRing` target with `ioSurface`), which the plugin wraps in pixel buffers
   (`CVPixelBufferCreateWithIOSurface`, once per ring), and the
   `FlutterTexture` returns the presented slot's buffer from
@@ -24,7 +24,7 @@
   texture raises nothing, and Flutter has dropped the buffer by the time it
   takes the next. It checks on each present and every
   4 ms while a replaced frame is held. A resize releases every held frame
-  before the session resizes; Flutter keeps the old buffer it shows, which
+  before the map resizes; Flutter keeps the old buffer it shows, which
   retains its surface.
   This replaced a blit into a `CVPixelBufferPool` buffer that the Dart UI
   thread waited for on every frame.
@@ -33,8 +33,8 @@
   suspended app, which keeps it from being terminated for memory, only while
   its dirty shared memory stays under a cap (xnu's `vm_map_freeze`, about
   76 MB on an iPhone 13 Pro) and its private memory is at least twice the
-  shared, and a map's GPU memory and textures are all shared. Releasing the
-  session frees the library's IOSurfaces, but Flutter keeps every surface it
+  shared, and a map's GPU memory and textures are all shared. Detaching the
+  target frees the library's IOSurfaces, but Flutter keeps every surface it
   sampled while the texture is registered, and the plugin the one it
   presented last, until the texture goes. The woken map's `Texture` shows
   the new id (`MapRenderer.onTextureChanged`).

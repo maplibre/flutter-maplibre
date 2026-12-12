@@ -42,10 +42,10 @@ abstract interface class FrameTargetHost {
 }
 
 /// How the frames of one map reach Flutter: the Flutter texture, the render
-/// target the session draws into, and the plugin calls that hand each frame
+/// target the map draws into, and the plugin calls that hand each frame
 /// over. Each platform has its own.
 ///
-/// The renderer calls [present], [resize] and [endSession] on its GPU queue,
+/// The renderer calls [present], [resize] and [detach] on its GPU queue,
 /// one at a time.
 abstract base class FrameTarget {
   /// The renderer that owns this target, once it exists.
@@ -57,60 +57,55 @@ abstract base class FrameTarget {
   /// Whether frames reach Flutter without a CPU copy.
   bool get isZeroCopy => true;
 
-  /// The frame demand flags of the session. A demand renders only a newer
-  /// map update, and waits for one when there is none yet.
+  /// The frame demand flags of the map. A demand renders only a newer map
+  /// update, and waits for one when there is none yet.
   FrameDemandFlag get demandFlags => FrameDemandFlag.waitForUpdate;
 
   /// Whether the target takes frames now. A target can stop taking them for
   /// a while, as Android does while the app is in the background.
   bool get acceptsFrames => true;
 
-  /// The options of the session that [attach] creates, which renders on its
-  /// core worker and wakes the renderer through [frameWake].
-  RenderSessionAttachOptions attachOptions(Wake frameWake) =>
-      RenderSessionAttachOptions(
-        driver: RenderDriverKind.coreWorker,
-        frameWake: frameWake,
-      );
-
-  /// Attaches a render session of [map] to this target, with
-  /// [attachOptions]. When this throws, the renderer disposes the target.
-  RenderSessionHandle attach(
-    MapHandle map,
-    LogicalExtent extent,
-    Wake frameWake,
+  /// The options of the attach, which renders on the map's core worker and
+  /// wakes the renderer through [frameWake].
+  RenderAttachOptions attachOptions(Wake frameWake) => RenderAttachOptions(
+    driver: RenderDriverKind.coreWorker,
+    frameWake: frameWake,
   );
 
-  /// Sizes the target and the session to [extent].
-  Future<void> resize(RenderSessionHandle session, LogicalExtent extent);
+  /// Attaches this target to [map], with [attachOptions]. When this throws,
+  /// the renderer detaches the map and disposes the target.
+  Future<void> attach(MapHandle map, LogicalExtent extent, Wake frameWake);
 
-  /// Hands the frame the session rendered last to Flutter. Returns false when
+  /// Sizes the target and the map to [extent].
+  Future<void> resize(MapHandle map, LogicalExtent extent);
+
+  /// Hands the frame that [map] rendered last to Flutter. Returns false when
   /// there was none to hand over.
-  Future<bool> present(RenderSessionHandle session);
+  Future<bool> present(MapHandle map);
 
-  /// Gives up the texture while the map sleeps, once the session is
-  /// released, where the platform keeps memory for it; see
-  /// `MapRenderer.setAsleep`. The other targets keep their texture.
+  /// Gives up the texture while the map sleeps, once the map detached,
+  /// where the platform keeps memory for it; see `MapRenderer.setAsleep`.
+  /// The other targets keep their texture.
   void releaseTexture() {}
 
-  /// Gets a texture for the next session after [releaseTexture], under a new
+  /// Gets a texture for the next attach after [releaseTexture], under a new
   /// [textureId] where the texture went.
   void restoreTexture() {}
 
-  /// Releases the session. A core-worker session detaches from its target
-  /// there, off the UI thread, and the returned future completes once no
-  /// library thread touches the target's graphics objects anymore.
-  Future<void> endSession(RenderSessionHandle session) => session.release();
+  /// Detaches the target from [map]. A core-worker target detaches off the
+  /// UI thread, and the returned future completes once no library thread
+  /// touches the target's graphics objects anymore.
+  Future<void> detach(MapHandle map) => map.detachTarget();
 
-  /// Releases the texture once the session, map, and runtime are closed.
+  /// Releases the texture once the map and runtime are closed.
   void dispose();
 }
 
 /// A target whose texture shows a ring of [gpuSlotCount] images that the
-/// session renders into, as on Windows, Linux, iOS, and macOS. The C library
+/// map renders into, as on Windows, Linux, iOS, and macOS. The C library
 /// allocates the ring and exports it as [exportKind], on [device] or,
-/// without one, on a device of the session's own. A resize has the session
-/// allocate a new ring, which [ring] counts, so the plugin knows when the
+/// without one, on a device of the map's own. A resize has the map allocate
+/// a new ring, which [ring] counts, so the plugin knows when the
 /// images of a slot change.
 ///
 /// Where the plugin copies each finished frame on the GPU before
@@ -126,13 +121,16 @@ abstract base class RingTarget extends FrameTarget {
   @override
   final int textureId;
 
-  /// The device the session renders on.
+  /// The device the map renders on.
   final GpuDeviceHandle? device;
 
   /// How the ring shares its images with the plugin.
   GpuExportKindFlag get exportKind;
 
-  /// The number of the session's current ring.
+  /// The kind of texture that [presentFrame] reads of each frame.
+  AcquiredFrameTextureKind get textureKind;
+
+  /// The number of the map's current ring.
   int ring = 0;
 
   /// Whether Flutter samples the presented image itself, so that a frame
@@ -144,8 +142,9 @@ abstract base class RingTarget extends FrameTarget {
 
   Timer? _recycler;
 
-  /// Hands [frame] to Flutter and returns its slot in the ring.
-  int presentFrame(AcquiredFrameHandle frame);
+  /// Hands [texture], the [textureKind] texture of the frame that [info]
+  /// describes, to Flutter.
+  void presentFrame(ScopedAcquiredFrameTexture texture, AcquiredFrameInfo info);
 
   /// Whether Flutter may still sample [slot]. Only asked when [holdsFrames].
   bool slotInUse(int slot) => false;
@@ -156,46 +155,44 @@ abstract base class RingTarget extends FrameTarget {
   /// Frames are complete on the GPU once acquired, so the plugin can copy or
   /// sample them without waiting.
   @override
-  RenderSessionHandle attach(
-    MapHandle map,
-    LogicalExtent extent,
-    Wake frameWake,
-  ) => map.attach(
-    RenderTarget.exportedRing(
-      ExportedRingTarget(
-        logicalSize: logicalSize(extent),
-        textureCount: gpuSlotCount,
-        exportKinds: exportKind,
-      ),
-    ),
-    RenderSessionAttachOptions(
-      driver: RenderDriverKind.coreWorker,
-      producerSyncKinds: GpuSyncKindFlag.cpuComplete,
-      frameWake: frameWake,
-    ),
-    device: device,
-  );
+  Future<void> attach(MapHandle map, LogicalExtent extent, Wake frameWake) =>
+      map.attachTarget(
+        RenderTarget.exportedRing(
+          ExportedRingTarget(
+            logicalSize: logicalSize(extent),
+            textureCount: gpuSlotCount,
+            exportKinds: exportKind,
+          ),
+        ),
+        RenderAttachOptions(
+          driver: RenderDriverKind.coreWorker,
+          producerSyncKinds: GpuSyncKindFlag.cpuComplete,
+          frameWake: frameWake,
+        ),
+        device: device,
+      );
 
-  /// The session resizes only while it has no frame acquired, so the held
-  /// frames go first. Flutter keeps showing the old ring's image until a
-  /// frame of the new one arrives.
+  /// The held frames go first, so the old ring is freed. Flutter keeps
+  /// showing the old ring's image until a frame of the new one arrives.
   @override
-  Future<void> resize(RenderSessionHandle session, LogicalExtent extent) async {
+  Future<void> resize(MapHandle map, LogicalExtent extent) async {
     _releaseHeld(all: true);
-    await session.resize(extent);
+    await map.resize(extent);
     ring++;
   }
 
   /// The frame's GPU writes completed before it became acquirable, so the
   /// plugin can copy or sample it once [presentFrame] returns.
   @override
-  Future<bool> present(RenderSessionHandle session) async {
+  Future<bool> present(MapHandle map) async {
     _releaseHeld();
-    final frame = session.acquireFrame();
+    final frame = map.acquireFrame();
     if (frame == null) return false;
     final int slot;
     try {
-      slot = presentFrame(frame);
+      final info = frame.getInfo();
+      slot = info.slot;
+      frame.withTexture(textureKind, (texture) => presentFrame(texture, info));
     } on Object {
       frame.release(_cpuComplete);
       rethrow;
@@ -247,18 +244,18 @@ abstract base class RingTarget extends FrameTarget {
     });
   }
 
-  /// The next session, after a sleep, allocates a ring of its own.
+  /// The next attach, after a sleep, allocates a ring of its own.
   @override
-  Future<void> endSession(RenderSessionHandle session) {
+  Future<void> detach(MapHandle map) {
     _recycler?.cancel();
     _recycler = null;
     _releaseHeld(all: true);
-    final ended = super.endSession(session);
+    final detached = super.detach(map);
     ring++;
-    return ended;
+    return detached;
   }
 
-  /// The session no longer touches the ring.
+  /// The map no longer touches the ring.
   @override
   void dispose() => disposeTexture();
 }

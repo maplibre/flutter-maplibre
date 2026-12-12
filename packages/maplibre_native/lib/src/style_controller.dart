@@ -15,27 +15,18 @@ class StyleControllerNative extends StyleController
     with StyleStateMixin
     implements StyleBackend {
   /// Creates a style controller for a map.
-  StyleControllerNative(this._map, {this.onTransitionOptionsSet});
+  StyleControllerNative(this._map, {required this.placementTransitions});
 
   final mln.MapHandle _map;
 
-  /// Runs before the style's transition options change, whichever way:
-  /// [setPlacementTransitions], [setTransition], or a newer style, which
-  /// brings its own.
-  final void Function()? onTransitionOptionsSet;
+  /// Switches label placement transitions, a setting of the map, which
+  /// [setPlacementTransitions] sets for this style.
+  final Future<void> Function({required bool enabled}) placementTransitions;
 
-  /// Keeps the style's transition duration and delay, as the platform SDKs'
-  /// switches did.
   @override
   Future<void> setPlacementTransitions({required bool enabled}) async {
     if (_replaced) return;
-    onTransitionOptionsSet?.call();
-    final options = await _map.getStyleTransitionOptions();
-    // A style set meanwhile has its own options, with them on.
-    if (_replaced) return;
-    await _map.setStyleTransitionOptions(
-      options.copyWith(enablePlacementTransitions: enabled),
-    );
+    await placementTransitions(enabled: enabled);
   }
 
   @override
@@ -56,7 +47,6 @@ class StyleControllerNative extends StyleController
 
   /// Called when a newer style is set on the map, before its load is queued.
   void markReplaced() {
-    onTransitionOptionsSet?.call();
     _replacedByNewer = true;
     layers.markReplaced();
     sources.markReplaced();
@@ -129,20 +119,12 @@ class StyleControllerNative extends StyleController
 
   /// Adds an image source with decoded pixels, since the style JSON of an
   /// image source only takes a URL. Decoding takes a while, so the source
-  /// starts with an empty image: calls after this one must find it on the
-  /// map.
+  /// starts without an image: calls after this one must find it on the map.
   Future<void> _addImageSourceImage(ImageSource source) async {
-    final quad = source.coordinates;
-    final added = _map.addImageSourceImage(
-      source.id,
-      [
-        quad.topLeft,
-        quad.topRight,
-        quad.bottomRight,
-        quad.bottomLeft,
-      ].map((p) => p.toMln()).toList(),
-      _emptyImage,
-    );
+    final added = _map.addStyleSourceJson(source.id, {
+      'type': 'image',
+      'coordinates': source.coordinates.toJson(),
+    });
     // Whether the source is still on the map: it may have been removed or
     // replaced meanwhile, and a new style on the map takes the image of
     // this one nowhere. Moving its corners keeps the image.
@@ -184,17 +166,13 @@ class StyleControllerNative extends StyleController
       }
       rethrow;
     }
-    if (current()) await _map.setImageSourceImage(source.id, pixels);
+    if (current()) {
+      await _map.updateImageSource(
+        source.id,
+        mln.ImageSourceOptions(image: pixels),
+      );
+    }
   }
-
-  /// A transparent image of one pixel, the image of an image source until
-  /// its image is decoded.
-  static final _emptyImage = mln.PremultipliedRgba8Image(
-    width: 1,
-    height: 1,
-    stride: 4,
-    pixels: Uint8List(4),
-  );
 
   @override
   Future<void> addLayer(
@@ -249,7 +227,7 @@ class StyleControllerNative extends StyleController
   Future<void> setGeoJsonData(String id, GeoJsonData data) async {
     try {
       // The map prepares the data in the background.
-      await _map.setGeoJsonSourceData(id, data.toJson());
+      await _map.setGeoJsonSourceData(id, mln.JsonDocument.text(data.toJson()));
     } on mln.MaplibreException catch (error) {
       // Newer data for the source replaced this data before it was ready.
       if (error.status != mln.Status.cancelled) rethrow;
@@ -258,20 +236,25 @@ class StyleControllerNative extends StyleController
 
   @override
   Future<void> setGeoJsonUrl(String id, String url) async {
-    await _map.setGeoJsonSourceUrl(id, url);
+    await _map.setGeoJsonSourceData(id, mln.JsonDocument.url(url));
   }
 
   @override
   Future<void> setImageCoordinates(String id, LngLatQuad coordinates) async {
-    await _map.setImageSourceCoordinates(id, [
-      for (final corner in [
-        coordinates.topLeft,
-        coordinates.topRight,
-        coordinates.bottomRight,
-        coordinates.bottomLeft,
-      ])
-        corner.toMln(),
-    ]);
+    await _map.updateImageSource(
+      id,
+      mln.ImageSourceOptions(
+        coordinates: [
+          for (final corner in [
+            coordinates.topLeft,
+            coordinates.topRight,
+            coordinates.bottomRight,
+            coordinates.bottomLeft,
+          ])
+            corner.toMln(),
+        ],
+      ),
+    );
   }
 
   @override
@@ -361,21 +344,14 @@ class StyleControllerNative extends StyleController
     'Setting the global state "$name"',
   );
 
-  /// Sets the duration and delay. The C API sets every option a call leaves
-  /// out to its default, so this turns placement transitions on.
   @override
-  void setTransition(StyleTransition transition) {
-    onTransitionOptionsSet?.call();
-    _send(
-      _map.setStyleTransitionOptions(
-        mln.StyleTransitionOptions(
-          durationMs: transition.duration.inMicroseconds / 1000,
-          delayMs: transition.delay.inMicroseconds / 1000,
-        ),
-      ),
-      'Setting the transition',
-    );
-  }
+  void setTransition(StyleTransition transition) => _send(
+    _map.setStyleRootProperty('transition', {
+      'duration': transition.duration.inMicroseconds / 1000,
+      'delay': transition.delay.inMicroseconds / 1000,
+    }),
+    'Setting the transition',
+  );
 
   @override
   Future<void> addImage(
@@ -513,34 +489,28 @@ class StyleControllerNative extends StyleController
     }
   }
 
-  /// Reads what the sources of the map learned from their TileJSON into
-  /// [sources], and refreshes the cached attributions.
+  /// Reads the attributions that the sources of the map learned from their
+  /// TileJSON into [sources], and refreshes the cached attributions.
   Future<List<String>> refreshAttributions() async {
     if (_replaced) return _cachedAttributions;
-    final infos = await _map.listStyleSources();
+    final listed = await _map.listStyleSources();
     if (_replaced) return _cachedAttributions;
-    for (final info in infos) {
-      if (info.tileJson case final tileJson?) {
-        final bounds = info.bounds;
-        sources.applyTileJson(
-          info.id,
-          attribution: info.attribution,
-          minZoom: tileJson.minZoom,
-          maxZoom: tileJson.maxZoom,
-          bounds: bounds == null
-              ? null
-              : [
-                  bounds.southwest.longitude,
-                  bounds.southwest.latitude,
-                  bounds.northeast.longitude,
-                  bounds.northeast.latitude,
-                ],
-        );
-      }
+    final infos = [
+      if (listed case final Map<String, Object?> listed)
+        for (final MapEntry(:key, :value) in listed.entries)
+          if (value case final Map<String, Object?> json) (key, json),
+    ];
+    for (final (id, json) in infos) {
+      // A source of a TileJSON URL reports the attribution of its TileJSON,
+      // but the zooms and bounds of its own JSON; see `ffi-gaps.md`.
+      if (json['url'] is! String) continue;
+      sources.applyTileJson(id, attribution: json['attribution'] as String?);
     }
     final attributions = List<String>.unmodifiable([
-      for (final info in infos)
-        if (info.attribution.isNotEmpty) info.attribution,
+      for (final (_, json) in infos)
+        if (json['attribution'] case final String attribution
+            when attribution.isNotEmpty)
+          attribution,
     ]);
     if (listEquals(attributions, _cachedAttributions)) {
       return _cachedAttributions;

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:maplibre/maplibre.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,10 +11,8 @@ class DebuggingPage extends StatefulWidget {
   State<DebuggingPage> createState() => _DebuggingPageState();
 }
 
-/// Lists the messages of [MapLibreLog] below the map, and dumps the map's
-/// debug logs into it.
+/// Lists the messages of [MapLibreLog] below the map.
 class _DebuggingPageState extends State<DebuggingPage> {
-  MapController? _controller;
   final _messages = <MapLogMessage>[];
 
   @override
@@ -40,28 +36,18 @@ class _DebuggingPageState extends State<DebuggingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Debugging'),
-        actions: [
-          IconButton(
-            tooltip: 'Dump debug logs',
-            icon: const Icon(Icons.bug_report),
-            onPressed: () => unawaited(_controller?.dumpDebugLogs()),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Debugging')),
       body: Column(
         children: [
-          Expanded(
+          const Expanded(
             flex: 2,
             child: MapLibreMap(
-              options: const MapOptions(
+              options: MapOptions(
                 initCamera: CameraUpdate.position(
                   center: Geographic(lon: 9.17, lat: 47.68),
                   zoom: 7,
                 ),
               ),
-              onMapCreated: (controller) => _controller = controller,
             ),
           ),
           Expanded(

@@ -28,14 +28,14 @@ void _applyLog() {
   _logsToDart = logsToDart;
   if (logsToDart) {
     mln.setLogCallback(
-      const mln.LogHandler(
+      handler: const mln.LogHandler(
         callback: _onLog,
         // The platform's log keeps every message, as without a callback.
         platformSeverities: mln.LogSeverityFlag.all,
       ),
     );
   } else {
-    mln.clearLogCallback();
+    mln.setLogCallback();
   }
 }
 

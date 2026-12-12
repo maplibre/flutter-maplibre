@@ -1,6 +1,6 @@
 # Windows
 
-- **The session renders into the library's ring of three DXGI shared
+- **The map renders into the library's ring of three DXGI shared
   textures (an `exportedRing` target with `dxgiSharedHandle`), and the plugin copies each frame
   into one of three textures that Flutter shows as a DXGI GPU surface
   texture.** The plugin opens each ring texture once with

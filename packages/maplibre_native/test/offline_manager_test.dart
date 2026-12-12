@@ -40,7 +40,7 @@ void main() {
     );
     final native = definition.toMln();
     expect(
-      (native as mln.OfflineRegionDefinitionGeometry).value.geometry,
+      (native.shape as mln.OfflineRegionDefinitionShapeGeometry).value,
       containsPair('type', 'Polygon'),
     );
     expect(_roundTrip(definition), definition);

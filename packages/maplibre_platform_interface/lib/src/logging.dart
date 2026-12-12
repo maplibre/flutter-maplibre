@@ -25,9 +25,6 @@ enum MapLogCategory {
   /// Setting up the map or its renderer.
   setup,
 
-  /// Compiling shaders.
-  shader,
-
   /// Parsing a style.
   parseStyle,
 
@@ -54,12 +51,6 @@ enum MapLogCategory {
 
   /// The graphics API, such as Metal, Vulkan or OpenGL.
   graphicsBackend,
-
-  /// The Java Native Interface on Android.
-  jni,
-
-  /// The Android platform.
-  android,
 
   /// A crash.
   crash,
@@ -140,8 +131,7 @@ abstract final class MapLibreLog {
   /// null to receive none. Defaults to null.
   ///
   /// The messages still go to the platform's log, such as Logcat on
-  /// Android or the console on desktop. [MapController.dumpDebugLogs] logs
-  /// the state of a map here.
+  /// Android or the console on desktop.
   ///
   /// The log belongs to the whole app process: with more than one Flutter
   /// engine, the engine that set its callback last receives the messages of

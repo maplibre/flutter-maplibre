@@ -26,19 +26,25 @@ void main() {
   tearDownAll(() => cache.deleteSync(recursive: true));
 
   /// A map 200 by 100 logical pixels with an empty style, whose pitch may
-  /// reach 85 degrees.
+  /// reach 85 degrees at every zoom, and whose bearing is free.
   Future<mln.MapHandle> create() async {
     final renderer = await MapRenderer.create(
       extent: const mln.LogicalExtent(width: 200, height: 100, scaleFactor: 1),
       localIdeographs: false,
       setUp: (map) async {
-        await map.setStyleJson({
-          'version': 8,
-          'sources': <String, Object?>{},
-          'layers': <Object?>[],
-        });
-        await map.setBounds(
-          const mln.BoundOptions(unbounded: true, maxPitch: 85),
+        await map.setStyle(
+          const mln.JsonDocument.text({
+            'version': 8,
+            'sources': <String, Object?>{},
+            'layers': <Object?>[],
+          }),
+        );
+        await map.setOptions(
+          const mln.MapOptions(
+            unbounded: true,
+            maxPitch: mln.PitchLimit.fixed(85),
+            bearingLimit: mln.BearingLimit.free(),
+          ),
         );
       },
       createTarget: (_) => OffscreenTarget(),

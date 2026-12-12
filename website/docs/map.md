@@ -285,8 +285,8 @@ only `paused` keeps its renderer and its last frame.
 
 Until the map renders again, it has no renderer to ask:
 `queryRenderedFeatures`, `querySourceFeatures`, `getClusterChildren` and
-`getClusterLeaves` return an empty list, `getClusterExpansionZoom` throws a
-`StateError`, and `dumpDebugLogs` logs the map without its renderer.
+`getClusterLeaves` return an empty list, and `getClusterExpansionZoom` throws a
+`StateError`.
 
 ## Capture the map
 

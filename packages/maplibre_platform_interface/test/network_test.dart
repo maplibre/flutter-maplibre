@@ -5,112 +5,60 @@ import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 void main() {
   tearDown(MapLibreNetwork.reset);
 
-  group('RequestHeaders', () {
-    bool matches(String pattern, String url) =>
-        RequestHeaders(const {}, url: pattern).matches(url, .tile);
-
-    test('match every URL by default', () {
+  group('RequestChange', () {
+    test('compares by value', () {
+      const a = RequestChange(url: 'https://a.org', headers: {'A': '1'});
+      expect(a, const RequestChange(url: 'https://a.org', headers: {'A': '1'}));
       expect(
-        const RequestHeaders({}).matches('https://a.org/x?y=1', .style),
-        isTrue,
+        a.hashCode,
+        RequestChange(
+          url: 'https://a.org',
+          headers: Map.of({'A': '1'}),
+        ).hashCode,
       );
-    });
-
-    test('match the whole URL as a glob', () {
-      const tiles = 'https://*.example.com/tiles/**';
-      expect(matches(tiles, 'https://a.example.com/tiles/1/2/3.pbf'), isTrue);
-      expect(matches(tiles, 'https://a.b.example.com/tiles/1.pbf'), isTrue);
-      // `*` stops at `/`.
-      expect(matches(tiles, 'https://x.org/.example.com/tiles/1'), isFalse);
-      // The pattern must match from the start to the end.
-      expect(matches(tiles, 'xhttps://a.example.com/tiles/1'), isFalse);
-      expect(
-        matches('https://a.org/style.json', 'https://a.org/style.json?k=1'),
-        isFalse,
-      );
-      expect(
-        matches('https://a.org/style.json', 'https://a.org/style.json'),
-        isTrue,
-      );
-    });
-
-    test('match one character with ? and escape with a backslash', () {
-      expect(matches('https://a.org/v?/s', 'https://a.org/v1/s'), isTrue);
-      expect(matches('https://a.org/v?/s', 'https://a.org/v//s'), isFalse);
-      expect(matches(r'https://a.org/\*', 'https://a.org/*'), isTrue);
-      expect(matches(r'https://a.org/\*', 'https://a.org/x'), isFalse);
-      // Regular expression characters match only themselves.
-      expect(
-        matches('https://a.org/(x).json', 'https://a.org/(x).json'),
-        isTrue,
-      );
-      expect(matches('https://a.org/x.json', 'https://a.org/xxjson'), isFalse);
-    });
-
-    test('match only the kinds given', () {
-      const glyphs = RequestHeaders({}, kinds: {.glyphs});
-      expect(glyphs.matches('https://a.org/font', .glyphs), isTrue);
-      expect(glyphs.matches('https://a.org/font', .tile), isFalse);
-      const nothing = RequestHeaders({}, kinds: {});
-      expect(nothing.matches('https://a.org/font', .glyphs), isFalse);
-    });
-
-    test('compare by value', () {
-      const a = RequestHeaders({'A': '1'}, url: 'https://**', kinds: {.tile});
-      final b = RequestHeaders(
-        Map.of({'A': '1'}),
-        url: 'https://**',
-        kinds: {MapResourceKind.values.byName('tile')},
-      );
-      expect(a, b);
-      expect(a.hashCode, b.hashCode);
-      expect(a, isNot(const RequestHeaders({'A': '2'}, url: 'https://**')));
+      expect(a, isNot(const RequestChange(headers: {'A': '1'})));
+      expect(a, isNot(const RequestChange(url: 'https://a.org')));
     });
   });
 
   group('MapLibreNetwork', () {
-    test('has no headers and no transform and is online by default', () {
-      expect(MapLibreNetwork.requestHeaders, isEmpty);
-      expect(MapLibreNetwork.urlTransform, isNull);
+    test('has no transform and is online by default', () async {
+      expect(MapLibreNetwork.requestTransform, isNull);
       expect(MapLibreNetwork.offline, isFalse);
-      expect(MapLibreNetwork.headersFor('https://a.org', .style), isNull);
       expect(
-        MapLibreNetwork.transformUrl('https://a.org', .style),
-        'https://a.org',
+        await MapLibreNetwork.transformRequest('https://a.org', .style),
+        isNull,
       );
     });
 
-    test('takes the headers of the first entry that matches', () {
-      MapLibreNetwork.requestHeaders = const [
-        RequestHeaders({'A': 'tiles'}, url: 'https://a.org/tiles/**'),
-        RequestHeaders({'A': 'all'}),
-      ];
-      expect(MapLibreNetwork.headersFor('https://a.org/tiles/1', .tile), {
-        'A': 'tiles',
-      });
-      expect(MapLibreNetwork.headersFor('https://a.org/style', .style), {
-        'A': 'all',
-      });
+    test('transforms requests, also asynchronously', () async {
+      MapLibreNetwork.requestTransform = (url, kind) async {
+        await Future<void>.delayed(Duration.zero);
+        return kind == .tile
+            ? RequestChange(url: '$url?key=1', headers: const {'A': '1'})
+            : null;
+      };
+      expect(
+        await MapLibreNetwork.transformRequest('https://a.org/1', .tile),
+        const RequestChange(url: 'https://a.org/1?key=1', headers: {'A': '1'}),
+      );
+      expect(
+        await MapLibreNetwork.transformRequest('https://a.org/s', .style),
+        isNull,
+      );
     });
 
-    test('transforms URLs and keeps them when the transform throws', () {
+    test('keeps a request when the transform throws', () async {
       final errors = <FlutterErrorDetails>[];
       final onError = FlutterError.onError;
       FlutterError.onError = errors.add;
       addTearDown(() => FlutterError.onError = onError);
 
-      MapLibreNetwork.urlTransform = (url, kind) => switch (kind) {
-        .tile => '$url?key=1',
-        .style => throw StateError('no style'),
-        _ => url,
-      };
+      MapLibreNetwork.requestTransform = (url, kind) =>
+          throw StateError('no request');
       expect(
-        MapLibreNetwork.transformUrl('https://a.org/1', .tile),
-        'https://a.org/1?key=1',
-      );
-      expect(
-        MapLibreNetwork.transformUrl('https://a.org/s', .style),
-        'https://a.org/s',
+        await MapLibreNetwork.transformRequest('https://a.org/s', .style),
+        isNull,
       );
       expect(errors.single.exception, isStateError);
     });
@@ -121,27 +69,16 @@ void main() {
       MapLibreNetwork.changes.addListener(listener);
       addTearDown(() => MapLibreNetwork.changes.removeListener(listener));
 
-      MapLibreNetwork.requestHeaders = const [
-        RequestHeaders({'A': '1'}),
-      ];
-      MapLibreNetwork.requestHeaders = const [
-        RequestHeaders({'A': '1'}),
-      ];
+      RequestChange? transform(String url, MapResourceKind kind) => null;
+      MapLibreNetwork.requestTransform = transform;
+      MapLibreNetwork.requestTransform = transform;
       expect(changes, 1);
-      String transform(String url, MapResourceKind kind) => url;
-      MapLibreNetwork.urlTransform = transform;
-      MapLibreNetwork.urlTransform = transform;
+      MapLibreNetwork.offline = true;
+      MapLibreNetwork.offline = true;
       expect(changes, 2);
-      MapLibreNetwork.offline = true;
-      MapLibreNetwork.offline = true;
-      expect(changes, 3);
       MapLibreNetwork.reset();
-      expect(changes, 6);
+      expect(changes, 4);
       expect(MapLibreNetwork.offline, isFalse);
-      expect(
-        () => MapLibreNetwork.requestHeaders.add(const RequestHeaders({})),
-        throwsUnsupportedError,
-      );
     });
   });
 }

@@ -13,17 +13,19 @@ void runTests() {
   group('debugging', () {
     tearDown(() => MapLibreLog.onMessage = null);
 
-    testWidgets('dumps the debug logs into MapLibreLog', (tester) async {
+    testWidgets('logs why a style failed to load', (tester) async {
       final messages = <MapLogMessage>[];
       MapLibreLog.onMessage = messages.add;
       final map = await pumpMap(tester);
-      await map.pumpFuture(
-        map.controller.dumpDebugLogs(),
-        reason: 'dumpDebugLogs never completed',
+      messages.clear();
+      await map.setOptions(
+        const MapOptions(
+          style: MapStyle.url('https://maplibre.invalid/style.json'),
+        ),
       );
       await map.pumpUntil(
-        () => messages.isNotEmpty,
-        reason: () => 'no log message arrived',
+        () => messages.any((m) => m.severity == MapLogSeverity.error),
+        reason: () => 'no error arrived: $messages',
       );
     });
   });

@@ -93,18 +93,19 @@ void runTests() {
         server = await _StyleServer.start();
         addTearDown(server.close);
         target = '${server.origin}/style.json';
-        // Headers match the URL after the transform.
-        MapLibreNetwork.requestHeaders = [
-          const RequestHeaders({
-            'X-Maplibre-Test': 'transformed',
-          }, url: 'http://127.0.0.1:*/**'),
-        ];
       }
       const requested = 'https://maplibre.invalid/style.json';
       final transformed = <(String, MapResourceKind)>[];
-      MapLibreNetwork.urlTransform = (url, kind) {
+      MapLibreNetwork.requestTransform = (url, kind) async {
         transformed.add((url, kind));
-        return url == requested ? target : url;
+        // An answer that waits keeps the request waiting.
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        return url == requested
+            ? RequestChange(
+                url: target,
+                headers: kIsWeb ? const {} : {'X-Maplibre-Test': 'transformed'},
+              )
+            : null;
       };
 
       final map = await pumpMap(
@@ -123,27 +124,20 @@ void runTests() {
       }
     });
 
-    testWidgets('send headers with the first entry that matches', (
-      tester,
-    ) async {
+    testWidgets('send the headers of the transform', (tester) async {
       final server = await _StyleServer.start();
       addTearDown(server.close);
-      // Entries that match no kind leave no rules, which must not keep a map
-      // from starting.
-      MapLibreNetwork.requestHeaders = [
-        const RequestHeaders({'X-Maplibre-Test': 'none'}, kinds: {}),
-      ];
-      // The headers reach a map that already exists.
+      // The transform reaches a map that already exists.
       final map = await pumpMap(tester);
-      MapLibreNetwork.requestHeaders = [
-        const RequestHeaders({
-          'X-Maplibre-Test': 'geojson',
-        }, url: 'http://127.0.0.1:*/*.geojson'),
-        const RequestHeaders({
-          'X-Maplibre-Test': 'style',
-          'User-Agent': 'maplibre-test',
-        }),
-      ];
+      MapLibreNetwork.requestTransform = (url, kind) => switch (kind) {
+        MapResourceKind.style => const RequestChange(
+          headers: {'X-Maplibre-Test': 'style', 'User-Agent': 'maplibre-test'},
+        ),
+        _ when url.endsWith('.geojson') => const RequestChange(
+          headers: {'X-Maplibre-Test': 'geojson'},
+        ),
+        _ => null,
+      };
       final since = map.styleLoads;
       await map.setOptions(
         MapOptions(style: MapStyle.url('${server.origin}/style.json')),
@@ -167,7 +161,7 @@ void runTests() {
         isNot(contains(('/points.geojson', 'maplibre-test'))),
       );
 
-      // Without the headers, the next requests send none.
+      // Without the transform, the next requests send no headers.
       MapLibreNetwork.reset();
       server.requests.clear();
       final sinceReset = map.styleLoads;

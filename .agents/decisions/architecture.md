@@ -28,13 +28,12 @@
   another context in its own frame, so the browser composites the two
   canvases; Flutter hit-tests every pointer.
 - **The C API comes from the `maplibre_native_ffi` package on pub.dev
-  (0.202612.2, on the mln-rs engine), whose build hook downloads the prebuilt
+  (0.202612.3, on the mln-rs engine), whose build hook downloads the prebuilt
   C library of its release, checked against digests pinned in the package.**
   No submodule and no local C build are needed; `local_build` (see
   `build-ci.md`) points the hook at one when the C library changes.
 - **`maplibre_native` pins `maplibre_native_ffi` to one exact version.** Its
-  releases break the API within a caret range (0.202612.2 removed a map
-  option), which would break fresh builds of a published `maplibre`. Each
+  releases break the API within a caret range, which would break fresh builds of a published `maplibre`. Each
   new ffi release gets a `maplibre` release that bumps the pin, which also
   keeps the pub.dev score for up-to-date dependencies.
 - **Off web, rendering goes only through the texture registry, never platform views.**
@@ -73,18 +72,18 @@
 - **`MapRenderer` drives every platform the same way, and a `FrameTarget`
   per platform owns the texture and plugin calls.** The renderer demands a
   frame, hands each rendered one to the target on one serial GPU queue, and
-  demands the next; targets attach the session, resize, present, end the
-  session, and dispose the texture. Windows, Linux, iOS, and macOS share
+  demands the next; targets attach to the map, resize, present, detach,
+  and dispose the texture. Windows, Linux, iOS, and macOS share
   `RingTarget` (a ring of three images). Windows copies each frame on the
   GPU before releasing it; Linux, iOS and macOS keep it acquired while
   Flutter samples its slot (`holdsFrames`), and release it once the plugin
-  reports the slot free. A resize releases the held frames first, as the
-  session refuses to resize while it has a frame acquired.
+  reports the slot free. A resize releases the held frames first, so the
+  old ring is freed.
 - **The C library allocates and exports the ring (`RingTarget`, an
   `exportedRing` target): DXGI shared textures on Windows, opaque-fd Vulkan
   memory on Linux, IOSurfaces on iOS and macOS. On Android it presents to
   the Surface's `ANativeWindow`.** Plugins then only hand frames to Flutter,
-  with no Vulkan, Metal or EGL rendering code. A resize is a session resize,
+  with no Vulkan, Metal or EGL rendering code. A resize is a map resize,
   after which the library hands out new images for the same slots, so Dart
   counts rings and the plugins open, import or wrap each image once per ring.
   Linux uses opaque-fd memory, not dma-buf: dma-buf needs a DRM device that
@@ -98,11 +97,11 @@
   frame back.
 - **One process-wide GPU device is shared by every map on Windows, Linux
   and Android, without a queue lock.** The C library serializes every
-  session's submits on the device's queue. A lock is only needed if host
+  map's submits on the device's queue. A lock is only needed if host
   code uses the queue, and none does.
 - **Widgets over the map follow the frame on screen, not the latest camera.**
   Each rendered frame result carries the view it drew; when Flutter can show
-  that frame, the renderer creates its projection (`mapProjectionCreate`) and
+  that frame, the renderer creates its view converter (`viewConverterCreate`) and
   hands both to the map state. `camera`, screen locations and
   `getTerrainElevation` (the height of the terrain the frame drew) come
   from it, so widget layers rebuild in the same Flutter frame as the map
@@ -110,38 +109,44 @@
   report the latest camera, so `await moveCamera(...)` is followed by the new
   one. Exact on Windows. On Android Flutter takes the newest Surface
   image itself, so it can be off by a frame. The map takes its bounds,
-  initial camera and style before the session attaches (`MapRenderer.create`
+  initial camera and style before the target attaches (`MapRenderer.create`
   `setUp`, which map creation runs once the map is ready), so the first frame
   already shows them. Events that arrive meanwhile wait for
   `MapRenderer.start()`, after `onMapCreated`. The native camera center is unwrapped to the visible
-  world copy; projections keep it, while `CameraPosition` wraps the longitude
+  world copy; view converters keep it, while `CameraPosition` wraps the longitude
   into [-180, 180).
 - **Dart calls the plugins on its UI thread.** Flutter's Windows and Linux
   texture registrar functions may be called from any thread. On Android the UI
   thread is the main thread, which SurfaceProducer needs, and its `JNIEnv*`
   is the one the C library gets with each Surface.
-- **Every session uses the core-worker driver, with frame wakes drained on
+- **Every target uses the core-worker driver, with frame wakes drained on
   the Dart isolate.** Frame
   demands use `waitForUpdate`, so a demand renders only a newer map update and
   idle maps don't render, and every rendered frame is presented. The frame
   wake is a `Wake` with a Dart callback. A map's event mask holds the events the state always handles plus
   the ones whose `MapLibreMap` callback is set, and follows the widget
-  (`setEventMask`), so per-frame render events are only queued while
+  (`setOptions`), so per-frame render events are only queued while
   `onRenderFrame` listens. Runtime events arrive through
   `RuntimeHandle.setEventHandler`, which the binding calls on the isolate.
   Events that arrive before the first frame demand are kept until then.
 - **A map sleeps while the app is hidden, and only then.**
-  `MapRenderer.setAsleep` releases the render session, which frees the
+  `MapRenderer.setAsleep` detaches the render target, which frees the
   renderer's GPU memory, and the target gives up its texture where the
   platform keeps memory for it; why that matters on iOS is in `apple.md`.
-  The map keeps its style, sources and camera, and a new session attaches
-  when the app shows again. Sleep is a wanted state that the renderer
+  The map keeps its style, sources and camera, and the target attaches
+  again when the app shows again. Sleep is a wanted state that the renderer
   settles to on its GPU queue, so the last call wins however queued
   transitions interleave; a wake that fails is logged and leaves the
-  renderer asleep for the next wake to retry. `paused` keeps the session and
+  renderer asleep for the next wake to retry. `paused` keeps the target and
   the texture, as a paused map can still be on screen, such as a page of a
   `TabBarView` during a swipe. So a woken map renders until its first
   complete frame even while paused, as its texture may hold no frame yet.
-  Asleep, the map has no session to query: feature and cluster queries
-  answer as for a disposed map. The woken session's labels need a
+  Asleep, the map has no frame to query: feature and cluster queries
+  answer as for a disposed map. The woken map's labels need a
   workaround, see `ffi-gaps.md`.
+- **A render failure detaches the target and attaches it again, as a sleep
+  and a wake do.** A lost GPU device or WebGL context, or Metal work that
+  the system rejects in the background, fails the target with
+  `RenderResult.failed`; the renderer logs `getRenderFailure` to
+  `MapLibreLog` and recovers on its GPU queue, so the map keeps its style,
+  sources and camera.

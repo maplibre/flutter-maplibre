@@ -48,7 +48,9 @@ class _Recognizer implements MapGestureTarget {
   void wait(double ms) {
     now += ms;
     final recognizer = _recognizer;
-    if (recognizer != null) _report(recognizer.tick(now));
+    if (recognizer != null) {
+      _report(recognizer.handle(const mln.GestureInput.tick(), now));
+    }
   }
 
   void _report(mln.GestureResult result) {
@@ -59,7 +61,7 @@ class _Recognizer implements MapGestureTarget {
   Iterable<mln.GestureDelta> get deltas =>
       inputs.whereType<mln.GestureInputDelta>().map((input) => input.value);
 
-  void release() => _recognizer?.release();
+  void release() => _recognizer?.dispose();
 }
 
 const _center = Offset(400, 300);
@@ -73,7 +75,7 @@ void main() {
   setUpAll(() async {
     runtime = mln.RuntimeHandle.create();
     map = runtime.createMap(
-      const mln.MapOptions(
+      const mln.MapCreateOptions(
         initialExtent: mln.LogicalExtent(
           width: 800,
           height: 600,

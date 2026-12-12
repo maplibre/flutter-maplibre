@@ -163,10 +163,6 @@ void runTests() {
         await controller.getClusterExpansionZoom('clustered', clusterId),
         greaterThan(10),
       );
-      await map.pumpFuture(
-        controller.dumpDebugLogs(),
-        reason: 'dumpDebugLogs never completed',
-      );
     });
   }, skip: kIsWeb);
 }

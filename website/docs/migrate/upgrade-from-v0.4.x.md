@@ -7,9 +7,9 @@ description: 'Every breaking change of 0.5 and how to update code written for 0.
 # Upgrade from 0.4.x to 0.5
 
 In 0.5, Android, iOS, macOS, Windows and Linux render with
-[mln-rs](https://github.com/maplibre/mln-rs), through version 0.202612.2 of
-[maplibre-native-ffi](https://github.com/maplibre/maplibre-native-ffi). Web
-still uses MapLibre GL JS. The
+[mln-rs](https://github.com/maplibre/mln-rs), through version 0.202612.3 of
+[maplibre-native-ffi](https://github.com/maplibre/maplibre-native-ffi), and
+web renders with its WebAssembly build. The
 [changelog](https://pub.dev/packages/maplibre/changelog) lists every change.
 
 ## 1. Update the dependency
@@ -35,9 +35,36 @@ macOS.
 | `OfflineTileCountLimitException`     | Removed. Regions have no tile count limit.            |
 | `MapLibreNativeView` (`maplibre_native`) | Removed. Use `MapLibreMap`.                      |
 | `MapOptions(fastPforEnabled: …)`     | Removed. MLT tiles that use FastPFOR always decode.   |
+| `MapController.dumpDebugLogs()`      | Removed. Collect the messages of `MapLibreLog.onMessage` instead. |
+| `MapLogCategory.shader`, `.jni`, `.android` | Removed. Such messages arrive as `general`. |
+| `MapLibreNetwork.requestHeaders`, `RequestHeaders`, `urlTransform`, `UrlTransform` | Replaced by `MapLibreNetwork.requestTransform` and `RequestChange`, see below. |
 | `GestureCameraSink`, `GestureCameraUpdate`, `GestureVelocity`, `MapGestureDetector` and the momentum constants (`maplibre_platform_interface`) | Removed. A platform builds its gesture detector in `MapLibreMapState.gestureDetector` from `MapGestureHandlers`. |
 
-## 3. Behavior changes
+## 3. Request transform
+
+`MapLibreNetwork.requestTransform` changes both the URL and the headers of a
+request, in one callback that may be asynchronous. Move the header rules
+into it and match the URL yourself:
+
+```dart
+// 0.4
+MapLibreNetwork.requestHeaders = [
+  RequestHeaders({'Authorization': 'Bearer $token'}, url: 'https://tiles.example.com/**'),
+];
+MapLibreNetwork.urlTransform = (url, kind) => '$url?key=$apiKey';
+
+// 0.5
+MapLibreNetwork.requestTransform = (url, kind) => RequestChange(
+  url: '$url?key=$apiKey',
+  headers: url.startsWith('https://tiles.example.com/')
+      ? {'Authorization': 'Bearer $token'}
+      : const {},
+);
+```
+
+Return null to send a request as it is. See [Network](../network.md).
+
+## 4. Behavior changes
 
 - Web renders with mln-rs, as every other platform does, instead of
   maplibre-gl-js. Maps behave the same on every platform. The first map
@@ -65,6 +92,10 @@ macOS.
   double tap zoom. A two-finger tap zooms out (`MapGestures.twoFingerTap`).
   A map in a scroll view takes every drag that starts on it while it can
   pan, and a scroll wheel over it doesn't scroll the view.
+- A turn gesture slows down near north, and a drag or fling past
+  `maxBounds` stretches a little beyond them and springs back on release.
+- `MapLibreNetwork.offline` works on web too. While it is false, maps
+  follow the device's connectivity and retry when it comes back.
 - `StyleLayers.move`, `StyleLayer.moveBelow` and `StyleController.batch`
   return a `Future` that completes once the map made the changes. Await
   them, or wrap them in `unawaited()` where the `unawaited_futures` lint
