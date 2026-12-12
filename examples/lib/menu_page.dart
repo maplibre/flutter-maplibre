@@ -1,4 +1,5 @@
 import 'package:maplibre/maplibre.dart';
+import 'package:maplibre_example/animated_markers_page.dart';
 import 'package:maplibre_example/animation_page.dart';
 import 'package:maplibre_example/controller_page.dart';
 import 'package:maplibre_example/debugging_page.dart';
@@ -163,6 +164,11 @@ class MenuPage extends StatelessWidget {
                           label: 'Interactive Widgets',
                           iconData: Icons.location_on,
                           location: WidgetLayerInteractivePage.location,
+                        ),
+                        ItemCard(
+                          label: 'Animated Markers',
+                          iconData: Icons.navigation,
+                          location: AnimatedMarkersPage.location,
                         ),
                         ItemCard(
                           label: 'Circles',

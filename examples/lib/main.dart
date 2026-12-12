@@ -1,3 +1,4 @@
+import 'package:maplibre_example/animated_markers_page.dart';
 import 'package:maplibre_example/animation_page.dart';
 import 'package:maplibre_example/controller_page.dart';
 import 'package:maplibre_example/debugging_page.dart';
@@ -75,6 +76,7 @@ class MyApp extends StatelessWidget {
         WidgetLayerPage.location: (context) => const WidgetLayerPage(),
         WidgetLayerInteractivePage.location: (context) =>
             const WidgetLayerInteractivePage(),
+        AnimatedMarkersPage.location: (context) => const AnimatedMarkersPage(),
         OfflinePage.location: (context) => const OfflinePage(),
         StyleLayersSymbolPage.location: (context) =>
             const StyleLayersSymbolPage(),
