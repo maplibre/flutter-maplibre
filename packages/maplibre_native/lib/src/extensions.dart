@@ -9,7 +9,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter/widgets.dart' show EdgeInsets;
-import 'package:geobase/geobase.dart' show GeometryBuilder;
+import 'package:geobase/geobase.dart' show GeometryBuilder, WGS84;
 import 'package:maplibre_native/src/mln.dart' as mln;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
@@ -259,15 +259,14 @@ extension CameraUpdateLookAtExt on CameraUpdateLookAt {
   /// distance from it that the zoom level gives (half the [height] over the
   /// tangent of half the [fieldOfView], in pixels of a world 512 pixels wide
   /// at zoom 0), so the zoom, bearing and pitch come from the Web Mercator
-  /// offset between both positions. [bearing] is kept when [from] is right
-  /// above or below the target.
+  /// offset between both positions. The bearing stays as it is when
+  /// [CameraUpdateLookAt.from] is right above or below the target.
   mln.CameraOptions toMln({
     required double height,
     required double fieldOfView,
-    required double bearing,
   }) {
-    final (tx, ty, tz) = target._mercator;
-    final (fx, fy, fz) = from._mercator;
+    final (tx, ty, tz) = target._worldPosition;
+    final (fx, fy, fz) = from._worldPosition;
     var dx = tx - fx;
     // The shorter way around the world.
     if (dx > 0.5) dx -= 1;
@@ -279,31 +278,32 @@ extension CameraUpdateLookAtExt on CameraUpdateLookAt {
     if (distance == 0) {
       throw ArgumentError.value(from, 'from', 'must differ from the target');
     }
-    final cameraToCenter = 0.5 * height / math.tan(fieldOfView * _radians / 2);
+    final cameraToCenter =
+        0.5 * height / math.tan(fieldOfView * degree2Radian / 2);
     return mln.CameraOptions(
       center: target.toMln(),
       centerAltitude: target.elev,
       zoom: math.log(cameraToCenter / (distance * 512)) / math.ln2,
-      bearing: ground == 0 ? bearing : math.atan2(dx, -dy) / _radians,
-      pitch: math.atan2(ground, -dz) / _radians,
+      bearing: ground == 0 ? null : math.atan2(dx, -dy) / degree2Radian,
+      pitch: math.atan2(ground, -dz) / degree2Radian,
     );
   }
 }
 
-const double _radians = math.pi / 180;
-
-/// The equatorial radius of the earth in meters, as MapLibre takes it.
-const _earthRadius = 6378137.0;
+/// The circumference of the earth at the equator in meters, as Web Mercator
+/// takes it.
+const double _earthCircumference = 2 * math.pi * 6378137;
 
 extension on Geographic {
-  /// This position in Web Mercator units of a world 1 wide, (0, 0) in its
-  /// northwest corner, with the altitude in the same units at its latitude.
-  (double, double, double) get _mercator {
-    final latRadians = lat * _radians;
+  /// This position in the map's world, which is 1 wide: (0, 0) is its
+  /// northwest corner, and the altitude is in the same units at this
+  /// latitude.
+  (double, double, double) get _worldPosition {
+    final meters = project(WGS84.webMercator.forward);
     return (
-      (lon + 180) / 360,
-      0.5 - math.log(math.tan(math.pi / 4 + latRadians / 2)) / (2 * math.pi),
-      elev / (2 * math.pi * _earthRadius * math.cos(latRadians)),
+      meters.x / _earthCircumference + 0.5,
+      0.5 - meters.y / _earthCircumference,
+      elev / (_earthCircumference * math.cos(lat * degree2Radian)),
     );
   }
 }

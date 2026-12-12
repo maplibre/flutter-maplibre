@@ -38,8 +38,8 @@
 - The style's sky, fog and globe atmosphere with `StyleController.sky`.
 - Local CJK glyphs (`MapOptions.localIdeographs`) on every platform.
 - The camera's field of view and center altitude, `CameraUpdate.lookAt` to
-  look at a point from a position in the air, `MapController.visibleBoundsFor`
-  and `MapController.isCameraMoving`.
+  look at a point from a position in the air, `MapOptions.centerClampedToGround`,
+  `MapController.visibleBoundsFor` and `MapController.isCameraMoving`.
 - Flings glide with the same momentum on every platform and snap the bearing
   to north when they end close to it.
 - Scroll wheel and double tap zoom ease the same way on every platform, and
@@ -66,6 +66,8 @@
 
 ### Bug Fixes
 
+- `MapController.getVisibleBounds` of a view across the antimeridian spans
+  it instead of almost the whole world.
 - A map fills its whole area after the screen's pixel ratio changes, such as
   the first map of an Android app
   ([#726](https://github.com/maplibre/flutter-maplibre/issues/726)).

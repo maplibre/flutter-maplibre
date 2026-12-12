@@ -175,10 +175,17 @@ void runTests() {
 
     testWidgets('visibleBoundsFor spans the antimeridian', (tester) async {
       final map = await pumpMap(tester, options: _options());
-      final bounds = await map.controller.visibleBoundsFor(
-        const CameraUpdate.position(center: Geographic(lon: 180, lat: 0)),
+      const update = CameraUpdate.position(
+        center: Geographic(lon: 180, lat: 0),
       );
-      expect(bounds.spansAntimeridian, isTrue);
+      final planned = await map.controller.visibleBoundsFor(update);
+      expect(planned.spansAntimeridian, isTrue);
+      await map.controller.moveCamera(update);
+      await map.waitForLatestFrame();
+      final shown = map.controller.getVisibleBounds();
+      expect(shown.spansAntimeridian, isTrue);
+      expect(planned.west, closeTo(shown.west, 0.05));
+      expect(planned.east, closeTo(shown.east, 0.05));
     });
 
     testWidgets(
@@ -187,33 +194,8 @@ void runTests() {
         final map = await pumpMap(tester, options: offlineOptions(zoom: 10));
         expect(map.controller.getTerrainElevation(_center), isNull);
 
-        final tile = await tester.runAsync(() => _demTile(_terrarium1000m));
-        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-        addTearDown(() => server.close(force: true));
-        server.listen((request) {
-          request.response
-            ..headers.contentType = ContentType('image', 'png')
-            ..add(tile!);
-          unawaited(request.response.close());
-        });
-        await map.style.sources.add(
-          RasterDemSource.tiles(
-            id: 'dem',
-            tiles: ['http://127.0.0.1:${server.port}/{z}/{x}/{y}.png'],
-            encoding: const RasterDemTerrariumEncoding(),
-          ),
-        );
-        map.style.setTerrain(
-          const StyleTerrain(sourceId: 'dem', exaggeration: 2),
-        );
-        // Flat until the tiles loaded. Every pixel of them is 1000 m high,
-        // exaggerated twice.
-        await map.pumpUntil(
-          () => (map.controller.getTerrainElevation(_center) ?? 0) > 0,
-          reason: () =>
-              'the terrain never showed, last: '
-              '${map.controller.getTerrainElevation(_center)}',
-        );
+        // Every pixel of the tiles is 1000 m high, exaggerated twice.
+        await _addTerrain(tester, map, exaggeration: 2);
         expect(map.controller.getTerrainElevation(_center), closeTo(2000, 1));
 
         map.style.setTerrain(null);
@@ -225,7 +207,61 @@ void runTests() {
       // A browser can't serve the tiles.
       skip: kIsWeb,
     );
+
+    testWidgets(
+      'the center stands on the terrain unless centerClampedToGround is false',
+      (tester) async {
+        final map = await pumpMap(tester, options: offlineOptions(zoom: 10));
+        await _addTerrain(tester, map);
+        const update = CameraUpdate.position(centerAltitude: 5000);
+        await map.controller.moveCamera(update);
+        expect(map.controller.getCamera().centerAltitude, closeTo(1000, 1));
+
+        await map.setOptions(
+          offlineOptions(zoom: 10, centerClampedToGround: false),
+        );
+        await map.controller.moveCamera(update);
+        expect(map.controller.getCamera().centerAltitude, closeTo(5000, 1e-6));
+      },
+      // A browser can't serve the tiles.
+      skip: kIsWeb,
+    );
   });
+}
+
+/// Adds a 3D terrain whose every pixel is 1000 m high, and waits until the
+/// map shows it.
+Future<void> _addTerrain(
+  WidgetTester tester,
+  TestMap map, {
+  double exaggeration = 1,
+}) async {
+  final tile = await tester.runAsync(() => _demTile(_terrarium1000m));
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  addTearDown(() => server.close(force: true));
+  server.listen((request) {
+    request.response
+      ..headers.contentType = ContentType('image', 'png')
+      ..add(tile!);
+    unawaited(request.response.close());
+  });
+  await map.style.sources.add(
+    RasterDemSource.tiles(
+      id: 'dem',
+      tiles: ['http://127.0.0.1:${server.port}/{z}/{x}/{y}.png'],
+      encoding: const RasterDemTerrariumEncoding(),
+    ),
+  );
+  map.style.setTerrain(
+    StyleTerrain(sourceId: 'dem', exaggeration: exaggeration),
+  );
+  // Flat until the tiles loaded.
+  await map.pumpUntil(
+    () => (map.controller.getTerrainElevation(_center) ?? 0) > 0,
+    reason: () =>
+        'the terrain never showed, last: '
+        '${map.controller.getTerrainElevation(_center)}',
+  );
 }
 
 const _center = Geographic(lon: 0, lat: 0);

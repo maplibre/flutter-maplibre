@@ -31,6 +31,7 @@ MapOptions offlineOptions({
   double minZoom = 0,
   double maxZoom = 22,
   double maxPitch = 60,
+  bool centerClampedToGround = true,
   MapGestures gestures = const MapGestures(),
   MapMovements movements = const MapMovements(),
 }) => MapOptions(
@@ -38,6 +39,7 @@ MapOptions offlineOptions({
   minZoom: minZoom,
   maxZoom: maxZoom,
   maxPitch: maxPitch,
+  centerClampedToGround: centerClampedToGround,
   gestures: gestures,
   movements: movements,
   initCamera: CameraUpdate.position(

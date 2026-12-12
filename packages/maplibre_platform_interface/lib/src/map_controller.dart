@@ -77,10 +77,8 @@ abstract interface class MapController {
   Future<CameraPosition> cameraFor(CameraUpdate update);
 
   /// The bounds that the map would show with the camera of [update], without
-  /// moving the map; [getVisibleBounds] for the camera that [update] gives.
-  ///
-  /// A view across the antimeridian gives bounds whose east is less than
-  /// their west, see [GeoBox.spansAntimeridian].
+  /// moving the map; [getVisibleBounds] for the camera that [update] gives,
+  /// also across the antimeridian.
   Future<GeoBox> visibleBoundsFor(CameraUpdate update);
 
   /// Get the current camera position on the map.
@@ -117,6 +115,9 @@ abstract interface class MapController {
   double? getTerrainElevation(Geographic lngLat);
 
   /// The smallest bounding box that includes the visible part of the map.
+  ///
+  /// A view across the antimeridian gives bounds whose east is less than
+  /// their west, see [GeoBox.spansAntimeridian].
   ///
   /// With a bearing or pitch, the visible part is not an axis-aligned
   /// rectangle, and the box is larger than it.

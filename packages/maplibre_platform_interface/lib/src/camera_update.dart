@@ -37,13 +37,15 @@ sealed class CameraUpdate {
   /// view of a plane or a drone.
   ///
   /// The `elev` of each position is its altitude in meters above sea level,
-  /// see [CameraUpdateLookAt].
+  /// see [CameraUpdateLookAt]. Over 3D terrain, set
+  /// [MapOptions.centerClampedToGround] to false.
   ///
   /// ```dart
+  /// // 10 km above and 16 km southeast of the peak, a pitch of 58 degrees.
   /// controller.animateCamera(
   ///   CameraUpdate.lookAt(
   ///     Geographic(lon: 10.98, lat: 47.42, elev: 2962), // Zugspitze
-  ///     from: Geographic(lon: 11.1, lat: 47.3, elev: 6000),
+  ///     from: Geographic(lon: 11.1, lat: 47.3, elev: 13000),
   ///   ),
   /// );
   /// ```
@@ -180,6 +182,9 @@ final class CameraUpdatePosition extends CameraUpdate {
 /// [MapOptions.minZoom] and [MapOptions.maxZoom] is clamped, which moves the
 /// camera away from [from] while it still looks at [target]. Raise
 /// [MapOptions.maxPitch] for views close to the horizon.
+///
+/// Over 3D terrain, the map keeps the center on the ground unless
+/// [MapOptions.centerClampedToGround] is false.
 ///
 /// {@category Basic}
 final class CameraUpdateLookAt extends CameraUpdate {

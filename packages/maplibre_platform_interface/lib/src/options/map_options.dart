@@ -21,6 +21,7 @@ class MapOptions {
     this.minPitch = 0,
     this.maxPitch = 60,
     this.maxBounds,
+    this.centerClampedToGround = true,
     this.movements = const MapMovements(),
     this.gestures = const MapGestures(),
     this.localIdeographs = true,
@@ -73,6 +74,15 @@ class MapOptions {
   /// set to `null`.
   final GeoBox? maxBounds;
 
+  /// Whether the center of the camera stands on the 3D terrain. Defaults to
+  /// true: over a terrain, the map replaces the [CameraPosition.centerAltitude]
+  /// of every camera with the height of the ground.
+  ///
+  /// Set it to false to look at a point above or below the ground, with
+  /// [CameraUpdatePosition.centerAltitude] or [CameraUpdate.lookAt].
+  /// Without a terrain, it has no effect.
+  final bool centerClampedToGround;
+
   /// How the user may move the camera, whatever the gesture.
   final MapMovements movements;
 
@@ -119,6 +129,7 @@ class MapOptions {
           minPitch == other.minPitch &&
           maxPitch == other.maxPitch &&
           maxBounds == other.maxBounds &&
+          centerClampedToGround == other.centerClampedToGround &&
           movements == other.movements &&
           gestures == other.gestures &&
           localIdeographs == other.localIdeographs &&
@@ -133,6 +144,7 @@ class MapOptions {
     minPitch,
     maxPitch,
     maxBounds,
+    centerClampedToGround,
     movements,
     gestures,
     localIdeographs,

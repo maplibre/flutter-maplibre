@@ -71,13 +71,21 @@
   (`CameraUpdateLookAtExt`, the math of gl-js
   `calculateCameraOptionsFromTo`), so it works with `animateCamera`,
   `cameraFor` and `initCamera`; `setFreeCameraOptions` only jumps, and its
-  quaternion would be a second way to say the same camera. There are no
-  Web Mercator helpers: geobase's `WGS84.webMercator` converts the same way.
-  There is no unwrapped `toLngLat` (`latLngForPixelUnwrapped`): geobase's
-  `Geographic` and `GeoBox` wrap every longitude into ±180, so bounds across
-  the antimeridian follow `GeoBox.spansAntimeridian` instead.
-  `isCameraMoving` is the state between `onCameraMoveStart` and
-  `onCameraMoveEnd`, not the map snapshot's flags, so both always agree.
+  quaternion would be a second way to say the same camera.
+- **`MapOptions.centerClampedToGround` is a per-map option, on by default
+  as in mln-rs and gl-js.** Over terrain the core replaces every center
+  altitude with the ground's, so `centerAltitude` and `lookAt` need it off
+  there. An update that turned it off by itself would leave the gestures
+  floating above the ground afterwards.
+- **There are no Web Mercator helpers.** geobase's `WGS84.webMercator`
+  converts the same way, and `CameraUpdateLookAtExt` uses it.
+- **There is no unwrapped `toLngLat` (`latLngForPixelUnwrapped`).** geobase's
+  `Geographic` and `GeoBox` wrap every longitude into ±180. Bounds across
+  the antimeridian follow `GeoBox.spansAntimeridian` instead: both
+  `getVisibleBounds` (from the unwrapped corners) and `visibleBoundsFor`
+  (`latLngBoundsForCamera`) go through `MlnLatLngBoundsExt.toGeoBox`.
+- **`isCameraMoving` is the state between `onCameraMoveStart` and
+  `onCameraMoveEnd`, not the map snapshot's flags,** so both always agree.
 - **`animateCamera` returns `completed` or `cancelled`.** The outcome comes
   from the ffi `endHandler`, but a gesture, `moveCamera` or `stopCamera` is
   marked as cancelled in Dart, since the ffi counts a later camera write as

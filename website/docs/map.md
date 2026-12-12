@@ -94,20 +94,21 @@ final camera = await controller.cameraFor(CameraUpdate.points(stops));
 await controller.animateCamera(
   const CameraUpdate.lookAt(
     Geographic(lon: 10.98, lat: 47.42, elev: 2962),
-    from: Geographic(lon: 11.1, lat: 47.3, elev: 6000),
+    from: Geographic(lon: 11.1, lat: 47.3, elev: 13000),
   ),
 );
 ```
 
 Besides `center`, `zoom`, `bearing`, `pitch` and `roll`, a camera has a
 `fieldOfView`, the vertical angle it sees in degrees, and a
-`centerAltitude`, the height of its center above sea level, which lets it
-look at a point above the ground, such as a peak of the
-[3D terrain](styles.md#3d-terrain). `CameraUpdate.lookAt` places the camera
-at a position in the air, looking at a target: the map centers on the
-target and picks the zoom, bearing and pitch for it. The camera keeps to
-`MapOptions.maxPitch`, 60 degrees by default, so raise it for views close to
-the horizon.
+`centerAltitude`, the height of its center above sea level.
+`CameraUpdate.lookAt` places the camera at a position in the air, looking
+at a target: the map centers on the target and picks the zoom, bearing and
+pitch for it. The camera keeps to `MapOptions.maxPitch`, 60 degrees by
+default, so raise it for views close to the horizon. Over the
+[3D terrain](styles.md#3d-terrain), the center stands on the ground; set
+`MapOptions.centerClampedToGround` to false to look at a point above it,
+such as a peak.
 
 `CameraAnimation.ease` interpolates the camera over a `duration` along a
 `curve`. `CameraAnimation.fly` zooms out and in again like a flight, which
@@ -146,7 +147,8 @@ to hand the camera back to the gestures and `MapController`.
 `MapController.getCamera()` returns the current camera, and the
 `MapController.camera` getter returns it too, or null before the map is
 ready. `MapLibreMap.onCameraMove` reports every change, and
-`MapController.isCameraMoving` tells whether the camera moves right now. Widgets in `MapLibreMap.children` can read the camera with
+`MapController.isCameraMoving` tells whether the camera moves right now.
+Widgets in `MapLibreMap.children` can read the camera with
 `CameraPosition.of(context)` and rebuild when it changes.
 
 The controller also converts between coordinates and screen positions with

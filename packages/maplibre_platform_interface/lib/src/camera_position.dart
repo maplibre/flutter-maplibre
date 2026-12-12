@@ -46,6 +46,9 @@ class CameraPosition {
 
   /// The altitude of [center] in meters above sea level. The camera looks at
   /// this point, for example at a mountain top.
+  ///
+  /// Over 3D terrain, it is the height of the ground at [center], unless
+  /// [MapOptions.centerClampedToGround] is false.
   final double centerAltitude;
 
   /// A [CameraUpdate] that moves a map to this camera, for example to

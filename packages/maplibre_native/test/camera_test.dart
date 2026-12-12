@@ -69,7 +69,6 @@ void main() {
         camera: CameraUpdateLookAt(target, from: from).toMln(
           height: view.extent.height.toDouble(),
           fieldOfView: view.camera.fieldOfView,
-          bearing: view.camera.bearing,
         ),
       ),
     );
@@ -152,7 +151,7 @@ void main() {
       () => const CameraUpdateLookAt(
         Geographic(lon: 1, lat: 2),
         from: Geographic(lon: 1, lat: 2),
-      ).toMln(height: 100, fieldOfView: 36.87, bearing: 0),
+      ).toMln(height: 100, fieldOfView: 36.87),
       throwsArgumentError,
     );
   });

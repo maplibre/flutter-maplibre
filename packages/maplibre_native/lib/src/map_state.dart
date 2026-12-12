@@ -37,6 +37,10 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// camera center, see [_applyOptions].
   var _constrainScreen = false;
 
+  /// Whether the core keeps the camera center on the terrain, its default,
+  /// see [_applyOptions].
+  var _centerClampedToGround = true;
+
   /// A projection of the latest published camera. Closed whenever the camera
   /// or extent changes, because a projection never sees later map changes.
   mln.MapProjectionHandle? _projection;
@@ -311,8 +315,18 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// Applies the camera constraints of [MapOptions].
   Future<void> _applyOptions() async {
     final map = _map;
-    if (map == null || _constraintsAfterStyle) return;
+    if (map == null) return;
     final options = this.options;
+    // Not a camera constraint: only a terrain, which comes with a style,
+    // clamps the center.
+    final clamped = options.centerClampedToGround;
+    if (clamped != _centerClampedToGround) {
+      _centerClampedToGround = clamped;
+      map.discarding.setViewportOptions(
+        mln.MapViewportOptions(centerClampedToGround: clamped),
+      );
+    }
+    if (_constraintsAfterStyle) return;
     final maxBounds = options.maxBounds;
     // Keeps the whole viewport inside maxBounds, instead of only the camera
     // center. A map without bounds keeps the core's default
@@ -888,18 +902,27 @@ class MapLibreMapStateNative extends MapLibreMapState {
   @override
   GeoBox getVisibleBounds() {
     final size = context.size ?? Size.zero;
-    final corners = toLngLats([
-      Offset.zero,
-      Offset(size.width, 0),
-      Offset(0, size.height),
-      Offset(size.width, size.height),
+    // Unwrapped, so that the corners of a view across the antimeridian keep
+    // their order; toGeoBox wraps them as visibleBoundsFor does.
+    final corners = _currentProjection().latLngsForPixelsUnwrapped([
+      for (final corner in [
+        Offset.zero,
+        Offset(size.width, 0),
+        Offset(0, size.height),
+        Offset(size.width, size.height),
+      ])
+        corner.toMln(),
     ]);
-    return GeoBox(
-      west: corners.map((c) => c.lon).reduce(min),
-      east: corners.map((c) => c.lon).reduce(max),
-      south: corners.map((c) => c.lat).reduce(min),
-      north: corners.map((c) => c.lat).reduce(max),
-    );
+    return mln.LatLngBounds(
+      southwest: mln.LatLng(
+        latitude: corners.map((c) => c.latitude).reduce(min),
+        longitude: corners.map((c) => c.longitude).reduce(min),
+      ),
+      northeast: mln.LatLng(
+        latitude: corners.map((c) => c.latitude).reduce(max),
+        longitude: corners.map((c) => c.longitude).reduce(max),
+      ),
+    ).toGeoBox();
   }
 
   @override
@@ -987,7 +1010,6 @@ class MapLibreMapStateNative extends MapLibreMapState {
         return update.toMln(
           height: view.extent.height.toDouble(),
           fieldOfView: view.camera.fieldOfView,
-          bearing: view.camera.bearing,
         );
       case CameraUpdateFit():
         final fitOptions = mln.CameraFitOptions(
