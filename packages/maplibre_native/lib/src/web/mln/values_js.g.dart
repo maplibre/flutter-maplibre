@@ -3997,7 +3997,7 @@ AcquiredFrameTexture decodeAcquiredFrameTexture(JSAny? a) {
 JSObject encodeBearingLimit(BearingLimit v) => switch (v) {
   BearingLimitLocked(:final value) => _union('locked', value.toJS),
   BearingLimitLockedBelowVariant(:final value) => _union(
-    'lockedBelowVariant',
+    'lockedBelow',
     encodeBearingLimitLockedBelow(value),
   ),
   BearingLimitFree() => _union('free', null),
@@ -4008,7 +4008,7 @@ BearingLimit decodeBearingLimit(JSAny? a) {
   final o = a! as JSObject;
   return switch ((o['kind']! as JSString).toDart) {
     'locked' => BearingLimitLocked((o['value'] as JSNumber).toDartDouble),
-    'lockedBelowVariant' => BearingLimitLockedBelowVariant(
+    'lockedBelow' => BearingLimitLockedBelowVariant(
       decodeBearingLimitLockedBelow(o['value']),
     ),
     'free' => const BearingLimitFree(),
@@ -4347,7 +4347,7 @@ OfflineRegionDefinitionShape decodeOfflineRegionDefinitionShape(JSAny? a) {
 JSObject encodePitchLimit(PitchLimit v) => switch (v) {
   PitchLimitFixed(:final value) => _union('fixed', value.toJS),
   PitchLimitCurveVariant(:final value) => _union(
-    'curveVariant',
+    'curve',
     encodePitchLimitCurve(value),
   ),
   PitchLimitUnknown() => _union('unknown', null),
@@ -4357,7 +4357,7 @@ PitchLimit decodePitchLimit(JSAny? a) {
   final o = a! as JSObject;
   return switch ((o['kind']! as JSString).toDart) {
     'fixed' => PitchLimitFixed((o['value'] as JSNumber).toDartDouble),
-    'curveVariant' => PitchLimitCurveVariant(decodePitchLimitCurve(o['value'])),
+    'curve' => PitchLimitCurveVariant(decodePitchLimitCurve(o['value'])),
     'unknown' => PitchLimitUnknown(0, Uint8List(0)),
     _ => PitchLimitUnknown(0, Uint8List(0)),
   };

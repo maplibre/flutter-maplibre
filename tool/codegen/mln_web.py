@@ -80,8 +80,16 @@ for name, (head, base, body) in blocks.items():
         if (base or '').startswith('_Flags'):
             flags.add(name)
     elif base in unions:
-        kind = name[len(base):]
-        kind = kind[0].lower() + kind[1:]
+        # The kind is the name of the base's factory, which differs from the
+        # class name where the class takes a `Variant` suffix, such as
+        # `PitchLimit.curve` = `PitchLimitCurveVariant`.
+        fm = re.search(r'factory %s\.(\w+)\([^)]*\)\s*=\s*%s;' % (base, name),
+                       blocks[base][2])
+        if fm:
+            kind = fm.group(1)
+        else:
+            kind = name[len(base):]
+            kind = kind[0].lower() + kind[1:]
         vm = re.search(r'\n  final (.+?) value;', body)
         unions[base].append((kind, name, vm.group(1) if vm else None))
         if 'Uint8List rawRecord' in body:
