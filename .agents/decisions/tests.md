@@ -1,7 +1,7 @@
 # Tests
 
 - **One Flutter app, `examples`, runs the integration tests.** Its platform
-  folders are already set up for the C library (arm64 only, the macOS
+  folders are already set up for the C library (arm64 iOS simulators only, the macOS
   network entitlement, Swift Package Manager), so a second app would only
   duplicate them. The packages have no example apps. `all_test.dart` runs
   the suite in one launch, as each launch builds and starts the app.

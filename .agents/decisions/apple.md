@@ -48,13 +48,14 @@
 - **Texture registration and unregistration run on the main thread, inline
   when Dart's UI thread is the main thread.** `textureFrameAvailable` runs on
   the calling thread.
-- **`Package.swift` requires iOS 15.0 and macOS 14.3**, the deployment
-  targets of the C library's Apple presets, so an app can't target systems
+- **`Package.swift` requires iOS 15.0 and macOS 14.3**, the minimum OS
+  versions the prebuilt C libraries declare, so an app can't target systems
   where the library fails to load. The example's macOS target is 14.3. iOS
-  matches Flutter 3.47's minimum; macOS is above its 12.0.
-- **The example excludes x86_64 (macOS and the iOS simulator) and has the
+  matches Flutter's minimum; macOS is above its 12.0.
+- **The example excludes x86_64 from the iOS simulator and has the
   `network.client` entitlement on macOS.** The C library is published for
-  arm64 only, and the sandbox blocks tile downloads without it.
+  arm64 iOS simulators only (macOS has arm64 and x64), and the sandbox
+  blocks tile downloads without the entitlement.
 - **Two seconds after the last of a burst of texture disposals, the plugin
   has Flutter flush the engine's texture cache.** Flutter samples each frame
   through its Metal texture cache, whose entries keep the frame's IOSurface
