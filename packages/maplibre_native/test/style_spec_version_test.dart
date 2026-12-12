@@ -13,7 +13,8 @@ void main() {
     const style = '../maplibre_platform_interface/lib/src/style';
     for (final path in [
       '$style/layers/style_layers.g.dart',
-      '$style/layers/style_light.g.dart',
+      '$style/style_light.g.dart',
+      '$style/style_sky.g.dart',
       '$style/expressions/spec_operators.g.dart',
     ]) {
       expect(
