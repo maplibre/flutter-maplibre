@@ -74,6 +74,17 @@ abstract class StyleController implements Listenable {
   /// ```
   StyleLight get light;
 
+  /// The sky of the style: the sky and horizon above a pitched map, the fog
+  /// over [terrain] and the atmosphere around the globe. Change it through
+  /// its setters.
+  ///
+  /// ```dart
+  /// style.sky
+  ///   ..skyColor = const .literal(Color(0xFF199EF3))
+  ///   ..horizonColor = const .literal(Color(0xFFFFFFFF));
+  /// ```
+  StyleSky get sky;
+
   /// The global state of the style: the defaults of the style's `state`,
   /// overridden by [MapOptions.globalState]. Layers read it with
   /// [Expression.globalState].

@@ -94,6 +94,14 @@ abstract interface class MapController {
   /// coordinates at different latitudes.
   double getMetersPerPixelAtLatitude(double latitude);
 
+  /// Returns the height in meters above sea level of the 3D terrain at
+  /// [lngLat], multiplied by the terrain's exaggeration, as the map shows it.
+  ///
+  /// Returns null without [StyleController.terrain] and where the map shows
+  /// no terrain, such as outside the view. The terrain is flat, 0, where its
+  /// tiles have not loaded yet.
+  double? getTerrainElevation(Geographic lngLat);
+
   /// The smallest bounding box that includes the visible part of the map.
   ///
   /// With a bearing or pitch, the visible part is not an axis-aligned

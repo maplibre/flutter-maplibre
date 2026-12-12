@@ -6,8 +6,9 @@ import 'package:maplibre_platform_interface/src/style/style_owner.dart';
 
 part 'style_layer_collection.dart';
 part 'style_layers.g.dart';
-part 'style_light.dart';
 part 'style_light.g.dart';
+part 'style_root_property.dart';
+part 'style_sky.g.dart';
 
 /// A layer of a map style.
 ///

@@ -1,7 +1,9 @@
 import 'package:maplibre/maplibre.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Draws satellite imagery on 3D terrain with [StyleController.setTerrain].
+/// Draws satellite imagery on 3D terrain with [StyleController.setTerrain]
+/// under a [StyleController.sky], and shows the height of a tapped point
+/// with [MapController.getTerrainElevation].
 @immutable
 class TerrainPage extends StatefulWidget {
   const TerrainPage({super.key});
@@ -15,7 +17,9 @@ class TerrainPage extends StatefulWidget {
 const _demSourceId = 'terrain-dem';
 
 class _TerrainPageState extends State<TerrainPage> {
+  MapController? _controller;
   StyleController? _style;
+  String? _elevation;
   var _terrain = true;
   var _exaggeration = 1.5;
 
@@ -57,6 +61,10 @@ class _TerrainPageState extends State<TerrainPage> {
               ],
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(_elevation ?? 'Tap the map to read its elevation'),
+          ),
           Expanded(
             child: MapLibreMap(
               options: const MapOptions(
@@ -72,7 +80,9 @@ class _TerrainPageState extends State<TerrainPage> {
                   bearing: -20,
                 ),
               ),
+              onMapCreated: (controller) => _controller = controller,
               onStyleLoaded: _onStyleLoaded,
+              onClick: _onClick,
               children: const [
                 MapScalebar(),
                 SourceAttribution(),
@@ -95,8 +105,25 @@ class _TerrainPageState extends State<TerrainPage> {
         encoding: RasterDemTerrariumEncoding(),
       ),
     );
+    // A hazy sky over the Alps, with fog in the distance.
+    style.sky
+      ..skyColor = const .literal(Color(0xFF6FA8DC))
+      ..horizonColor = const .literal(Color(0xFFE6EEF5))
+      ..fogColor = const .literal(Color(0xFFE6EEF5))
+      ..skyHorizonBlend = const .literal(0.6)
+      ..horizonFogBlend = const .literal(0.5)
+      ..fogGroundBlend = const .literal(0.7);
     _style = style;
     _applyTerrain();
+  }
+
+  void _onClick(MapEventClick event) {
+    final meters = _controller?.getTerrainElevation(event.point);
+    setState(
+      () => _elevation = meters == null
+          ? 'No terrain at the tapped point'
+          : 'Elevation: ${meters.round()} m',
+    );
   }
 
   void _applyTerrain() => _style?.setTerrain(

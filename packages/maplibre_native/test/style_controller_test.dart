@@ -135,4 +135,39 @@ void main() {
       ),
     );
   });
+
+  test('the sky reaches the map', () async {
+    final (style, map) = await create();
+    await style.batch(() {
+      style.sky
+        ..skyColor = const .literal(Color(0xFF199EF3))
+        ..atmosphereBlend = const .literal(0.3);
+    });
+    expect(await map.getStyleRootProperty('sky'), {
+      'sky-color': 'rgba(25,158,243,1)',
+      'atmosphere-blend': closeTo(0.3, 1e-6),
+    });
+  });
+
+  test('the elevation is null without terrain', () async {
+    final renderer = await MapRenderer.create(
+      extent: const mln.LogicalExtent(width: 64, height: 64, scaleFactor: 1),
+      localIdeographs: false,
+      setUp: (map) => map.setStyleJson({
+        'version': 8,
+        'sources': <String, Object?>{},
+        'layers': <Object?>[],
+      }),
+      createTarget: (_) => _OffscreenTarget(),
+    );
+    addTearDown(renderer.dispose);
+    final projection = renderer.map.projectionCreate();
+    addTearDown(projection.release);
+    expect(
+      projection.getTerrainElevation(
+        const mln.LatLng(latitude: 0, longitude: 0),
+      ),
+      const mln.MapProjectionTerrainElevationResult(),
+    );
+  });
 }

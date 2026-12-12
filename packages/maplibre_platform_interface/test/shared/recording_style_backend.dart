@@ -125,11 +125,8 @@ class RecordingStyleBackend implements StyleBackend {
       calls.add('setGlobalStateProperty $name $value');
 
   @override
-  void setLight(Map<String, Object?> json) => calls.add('setLight $json');
-
-  @override
-  void setStyleTerrain(Map<String, Object?>? json) =>
-      calls.add('setStyleTerrain $json');
+  void setRootProperty(String name, Map<String, Object?>? json) =>
+      calls.add('setRootProperty $name $json');
 
   @override
   void setTransition(StyleTransition transition) => calls.add(

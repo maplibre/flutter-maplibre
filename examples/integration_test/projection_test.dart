@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:math';
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:maplibre/maplibre.dart';
@@ -148,5 +152,65 @@ void runTests() {
       final wider = map.controller.getVisibleBounds();
       expect(wider.east - wider.west, closeTo(width * 2, width * 0.01));
     });
+
+    testWidgets(
+      'getTerrainElevation reads the height of the terrain',
+      (tester) async {
+        final map = await pumpMap(tester, options: offlineOptions(zoom: 10));
+        expect(map.controller.getTerrainElevation(_center), isNull);
+
+        final tile = await tester.runAsync(() => _demTile(_terrarium1000m));
+        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(() => server.close(force: true));
+        server.listen((request) {
+          request.response
+            ..headers.contentType = ContentType('image', 'png')
+            ..add(tile!);
+          unawaited(request.response.close());
+        });
+        await map.style.sources.add(
+          RasterDemSource.tiles(
+            id: 'dem',
+            tiles: ['http://127.0.0.1:${server.port}/{z}/{x}/{y}.png'],
+            encoding: const RasterDemTerrariumEncoding(),
+          ),
+        );
+        map.style.setTerrain(
+          const StyleTerrain(sourceId: 'dem', exaggeration: 2),
+        );
+        // Flat until the tiles loaded. Every pixel of them is 1000 m high,
+        // exaggerated twice.
+        await map.pumpUntil(
+          () => (map.controller.getTerrainElevation(_center) ?? 0) > 0,
+          reason: () =>
+              'the terrain never showed, last: '
+              '${map.controller.getTerrainElevation(_center)}',
+        );
+        expect(map.controller.getTerrainElevation(_center), closeTo(2000, 1));
+
+        map.style.setTerrain(null);
+        await map.pumpUntil(
+          () => map.controller.getTerrainElevation(_center) == null,
+          reason: () => 'the terrain never went away',
+        );
+      },
+      // A browser can't serve the tiles.
+      skip: kIsWeb,
+    );
   });
+}
+
+const _center = Geographic(lon: 0, lat: 0);
+
+/// 1000 m in the Terrarium encoding: `r * 256 + g + b / 256 - 32768`.
+const _terrarium1000m = ui.Color.fromARGB(255, 131, 232, 0);
+
+/// A PNG elevation tile of 256 pixels whose every pixel is [color].
+Future<Uint8List> _demTile(ui.Color color) async {
+  final recorder = ui.PictureRecorder();
+  ui.Canvas(recorder).drawColor(color, ui.BlendMode.src);
+  final image = await recorder.endRecording().toImage(256, 256);
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return png!.buffer.asUint8List();
 }

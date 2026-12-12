@@ -132,6 +132,33 @@ onStyleLoaded: (style) async {
 `StyleController.terrain` reads the terrain that the style defines or that
 `setTerrain` set. A newly loaded style has its own terrain, or none.
 
+`MapController.getTerrainElevation` returns the height of the terrain at a
+coordinate in meters, multiplied by the exaggeration, as the map shows it:
+`null` where the map shows no terrain, and 0 where its tiles have not loaded
+yet.
+
+## Sky
+
+The sky of a style colors the sky and the horizon above a pitched map, the
+fog over 3D terrain and the atmosphere around the globe. Like the light,
+`StyleController.sky` reads it and its setters change it:
+
+```dart
+onStyleLoaded: (style) {
+  style.sky
+    ..skyColor = const .literal(Color(0xFF199EF3))
+    ..horizonColor = const .literal(Color(0xFFFFFFFF))
+    ..fogColor = const .literal(Color(0xFFB0C4DE))
+    // The atmosphere fades out as the globe turns into a flat map.
+    ..atmosphereBlend = .interpolate(.linear(), .zoom(), {
+      10: .literal(1),
+      12: .literal(0),
+    });
+},
+```
+
+A newly loaded style has its own sky.
+
 ## Default transition
 
 Paint properties without a transition of their own, such as

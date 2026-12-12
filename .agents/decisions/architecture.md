@@ -103,7 +103,9 @@
 - **Widgets over the map follow the frame on screen, not the latest camera.**
   Each rendered frame result carries the view it drew; when Flutter can show
   that frame, the renderer creates its projection (`mapProjectionCreate`) and
-  hands both to the map state. `camera` and screen locations come from it,
+  hands both to the map state. `camera`, screen locations and
+  `getTerrainElevation` (the height of the terrain the frame drew) come
+  from it,
   so widget layers rebuild in the same
   Flutter frame as the map image. Camera events and `getCamera()` still
   report the latest camera, so `await moveCamera(...)` is followed by the new

@@ -190,6 +190,42 @@ void runTests() {
       expect(map.events.whereType<MapEventError>(), isEmpty);
     });
 
+    testWidgets('reads the sky and draws it above the horizon', (tester) async {
+      final map = await pumpMap(
+        tester,
+        options: MapOptions(
+          style: MapStyle.json(
+            jsonEncode({
+              'version': 8,
+              'sky': {'sky-color': '#00ff00', 'sky-horizon-blend': 0},
+              'sources': <String, Object?>{},
+              'layers': [
+                {'id': 'background', 'type': 'background'},
+              ],
+            }),
+          ),
+          maxPitch: 85,
+          initCamera: const CameraUpdate.position(
+            center: _point,
+            zoom: 2,
+            pitch: 85,
+          ),
+        ),
+      );
+      final sky = map.style.sky;
+      expect(sky.skyColor, const Literal(Color(0xFF00FF00)));
+      expect(sky.skyHorizonBlend, const Literal(0));
+      expect(sky.horizonColor, const Literal(Color(0xFFFFFFFF)));
+      await map.waitForColorAt(Alignment.topCenter, 'green', 1);
+
+      sky
+        ..skyColorTransition = const StyleTransition(duration: Duration.zero)
+        ..skyColor = const .literal(Color(0xFFFF0000));
+      expect(sky.skyColor, const Literal(Color(0xFFFF0000)));
+      await map.waitForColorAt(Alignment.topCenter, 'red', 0);
+      expect(map.events.whereType<MapEventError>(), isEmpty);
+    });
+
     testWidgets('the style transition times paint changes', (tester) async {
       final map = await pumpMap(tester, options: _options());
       expect(

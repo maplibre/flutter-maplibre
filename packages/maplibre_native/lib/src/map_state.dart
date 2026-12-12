@@ -880,6 +880,12 @@ class MapLibreMapStateNative extends MapLibreMapState {
       _currentProjection().metersPerPixelAtLatitude(latitude);
 
   @override
+  double? getTerrainElevation(Geographic lngLat) {
+    final result = _currentProjection().getTerrainElevation(lngLat.toMln());
+    return result.hasElevation ? result.elevationMeters : null;
+  }
+
+  @override
   GeoBox getVisibleBounds() {
     final size = context.size ?? Size.zero;
     final corners = toLngLats([

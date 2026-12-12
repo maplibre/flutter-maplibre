@@ -13,10 +13,10 @@ part of 'style_layer.dart';
 /// https://maplibre.org/maplibre-style-spec/light/
 ///
 /// {@category Style}
-final class StyleLight extends _StyleLightBase {
+final class StyleLight extends _StyleRootProperty {
   /// Creates the light of a style that has not loaded yet. Platforms
   /// create it on their [StyleBackend].
-  StyleLight(super._backend);
+  StyleLight(StyleBackend backend) : super._(backend, 'light');
 
   /// Whether extruded geometries are lit relative to the map or viewport.
   ///

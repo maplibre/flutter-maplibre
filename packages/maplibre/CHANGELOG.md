@@ -33,7 +33,9 @@
 - The globe and vertical perspective projections and the style's light on
   every platform.
 - `MapLibreMap.preload()` loads the map library on web before the first map.
-- 3D terrain with `StyleController.setTerrain` and `terrain`.
+- 3D terrain with `StyleController.setTerrain` and `terrain`, and its height
+  at a coordinate with `MapController.getTerrainElevation`.
+- The style's sky, fog and globe atmosphere with `StyleController.sky`.
 - Local CJK glyphs (`MapOptions.localIdeographs`) on every platform.
 - Flings glide with the same momentum on every platform and snap the bearing
   to north when they end close to it.
