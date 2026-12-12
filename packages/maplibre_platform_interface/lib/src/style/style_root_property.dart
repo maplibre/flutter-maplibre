@@ -1,4 +1,4 @@
-part of 'style_layer.dart';
+part of 'layers/style_layer.dart';
 
 /// What a root property of the style such as [StyleLight] or [StyleSky]
 /// keeps: its JSON, and the map it sends changes to. The typed properties are

@@ -6,9 +6,10 @@ import 'package:maplibre_platform_interface/src/style/style_owner.dart';
 
 part 'style_layer_collection.dart';
 part 'style_layers.g.dart';
-part 'style_light.g.dart';
-part 'style_root_property.dart';
-part 'style_sky.g.dart';
+// The light and the sky, which share the typed properties of the layers.
+part '../style_light.g.dart';
+part '../style_root_property.dart';
+part '../style_sky.g.dart';
 
 /// A layer of a map style.
 ///

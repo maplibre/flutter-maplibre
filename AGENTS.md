@@ -39,11 +39,13 @@ together, with diagrams.
     `annotation_manager.dart` with its parts `annotation_images.dart` and
     `annotation_drag.dart`, and the pure `annotation_placement.dart`.
   - `lib/src/style/`: `style_owner.dart`, `expressions/`, `layers/` (with
-    `style_layers.g.dart`, the light `style_light.g.dart` and the sky
-    `style_sky.g.dart`, generated from the style spec), `sources/` (with
+    `style_layers.g.dart`, generated from the style spec), `sources/` (with
     `FeatureRef` and the feature state of `style_sources.dart`),
     `style_state.dart` (global state, and the mixin of the light, sky,
-    terrain, global state and transition), and
+    terrain, global state and transition), the light `style_light.g.dart`
+    and the sky `style_sky.g.dart` (generated, on the base class of
+    `style_root_property.dart`, parts of `layers/style_layer.dart` for its
+    typed properties), and
     `style_backend.dart`, what the style collections need from a platform.
   - `lib/src/widget/`: `MapLibreMap` and its state, `map_plugin.dart`,
     `map_plugin_registry.dart`, and `inherited_model.dart` behind
