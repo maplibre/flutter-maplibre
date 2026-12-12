@@ -33,9 +33,10 @@ class _FakeStyle implements StyleController {
   StyleSources get sources => _sources();
 
   @override
-  Future<void> batch(void Function() updates) async {
+  Future<void> batch(void Function() updates) {
     batches++;
     updates();
+    return Future.value();
   }
 
   @override
@@ -319,6 +320,25 @@ void main() {
       ]);
       expect(ids(), ['b', 'a', 'c']);
       expect(backend.calls, everyElement(startsWith('moveLayer')));
+    });
+
+    test('reports a move that the map rejects', () async {
+      final errors = <FlutterErrorDetails>[];
+      final onError = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      addTearDown(() => FlutterError.onError = onError);
+      final manager = attached(const [
+        _TestLayer(list: list, id: 'a'),
+        _TestLayer(list: list, id: 'b'),
+      ]);
+      await pumpEventQueue();
+      backend.failNext = true;
+      manager.update(const [
+        _TestLayer(list: list, id: 'b'),
+        _TestLayer(list: list, id: 'a'),
+      ]);
+      await pumpEventQueue();
+      expect(errors.single.exception, isA<StateError>());
     });
 
     test('a layer inserted at the front goes below the others', () {

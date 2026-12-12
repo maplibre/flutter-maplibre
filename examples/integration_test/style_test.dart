@@ -1014,8 +1014,8 @@ void runTests() {
         (features) =>
             features.length == 1 && features.single.layerId == 'second',
       );
-      await expectLater(
-        map.style.batch(() => throw StateError('x')),
+      expect(
+        () => map.style.batch(() => throw StateError('x')),
         throwsStateError,
       );
       // The group ended although the callback threw.

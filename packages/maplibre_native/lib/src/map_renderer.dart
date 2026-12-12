@@ -13,7 +13,7 @@ import 'package:maplibre_native/src/frame_target.dart';
 import 'package:maplibre_native/src/logging.dart';
 import 'package:maplibre_native_ffi/maplibre_native_ffi.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
-    show MapLibreLog, MapLogCategory, MapLogSeverity;
+    show MapLibreLog, MapLogCategory;
 
 /// Creates the frame target of the current platform.
 FrameTarget _createTarget(LogicalExtent extent) {
@@ -406,7 +406,7 @@ final class MapRenderer implements FrameTargetHost {
   }
 
   static void _logError(String message) =>
-      logToMap(MapLogSeverity.error, MapLogCategory.setup, message);
+      logError(MapLogCategory.setup, message);
 
   /// Counts the changes of the style's transition options, see
   /// [transitionOptionsSet].

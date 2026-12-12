@@ -99,7 +99,8 @@ abstract class StyleController implements Listenable {
   /// Runs [updates], whose changes to the style show in one frame.
   ///
   /// [updates] runs at once and must be synchronous: changes made after an
-  /// `await` in it are not part of the batch. The future completes when the
+  /// `await` in it are not part of the batch. If it throws, the batch still
+  /// ends and the error is rethrown at once. The future completes when the
   /// map has made every change of the batch. That is the way to wait for
   /// changes that don't return a future, such as the setters of a
   /// [StyleLayer]:

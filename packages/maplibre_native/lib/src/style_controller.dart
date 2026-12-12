@@ -79,32 +79,21 @@ class StyleControllerNative extends StyleController
   }
 
   @override
-  Future<void> batch(void Function() updates) async {
-    late final Future<mln.CommandCompletion> ended;
-    _group(() {
-      updates();
-    }, onEnd: (end) => ended = end);
-    await ended;
-  }
+  Future<void> batch(void Function() updates) => _group(updates);
 
   /// Runs [updates] in one command group, so that their changes show in one
-  /// frame. [onEnd] gets the end of the group, which completes once the map
-  /// ran every command of the group.
-  void _group(
-    void Function() updates, {
-    void Function(Future<mln.CommandCompletion> end)? onEnd,
-  }) {
+  /// frame, and returns the end of the group, which completes once the map
+  /// ran every command of the group. If [updates] throws, the group still
+  /// ends and the error is rethrown.
+  Future<mln.CommandCompletion> _group(void Function() updates) {
     _map.discarding.beginCommandGroup();
     try {
       updates();
-    } finally {
-      final end = _map.endCommandGroup();
-      if (onEnd == null) {
-        _send(end, 'Ending a batch');
-      } else {
-        onEnd(end);
-      }
+    } catch (_) {
+      _send(_map.endCommandGroup(), 'Ending a batch');
+      rethrow;
     }
+    return _map.endCommandGroup();
   }
 
   /// Sends [command], a change that nobody waits for. The map runs it in
@@ -116,11 +105,7 @@ class StyleControllerNative extends StyleController
       (_) {},
       onError: (Object error) {
         if (_replaced) return;
-        logToMap(
-          MapLogSeverity.error,
-          MapLogCategory.style,
-          '$change failed: $error',
-        );
+        logError(MapLogCategory.style, '$change failed: $error');
       },
     );
   }
@@ -191,7 +176,12 @@ class StyleControllerNative extends StyleController
       }
     } catch (_) {
       // The collection takes the source out again.
-      if (current()) _map.discarding.removeStyleSource(source.id);
+      if (current()) {
+        _send(
+          _map.removeStyleSource(source.id),
+          'Removing the image source "${source.id}"',
+        );
+      }
       rethrow;
     }
     if (current()) await _map.setImageSourceImage(source.id, pixels);
@@ -308,23 +298,30 @@ class StyleControllerNative extends StyleController
   ) async {
     final all = layers.toList();
     bool usesSource(StyleLayer layer) => layer.toJson()['source'] == id;
-    final discarding = _map.discarding;
     late final Future<void> added;
-    _group(() {
+    final group = _group(() {
       for (final layer in all.where(usesSource)) {
-        discarding.removeStyleLayer(layer.id);
+        _send(
+          _map.removeStyleLayer(layer.id),
+          'Removing the layer "${layer.id}" to replace its source',
+        );
       }
-      discarding.removeStyleSource(id);
+      _send(_map.removeStyleSource(id), 'Removing the source "$id"');
       added = _map.addStyleSourceJson(id, specification);
       // From the top, so that the layer above each one is already back.
       for (var index = all.length - 1; index >= 0; index--) {
-        if (!usesSource(all[index])) continue;
-        discarding.addStyleLayerJson(
-          all[index].toJson(),
-          beforeLayerId: index + 1 < all.length ? all[index + 1].id : null,
+        final layer = all[index];
+        if (!usesSource(layer)) continue;
+        _send(
+          _map.addStyleLayerJson(
+            layer.toJson(),
+            beforeLayerId: index + 1 < all.length ? all[index + 1].id : null,
+          ),
+          'Adding the layer "${layer.id}" back after replacing its source',
         );
       }
     });
+    _send(group, 'Replacing the source "$id"');
     await added;
     await refreshAttributions();
   }

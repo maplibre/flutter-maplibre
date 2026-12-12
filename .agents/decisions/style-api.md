@@ -54,9 +54,15 @@
   light, global state, transition, terrain, projection) still uses the
   awaited form of the C API command, and logs a rejection to `MapLibreLog`
   (category `style`).** The `discarding` form would drop the failure, and
-  nobody else can see it. Structural changes (`add`, `remove`, `move`,
-  source updates) return the command's future instead, as maplibre-compose
-  does for its suspend calls.
+  nobody else can see it. This includes the commands inside a change such
+  as replacing the tiles of a source. Structural changes (`add`, `remove`,
+  `move`, source updates) return the command's future instead, as
+  maplibre-compose does for its suspend calls. The awaited form costs about
+  17 µs per call on the UI thread against 2.6 µs for `discarding` (a
+  `Completer`, a `StackTrace` and a delivery callback, measured with 20,000
+  `setLayerProperty` calls), so 100 animated properties a frame take about
+  1.7 ms. That is accepted for seeing the failures; ask mln-rs for a
+  discarding command that still logs its failure if it becomes a problem.
 - **`StyleController.layers` and `sources` are own classes, not a `Map` or
   `List`, served synchronously from a cache behind a `StyleBackend` that each
   platform implements.** The cache and the argument checks are in
