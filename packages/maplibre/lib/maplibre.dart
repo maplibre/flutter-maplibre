@@ -204,6 +204,7 @@ export 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
         StyleLayers,
         StyleLight,
         StyleLoadedCallback,
+        StyleSky,
         StyleSources,
         StyleTerrain,
         StyleTransition,

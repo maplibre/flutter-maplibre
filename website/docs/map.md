@@ -132,8 +132,9 @@ ready. `MapLibreMap.onCameraMove` reports every change. Widgets in `MapLibreMap.
 
 The controller also converts between coordinates and screen positions with
 `toScreenLocation`, `toLngLat` and their list variants, returns the visible
-area with `getVisibleBounds()` and the scale with
-`getMetersPerPixelAtLatitude()`.
+area with `getVisibleBounds()`, the scale with
+`getMetersPerPixelAtLatitude()` and the height of the
+[3D terrain](styles.md#3d-terrain) with `getTerrainElevation()`.
 
 ## Gestures
 

@@ -135,4 +135,17 @@ void main() {
       ),
     );
   });
+
+  test('the sky reaches the map', () async {
+    final (style, map) = await create();
+    await style.batch(() {
+      style.sky
+        ..skyColor = const .literal(Color(0xFF199EF3))
+        ..atmosphereBlend = const .literal(0.3);
+    });
+    expect(await map.getStyleRootProperty('sky'), {
+      'sky-color': 'rgba(25,158,243,1)',
+      'atmosphere-blend': closeTo(0.3, 1e-6),
+    });
+  });
 }

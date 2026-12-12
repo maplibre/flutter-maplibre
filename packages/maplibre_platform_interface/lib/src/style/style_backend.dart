@@ -83,12 +83,10 @@ abstract interface class StyleBackend {
   /// Sets the global state property [name] to [value].
   void setGlobalStateProperty(String name, Object? value);
 
-  /// Replaces the light of the style with the light JSON [json].
-  void setLight(Map<String, Object?> json);
-
-  /// Replaces the terrain of the style with the terrain JSON [json], or
-  /// removes it if [json] is null.
-  void setStyleTerrain(Map<String, Object?>? json);
+  /// Replaces the root property [name] of the style, such as `light`, `sky`
+  /// or `terrain`, with [json], or resets it to its default if [json] is
+  /// null.
+  void setRootProperty(String name, Map<String, Object?>? json);
 
   /// Sets the default transition of paint property changes.
   void setTransition(StyleTransition transition);

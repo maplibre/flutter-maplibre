@@ -361,10 +361,6 @@ class StyleControllerNative extends StyleController
     'Setting the global state "$name"',
   );
 
-  @override
-  void setLight(Map<String, Object?> json) =>
-      _send(_map.setStyleRootProperty('light', json), 'Setting the light');
-
   /// Sets the duration and delay. The C API sets every option a call leaves
   /// out to its default, so this turns placement transitions on.
   @override
@@ -567,9 +563,9 @@ class StyleControllerNative extends StyleController
   }
 
   @override
-  void setStyleTerrain(Map<String, Object?>? json) {
+  void setRootProperty(String name, Map<String, Object?>? json) {
     if (_replaced) return;
-    _send(_map.setStyleRootProperty('terrain', json), 'Setting the terrain');
+    _send(_map.setStyleRootProperty(name, json), 'Setting the $name');
   }
 
   @override

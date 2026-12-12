@@ -301,8 +301,8 @@ void main() {
       // what is left out.
       expect(
         backend.calls.last,
-        'setLight {anchor: viewport, intensity: 0.2, color: #ff0000, '
-        'intensity-transition: {duration: 1000, delay: 0}}',
+        'setRootProperty light {anchor: viewport, intensity: 0.2, '
+        'color: #ff0000, intensity-transition: {duration: 1000, delay: 0}}',
       );
       expect(backend.calls, hasLength(3));
     });
@@ -318,7 +318,7 @@ void main() {
       expect(light.toJson(), isEmpty);
       expect(
         backend.calls.last,
-        'setLight {intensity: 0.5, color-transition: {}}',
+        'setRootProperty light {intensity: 0.5, color-transition: {}}',
       );
     });
 
@@ -328,6 +328,48 @@ void main() {
         ..markReplaced()
         ..intensity = const .literal(1);
       expect(light.intensity, const Literal(1));
+      expect(backend.calls, isEmpty);
+    });
+  });
+
+  group('sky', () {
+    test('reads the style sky and sends the whole sky', () {
+      final style = _Style(backend)
+        ..loadStyleState({
+          'sky': {'sky-color': '#199EF3', 'fog-ground-blend': 0.2},
+        });
+      final sky = style.sky;
+      expect(sky.skyColor, const Literal(Color(0xFF199EF3)));
+      expect(sky.fogGroundBlend, const Literal(0.2));
+      expect(sky.atmosphereBlend, const Literal(0.8));
+      sky
+        ..horizonColor = const .literal(Color(0xFFFF0000))
+        ..fogGroundBlend = null;
+      expect(sky.fogGroundBlend, const Literal(0.5));
+      String sent(double fogGroundBlend) =>
+          'setRootProperty sky {sky-color: #199EF3, '
+          'fog-ground-blend: $fogGroundBlend, horizon-color: #ff0000}';
+      // The removed fog-ground-blend goes to its default explicitly.
+      expect(backend.calls, [sent(0.2), sent(0.5)]);
+    });
+
+    test('a new style reads its own sky', () {
+      final style = _Style(backend)
+        ..loadStyleState({
+          'sky': {'atmosphere-blend': 0},
+        });
+      expect(style.sky.atmosphereBlend, const Literal(0));
+      style.loadStyleState(const {});
+      expect(style.sky.atmosphereBlend, const Literal(0.8));
+      expect(style.sky.toJson(), isEmpty);
+    });
+
+    test('a replaced style takes no change', () {
+      final style = _Style(backend)
+        ..loadStyleState(const {})
+        ..markStyleStateReplaced();
+      style.sky.skyColor = const .literal(Color(0xFF000000));
+      expect(style.sky.skyColor, const Literal(Color(0xFF000000)));
       expect(backend.calls, isEmpty);
     });
   });
@@ -347,8 +389,8 @@ void main() {
       style.setTerrain(null);
       expect(style.terrain, isNull);
       expect(backend.calls, [
-        'setStyleTerrain {source: other, exaggeration: 1.0}',
-        'setStyleTerrain null',
+        'setRootProperty terrain {source: other, exaggeration: 1.0}',
+        'setRootProperty terrain null',
       ]);
     });
 
@@ -386,11 +428,8 @@ class _Style extends StyleController with StyleStateMixin {
       backend.setGlobalStateProperty(name, value);
 
   @override
-  void setLight(Map<String, Object?> json) => backend.setLight(json);
-
-  @override
-  void setStyleTerrain(Map<String, Object?>? json) =>
-      backend.setStyleTerrain(json);
+  void setRootProperty(String name, Map<String, Object?>? json) =>
+      backend.setRootProperty(name, json);
 
   @override
   void setTransition(StyleTransition transition) =>

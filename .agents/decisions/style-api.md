@@ -120,14 +120,17 @@
   builds, as a hover callback can race the removal of its source. Any id
   works (`FeatureIdUintValue` and friends). The state goes with
   `updateTiles` and `updateTileJsonUrl`, as the map adds the source again.
-- **The light is a generated `StyleLight`, its own controller like a style
-  layer, on `StyleController.light`.** It is part of the style document, so
-  it is read from the style JSON on load and resets with a new style. Every
-  change sends the whole light (`setStyleRootProperty('light', …)`), so a
-  removed key is sent as its spec default (generated
-  into `StyleLight`) or, for a transition, as `{}`.
-- **`StyleStateMixin` holds the light, the global state and the transition
-  for the style controller.** None of it is platform specific; the
+- **The light and the sky are generated `StyleLight` and `StyleSky`, each
+  its own controller like a style layer, on `StyleController.light` and
+  `sky`.** They are part of the style document, so they are read from the
+  style JSON on load and reset with a new style. They share
+  `_StyleRootProperty`, and the generator writes both from the spec with
+  one method. Every change sends the whole root property
+  (`StyleBackend.setRootProperty`, which also sets the terrain), so a
+  removed key is sent as its spec default (generated into the class) or,
+  for a transition, as `{}`.
+- **`StyleStateMixin` holds the light, the sky, the terrain, the global
+  state and the transition for the style controller.** None of it is platform specific; the
   platforms call `loadStyleState`, `applyGlobalState` and
   `markStyleStateReplaced`, so `StyleGlobalState` has no public method that
   changes the map.
