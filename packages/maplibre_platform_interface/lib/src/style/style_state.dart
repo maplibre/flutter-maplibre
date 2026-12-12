@@ -79,9 +79,9 @@ final class StyleGlobalState extends UnmodifiableMapBase<String, Object?> {
 }
 
 /// The parts of a style that every platform keeps in Dart alike: its
-/// [light], its [sky], its [terrain], its [globalState] and its default [transition]. Platforms mix
-/// it into their [StyleController] and call [loadStyleState],
-/// [applyGlobalState] and [markStyleStateReplaced].
+/// [light], its [sky], its [terrain], its [globalState] and its default
+/// [transition]. Platforms mix it into their [StyleController] and call
+/// [loadStyleState], [applyGlobalState] and [markStyleStateReplaced].
 mixin StyleStateMixin on StyleController implements StyleBackend {
   @override
   late final StyleLight light = StyleLight(this);
@@ -115,8 +115,8 @@ mixin StyleStateMixin on StyleController implements StyleBackend {
     if (!_stateReplaced) setTransition(value);
   }
 
-  /// Reads the light, the sky, the terrain, the defaults of the global state and the
-  /// transition from the JSON of the style that the map loaded.
+  /// Reads the light, the sky, the terrain, the defaults of the global state
+  /// and the transition from the JSON of the style that the map loaded.
   void loadStyleState(Map<String, Object?> style) {
     light.load(style['light']);
     sky.load(style['sky']);
@@ -148,8 +148,8 @@ mixin StyleStateMixin on StyleController implements StyleBackend {
     globalState._apply(values);
   }
 
-  /// Detaches the light, the sky, the global state and the transition, when a new
-  /// style is set on the map. Their changes no longer reach the map.
+  /// Detaches the light, the sky, the global state and the transition, when a
+  /// new style is set on the map. Their changes no longer reach the map.
   void markStyleStateReplaced() {
     _stateReplaced = true;
     light.markReplaced();

@@ -105,9 +105,8 @@
   that frame, the renderer creates its projection (`mapProjectionCreate`) and
   hands both to the map state. `camera`, screen locations and
   `getTerrainElevation` (the height of the terrain the frame drew) come
-  from it,
-  so widget layers rebuild in the same
-  Flutter frame as the map image. Camera events and `getCamera()` still
+  from it, so widget layers rebuild in the same Flutter frame as the map
+  image. Camera events and `getCamera()` still
   report the latest camera, so `await moveCamera(...)` is followed by the new
   one. Exact on Windows. On Android Flutter takes the newest Surface
   image itself, so it can be off by a frame. The map takes its bounds,

@@ -34,8 +34,8 @@ abstract class _StyleRootProperty with _JsonProperties {
       ..addAll(_json.keys);
   }
 
-  /// Detaches the root property, when a new style is set on the map. Platforms call
-  /// it. Its setters then only change the object.
+  /// Detaches the root property, when a new style is set on the map.
+  /// Platforms call it. Its setters then only change the object.
   void markReplaced() => _replaced = true;
 
   /// The root property as its JSON in a style.
@@ -62,8 +62,8 @@ abstract class _StyleRootProperty with _JsonProperties {
       return;
     }
     _mapKeys.add(name);
-    // The map takes the whole root property at once. A removed key goes back to its
-    // default explicitly: the spec default for a value, an empty
+    // The map takes the whole root property at once. A removed key goes back
+    // to its default explicitly: the spec default for a value, an empty
     // transition for the style's default transition.
     _backend.setRootProperty(_name, {
       for (final key in _mapKeys) key: ?(_json[key] ?? _resetValue(key)),

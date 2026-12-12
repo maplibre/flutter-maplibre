@@ -301,8 +301,8 @@ void main() {
       // what is left out.
       expect(
         backend.calls.last,
-        'setRootProperty light {anchor: viewport, intensity: 0.2, color: #ff0000, '
-        'intensity-transition: {duration: 1000, delay: 0}}',
+        'setRootProperty light {anchor: viewport, intensity: 0.2, '
+        'color: #ff0000, intensity-transition: {duration: 1000, delay: 0}}',
       );
       expect(backend.calls, hasLength(3));
     });

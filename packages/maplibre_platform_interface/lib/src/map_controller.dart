@@ -96,6 +96,8 @@ abstract interface class MapController {
 
   /// Returns the height in meters above sea level of the 3D terrain at
   /// [lngLat], multiplied by the terrain's exaggeration, as the map shows it.
+  /// Divide by the exaggeration of [StyleController.terrain] for the height
+  /// above sea level.
   ///
   /// Returns null without [StyleController.terrain] and where the map shows
   /// no terrain, such as outside the view. The terrain is flat, 0, where its

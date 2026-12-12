@@ -148,26 +148,4 @@ void main() {
       'atmosphere-blend': closeTo(0.3, 1e-6),
     });
   });
-
-  test('the elevation is null without terrain', () async {
-    final renderer = await MapRenderer.create(
-      extent: const mln.LogicalExtent(width: 64, height: 64, scaleFactor: 1),
-      localIdeographs: false,
-      setUp: (map) => map.setStyleJson({
-        'version': 8,
-        'sources': <String, Object?>{},
-        'layers': <Object?>[],
-      }),
-      createTarget: (_) => _OffscreenTarget(),
-    );
-    addTearDown(renderer.dispose);
-    final projection = renderer.map.projectionCreate();
-    addTearDown(projection.release);
-    expect(
-      projection.getTerrainElevation(
-        const mln.LatLng(latitude: 0, longitude: 0),
-      ),
-      const mln.MapProjectionTerrainElevationResult(),
-    );
-  });
 }

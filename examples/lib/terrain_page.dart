@@ -122,7 +122,8 @@ class _TerrainPageState extends State<TerrainPage> {
     setState(
       () => _elevation = meters == null
           ? 'No terrain at the tapped point'
-          : 'Elevation: ${meters.round()} m',
+          // The map draws the heights exaggerated.
+          : 'Elevation: ${(meters / _exaggeration).round()} m',
     );
   }
 
