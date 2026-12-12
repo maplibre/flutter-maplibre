@@ -237,6 +237,73 @@ void runTests() {
       expect(moved.center.lat, closeTo(camera.center.lat, 1e-6));
     });
 
+    testWidgets('the field of view and center altitude move with the camera', (
+      tester,
+    ) async {
+      final map = await pumpMap(tester);
+      expect(
+        map.controller.getCamera().fieldOfView,
+        closeTo(CameraPosition.defaultFieldOfView, 1e-6),
+      );
+      const update = CameraUpdate.position(
+        fieldOfView: 50,
+        centerAltitude: 800,
+      );
+      final planned = await map.controller.cameraFor(update);
+      expect(planned.fieldOfView, closeTo(50, 1e-6));
+      expect(planned.centerAltitude, closeTo(800, 1e-6));
+      await map.controller.moveCamera(update);
+      final camera = map.controller.getCamera();
+      expect(camera.fieldOfView, closeTo(50, 1e-6));
+      expect(camera.centerAltitude, closeTo(800, 1e-6));
+      await map.controller.moveCamera(const CameraUpdate.position(zoom: 3));
+      expect(map.controller.getCamera().fieldOfView, closeTo(50, 1e-6));
+    });
+
+    testWidgets('lookAt looks at the target from its position', (tester) async {
+      final map = await pumpMap(tester, options: offlineOptions(maxPitch: 85));
+      const target = Geographic(lon: 11, lat: 47, elev: 500);
+      final result = await map.pumpFuture(
+        map.controller.animateCamera(
+          // About 11 km south of the target and 5 km above it.
+          const CameraUpdate.lookAt(
+            target,
+            from: Geographic(lon: 11, lat: 46.9, elev: 5500),
+          ),
+          animation: const CameraAnimation.ease(
+            duration: Duration(milliseconds: 200),
+          ),
+        ),
+        reason: 'animateCamera',
+      );
+      expect(result, CameraAnimationResult.completed);
+      final camera = map.controller.getCamera();
+      expect(camera.center.lon, closeTo(11, 1e-6));
+      expect(camera.center.lat, closeTo(47, 1e-6));
+      expect(camera.centerAltitude, closeTo(500, 1e-6));
+      expect(camera.bearing, closeTo(0, 1e-6));
+      // atan(11.1 km / 5 km), as the Mercator scale at 47 degrees applies to
+      // both distances.
+      expect(camera.pitch, closeTo(65.75, 0.2));
+    });
+
+    testWidgets('isCameraMoving follows the camera move events', (
+      tester,
+    ) async {
+      final map = await pumpMap(tester);
+      expect(map.controller.isCameraMoving, isFalse);
+      final since = map.events.length;
+      final animation = map.controller.animateCamera(
+        const CameraUpdate.position(zoom: 6),
+        animation: const CameraAnimation.ease(duration: Duration(seconds: 1)),
+      );
+      await map.waitForEvent<MapEventCameraMoveStart>(since: since);
+      expect(map.controller.isCameraMoving, isTrue);
+      await map.pumpFuture(animation, reason: 'animateCamera');
+      await map.waitForEvent<MapEventCameraMoveEnd>(since: since);
+      expect(map.controller.isCameraMoving, isFalse);
+    });
+
     testWidgets('fitting bounds replaces padding from a previous camera move', (
       tester,
     ) async {

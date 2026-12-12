@@ -2,8 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
-/// Where the map camera goes: to a position, or to a camera that fits
-/// bounds, points or a geometry into the map.
+/// Where the map camera goes: to a position, to a camera that looks at a
+/// point from another one, or to a camera that fits bounds, points or a
+/// geometry into the map.
 ///
 /// [MapController.moveCamera], [MapController.animateCamera],
 /// [MapController.cameraFor] and [MapOptions.initCamera] take it.
@@ -28,7 +29,30 @@ sealed class CameraUpdate {
     double? roll,
     EdgeInsets? padding,
     Offset? anchor,
+    double? fieldOfView,
+    double? centerAltitude,
   }) = CameraUpdatePosition;
+
+  /// Places the camera at [from], looking at [target], for example for the
+  /// view of a plane or a drone.
+  ///
+  /// The `elev` of each position is its altitude in meters above sea level,
+  /// see [CameraUpdateLookAt]. Over 3D terrain, set
+  /// [MapOptions.centerClampedToGround] to false.
+  ///
+  /// ```dart
+  /// // 10 km above and 16 km southeast of the peak, a pitch of 58 degrees.
+  /// controller.animateCamera(
+  ///   CameraUpdate.lookAt(
+  ///     Geographic(lon: 10.98, lat: 47.42, elev: 2962), // Zugspitze
+  ///     from: Geographic(lon: 11.1, lat: 47.3, elev: 13000),
+  ///   ),
+  /// );
+  /// ```
+  const factory CameraUpdate.lookAt(
+    Geographic target, {
+    required Geographic from,
+  }) = CameraUpdateLookAt;
 
   /// Fits [bounds] into the map, inset by [padding].
   const factory CameraUpdate.bounds(
@@ -72,6 +96,8 @@ final class CameraUpdatePosition extends CameraUpdate {
     this.roll,
     this.padding,
     this.anchor,
+    this.fieldOfView,
+    this.centerAltitude,
   });
 
   /// The center of the map.
@@ -98,6 +124,15 @@ final class CameraUpdatePosition extends CameraUpdate {
   /// around [center].
   final Offset? anchor;
 
+  /// The vertical field of view in degrees, see
+  /// [CameraPosition.fieldOfView]. A wider one shows more of the map at the
+  /// same zoom level, with a stronger perspective when the map is pitched.
+  final double? fieldOfView;
+
+  /// The altitude of [center] in meters above sea level, see
+  /// [CameraPosition.centerAltitude].
+  final double? centerAltitude;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -108,17 +143,74 @@ final class CameraUpdatePosition extends CameraUpdate {
           pitch == other.pitch &&
           roll == other.roll &&
           padding == other.padding &&
-          anchor == other.anchor;
+          anchor == other.anchor &&
+          fieldOfView == other.fieldOfView &&
+          centerAltitude == other.centerAltitude;
 
   @override
-  int get hashCode =>
-      Object.hash(center, zoom, bearing, pitch, roll, padding, anchor);
+  int get hashCode => Object.hash(
+    center,
+    zoom,
+    bearing,
+    pitch,
+    roll,
+    padding,
+    anchor,
+    fieldOfView,
+    centerAltitude,
+  );
 
   @override
   String toString() =>
       'CameraUpdate.position(center: $center, zoom: $zoom, '
       'bearing: $bearing, pitch: $pitch, roll: $roll, padding: $padding, '
-      'anchor: $anchor)';
+      'anchor: $anchor, fieldOfView: $fieldOfView, '
+      'centerAltitude: $centerAltitude)';
+}
+
+/// A [CameraUpdate] that places the camera at [from], looking at [target],
+/// see [CameraUpdate.lookAt].
+///
+/// The map centers on [target] at its altitude ([CameraPosition.center] and
+/// [CameraPosition.centerAltitude]), and takes the zoom level, bearing and
+/// pitch that put the camera at [from], for the map's size and
+/// [CameraPosition.fieldOfView]. Roll and padding stay as they are. The
+/// camera keeps its bearing when [from] is right above [target].
+///
+/// The camera obeys the limits of [MapOptions]: a pitch above
+/// [MapOptions.maxPitch] (60 by default) or a zoom level outside
+/// [MapOptions.minZoom] and [MapOptions.maxZoom] is clamped, which moves the
+/// camera away from [from] while it still looks at [target]. Raise
+/// [MapOptions.maxPitch] for views close to the horizon.
+///
+/// Over 3D terrain, the map keeps the center on the ground unless
+/// [MapOptions.centerClampedToGround] is false.
+///
+/// {@category Basic}
+final class CameraUpdateLookAt extends CameraUpdate {
+  /// Creates a [CameraUpdate] that looks at [target] from [from].
+  const CameraUpdateLookAt(this.target, {required this.from});
+
+  /// The point that the camera looks at. Its `elev` is its altitude in
+  /// meters above sea level, 0 if it has none.
+  final Geographic target;
+
+  /// The position of the camera. Its `elev` is its altitude in meters above
+  /// sea level, 0 if it has none.
+  final Geographic from;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CameraUpdateLookAt &&
+          target == other.target &&
+          from == other.from;
+
+  @override
+  int get hashCode => Object.hash(target, from);
+
+  @override
+  String toString() => 'CameraUpdate.lookAt($target, from: $from)';
 }
 
 /// A [CameraUpdate] that fits a target into the map: [CameraUpdateBounds],

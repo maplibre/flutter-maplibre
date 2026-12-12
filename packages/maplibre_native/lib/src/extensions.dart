@@ -9,7 +9,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter/widgets.dart' show EdgeInsets;
-import 'package:geobase/geobase.dart' show GeometryBuilder;
+import 'package:geobase/geobase.dart' show GeometryBuilder, WGS84;
 import 'package:maplibre_native/src/mln.dart' as mln;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
@@ -245,7 +245,67 @@ extension CameraUpdatePositionExt on CameraUpdatePosition {
     roll: roll,
     padding: padding?.toMln(),
     anchor: anchor?.toMln(),
+    fieldOfView: fieldOfView,
+    centerAltitude: centerAltitude,
   );
+}
+
+/// Extension methods for the [CameraUpdateLookAt] class.
+extension CameraUpdateLookAtExt on CameraUpdateLookAt {
+  /// This update as the camera options of the C API, for a map
+  /// [height] logical pixels high with a vertical [fieldOfView] in degrees.
+  ///
+  /// The camera centers on [CameraUpdateLookAt.target] and sits at a
+  /// distance from it that the zoom level gives (half the [height] over the
+  /// tangent of half the [fieldOfView], in pixels of a world 512 pixels wide
+  /// at zoom 0), so the zoom, bearing and pitch come from the Web Mercator
+  /// offset between both positions. The bearing stays as it is when
+  /// [CameraUpdateLookAt.from] is right above or below the target.
+  mln.CameraOptions toMln({
+    required double height,
+    required double fieldOfView,
+  }) {
+    final (tx, ty, tz) = target._worldPosition;
+    final (fx, fy, fz) = from._worldPosition;
+    var dx = tx - fx;
+    // The shorter way around the world.
+    if (dx > 0.5) dx -= 1;
+    if (dx < -0.5) dx += 1;
+    final dy = ty - fy;
+    final dz = tz - fz;
+    final ground = math.sqrt(dx * dx + dy * dy);
+    final distance = math.sqrt(ground * ground + dz * dz);
+    if (distance == 0) {
+      throw ArgumentError.value(from, 'from', 'must differ from the target');
+    }
+    final cameraToCenter =
+        0.5 * height / math.tan(fieldOfView * degree2Radian / 2);
+    return mln.CameraOptions(
+      center: target.toMln(),
+      centerAltitude: target.elev,
+      zoom: math.log(cameraToCenter / (distance * 512)) / math.ln2,
+      bearing: ground == 0 ? null : math.atan2(dx, -dy) / degree2Radian,
+      pitch: math.atan2(ground, -dz) / degree2Radian,
+    );
+  }
+}
+
+/// The circumference of the earth at the equator in meters, as Web Mercator
+/// takes it.
+const double _earthCircumference = 2 * math.pi * 6378137;
+
+extension on Geographic {
+  /// This position in the map's world, which is 1 wide: (0, 0) is its
+  /// northwest corner, and the altitude is in the same units at this
+  /// latitude.
+  (double, double, double) get _worldPosition {
+    final meters = project(WGS84.webMercator.forward);
+    return (
+      meters.x / _earthCircumference + 0.5,
+      0.5 - meters.y / _earthCircumference,
+      elev / (_earthCircumference * math.cos(lat * degree2Radian)),
+    );
+  }
 }
 
 /// Extension methods for the [CameraAnimation] class.
@@ -336,7 +396,28 @@ extension MlnCameraExt on mln.Camera {
     pitch: pitch,
     roll: roll,
     padding: padding.toEdgeInsets(),
+    fieldOfView: fieldOfView,
+    centerAltitude: centerAltitude,
   );
+}
+
+/// Extension methods for the [mln.LatLngBounds] class.
+extension MlnLatLngBoundsExt on mln.LatLngBounds {
+  /// These bounds as a [GeoBox], which wraps longitudes: bounds across the
+  /// antimeridian get an east less than their west
+  /// ([GeoBox.spansAntimeridian]), and bounds around the whole world span
+  /// -180 to 180.
+  GeoBox toGeoBox() {
+    final west = southwest.longitude;
+    final east = northeast.longitude;
+    final world = east - west >= 360;
+    return GeoBox(
+      west: world ? -180 : west,
+      south: southwest.latitude,
+      east: world ? 180 : east,
+      north: northeast.latitude,
+    );
+  }
 }
 
 /// Extension methods for the [mln.TileOperation] class.

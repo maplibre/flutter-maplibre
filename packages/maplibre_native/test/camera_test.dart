@@ -1,0 +1,180 @@
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:maplibre_native/src/extensions.dart';
+import 'package:maplibre_native/src/map_renderer.dart';
+import 'package:maplibre_native_ffi/maplibre_native_ffi.dart' as mln;
+import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
+
+import 'offscreen_target.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late Directory cache;
+  setUpAll(() {
+    cache = Directory.systemTemp.createTempSync('maplibre_native_test');
+    // The runtime caches in the app's support directory.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (call) async => cache.path,
+        );
+  });
+  tearDownAll(() => cache.deleteSync(recursive: true));
+
+  /// A map 200 by 100 logical pixels with an empty style, whose pitch may
+  /// reach 85 degrees.
+  Future<mln.MapHandle> create() async {
+    final renderer = await MapRenderer.create(
+      extent: const mln.LogicalExtent(width: 200, height: 100, scaleFactor: 1),
+      localIdeographs: false,
+      setUp: (map) async {
+        await map.setStyleJson({
+          'version': 8,
+          'sources': <String, Object?>{},
+          'layers': <Object?>[],
+        });
+        await map.setBounds(
+          const mln.BoundOptions(unbounded: true, maxPitch: 85),
+        );
+      },
+      createTarget: (_) => OffscreenTarget(),
+    );
+    addTearDown(renderer.dispose);
+    return renderer.map;
+  }
+
+  /// [lngLat] in Web Mercator units of a world 1 wide, with its altitude.
+  (double, double, double) mercator(Geographic lngLat) {
+    final lat = lngLat.lat * math.pi / 180;
+    return (
+      (lngLat.lon + 180) / 360,
+      0.5 - math.log(math.tan(math.pi / 4 + lat / 2)) / (2 * math.pi),
+      lngLat.elev / (2 * math.pi * 6378137 * math.cos(lat)),
+    );
+  }
+
+  /// Moves [map] to look at [target] from [from], as the map state does.
+  Future<mln.MapSnapshot> lookAt(
+    mln.MapHandle map,
+    Geographic target,
+    Geographic from,
+  ) async {
+    final view = map.getSnapshot().view;
+    await map.updateCamera(
+      mln.CameraUpdate(
+        camera: CameraUpdateLookAt(target, from: from).toMln(
+          height: view.extent.height.toDouble(),
+          fieldOfView: view.camera.fieldOfView,
+        ),
+      ),
+    );
+    return map.getSnapshot();
+  }
+
+  test('the default field of view is the one of the map', () async {
+    final map = await create();
+    expect(
+      map.getSnapshot().view.camera.fieldOfView,
+      closeTo(CameraPosition.defaultFieldOfView, 1e-9),
+    );
+  });
+
+  test('field of view and center altitude reach the map', () async {
+    final map = await create();
+    await map.updateCamera(
+      mln.CameraUpdate(
+        camera: const CameraUpdatePosition(
+          center: Geographic(lon: 11, lat: 47),
+          zoom: 10,
+          fieldOfView: 60,
+          centerAltitude: 1500,
+        ).toMln(),
+      ),
+    );
+    final camera = map.getSnapshot().view.camera.toCameraPosition();
+    expect(camera.fieldOfView, closeTo(60, 1e-6));
+    expect(camera.centerAltitude, closeTo(1500, 1e-6));
+  });
+
+  for (final (name, target, from) in [
+    (
+      'from the south',
+      const Geographic(lon: 11, lat: 47, elev: 500),
+      const Geographic(lon: 11, lat: 46.9, elev: 3000),
+    ),
+    (
+      'from the northeast',
+      const Geographic(lon: 11, lat: 47),
+      const Geographic(lon: 11.05, lat: 47.05, elev: 2000),
+    ),
+    (
+      'across the antimeridian',
+      const Geographic(lon: 179.99, lat: 0),
+      const Geographic(lon: -179.99, lat: 0, elev: 1000),
+    ),
+  ]) {
+    test('lookAt puts the camera at its position, $name', () async {
+      final map = await create();
+      final snapshot = await lookAt(map, target, from);
+      final camera = snapshot.view.camera;
+      expect(camera.center.latitude, closeTo(target.lat, 1e-9));
+      expect(camera.centerAltitude, closeTo(target.elev, 1e-6));
+      final position = snapshot.freeCamera.position;
+      final (x, y, z) = mercator(from);
+      // The free camera is on the world copy of the center.
+      expect((position.x - x + 0.5) % 1 - 0.5, closeTo(0, 1e-9));
+      expect(position.y, closeTo(y, 1e-9));
+      expect(position.z, closeTo(z, 1e-9));
+    });
+  }
+
+  test('lookAt from right above keeps the bearing', () async {
+    final map = await create();
+    await map.updateCamera(
+      const mln.CameraUpdate(camera: mln.CameraOptions(bearing: 30)),
+    );
+    final snapshot = await lookAt(
+      map,
+      const Geographic(lon: 11, lat: 47),
+      const Geographic(lon: 11, lat: 47, elev: 1000),
+    );
+    expect(snapshot.view.camera.bearing, closeTo(30, 1e-6));
+    expect(snapshot.view.camera.pitch, closeTo(0, 1e-6));
+  });
+
+  test('lookAt from the target throws', () {
+    expect(
+      () => const CameraUpdateLookAt(
+        Geographic(lon: 1, lat: 2),
+        from: Geographic(lon: 1, lat: 2),
+      ).toMln(height: 100, fieldOfView: 36.87),
+      throwsArgumentError,
+    );
+  });
+
+  test('bounds for a camera across the antimeridian span it', () async {
+    final map = await create();
+    final bounds = (await map.latLngBoundsForCamera(
+      const CameraUpdatePosition(
+        center: Geographic(lon: 180, lat: 0),
+        zoom: 3,
+      ).toMln(),
+    )).toGeoBox();
+    expect(bounds.spansAntimeridian, isTrue);
+    expect(bounds.west, closeTo(180 - bounds.width / 2, 1e-6));
+    expect(bounds.width, lessThan(90));
+  });
+
+  test('bounds around the whole world span it once', () {
+    final bounds = const mln.LatLngBounds(
+      southwest: mln.LatLng(latitude: -80, longitude: -200),
+      northeast: mln.LatLng(latitude: 80, longitude: 200),
+    ).toGeoBox();
+    expect(bounds.west, -180);
+    expect(bounds.east, 180);
+  });
+}

@@ -15,7 +15,12 @@ class CameraPosition {
     required this.pitch,
     this.roll = 0,
     this.padding = EdgeInsets.zero,
+    this.fieldOfView = defaultFieldOfView,
+    this.centerAltitude = 0,
   });
+
+  /// The vertical field of view in degrees that a map starts with.
+  static const double defaultFieldOfView = 36.86989764584402;
 
   /// The position of the map center.
   final Geographic center;
@@ -36,6 +41,16 @@ class CameraPosition {
   /// from the center of the map.
   final EdgeInsets padding;
 
+  /// The vertical field of view of the camera in degrees.
+  final double fieldOfView;
+
+  /// The altitude of [center] in meters above sea level. The camera looks at
+  /// this point, for example at a mountain top.
+  ///
+  /// Over 3D terrain, it is the height of the ground at [center], unless
+  /// [MapOptions.centerClampedToGround] is false.
+  final double centerAltitude;
+
   /// A [CameraUpdate] that moves a map to this camera, for example to
   /// restore a saved camera.
   CameraUpdatePosition toCameraUpdate() => CameraUpdatePosition(
@@ -45,6 +60,8 @@ class CameraPosition {
     pitch: pitch,
     roll: roll,
     padding: padding,
+    fieldOfView: fieldOfView,
+    centerAltitude: centerAltitude,
   );
 
   /// Find the [CameraPosition] of the closest [MapLibreMap] in the widget tree.
@@ -63,7 +80,8 @@ class CameraPosition {
       'CameraPosition('
       'center: Geographic(lon: ${center.lon}, lat: ${center.lat}), '
       'zoom: $zoom, bearing: $bearing, pitch: $pitch, roll: $roll, '
-      'padding: $padding)';
+      'padding: $padding, fieldOfView: $fieldOfView, '
+      'centerAltitude: $centerAltitude)';
 
   @override
   bool operator ==(Object other) =>
@@ -75,8 +93,19 @@ class CameraPosition {
           bearing == other.bearing &&
           pitch == other.pitch &&
           roll == other.roll &&
-          padding == other.padding;
+          padding == other.padding &&
+          fieldOfView == other.fieldOfView &&
+          centerAltitude == other.centerAltitude;
 
   @override
-  int get hashCode => Object.hash(center, zoom, bearing, pitch, roll, padding);
+  int get hashCode => Object.hash(
+    center,
+    zoom,
+    bearing,
+    pitch,
+    roll,
+    padding,
+    fieldOfView,
+    centerAltitude,
+  );
 }

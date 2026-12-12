@@ -76,11 +76,21 @@ abstract interface class MapController {
   /// keeps the center of [update], or the current one.
   Future<CameraPosition> cameraFor(CameraUpdate update);
 
+  /// The bounds that the map would show with the camera of [update], without
+  /// moving the map; [getVisibleBounds] for the camera that [update] gives,
+  /// also across the antimeridian.
+  Future<GeoBox> visibleBoundsFor(CameraUpdate update);
+
   /// Get the current camera position on the map.
   CameraPosition getCamera();
 
   /// Get the current camera position on the map.
   CameraPosition? get camera;
+
+  /// Whether the camera moves, between [MapLibreMap.onCameraMoveStart] and
+  /// [MapLibreMap.onCameraMoveEnd]: by a gesture and its glide, by
+  /// [animateCamera] or by the map itself.
+  bool get isCameraMoving;
 
   /// Whether the map stopped rendering, because [MapLibreMap.paused] is set
   /// or the map is hidden. See [MapLibreMap.paused].
@@ -105,6 +115,9 @@ abstract interface class MapController {
   double? getTerrainElevation(Geographic lngLat);
 
   /// The smallest bounding box that includes the visible part of the map.
+  ///
+  /// A view across the antimeridian gives bounds whose east is less than
+  /// their west, see [GeoBox.spansAntimeridian].
   ///
   /// With a bearing or pitch, the visible part is not an axis-aligned
   /// rectangle, and the box is larger than it.
