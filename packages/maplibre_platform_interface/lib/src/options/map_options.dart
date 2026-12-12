@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 import 'package:maplibre_platform_interface/src/style/expressions/expression_json.dart';
@@ -73,7 +71,8 @@ class MapOptions {
 
   /// The maximum camera pitch / tilt, the same at every zoom level
   /// ([PitchLimit.fixed]) or rising with the zoom ([PitchLimit.curve]).
-  /// Allowed values are 0-180 degrees, and at least [minPitch].
+  /// Allowed values are 0-180 degrees. Where the ceiling is below
+  /// [minPitch], such as at low zoom levels with a curve, [minPitch] wins.
   ///
   /// Defaults to [PitchLimit.standard], which keeps the whole world flat and
   /// lets the camera tilt up to 60 degrees from zoom 16:

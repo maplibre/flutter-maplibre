@@ -44,7 +44,7 @@ class MapCompass extends StatelessWidget {
   /// This will override the default behaviour.
   final VoidCallback? onPressed;
 
-  /// Rotate the map to 0 bearing when clicked.
+  /// Rotate the map to 0 bearing and 0 roll when clicked.
   ///
   /// Defaults to true.
   final bool rotateNorthOnPressed;
@@ -92,8 +92,9 @@ class MapCompass extends StatelessWidget {
     if (controller == null || camera == null) return const SizedBox.shrink();
 
     // Where north points on the screen, with the roll of the camera and the
-    // projection. The bearing alone where north has no direction.
-    final north = controller.getNorthDirection() ?? -camera.bearing;
+    // projection. The bearing and roll where the map draws no north.
+    final north =
+        controller.getNorthDirection() ?? -(camera.bearing + camera.roll);
     if (hideIfRotatedNorth && north.abs() < 1e-9) {
       return const SizedBox.shrink();
     }
@@ -127,6 +128,7 @@ class MapCompass extends StatelessWidget {
       controller.animateCamera(
         CameraUpdate.position(
           bearing: rotateNorthOnPressed ? 0 : null,
+          roll: rotateNorthOnPressed ? 0 : null,
           pitch: removePinchOnPressed ? 0 : null,
         ),
         animation: animation,

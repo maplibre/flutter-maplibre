@@ -180,10 +180,9 @@ final class CameraUpdatePosition extends CameraUpdate {
 /// The camera obeys the limits of [MapOptions]: a pitch above
 /// [MapOptions.maxPitch] (by default none at zoom 3 and below, rising to 60
 /// at zoom 16), a bearing that [MapOptions.bearingLimit] locks, or a zoom
-/// level outside
-/// [MapOptions.minZoom] and [MapOptions.maxZoom] is clamped, which moves the
-/// camera away from [from] while it still looks at [target]. Raise
-/// [MapOptions.maxPitch] for views close to the horizon.
+/// level outside [MapOptions.minZoom] and [MapOptions.maxZoom] is clamped,
+/// which moves the camera away from [from] while it still looks at
+/// [target]. Raise [MapOptions.maxPitch] for views close to the horizon.
 ///
 /// Over 3D terrain, the map keeps the center on the ground unless
 /// [MapOptions.centerClampedToGround] is false.

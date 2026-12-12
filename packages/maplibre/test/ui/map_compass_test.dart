@@ -9,13 +9,17 @@ import 'package:mocktail/mocktail.dart';
 import '../shared/mocks.dart';
 import '../shared/ui_app.dart';
 
-CameraPosition _camera({double bearing = 0, double pitch = 0}) =>
-    CameraPosition(
-      center: const Geographic(lon: 0, lat: 0),
-      zoom: 3,
-      bearing: bearing,
-      pitch: pitch,
-    );
+CameraPosition _camera({
+  double bearing = 0,
+  double pitch = 0,
+  double roll = 0,
+}) => CameraPosition(
+  center: const Geographic(lon: 0, lat: 0),
+  zoom: 3,
+  bearing: bearing,
+  pitch: pitch,
+  roll: roll,
+);
 
 void main() {
   setUpAll(() {
@@ -77,6 +81,13 @@ void main() {
       expect(angleOf(tester), closeTo(-50, 1e-6));
     });
 
+    testWidgets('turns by the bearing and roll where the map draws no north', (
+      tester,
+    ) async {
+      await pump(tester, _camera(bearing: 30, roll: 15), const MapCompass());
+      expect(angleOf(tester), closeTo(-45, 1e-6));
+    });
+
     testWidgets('hides while north points up', (tester) async {
       when(controller.getNorthDirection).thenReturn(0);
       await pump(
@@ -128,7 +139,7 @@ void main() {
       );
       verify(
         () => controller.animateCamera(
-          const CameraUpdate.position(bearing: 0),
+          const CameraUpdate.position(bearing: 0, roll: 0),
           animation: const CameraAnimation.ease(
             duration: Duration(milliseconds: 200),
           ),

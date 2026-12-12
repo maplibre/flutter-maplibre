@@ -93,9 +93,10 @@
   `MapCreateOptions`.
 - **`MapController.getNorthDirection` is the view converter's
   `northDirection`, and `MapCompass` turns by it,** falling back to the
-  bearing where north has no direction (a pole, a planar projection). It
-  includes the roll and registered projections, which the bearing alone
-  misses.
+  bearing and roll where the map draws no north (such as the far side of
+  the globe). It includes registered projections, which the camera alone
+  misses. A press with `rotateNorthOnPressed` resets the bearing and the
+  roll, so the needle points up afterwards.
 - **There are no Web Mercator helpers.** geobase's `WGS84.webMercator`
   converts the same way, and `CameraUpdateLookAtExt` uses it.
 - **There is no unwrapped `toLngLat` (`latLngsForPixels` with `wrapped` false).** geobase's

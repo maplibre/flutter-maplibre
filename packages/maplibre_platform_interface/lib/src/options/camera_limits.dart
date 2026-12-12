@@ -32,9 +32,6 @@ sealed class PitchLimit {
   /// The default of [MapOptions.maxPitch]: no pitch at zoom 3 and below,
   /// rising with an ease in and out to 60 degrees at zoom 16 and above.
   static const PitchLimit standard = PitchLimit.curve();
-
-  /// The highest pitch ceiling at any zoom level, in degrees.
-  double get max;
 }
 
 /// The same pitch ceiling at every zoom level ([PitchLimit.fixed]).
@@ -47,9 +44,6 @@ final class PitchLimitFixed extends PitchLimit {
 
   /// The pitch ceiling, in degrees.
   final double pitch;
-
-  @override
-  double get max => pitch;
 
   @override
   bool operator ==(Object other) =>
@@ -88,11 +82,9 @@ final class PitchLimitCurve extends PitchLimit {
   final double highPitch;
 
   /// How the ceiling moves from [lowPitch] to [highPitch] between [lowZoom]
-  /// and [highZoom].
+  /// and [highZoom]. The map takes only cubic curves, so a linear ceiling is
+  /// `Cubic(0, 0, 1, 1)` rather than [Curves.linear].
   final Cubic easing;
-
-  @override
-  double get max => math.max(lowPitch, highPitch);
 
   @override
   bool operator ==(Object other) =>

@@ -119,8 +119,8 @@ abstract interface class MapController {
   /// from up, from -180 to 180. It turns with the bearing and the roll of
   /// the camera and follows the projection, as the map shows it.
   ///
-  /// Returns null where north has no direction: at a pole, on the far side
-  /// of the globe, or in a projection without geographic north.
+  /// Returns null where the map draws no north, such as on the far side of
+  /// the globe.
   double? getNorthDirection([Geographic? lngLat]);
 
   /// The smallest bounding box that includes the visible part of the map.
