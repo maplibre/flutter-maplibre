@@ -33,7 +33,9 @@
   No submodule and no local C build are needed; `local_build` (see
   `build-ci.md`) points the hook at one when the C library changes.
 - **`maplibre_native` pins `maplibre_native_ffi` to one exact version.** Its
-  releases break the API within a caret range, which would break fresh builds of a published `maplibre`. Each
+  releases break the API within a caret range (0.202612.3 renamed the
+  creation options to `MapCreateOptions`), which would break fresh builds of
+  a published `maplibre`. Each
   new ffi release gets a `maplibre` release that bumps the pin, which also
   keeps the pub.dev score for up-to-date dependencies.
 - **Off web, rendering goes only through the texture registry, never platform views.**
@@ -149,4 +151,10 @@
   the system rejects in the background, fails the target with
   `RenderResult.failed`; the renderer logs `getRenderFailure` to
   `MapLibreLog` and recovers on its GPU queue, so the map keeps its style,
-  sources and camera.
+  sources and camera. The first attempt comes at once, and each failure in
+  a row waits twice as long, up to six (`RenderRecovery`), so a device that
+  stays lost doesn't loop; a presented frame starts over. A sleep that the
+  app asks for meanwhile wins. On web, a canvas that lost its WebGL context
+  gets it back only once `webglcontextrestored` fires, which needs
+  `webglcontextlost` to be prevented, so the renderer does both and
+  attaches again on the restore.

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -8,10 +9,12 @@ import 'package:maplibre_native_ffi/maplibre_native_ffi.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
     show MapLibreLog, MapLogCategory, MapLogMessage, MapLogSeverity;
 
-/// A target that renders offscreen, without a Flutter texture, and whose
-/// next attach fails while [failAttach] is set.
+/// A target that renders offscreen, without a Flutter texture, whose next
+/// attach fails while [failAttach] is set and whose detach waits for
+/// [holdDetach].
 final class _OffscreenTarget extends FrameTarget {
   bool failAttach = false;
+  Completer<void>? holdDetach;
   int attached = 0;
   int detached = 0;
   int texturesReleased = 0;
@@ -39,8 +42,9 @@ final class _OffscreenTarget extends FrameTarget {
   Future<bool> present(MapHandle map) async => true;
 
   @override
-  Future<void> detach(MapHandle map) {
+  Future<void> detach(MapHandle map) async {
     detached++;
+    await holdDetach?.future;
     return super.detach(map);
   }
 
@@ -215,5 +219,53 @@ void main() {
     await renderer.dispose();
     expect(target.detached, 1);
     expect(target.disposed, isTrue);
+  });
+
+  /// Fails rendering from outside the renderer: the map loses its target,
+  /// so the next frame demand throws, which starts a recovery.
+  Future<void> failRendering(
+    MapRenderer renderer,
+    _OffscreenTarget target,
+  ) async {
+    final detached = target.detached;
+    await renderer.map.detachTarget();
+    final deadline = DateTime.now().add(const Duration(seconds: 5));
+    while (target.detached == detached) {
+      if (DateTime.now().isAfter(deadline)) fail('No recovery started');
+      renderer.demandFrame();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+  }
+
+  test('a render failure attaches the target again', () async {
+    final messages = <MapLogMessage>[];
+    MapLibreLog.onMessage = messages.add;
+    addTearDown(() => MapLibreLog.onMessage = null);
+    final (renderer, target) = await create();
+    renderer.start();
+    await failRendering(renderer, target);
+    await settled(renderer);
+    expect(target.attached, 2);
+    expect(renderer.attached, isTrue);
+    expect(
+      messages.map((message) => message.message),
+      contains(contains('attaching the target again')),
+    );
+  });
+
+  test('a sleep asked for during a recovery is kept', () async {
+    final (renderer, target) = await create();
+    renderer.start();
+    final hold = target.holdDetach = Completer<void>();
+    await failRendering(renderer, target);
+    // The app goes to the background while the recovery detaches.
+    renderer.setAsleep(asleep: true);
+    hold.complete();
+    await settled(renderer);
+    expect(renderer.attached, isFalse);
+    expect(target.attached, 1);
+    renderer.setAsleep(asleep: false);
+    await settled(renderer);
+    expect(renderer.attached, isTrue);
   });
 }

@@ -32,6 +32,8 @@
   asynchronous, changes the URL and headers of each request.
 - `MapController.dumpDebugLogs()` and the `shader`, `jni` and `android`
   values of `MapLogCategory` were removed.
+- A source that loads a TileJSON takes only its attribution into
+  `style.sources`, not its zoom range or bounds.
 
 ### Features
 

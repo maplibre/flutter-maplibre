@@ -305,30 +305,19 @@ class MapLibreMapStateNative extends MapLibreMapState {
     // style once it loads, but only while no camera change happened. Setting
     // camera constraints is one, so they follow the first style.
     _constraintsAfterStyle = initCamera == null;
+    // Resolved before the style is submitted: a style that loads before the
+    // initial camera arrives moves the map to its own camera, and keeps the
+    // parts of it that the initial camera leaves out.
+    final camera = initCamera == null
+        ? null
+        : await _cameraOptions(map, initCamera);
     await Future.wait([
-      if (initCamera != null) ...[
+      if (camera != null) ...[
         _applyOptions(),
-        _applyInitialCamera(map, initCamera),
+        map.updateCamera(mln.CameraUpdate(camera: camera)),
       ],
       _setStyle(options.style),
     ]);
-  }
-
-  Future<void> _applyInitialCamera(
-    mln.MapHandle map,
-    CameraUpdate initCamera,
-  ) async {
-    final camera = await _cameraOptions(map, initCamera);
-    // The style's camera still sets the bearing and pitch that the initial
-    // camera leaves out, so they get their defaults.
-    await map.updateCamera(
-      mln.CameraUpdate(
-        camera: camera.copyWith(
-          bearing: camera.bearing ?? 0,
-          pitch: camera.pitch ?? 0,
-        ),
-      ),
-    );
   }
 
   /// Applies the camera constraints of [MapOptions].

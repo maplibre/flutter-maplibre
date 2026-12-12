@@ -376,26 +376,14 @@ final class StyleSources extends Iterable<Source> implements Listenable {
     }
   }
 
-  /// Merges what the TileJSON of the source [id] said into its object.
-  /// Returns whether that changed anything. Platforms call it when a source
-  /// changed.
-  bool applyTileJson(
-    String id, {
-    String? attribution,
-    double? minZoom,
-    double? maxZoom,
-    List<double>? bounds,
-  }) {
+  /// Merges the attribution of the TileJSON of the source [id] into its
+  /// object. Returns whether that changed anything. Platforms call it when a
+  /// source changed.
+  bool applyTileJson(String id, {String? attribution}) {
     if (!_specifications.containsKey(id)) return false;
+    if (attribution == null || attribution.isEmpty) return false;
     final current = _sources[id]!.toJson()!;
-    final merged = {
-      ...current,
-      if (attribution != null && attribution.isNotEmpty)
-        'attribution': attribution,
-      'minzoom': ?minZoom,
-      'maxzoom': ?maxZoom,
-      'bounds': ?bounds,
-    };
+    final merged = {...current, 'attribution': attribution};
     if (jsonEquals(current, merged)) return false;
     _sources[id] = Source.fromJson(id, merged);
     _changes.value++;

@@ -92,6 +92,9 @@ Return null to send a request as it is. See [Network](../network.md).
   double tap zoom. A two-finger tap zooms out (`MapGestures.twoFingerTap`).
   A map in a scroll view takes every drag that starts on it while it can
   pan, and a scroll wheel over it doesn't scroll the view.
+- A source in `style.sources` that loads a TileJSON (`url`) takes the
+  TileJSON's attribution, but its `minZoom`, `maxZoom` and `bounds` are
+  the ones of the style JSON, not of the TileJSON.
 - A turn gesture slows down near north, and a drag or fling past
   `maxBounds` stretches a little beyond them and springs back on release.
 - `MapLibreNetwork.offline` works on web too. While it is false, maps

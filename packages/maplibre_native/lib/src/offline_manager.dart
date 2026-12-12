@@ -61,6 +61,7 @@ final class OfflineManagerNative implements OfflineManager {
 
   @override
   Future<OfflineRegion?> getOfflineRegion({required int regionId}) async {
+    // The C API has no call that reads one region.
     for (final info in await _runtime.listOfflineRegions()) {
       if (info.id == regionId) return info.toOfflineRegion();
     }

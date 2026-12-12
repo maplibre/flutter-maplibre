@@ -467,37 +467,25 @@ void main() {
       expect(sources.updateTileJsonUrl('none', ''), throwsArgumentError);
     });
 
-    test('merges TileJSON info, which an update does not carry over', () async {
-      await sources.add(const RasterSource.url(id: 'r', url: 'https://a'));
-      expect(
-        sources.applyTileJson(
-          'r',
-          attribution: 'A',
-          minZoom: 2,
-          maxZoom: 9,
-          bounds: const [1, 2, 3, 4],
-        ),
-        isTrue,
-      );
-      final source = sources['r']! as RasterSourceUrl;
-      expect(source.attribution, 'A');
-      expect(source.minZoom, 2);
-      expect(source.maxZoom, 9);
-      expect(source.bounds, [1, 2, 3, 4]);
-      expect(source.url, 'https://a');
-      expect(
-        sources.applyTileJson('r', attribution: 'A', minZoom: 2, maxZoom: 9),
-        isFalse,
-      );
+    test(
+      'merges the TileJSON attribution, which an update does not carry over',
+      () async {
+        await sources.add(const RasterSource.url(id: 'r', url: 'https://a'));
+        expect(sources.applyTileJson('r', attribution: 'A'), isTrue);
+        final source = sources['r']! as RasterSourceUrl;
+        expect(source.attribution, 'A');
+        expect(source.url, 'https://a');
+        expect(sources.applyTileJson('r', attribution: 'A'), isFalse);
+        expect(sources.applyTileJson('r'), isFalse);
 
-      await sources.updateTileJsonUrl('r', 'https://b');
-      expect(
-        backend.lastSpecification,
-        isNot(containsPair('attribution', 'A')),
-      );
-      expect((sources['r']! as RasterSourceUrl).maxZoom, 22);
-      expect(sources.applyTileJson('none', attribution: 'A'), isFalse);
-    });
+        await sources.updateTileJsonUrl('r', 'https://b');
+        expect(
+          backend.lastSpecification,
+          isNot(containsPair('attribution', 'A')),
+        );
+        expect(sources.applyTileJson('none', attribution: 'A'), isFalse);
+      },
+    );
 
     test('disposing forgets the sources', () async {
       await sources.add(const GeoJsonSource.url(id: 'a', url: 'https://a'));

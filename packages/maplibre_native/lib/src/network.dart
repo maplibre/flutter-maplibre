@@ -96,13 +96,14 @@ Future<void> _answer(
   );
   try {
     request.complete(response: change?.toMln());
-  } on Object catch (error, stack) {
-    // Native rejected the URL or a header, so the request goes out as it is.
-    request.complete();
+  } on MaplibreException catch (error) {
+    // The library cancelled the request while the transform ran, as it does
+    // with tiles that left the view. An answer ends the request whatever
+    // its outcome, so a rejected URL or header can't be answered again.
+    if (error.status == Status.invalidState) return;
     FlutterError.reportError(
       FlutterErrorDetails(
         exception: error,
-        stack: stack,
         library: 'maplibre',
         context: ErrorDescription('while transforming the request for $url'),
       ),

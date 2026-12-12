@@ -93,16 +93,18 @@ final class _DxgiRingTarget extends _DesktopRingTarget {
     ScopedAcquiredFrameTexture texture,
     AcquiredFrameInfo info,
   ) {
-    if (texture case ScopedAcquiredFrameTextureDxgiSharedTexture(
-      :final value,
-    )) {
-      DesktopPlugin.presentSharedTexture(
-        textureId,
-        ring: ring,
-        slot: info.slot,
-        handle: value.handle.address,
-      );
-    }
+    final value = switch (texture) {
+      ScopedAcquiredFrameTextureDxgiSharedTexture(:final value) => value,
+      _ => throw StateError(
+        'The target asked for a DXGI shared texture, got $texture',
+      ),
+    };
+    DesktopPlugin.presentSharedTexture(
+      textureId,
+      ring: ring,
+      slot: info.slot,
+      handle: value.handle.address,
+    );
   }
 }
 
@@ -125,18 +127,20 @@ final class _GlRingTarget extends _DesktopRingTarget {
     ScopedAcquiredFrameTexture texture,
     AcquiredFrameInfo info,
   ) {
-    if (texture case ScopedAcquiredFrameTextureOpaqueFd(:final value)) {
-      DesktopPlugin.presentGpuTexture(
-        textureId,
-        ring: ring,
-        slot: info.slot,
-        fd: value.fd,
-        size: value.allocationSize,
-        dedicated: value.dedicated,
-        width: info.width,
-        height: info.height,
-      );
-    }
+    final value = switch (texture) {
+      ScopedAcquiredFrameTextureOpaqueFd(:final value) => value,
+      _ => throw StateError('The target asked for an opaque fd, got $texture'),
+    };
+    DesktopPlugin.presentGpuTexture(
+      textureId,
+      ring: ring,
+      slot: info.slot,
+      fd: value.fd,
+      size: value.allocationSize,
+      dedicated: value.dedicated,
+      width: info.width,
+      height: info.height,
+    );
   }
 
   @override

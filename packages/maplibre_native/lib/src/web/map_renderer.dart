@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import 'package:maplibre_native/src/logging.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
 import 'package:maplibre_native/src/network.dart';
+import 'package:maplibre_native/src/render_recovery.dart';
 import 'package:maplibre_native/src/web/loader.dart';
 import 'package:maplibre_native/src/web/mln/runtime.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
@@ -32,6 +33,9 @@ final class MapRenderer {
     this._extent,
   ) {
     web.window.addEventListener('contextmenu', _onContextMenu);
+    _canvas
+      ..addEventListener('webglcontextlost', _onContextLost)
+      ..addEventListener('webglcontextrestored', _onContextRestored);
   }
 
   static var _nextViewId = 0;
@@ -55,7 +59,10 @@ final class MapRenderer {
 
   /// Whether the map renders into the canvas, so that queries of its latest
   /// frame find anything.
-  bool get attached => !_disposed;
+  bool get attached => !_disposed && !_detached;
+
+  /// Whether a recovery detached the canvas, see [_recover].
+  var _detached = false;
 
   /// Queries the features rendered at [geometry], in logical pixels.
   Future<List<RenderedFeature>> queryRenderedFeatures(
@@ -234,7 +241,8 @@ final class MapRenderer {
   Future<void> _applyResizes() async {
     _resizing = true;
     try {
-      while (_pendingExtent != null && !_disposed) {
+      // A recovery attaches at the latest extent itself.
+      while (_pendingExtent != null && !_disposed && !_detached) {
         final extent = _pendingExtent!;
         _pendingExtent = null;
         _extent = extent;
@@ -276,7 +284,7 @@ final class MapRenderer {
   /// Arms a demand that renders the map's next update, and waits for one
   /// when there is none yet.
   void demandFrame() {
-    if (_disposed || _paused || _pendingToken != null) return;
+    if (_disposed || _detached || _paused || _pendingToken != null) return;
     final token = _nextToken++;
     _pendingToken = token;
     try {
@@ -298,6 +306,7 @@ final class MapRenderer {
     if (result == null) return;
     _pendingToken = null;
     if (result.disposition == RenderResult.rendered) {
+      _recovery.succeeded();
       _completeCaptures();
       _showFrame(result);
       demandFrame();
@@ -310,34 +319,75 @@ final class MapRenderer {
     }
   }
 
-  /// Whether a recovery from a render failure runs, see [_recover].
+  /// Whether a recovery from a render failure is queued, see [_recover].
   var _recovering = false;
 
+  /// Whether the canvas lost its WebGL context and has yet to get it back.
+  var _contextLost = false;
+
+  final _recovery = RenderRecovery();
+
   /// Detaches the failed canvas and attaches it again after the map
-  /// reported a render failure, such as a lost WebGL context. The failure
-  /// goes to `MapLibreLog`.
+  /// reported a render failure. Failures in a row wait longer, see
+  /// [RenderRecovery], and a canvas that lost its WebGL context waits until
+  /// the browser restores it. The failure goes to `MapLibreLog`.
   void _recover(String failure) {
     if (_recovering || _disposed) return;
+    final delay = _recovery.failed();
+    if (delay == null) {
+      logError(
+        MapLogCategory.setup,
+        'rendering keeps failing, giving up: $failure',
+      );
+      return;
+    }
     _recovering = true;
     logError(
       MapLogCategory.setup,
       'rendering failed, attaching the canvas again: $failure',
     );
-    unawaited(() async {
-      try {
-        await _map.detachTarget();
-        if (_disposed) return;
-        await _attach(_map, _canvas, extent, Wake(callback: _drainFrames));
-        if (_extent != extent) await _map.resize(extent);
-      } on Object catch (error) {
-        logError(MapLogCategory.setup, 'attaching the canvas failed: $error');
-        return;
-      } finally {
-        _recovering = false;
-      }
-      demandFrame();
-    }());
+    if (!_contextLost) Timer(delay, () => unawaited(_reattach()));
   }
+
+  Future<void> _reattach() async {
+    if (_disposed) return;
+    try {
+      if (!_detached) {
+        _detached = true;
+        _pendingToken = null;
+        await _map.detachTarget();
+      }
+      if (_disposed) return;
+      final extent = this.extent;
+      await _attach(_map, _canvas, extent, Wake(callback: _drainFrames));
+      _detached = false;
+      if (_extent != extent) {
+        _extent = extent;
+        await _map.resize(extent);
+      }
+    } on Object catch (error) {
+      logError(MapLogCategory.setup, 'attaching the canvas failed: $error');
+      _recovering = false;
+      _recover('the canvas did not attach');
+      return;
+    }
+    _recovering = false;
+    // A resize that came during the attach.
+    if (_pendingExtent != null && !_resizing) unawaited(_applyResizes());
+    demandFrame();
+  }
+
+  /// Keeps the browser from dropping the canvas's WebGL context for good,
+  /// so that it fires `webglcontextrestored`.
+  late final JSFunction _onContextLost = ((web.Event event) {
+    event.preventDefault();
+    _contextLost = true;
+  }).toJS;
+
+  late final JSFunction _onContextRestored = ((web.Event event) {
+    _contextLost = false;
+    if (_recovering && !_disposed) unawaited(_reattach());
+  }).toJS;
 
   void _showFrame(RenderFrameResult frame) {
     final onFrameShown = this.onFrameShown;
@@ -455,6 +505,9 @@ final class MapRenderer {
     }
     _captures.clear();
     web.window.removeEventListener('contextmenu', _onContextMenu);
+    _canvas
+      ..removeEventListener('webglcontextlost', _onContextLost)
+      ..removeEventListener('webglcontextrestored', _onContextRestored);
     await _map.release();
     await _runtime.release();
     _loseContext(_canvas);

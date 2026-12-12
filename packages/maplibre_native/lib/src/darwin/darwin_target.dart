@@ -38,14 +38,16 @@ final class _IoSurfaceRingTarget extends RingTarget {
     ScopedAcquiredFrameTexture texture,
     AcquiredFrameInfo info,
   ) {
-    if (texture case ScopedAcquiredFrameTextureIoSurface(:final value)) {
-      DarwinPlugin.presentGpuTexture(
-        textureId,
-        ring: ring,
-        slot: info.slot,
-        surface: value.surface.address,
-      );
-    }
+    final value = switch (texture) {
+      ScopedAcquiredFrameTextureIoSurface(:final value) => value,
+      _ => throw StateError('The target asked for an IOSurface, got $texture'),
+    };
+    DarwinPlugin.presentGpuTexture(
+      textureId,
+      ring: ring,
+      slot: info.slot,
+      surface: value.surface.address,
+    );
   }
 
   @override

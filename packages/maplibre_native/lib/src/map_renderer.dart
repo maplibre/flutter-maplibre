@@ -11,6 +11,7 @@ import 'package:maplibre_native/src/database.dart';
 import 'package:maplibre_native/src/desktop/desktop_target.dart';
 import 'package:maplibre_native/src/frame_target.dart';
 import 'package:maplibre_native/src/logging.dart';
+import 'package:maplibre_native/src/render_recovery.dart';
 import 'package:maplibre_native_ffi/maplibre_native_ffi.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
     show MapLibreLog, MapLogCategory;
@@ -353,18 +354,28 @@ final class MapRenderer implements FrameTargetHost {
 
   Future<void> _settle() async {
     if (_disposed || _wantAsleep == _asleep) return;
-    if (_wantAsleep) {
-      _asleep = true;
-      _pendingToken = null;
-      await _turnOffPlacementTransitions();
-      try {
-        await _target.detach(_map);
-      } on Object catch (error) {
-        _logError('detaching the render target failed: $error');
-      }
-      _target.releaseTexture();
-      return;
+    if (_wantAsleep) return _sleep();
+    // Asleep is where a failed wake leaves the renderer, so the next wake
+    // tries again.
+    if (!await _wake()) _wantAsleep = true;
+  }
+
+  /// Detaches the target and gives up the texture.
+  Future<void> _sleep() async {
+    _asleep = true;
+    _pendingToken = null;
+    await _turnOffPlacementTransitions();
+    try {
+      await _target.detach(_map);
+    } on Object catch (error) {
+      _logError('detaching the render target failed: $error');
     }
+    _target.releaseTexture();
+  }
+
+  /// Attaches the target again, and tells whether it did; a failure is
+  /// logged and leaves the renderer asleep.
+  Future<bool> _wake() async {
     final extent = this.extent;
     try {
       _target.restoreTexture();
@@ -379,9 +390,7 @@ final class MapRenderer implements FrameTargetHost {
       _logError('waking the map failed: $error');
       await _detachQuietly(_target, _map);
       _target.releaseTexture();
-      // Asleep is where the renderer is, so the next wake tries again.
-      _wantAsleep = true;
-      return;
+      return false;
     }
     _attachment++;
     _extent = extent;
@@ -391,6 +400,7 @@ final class MapRenderer implements FrameTargetHost {
     _owesCompleteFrame = true;
     onTextureChanged?.call();
     demandFrame();
+    return true;
   }
 
   /// Detaches [target] from [map] after an attach that failed, which leaves
@@ -496,23 +506,42 @@ final class MapRenderer implements FrameTargetHost {
   /// Whether a recovery from a render failure is queued, see [_recover].
   var _recovering = false;
 
+  final _recovery = RenderRecovery();
+
   /// Detaches the failed target and attaches it again, as a sleep and a wake
   /// do, after the map reported a render failure such as a lost GPU device.
-  /// The failure goes to [MapLibreLog].
+  /// Failures in a row wait longer, see [RenderRecovery]. The failure goes
+  /// to [MapLibreLog].
   void _recover(String failure) {
     if (_recovering || _disposed || _asleep) return;
+    _scheduleReattach(failure);
+  }
+
+  void _scheduleReattach(String failure) {
+    final delay = _recovery.failed();
+    if (delay == null) {
+      _logError('rendering keeps failing, giving up: $failure');
+      // A wake of the app tries again, as after a failed wake.
+      if (_asleep) _wantAsleep = true;
+      return;
+    }
     _recovering = true;
     _logError('rendering failed, attaching the target again: $failure');
-    unawaited(
-      onGpuQueue(() async {
-        _recovering = false;
-        if (_disposed || _asleep || _wantAsleep) return;
-        _wantAsleep = true;
-        await _settle();
-        _wantAsleep = false;
-        await _settle();
-      }),
-    );
+    final attachment = _attachment;
+    Timer(delay, () => unawaited(onGpuQueue(() => _reattach(attachment))));
+  }
+
+  /// Attaches the target of [attachment] again, unless a wake attached a
+  /// new one meanwhile.
+  Future<void> _reattach(int attachment) async {
+    _recovering = false;
+    // A sleep that the app asked for wins: it detaches the target anyway.
+    if (_disposed || _wantAsleep || attachment != _attachment) return;
+    if (!_asleep) await _sleep();
+    // The app may have asked for a sleep while the target detached; its
+    // settle, queued after this, finds the renderer asleep already.
+    if (_disposed || _wantAsleep) return;
+    if (!await _wake()) _scheduleReattach('the target did not attach');
   }
 
   /// Hands the latest frame of the map to Flutter through the target, then
@@ -523,6 +552,7 @@ final class MapRenderer implements FrameTargetHost {
       if (_disposed || _asleep || attachment != _attachment) return;
       if (!await _target.present(_map) || _disposed) return;
       if (result.mode == RenderMode.full) _owesCompleteFrame = false;
+      _recovery.succeeded();
       _showFrame(result);
     } on Object catch (error) {
       debugPrint('maplibre_native: present failed: $error');
