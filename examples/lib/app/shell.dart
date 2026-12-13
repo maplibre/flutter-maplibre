@@ -1,0 +1,121 @@
+import 'package:maplibre_example/app/example_menu.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// From this width on, the menu stays visible next to the page.
+const menuBreakpoint = 840.0;
+
+/// The app around every example page: the menu on the left, permanent on
+/// wide windows and a drawer on narrow ones.
+class AppShell extends StatelessWidget {
+  const AppShell({required this.location, required this.child, super.key});
+
+  /// The path of the page that [child] shows, which the menu highlights.
+  final String location;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final permanent = MediaQuery.sizeOf(context).width >= menuBreakpoint;
+    final menu = ExampleMenu(location: location, inDrawer: !permanent);
+    return _MenuScope(
+      permanent: permanent,
+      child: Scaffold(
+        drawer: permanent ? null : Drawer(width: 320, child: menu),
+        body: permanent
+            ? Row(
+                children: [
+                  SizedBox(width: 300, child: menu),
+                  const VerticalDivider(width: 1),
+                  Expanded(child: child),
+                ],
+              )
+            : child,
+      ),
+    );
+  }
+
+  /// Whether the menu is permanently visible, so that pages need no button
+  /// to open it.
+  static bool menuIsPermanent(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_MenuScope>()?.permanent ??
+      true;
+}
+
+class _MenuScope extends InheritedWidget {
+  const _MenuScope({required this.permanent, required super.child});
+
+  final bool permanent;
+
+  @override
+  bool updateShouldNotify(_MenuScope oldWidget) =>
+      permanent != oldWidget.permanent;
+}
+
+/// The bar on top of a page: a button for the menu on narrow windows, the
+/// title, a subtitle and [actions].
+class PageHeader extends StatelessWidget {
+  const PageHeader({
+    required this.title,
+    this.subtitle,
+    this.actions = const [],
+    super.key,
+  });
+
+  final String title;
+  final String? subtitle;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final subtitle = this.subtitle;
+    return Material(
+      color: theme.colorScheme.surfaceContainerLow,
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: 56,
+          child: Row(
+            children: [
+              if (!AppShell.menuIsPermanent(context))
+                IconButton(
+                  tooltip: 'Menu',
+                  icon: const Icon(Icons.menu),
+                  onPressed: () => Scaffold.of(context).openDrawer(),
+                )
+              else
+                const SizedBox(width: 8),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                  ],
+                ),
+              ),
+              ...actions,
+              const SizedBox(width: 4),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

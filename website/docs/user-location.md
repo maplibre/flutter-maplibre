@@ -168,5 +168,5 @@ accuracy circle and the heading lie flat on a tilted map. `anchor` places the
 layers among those of the style, and `onClick` reports taps on the location.
 
 Check out the
-[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/user_location_page.dart)
+[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/example/location/user_location_page.dart)
 for a full implementation.

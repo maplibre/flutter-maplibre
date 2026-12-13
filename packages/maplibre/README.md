@@ -20,10 +20,10 @@ choose.
 
 <p align="center">
   <a href="https://maplibre.org/flutter-maplibre/demo">
-    <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/07cb9504aa76482b3707d0e18f4d86d37f7e2ad6/website/assets/images/showcase-map.jpg" alt="A styled map" width="49%" />
+    <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/f87f044093e3a176509d535971b5c42a3f8187ef/website/assets/images/showcase-map.jpg" alt="A 3D city colored by building height" width="49%" />
   </a>
   <a href="https://maplibre.org/flutter-maplibre/demo">
-    <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/07cb9504aa76482b3707d0e18f4d86d37f7e2ad6/website/assets/images/showcase-tilt.jpg" alt="A tilted and rotated map" width="49%" />
+    <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/f87f044093e3a176509d535971b5c42a3f8187ef/website/assets/images/showcase-tilt.jpg" alt="Widgets labeling summits on 3D terrain" width="49%" />
   </a>
 </p>
 
@@ -101,56 +101,58 @@ app.
   <tbody>
     <tr>
       <td style="text-align: center;">
-        <strong>Globe View</strong>
-        <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/2244278ecb87117286a8c3fbad89717bc1231a1d/globe%20view.jpg" alt="Tilted and rotated map" />
+        <strong>3D City</strong>
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/showcase/3d-city"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/f87f044093e3a176509d535971b5c42a3f8187ef/website/assets/images/showcase-map.jpg" alt="3D City" /></a>
       </td>
       <td style="text-align: center;">
-        <strong>Custom Styling</strong>
-        <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/d8e2c7daf15221f716a2ebbd63e57a317cb089ab/docs/static/img/showcase-map.jpg" alt="Custom styled map" />
+        <strong>Widgets on 3D Terrain</strong>
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/showcase/summits"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/f87f044093e3a176509d535971b5c42a3f8187ef/website/assets/images/showcase-tilt.jpg" alt="Widgets on 3D Terrain" /></a>
       </td>
       <td style="text-align: center;">
-        <strong>Pitch and Rotate</strong>
-        <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/2244278ecb87117286a8c3fbad89717bc1231a1d/tilt%20map.jpg" alt="Tilted and rotated map" />
+        <strong>Raster Tiles</strong>
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/raster"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/f87f044093e3a176509d535971b5c42a3f8187ef/website/assets/images/layers/raster_layer.jpg" alt="Raster Tiles" /></a>
       </td>
     </tr>
     <tr>
       <td style="text-align: center;">
-        <strong>Raster Tiles</strong>
-        <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/427311f8f4577c215bf73caf46e3769629e74e3b/docs/static/img/layers/raster_layer.jpg" alt="Fill Layer" />
-      </td>
-      <td style="text-align: center;">
-        <strong>3D Building Outlines</strong>
-        <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/427311f8f4577c215bf73caf46e3769629e74e3b/docs/static/img/layers/fill_extrusion_layer.jpg" alt="Fill Extrusion Layer" />
+        <strong>3D Extrusions</strong>
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/fill-extrusion"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/f87f044093e3a176509d535971b5c42a3f8187ef/website/assets/images/layers/fill_extrusion_layer.jpg" alt="3D Extrusions" /></a>
       </td>
       <td style="text-align: center;">
         <strong>Heatmaps</strong>
-        <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/427311f8f4577c215bf73caf46e3769629e74e3b/docs/static/img/layers/heatmap_layer.jpg" alt="Fill Layer" />
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/heatmap"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/f87f044093e3a176509d535971b5c42a3f8187ef/website/assets/images/layers/heatmap_layer.jpg" alt="Heatmaps" /></a>
+      </td>
+      <td style="text-align: center;">
+        <strong>Polygons</strong>
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/fill"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/f87f044093e3a176509d535971b5c42a3f8187ef/website/assets/images/layers/fill_layer.jpg" alt="Polygons" /></a>
       </td>
     </tr>
     <tr>
       <td style="text-align: center;">
-        <strong>Polygons</strong>
-        <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/427311f8f4577c215bf73caf46e3769629e74e3b/docs/static/img/layers/fill_layer.jpg" alt="Fill Layer" />
-      </td>
-      <td style="text-align: center;">
         <strong>Elevation</strong>
-        <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/427311f8f4577c215bf73caf46e3769629e74e3b/docs/static/img/layers/hillshade_layer.jpg" alt="Fill Extrusion Layer" />
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/hillshade"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/f87f044093e3a176509d535971b5c42a3f8187ef/website/assets/images/layers/hillshade_layer.jpg" alt="Elevation" /></a>
       </td>
       <td style="text-align: center;">
         <strong>Lines</strong>
-        <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/427311f8f4577c215bf73caf46e3769629e74e3b/docs/static/img/layers/line_layer.jpg" alt="Fill Layer" />
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/line"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/f87f044093e3a176509d535971b5c42a3f8187ef/website/assets/images/layers/line_layer.jpg" alt="Lines" /></a>
+      </td>
+      <td style="text-align: center;">
+        <strong>Circles</strong>
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/circle"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/f87f044093e3a176509d535971b5c42a3f8187ef/website/assets/images/layers/circle_layer.jpg" alt="Circles" /></a>
       </td>
     </tr>
     <tr>
       <td style="text-align: center;">
-        <strong>Circles</strong>
-        <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/fe660b8d1c055d32e74cbc2ee0809281331a130b/docs/static/img/layers/circle_layer.jpg" alt="Circle Layer" />
-      </td>
-      <td style="text-align: center;">
         <strong>Markers</strong>
-        <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/427311f8f4577c215bf73caf46e3769629e74e3b/docs/static/img/layers/symbol_layer.jpg" alt="Symbol Layer" />
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/symbol"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/f87f044093e3a176509d535971b5c42a3f8187ef/website/assets/images/layers/symbol_layer.jpg" alt="Markers" /></a>
       </td>
       <td style="text-align: center;">
+        <strong>Annotations</strong>
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/annotations/layers"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/f87f044093e3a176509d535971b5c42a3f8187ef/website/assets/images/annotations/annotations-polygon.jpg" alt="Annotations" /></a>
+      </td>
+      <td style="text-align: center;">
+        <strong>Widget Markers</strong>
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/annotations/layers?type=marker"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/f87f044093e3a176509d535971b5c42a3f8187ef/website/assets/images/annotations/annotations-markers.jpg" alt="Widget Markers" /></a>
       </td>
     </tr>
   </tbody>
