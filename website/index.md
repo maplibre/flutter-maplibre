@@ -29,8 +29,8 @@ server. `maplibre` needs no API key of its own and has no vendor lock-in.
 </div>
 
 </div>
-<div class="ml-hero__image" markdown>
-[![A styled map](assets/images/showcase-map.jpg)](demo/)
+<div class="ml-hero__image">
+<iframe src="demo/#/kiosk" title="A tour through the showcases of the live demo" loading="lazy" allow="fullscreen"></iframe>
 </div>
 </div>
 
@@ -139,14 +139,14 @@ Every example runs in the <a href="demo/">live demo</a>, and its code is in the
 </p>
 
 <div class="ml-gallery">
-  <a href="demo/#/style-layers/fill-extrusion"><img src="assets/images/layers/fill_extrusion_layer.jpg" alt="" loading="lazy"><span>3D buildings</span></a>
-  <a href="demo/#/style-layers/heatmap"><img src="assets/images/layers/heatmap_layer.jpg" alt="" loading="lazy"><span>Heatmaps</span></a>
-  <a href="demo/#/style-layers/hillshade"><img src="assets/images/layers/hillshade_layer.jpg" alt="" loading="lazy"><span>Hillshading</span></a>
-  <a href="demo/#/style-layers/raster"><img src="assets/images/layers/raster_layer.jpg" alt="" loading="lazy"><span>Raster tiles</span></a>
-  <a href="demo/#/layers/marker"><img src="assets/images/annotations/annotations-markers.jpg" alt="" loading="lazy"><span>Markers</span></a>
-  <a href="demo/#/layers/polygon"><img src="assets/images/annotations/annotations-polygon.jpg" alt="" loading="lazy"><span>Polygons</span></a>
-  <a href="demo/#/layers/polyline"><img src="assets/images/annotations/annotations-polyline.jpg" alt="" loading="lazy"><span>Polylines</span></a>
-  <a href="demo/#/style-layers/circle"><img src="assets/images/layers/circle_layer.jpg" alt="" loading="lazy"><span>Circles</span></a>
+  <a href="demo/#/showcase/3d-city"><img src="assets/images/showcase-map.jpg" alt="" loading="lazy"><span>3D city</span></a>
+  <a href="demo/#/showcase/summits"><img src="assets/images/showcase-tilt.jpg" alt="" loading="lazy"><span>Widgets on 3D terrain</span></a>
+  <a href="demo/#/style/layers/heatmap"><img src="assets/images/layers/heatmap_layer.jpg" alt="" loading="lazy"><span>Heatmaps</span></a>
+  <a href="demo/#/style/layers/hillshade"><img src="assets/images/layers/hillshade_layer.jpg" alt="" loading="lazy"><span>Hillshading</span></a>
+  <a href="demo/#/style/layers/raster"><img src="assets/images/layers/raster_layer.jpg" alt="" loading="lazy"><span>Raster tiles</span></a>
+  <a href="demo/#/annotations/layers?type=marker"><img src="assets/images/annotations/annotations-markers.jpg" alt="" loading="lazy"><span>Markers</span></a>
+  <a href="demo/#/annotations/layers?type=polygon"><img src="assets/images/annotations/annotations-polygon.jpg" alt="" loading="lazy"><span>Polygons</span></a>
+  <a href="demo/#/style/layers/circle"><img src="assets/images/layers/circle_layer.jpg" alt="" loading="lazy"><span>Circles</span></a>
 </div>
 
 ## Platforms { .ml-section-title }

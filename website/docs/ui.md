@@ -26,7 +26,7 @@ Widget build(BuildContext context) {
 ```
 
 See the
-[styled map page of the example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/styled_map_page.dart)
+[map controls page of the example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/example/map/controls_page.dart)
 for a full implementation.
 
 All widgets inside the `children` List are within the `MapLibreMap` context and

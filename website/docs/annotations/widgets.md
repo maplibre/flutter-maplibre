@@ -108,12 +108,12 @@ arrives. The [geobase](https://pub.dev/packages/geobase) package, which
 provides `Geographic`, interpolates along the great circle between two
 positions, which takes the short way, also across the antimeridian. It also
 calculates bearings and destinations. The
-[animated markers example](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/animated_markers_page.dart)
+[animated markers example](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/example/widgets/animated_markers_page.dart)
 moves several markers to positions from a simulated live feed this way.
 
 The other annotation layers animate the same way: rebuild them with the
 features at their new positions.
 
 Check out
-the [example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/widget_layer_page.dart)
+the [example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/example/widgets/widget_layer_page.dart)
 if you want to see how things come together.

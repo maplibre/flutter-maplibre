@@ -24,7 +24,7 @@ frequently changing data, add a [source](../sources/index.md) and a
 
 ## Circles
 
-<a href="../../demo/#/layers/circle">
+<a href="../../demo/#/annotations/layers?type=circle">
 <img src="../../assets/images/annotations/annotations-circles.jpg" alt="Circles" />
 </a>
 
@@ -52,11 +52,11 @@ Widget build(BuildContext context) {
 ```
 
 See the
-[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/layers_circle_page.dart).
+[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/example/annotations/annotation_layers_page.dart).
 
 ## Markers
 
-<a href="../../demo/#/layers/marker">
+<a href="../../demo/#/annotations/layers?type=marker">
 <img src="../../assets/images/annotations/annotations-markers.jpg" alt="Markers" />
 </a>
 
@@ -108,11 +108,11 @@ that `.named()` and `.expression()` refer to come from the style, so add an
 image of your own again with `addImage` after another style loads.
 
 See the
-[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/layers_marker_page.dart).
+[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/example/annotations/annotation_layers_page.dart).
 
 ## Polygons
 
-<a href="../../demo/#/layers/polygon">
+<a href="../../demo/#/annotations/layers?type=polygon">
 <img src="../../assets/images/annotations/annotations-polygon.jpg" alt="Polygons" />
 </a>
 
@@ -146,11 +146,11 @@ Widget build(BuildContext context) {
 ```
 
 See the
-[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/layers_polygon_page.dart).
+[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/example/annotations/annotation_layers_page.dart).
 
 ## Polylines
 
-<a href="../../demo/#/layers/polyline">
+<a href="../../demo/#/annotations/layers?type=polyline">
 <img src="../../assets/images/annotations/annotations-polyline.jpg" alt="Polylines" />
 </a>
 
@@ -181,7 +181,7 @@ Widget build(BuildContext context) {
 ```
 
 See the
-[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/layers_polyline_page.dart).
+[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/example/annotations/annotation_layers_page.dart).
 
 ## Ids
 
