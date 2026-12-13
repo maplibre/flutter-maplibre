@@ -477,7 +477,7 @@ final List<Example> examples = [
     category: Category.advanced,
     path: '/advanced/debugging',
     title: 'Debugging',
-    description: 'Debug overlays and the log of the map.',
+    description: 'The warnings and errors of the map log.',
     icon: Icons.bug_report,
     source: 'advanced/debugging_page.dart',
     builder: DebuggingPage.new,

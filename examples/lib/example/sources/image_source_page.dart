@@ -46,7 +46,8 @@ class _ImageSourcePageState extends State<ImageSourcePage> {
     return ExampleScaffold(
       info: const Text(
         'An image source places an image between four coordinates. The radar '
-        'loop shows one of five image layers at a time; the marker comes from '
+        'loop shows one of five image layers at a time. Flutter decodes the '
+        'GIF frames of an ImageProvider; the marker comes from '
         'an ImageProvider of the assets.',
       ),
       options: [
@@ -80,9 +81,10 @@ class _ImageSourcePageState extends State<ImageSourcePage> {
     _radarLayers.clear();
     for (var index = 0; index < 5; index++) {
       await style.sources.add(
-        ImageSource.url(
+        // Flutter decodes the GIF frames.
+        ImageSource.provider(
           id: 'radar-$index',
-          url: _radarFrame(index),
+          image: NetworkImage(_radarFrame(index)),
           coordinates: _radarCorners,
         ),
       );
@@ -105,10 +107,10 @@ class _ImageSourcePageState extends State<ImageSourcePage> {
         id: 'asset',
         image: AssetImage('assets/images/marker.png'),
         coordinates: LngLatQuad(
-          topLeft: Geographic(lon: -90, lat: 44),
-          topRight: Geographic(lon: -84, lat: 44),
-          bottomRight: Geographic(lon: -84, lat: 38),
-          bottomLeft: Geographic(lon: -90, lat: 38),
+          topLeft: Geographic(lon: -84.5, lat: 41.5),
+          topRight: Geographic(lon: -83, lat: 41.5),
+          bottomRight: Geographic(lon: -83, lat: 40.4),
+          bottomLeft: Geographic(lon: -84.5, lat: 40.4),
         ),
       ),
     );

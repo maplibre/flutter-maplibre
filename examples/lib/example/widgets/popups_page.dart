@@ -106,8 +106,8 @@ class _PopupsPageState extends State<PopupsPage> {
                 Marker(
                   // The popup stands above the pin.
                   point: const Geographic(lon: 9.175, lat: 47.66),
-                  size: const Size(220, 120),
-                  alignment: const Alignment(0, 1.65),
+                  size: const Size(220, 100),
+                  alignment: const Alignment(0, 1.8),
                   child: _Popup(
                     title: 'Konstanz',
                     text: 'Tap the pin to close and open this popup.',
@@ -124,8 +124,8 @@ class _PopupsPageState extends State<PopupsPage> {
               if (tapped != null)
                 Marker(
                   point: tapped.point,
-                  size: const Size(220, 120),
-                  alignment: const Alignment(0, 1.25),
+                  size: const Size(220, 100),
+                  alignment: const Alignment(0, 1.3),
                   child: _Popup(
                     title: tapped.name,
                     text: tapped.text,

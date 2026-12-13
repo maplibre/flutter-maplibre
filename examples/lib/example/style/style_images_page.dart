@@ -41,8 +41,8 @@ class _StyleImagesPageState extends State<StyleImagesPage>
       options: const MapOptions(
         style: ExampleData.positron,
         initCamera: CameraUpdate.position(
-          zoom: 4,
-          center: Geographic(lon: 9.17, lat: 47.68),
+          zoom: 7,
+          center: Geographic(lon: 9.8, lat: 47.9),
         ),
       ),
       onStyleLoaded: _onStyleLoaded,

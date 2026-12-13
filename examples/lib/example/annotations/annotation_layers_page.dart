@@ -20,8 +20,11 @@ class AnnotationLayersPage extends StatefulWidget {
 enum _Type { marker, circle, polyline, polygon }
 
 class _AnnotationLayersPageState extends State<AnnotationLayersPage> {
-  late final Set<_Type> _visible;
-  late _Type _tapAdds;
+  Set<_Type> _visible = {..._Type.values};
+  _Type _tapAdds = .marker;
+
+  /// Whether the page read the type of its URL.
+  var _readType = false;
 
   final _markers = <Feature<Point>>[
     const Feature(
@@ -67,6 +70,9 @@ class _AnnotationLayersPageState extends State<AnnotationLayersPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Only once: the URL changes again when the app leaves the page.
+    if (_readType) return;
+    _readType = true;
     final type = switch (GoRouterState.of(context)
         .uri
         .queryParameters['type']) {

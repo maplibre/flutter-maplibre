@@ -51,7 +51,7 @@ class _RasterLayerPageState extends State<RasterLayerPage> {
         options: const MapOptions(
           style: ExampleData.liberty,
           initCamera: CameraUpdate.position(
-            center: Geographic(lon: -122.42, lat: 37.79),
+            center: Geographic(lon: 9.175, lat: 47.664),
             zoom: 12,
           ),
         ),

@@ -121,7 +121,7 @@ class _LayerOrderPageState extends State<LayerOrderPage> {
         id: 'area',
         sourceId: 'area',
         color: const .literal(Color(0xFF285DAA)),
-        opacity: const .literal(0.7),
+        opacity: const .literal(0.5),
       ),
       belowLayerId: _below(style),
     );
