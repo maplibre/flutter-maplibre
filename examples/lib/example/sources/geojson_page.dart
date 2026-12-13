@@ -85,14 +85,9 @@ class _GeoJsonPageState extends State<GeoJsonPage> {
   }
 
   Future<void> _onStyleLoaded(StyleController style) async {
-    _style = style;
     // From a URL.
     await style.sources.add(
-      const GeoJsonSource.url(
-        id: 'states',
-        url:
-            'https://maplibre.org/maplibre-gl-js/docs/assets/us_states.geojson',
-      ),
+      const GeoJsonSource.url(id: 'states', url: ExampleData.usStates),
     );
     await style.layers.add(
       LineStyleLayer(
@@ -147,6 +142,10 @@ class _GeoJsonPageState extends State<GeoJsonPage> {
         strokeWidth: const .literal(2),
       ),
     );
+    if (!mounted) return;
+    // Set last, so that updates only go to sources that exist. Taps before
+    // that land in the initial data of 'tapped'.
+    _style = style;
     _restartTimer();
   }
 

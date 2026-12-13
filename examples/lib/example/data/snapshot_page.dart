@@ -82,27 +82,40 @@ class _SnapshotPageState extends State<SnapshotPage> {
     final controller = _controller;
     if (controller == null) return;
     setState(() => _busy = true);
-    final image = await controller.takeSnapshot(pixelRatio: _pixelRatio);
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _image = image;
-      _status = image == null
-          ? 'The map has not drawn yet.'
-          : '${(image.lengthInBytes / 1024).round()} KB';
-    });
+    try {
+      final image = await controller.takeSnapshot(pixelRatio: _pixelRatio);
+      if (!mounted) return;
+      setState(() {
+        _image = image;
+        _status = image == null
+            ? 'The map has not drawn yet.'
+            : '${(image.lengthInBytes / 1024).round()} KB';
+      });
+    } on Object catch (error) {
+      if (mounted) setState(() => _status = 'Snapshot failed: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _save(Uint8List image) async {
     try {
-      final path = await FileSaver.instance.saveFile(
+      // A save dialog on desktop, the share sheet or document picker on
+      // mobile and a download on web.
+      final path = await FileSaver.instance.saveAs(
         name: 'map-${DateTime.now().millisecondsSinceEpoch}',
         bytes: image,
         fileExtension: 'png',
         mimeType: MimeType.png,
       );
       if (mounted) {
-        setState(() => _status = kIsWeb ? 'Downloaded.' : 'Saved to $path');
+        setState(
+          () => _status = switch (path) {
+            _ when kIsWeb => 'Downloaded.',
+            null => 'Not saved.',
+            _ => 'Saved to $path',
+          },
+        );
       }
     } on Object catch (error) {
       if (mounted) setState(() => _status = 'Saving failed: $error');

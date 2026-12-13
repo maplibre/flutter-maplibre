@@ -1,5 +1,6 @@
 import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_example/app/example_scaffold.dart';
+import 'package:maplibre_example/shared/data.dart';
 import 'package:maplibre_example/shared/options.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,7 +38,7 @@ class _EventsPageState extends State<EventsPage> {
       ],
       body: MapLibreMap(
         options: const MapOptions(
-          style: MapStyle.url('https://tiles.openfreemap.org/styles/liberty'),
+          style: ExampleData.liberty,
           initCamera: CameraUpdate.position(
             center: Geographic(lon: 9.17, lat: 47.68),
             zoom: 4,

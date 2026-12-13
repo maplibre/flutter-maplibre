@@ -136,7 +136,7 @@ class _SkyLightFogPageState extends State<SkyLightFogPage> {
   }
 
   Future<void> _onStyleLoaded(StyleController style) async {
-    await style.sources.add(ExampleData.terrain('terrain'));
+    await style.sources.add(ExampleData.terrain());
     style
       ..setTerrain(const StyleTerrain(sourceId: 'terrain'))
       ..light.anchor = const .literal(.map);

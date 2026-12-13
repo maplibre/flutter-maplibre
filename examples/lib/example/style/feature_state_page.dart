@@ -15,8 +15,6 @@ class FeatureStatePage extends StatefulWidget {
 }
 
 class _FeatureStatePageState extends State<FeatureStatePage> {
-  static const _url =
-      'https://maplibre.org/maplibre-gl-js/docs/assets/us_states.geojson';
   static const _sourceId = 'states';
   static const _color = Color(0xFF285DAA);
 
@@ -28,7 +26,7 @@ class _FeatureStatePageState extends State<FeatureStatePage> {
   Object? _error;
 
   static Future<List<Feature>> _loadStates() async {
-    final response = await get(Uri.parse(_url));
+    final response = await get(Uri.parse(ExampleData.usStates));
     if (response.statusCode != 200) {
       throw Exception('Loading the states failed: ${response.statusCode}');
     }

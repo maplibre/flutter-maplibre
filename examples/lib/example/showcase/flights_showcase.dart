@@ -1,5 +1,6 @@
 import 'package:geobase/geobase.dart' show SphericalGreatCircleExtension;
 import 'package:maplibre/maplibre.dart';
+import 'package:maplibre_example/shared/data.dart';
 import 'package:maplibre_example/shared/showcase.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,7 +12,7 @@ final flightsShowcase = Showcase(
       'Planes as Flutter widgets fly great-circle routes around a globe. '
       'Tap a plane for its card.',
   scenes: _scenes,
-  map: (scene) => _FlightsMap(scene: scene),
+  map: (scene, revision) => _FlightsMap(scene: scene, revision: revision),
 );
 
 const _scenes = [
@@ -91,7 +92,7 @@ const _routes = [
 ];
 
 class _FlightsMap extends ShowcaseMap {
-  const _FlightsMap({required super.scene});
+  const _FlightsMap({required super.scene, required super.revision});
 
   @override
   List<Scene> get scenes => _scenes;
@@ -133,7 +134,8 @@ class _FlightsMapState extends State<_FlightsMap>
     final selected = _selected;
     return MapLibreMap(
       options: MapOptions(
-        style: const MapStyle.url('https://tiles.openfreemap.org/styles/dark'),
+        gestures: ShowcaseGestures.of(context),
+        style: ExampleData.dark,
         maxPitch: const .fixed(80),
         bearingLimit: const .free(),
         initCamera: widget.initCamera,
@@ -163,10 +165,13 @@ class _FlightsMapState extends State<_FlightsMap>
           Positioned(
             top: 12,
             left: 12,
-            child: _FlightCard(
-              route: _routes[selected],
-              progress: _progressOf(selected),
-              onClose: () => setState(() => _selected = null),
+            child: AnimatedBuilder(
+              animation: _clock,
+              builder: (context, _) => _FlightCard(
+                route: _routes[selected],
+                progress: _progressOf(selected),
+                onClose: () => setState(() => _selected = null),
+              ),
             ),
           ),
         const SourceAttribution(),

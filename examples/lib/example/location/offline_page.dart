@@ -1,9 +1,7 @@
 import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_example/app/example_scaffold.dart';
+import 'package:maplibre_example/shared/data.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// The style that the regions download.
-const _styleUrl = 'https://tiles.openfreemap.org/styles/liberty';
 
 /// Downloads regions for offline use and shows them without the network.
 @immutable
@@ -27,7 +25,7 @@ class _OfflinePageState extends State<OfflinePage> {
         name: 'World',
         definition: const OfflineTilePyramidRegionDefinition(
           bounds: GeoBox(west: -180, east: 180, south: -90, north: 90),
-          styleUrl: _styleUrl,
+          styleUrl: ExampleData.libertyUrl,
           minZoom: 0,
           maxZoom: 2,
           pixelRatio: 1,
@@ -42,7 +40,7 @@ class _OfflinePageState extends State<OfflinePage> {
             south: 47.446159,
             north: 47.574776,
           ),
-          styleUrl: _styleUrl,
+          styleUrl: ExampleData.libertyUrl,
           minZoom: 10,
           maxZoom: 14,
           pixelRatio: 1,
@@ -57,7 +55,7 @@ class _OfflinePageState extends State<OfflinePage> {
             Geographic(lon: 9.7167, lat: 47.5142),
             Geographic(lon: 9.6838, lat: 47.5459),
           ]),
-          styleUrl: _styleUrl,
+          styleUrl: ExampleData.libertyUrl,
           minZoom: 10,
           maxZoom: 15,
           pixelRatio: 1,

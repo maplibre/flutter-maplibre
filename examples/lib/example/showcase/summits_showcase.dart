@@ -1,5 +1,5 @@
 import 'package:maplibre/maplibre.dart';
-import 'package:maplibre_example/example/showcase/mountains_showcase.dart';
+import 'package:maplibre_example/shared/data.dart';
 import 'package:maplibre_example/shared/showcase.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,7 +11,7 @@ final summitsShowcase = Showcase(
       'Flutter widgets label the highest peaks of the Alps on 3D terrain. '
       'Tap the map to read the elevation there.',
   scenes: _scenes,
-  map: (scene) => _SummitsMap(scene: scene),
+  map: (scene, revision) => _SummitsMap(scene: scene, revision: revision),
 );
 
 const _scenes = [
@@ -125,7 +125,7 @@ const List<_Peak> _peaks = [
 ];
 
 class _SummitsMap extends ShowcaseMap {
-  const _SummitsMap({required super.scene});
+  const _SummitsMap({required super.scene, required super.revision});
 
   @override
   List<Scene> get scenes => _scenes;
@@ -145,6 +145,7 @@ class _SummitsMapState extends State<_SummitsMap> with SceneCamera {
     final tap = _tap;
     return MapLibreMap(
       options: MapOptions(
+        gestures: ShowcaseGestures.of(context),
         style: const MapStyle.url(
           'https://tiles.versatiles.org/assets/styles/satellite/style.json',
         ),
@@ -187,11 +188,11 @@ class _SummitsMapState extends State<_SummitsMap> with SceneCamera {
   }
 
   Future<void> _onStyleLoaded(StyleController style) async {
-    await style.sources.add(terrainSource);
+    await style.sources.add(ExampleData.terrain());
     style
       ..setTerrain(
         const StyleTerrain(
-          sourceId: terrainSourceId,
+          sourceId: ExampleData.terrainId,
           exaggeration: _exaggeration,
         ),
       )

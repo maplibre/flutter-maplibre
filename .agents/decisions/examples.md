@@ -21,15 +21,21 @@
   permanent from 1200 dp, an overlay below (a bottom sheet below 600 dp).
 - **Pages use keyless data**: OpenFreeMap styles, VersaTiles satellite,
   Mapterhorn terrain and the GeoJSON assets of the gl-js docs
-  (`lib/shared/data.dart`). OpenFreeMap glyphs hold only
-  `Noto Sans Regular`. Style layers are created in `onStyleLoaded`, never as
+  (`lib/shared/data.dart`), and pages take every URL, font and source of
+  them from `ExampleData` instead of writing it again; an expression that
+  two pages share goes to `lib/shared/expressions.dart`, so that no page
+  imports another. OpenFreeMap glyphs hold only `Noto Sans Regular`,
+  VersaTiles glyphs only `noto_sans_regular`. Style layers are created in `onStyleLoaded`, never as
   top-level values, because a layer object belongs to one map.
 - **Showcases are `Showcase`s of scenes (`lib/shared/showcase.dart`): one
   map widget that animates to the camera of each scene.** The showcase page
   can play them as a tour; `/kiosk` plays the `kioskShowcases` in a loop
-  without the menu, pauses on any input and plays on after an idle time
-  (`?showcase=`, `?idle=` seconds, `?captions=false`). The docs home page
-  embeds `/kiosk` in an iframe.
+  without the menu, pauses on any input (`SceneInputListener`: every
+  pointer move and key counts, so a long drag is never taken over) and
+  plays on after an idle time
+  (`?showcase=`, `?idle=` seconds, `?captions=false`, `?wheel=false`). The
+  docs home page embeds `/kiosk?wheel=false` in an iframe, so that the mouse
+  wheel scrolls the page instead of zooming the map.
 - **The example app has no smoke test of its pages (user decision).**
   `test/app_test.dart` checks the catalog, the redirects, the responsive
   shell and the `ScenePlayer`; the integration tests use their own

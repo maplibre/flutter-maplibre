@@ -46,17 +46,22 @@ class Showcase {
   final String description;
   final List<Scene> scenes;
 
-  /// Builds the map showing scene number `scene` of [scenes].
-  final ShowcaseMap Function(int scene) map;
+  /// Builds the map showing scene number `scene` of [scenes]. `revision`
+  /// changes whenever a scene is shown again, see [ShowcaseMap.revision].
+  final ShowcaseMap Function(int scene, int revision) map;
 }
 
 /// The map of a [Showcase]. It flies to [scenes] item [scene] whenever
-/// [scene] changes.
+/// [scene] or [revision] changes.
 abstract class ShowcaseMap extends StatefulWidget {
-  const ShowcaseMap({required this.scene, super.key});
+  const ShowcaseMap({required this.scene, required this.revision, super.key});
 
   /// The index of the scene in [scenes] that the map shows.
   final int scene;
+
+  /// Changes each time a scene is picked or the tour moves on, so that
+  /// picking the scene that shows flies the camera back to it.
+  final int revision;
 
   List<Scene> get scenes;
 
@@ -77,7 +82,8 @@ mixin SceneCamera<T extends ShowcaseMap> on State<T> {
   @override
   void didUpdateWidget(T oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.scene != widget.scene) {
+    if (oldWidget.scene != widget.scene ||
+        oldWidget.revision != widget.revision) {
       final scene = widget.scenes[widget.scene];
       controller?.animateCamera(scene.camera, animation: scene.animation);
       onScene(widget.scene);
@@ -87,4 +93,29 @@ mixin SceneCamera<T extends ShowcaseMap> on State<T> {
   /// Called when the map changes to scene [index], after its camera
   /// started to move.
   void onScene(int index) {}
+}
+
+/// The gestures of the [ShowcaseMap]s below it, e.g. without the scroll
+/// wheel in the kiosk on the docs home page, so that the wheel scrolls the
+/// page there.
+class ShowcaseGestures extends InheritedWidget {
+  const ShowcaseGestures({
+    required this.gestures,
+    required super.child,
+    super.key,
+  });
+
+  final MapGestures gestures;
+
+  /// The gestures for a showcase map at [context]: every gesture without a
+  /// [ShowcaseGestures] above it.
+  static MapGestures of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<ShowcaseGestures>()
+          ?.gestures ??
+      const MapGestures();
+
+  @override
+  bool updateShouldNotify(ShowcaseGestures oldWidget) =>
+      gestures != oldWidget.gestures;
 }

@@ -11,7 +11,7 @@ final globeShowcase = Showcase(
       'Satellite imagery on a globe under a glowing atmosphere. Zoomed in, '
       'the globe turns into a flat map.',
   scenes: _scenes,
-  map: (scene) => _GlobeMap(scene: scene),
+  map: (scene, revision) => _GlobeMap(scene: scene, revision: revision),
 );
 
 const _scenes = [
@@ -70,7 +70,7 @@ const _scenes = [
 ];
 
 class _GlobeMap extends ShowcaseMap {
-  const _GlobeMap({required super.scene});
+  const _GlobeMap({required super.scene, required super.revision});
 
   @override
   List<Scene> get scenes => _scenes;
@@ -84,6 +84,7 @@ class _GlobeMapState extends State<_GlobeMap> with SceneCamera {
   Widget build(BuildContext context) {
     return MapLibreMap(
       options: MapOptions(
+        gestures: ShowcaseGestures.of(context),
         style: const MapStyle.url(
           'https://tiles.versatiles.org/assets/styles/satellite/style.json',
         ),

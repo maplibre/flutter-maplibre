@@ -88,8 +88,8 @@ together, with diagrams.
     panel, the theme, the router and `examples.dart`, the catalog of pages;
     `kiosk/` has the kiosk route and its `ScenePlayer`.
   - `lib/example/<category>/`: the pages, one file each.
-  - `lib/shared/`: keyless styles and data, the panel's option widgets and
-    the `Showcase` scenes.
+  - `lib/shared/`: keyless styles and data, shared expressions, the
+    panel's option widgets and the `Showcase` scenes.
 - `website/`, `mkdocs.yml`: the docs site, built by
   `.github/workflows/docs.yml`, which also deploys it with the web demo
   from main. Links from the site to the demo are relative (`demo/`,

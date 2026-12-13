@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:go_router/go_router.dart';
+import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_example/app/examples.dart';
 import 'package:maplibre_example/app/kiosk/scene_player.dart';
 import 'package:maplibre_example/app/theme.dart';
@@ -13,13 +14,15 @@ import 'package:url_launcher/url_launcher.dart';
 /// Any touch, scroll or key stops the tour; it plays on after [idle]
 /// without input.
 ///
-/// URL parameters: `showcase` (the id to start with), `idle` (seconds) and
-/// `captions` (`false` hides them).
+/// URL parameters: `showcase` (the id to start with), `idle` (seconds),
+/// `captions` (`false` hides them) and `wheel` (`false` leaves the mouse
+/// wheel to the page around an embedded kiosk instead of zooming the map).
 class KioskPage extends StatefulWidget {
   const KioskPage({
     this.start,
     this.idle = const Duration(seconds: 15),
     this.captions = true,
+    this.wheel = true,
     super.key,
   });
 
@@ -30,6 +33,7 @@ class KioskPage extends StatefulWidget {
       start: parameters['showcase'],
       idle: Duration(seconds: idle ?? 15),
       captions: parameters['captions'] != 'false',
+      wheel: parameters['wheel'] != 'false',
     );
   }
 
@@ -39,6 +43,9 @@ class KioskPage extends StatefulWidget {
   final String? start;
   final Duration idle;
   final bool captions;
+
+  /// Whether the mouse wheel zooms the maps.
+  final bool wheel;
 
   @override
   State<KioskPage> createState() => _KioskPageState();
@@ -64,49 +71,44 @@ class _KioskPageState extends State<KioskPage> {
   Widget build(BuildContext context) {
     return Theme(
       data: exampleTheme(Brightness.dark),
-      child: Focus(
+      child: SceneInputListener(
+        player: _player,
         autofocus: true,
-        onKeyEvent: (node, event) {
-          _player.interact();
-          return KeyEventResult.ignored;
-        },
-        child: Listener(
-          onPointerDown: (_) => _player.interact(),
-          onPointerSignal: (_) => _player.interact(),
-          onPointerPanZoomStart: (_) => _player.interact(),
-          child: ListenableBuilder(
-            listenable: _player,
-            builder: (context, _) {
-              final showcase = kioskShowcases[_player.showcase];
-              return Material(
-                color: Brand.darkBackground,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 900),
-                        child: KeyedSubtree(
-                          key: ValueKey(showcase.id),
-                          child: showcase.map(_player.scene),
+        child: ListenableBuilder(
+          listenable: _player,
+          builder: (context, _) {
+            final showcase = kioskShowcases[_player.showcase];
+            return Material(
+              color: Brand.darkBackground,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 900),
+                      child: KeyedSubtree(
+                        key: ValueKey(showcase.id),
+                        child: ShowcaseGestures(
+                          gestures: MapGestures(scrollWheel: widget.wheel),
+                          child: showcase.map(_player.scene, _player.revision),
                         ),
                       ),
                     ),
-                    if (widget.captions)
-                      Positioned(
-                        left: 12,
-                        bottom: 12,
-                        child: _Caption(
-                          showcase: showcase,
-                          scene: _player.scene,
-                          paused: _player.paused,
-                          onOpen: () => _open(showcase),
-                        ),
+                  ),
+                  if (widget.captions)
+                    Positioned(
+                      left: 12,
+                      bottom: 12,
+                      child: _Caption(
+                        showcase: showcase,
+                        scene: _player.scene,
+                        paused: _player.paused,
+                        onOpen: () => _open(showcase),
                       ),
-                  ],
-                ),
-              );
-            },
-          ),
+                    ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );

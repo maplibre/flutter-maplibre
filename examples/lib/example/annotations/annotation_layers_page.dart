@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_example/app/example_scaffold.dart';
+import 'package:maplibre_example/shared/data.dart';
 import 'package:maplibre_example/shared/options.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -116,7 +117,7 @@ class _AnnotationLayersPageState extends State<AnnotationLayersPage> {
       ],
       body: MapLibreMap(
         options: const MapOptions(
-          style: MapStyle.url('https://tiles.openfreemap.org/styles/positron'),
+          style: ExampleData.positron,
           initCamera: CameraUpdate.position(
             zoom: 9.2,
             center: Geographic(lon: 9.4, lat: 47.66),
@@ -160,7 +161,7 @@ class _AnnotationLayersPageState extends State<AnnotationLayersPage> {
                 color: Color(0xFFD32F2F),
               ),
               iconAnchor: const .literal(IconAnchor.bottom),
-              textFont: const .literal(['Noto Sans Regular']),
+              textFont: const .literal(ExampleData.font),
               textSize: const .literal(14),
               textHaloColor: const .literal(Colors.white),
               textHaloWidth: const .literal(1.5),

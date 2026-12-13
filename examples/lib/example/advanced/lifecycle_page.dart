@@ -89,21 +89,25 @@ class _LifecyclePageState extends State<LifecyclePage>
               // Swiping would move the map instead.
               physics: const NeverScrollableScrollPhysics(),
               children: [
-                Center(
-                  child: FractionallySizedBox(
-                    widthFactor: _size,
-                    heightFactor: _size,
-                    child: !_mounted
-                        ? const Center(child: Text('No map in the tree'))
-                        : Visibility(
-                            visible: _visible,
-                            maintainState: true,
-                            child: MapLibreMap(
-                              options: _options,
-                              onMapCreated: (_) => setState(() => _created++),
-                              children: const [SourceAttribution()],
+                // TabBarView disposes the pages it doesn't show, unless they
+                // ask to be kept alive.
+                _KeepAlive(
+                  child: Center(
+                    child: FractionallySizedBox(
+                      widthFactor: _size,
+                      heightFactor: _size,
+                      child: !_mounted
+                          ? const Center(child: Text('No map in the tree'))
+                          : Visibility(
+                              visible: _visible,
+                              maintainState: true,
+                              child: MapLibreMap(
+                                options: _options,
+                                onMapCreated: (_) => setState(() => _created++),
+                                children: const [SourceAttribution()],
+                              ),
                             ),
-                          ),
+                    ),
                   ),
                 ),
                 const Center(
@@ -146,4 +150,25 @@ class _LifecyclePageState extends State<LifecyclePage>
       ),
     ),
   );
+}
+
+class _KeepAlive extends StatefulWidget {
+  const _KeepAlive({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeepAlive> createState() => _KeepAliveState();
+}
+
+class _KeepAliveState extends State<_KeepAlive>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
 }

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_example/app/example_scaffold.dart';
+import 'package:maplibre_example/shared/data.dart';
 import 'package:maplibre_example/shared/options.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -57,8 +58,8 @@ class _ManyMarkersPageState extends State<ManyMarkersPage> {
         ),
         if (_kind == _Kind.widgets && _count > 1000)
           const OptionStatus(
-            'Only the first 1000 points show as widgets; more would block '
-            'the app.',
+            'More than about 1000 widgets make the app slow, and tens of '
+            'thousands can block it for seconds.',
           ),
         OptionButtons(
           children: [
@@ -76,7 +77,7 @@ class _ManyMarkersPageState extends State<ManyMarkersPage> {
       ],
       body: MapLibreMap(
         options: const MapOptions(
-          style: MapStyle.url('https://tiles.openfreemap.org/styles/positron'),
+          style: ExampleData.positron,
           initCamera: CameraUpdate.position(
             zoom: 3.5,
             center: Geographic(lon: 10, lat: 50),
@@ -107,7 +108,7 @@ class _ManyMarkersPageState extends State<ManyMarkersPage> {
           if (_kind == _Kind.widgets)
             WidgetLayer(
               markers: [
-                for (final point in _points.take(1000))
+                for (final point in _points)
                   Marker(
                     point: Geographic.from(point.geometry!.position),
                     size: const Size.square(16),

@@ -1,4 +1,5 @@
 import 'package:maplibre/maplibre.dart';
+import 'package:maplibre_example/shared/data.dart';
 import 'package:maplibre_example/shared/showcase.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,21 +12,27 @@ final earthquakesShowcase = Showcase(
       'A month of earthquakes from a GeoJSON file, drawn as a heatmap, as '
       'clusters and as circles sized by their magnitude.',
   scenes: _scenes,
-  map: (scene) => _EarthquakesMap(scene: scene),
+  map: (scene, revision) => _EarthquakesMap(scene: scene, revision: revision),
 );
 
 enum _Mode { heatmap, clusters, circles }
 
-/// The mode of each of [_scenes].
-const List<_Mode> _modes = [
-  _Mode.heatmap,
-  _Mode.clusters,
-  _Mode.circles,
-  _Mode.heatmap,
-];
+/// A scene and how it draws the earthquakes.
+class _QuakeScene extends Scene {
+  const _QuakeScene({
+    required this.mode,
+    required super.title,
+    required super.caption,
+    required super.camera,
+    super.animation,
+  });
+
+  final _Mode mode;
+}
 
 const _scenes = [
-  Scene(
+  _QuakeScene(
+    mode: _Mode.heatmap,
     title: 'Heatmap',
     caption:
         'A heatmap layer weighs each earthquake by its magnitude. The Ring '
@@ -37,7 +44,8 @@ const _scenes = [
       pitch: 0,
     ),
   ),
-  Scene(
+  _QuakeScene(
+    mode: _Mode.clusters,
     title: 'Clusters',
     caption:
         'The GeoJSON source clusters nearby points. Tap a cluster to zoom '
@@ -49,7 +57,8 @@ const _scenes = [
       pitch: 0,
     ),
   ),
-  Scene(
+  _QuakeScene(
+    mode: _Mode.circles,
     title: 'Magnitudes',
     caption:
         'A circle per earthquake, its radius and color from its magnitude. '
@@ -61,7 +70,8 @@ const _scenes = [
       pitch: 40,
     ),
   ),
-  Scene(
+  _QuakeScene(
+    mode: _Mode.heatmap,
     title: 'Japan',
     caption: 'The same heatmap, zoomed in on one of the most active regions.',
     camera: CameraUpdate.position(
@@ -74,11 +84,8 @@ const _scenes = [
   ),
 ];
 
-const _url =
-    'https://maplibre.org/maplibre-gl-js/docs/assets/earthquakes.geojson';
-
 class _EarthquakesMap extends ShowcaseMap {
-  const _EarthquakesMap({required super.scene});
+  const _EarthquakesMap({required super.scene, required super.revision});
 
   @override
   List<Scene> get scenes => _scenes;
@@ -96,7 +103,8 @@ class _EarthquakesMapState extends State<_EarthquakesMap> with SceneCamera {
     final selected = _selected;
     return MapLibreMap(
       options: MapOptions(
-        style: const MapStyle.url('https://tiles.openfreemap.org/styles/dark'),
+        gestures: ShowcaseGestures.of(context),
+        style: ExampleData.dark,
         maxPitch: const .fixed(80),
         bearingLimit: const .free(),
         initCamera: widget.initCamera,
@@ -126,11 +134,13 @@ class _EarthquakesMapState extends State<_EarthquakesMap> with SceneCamera {
   }
 
   Future<void> _onStyleLoaded(StyleController style) async {
-    await style.sources.add(const GeoJsonSource.url(id: 'quakes', url: _url));
+    await style.sources.add(
+      const GeoJsonSource.url(id: 'quakes', url: ExampleData.earthquakes),
+    );
     await style.sources.add(
       const GeoJsonSource.url(
         id: 'quake-clusters',
-        url: _url,
+        url: ExampleData.earthquakes,
         cluster: GeoJsonCluster(maxZoom: 14),
       ),
     );
@@ -181,7 +191,7 @@ class _EarthquakesMapState extends State<_EarthquakesMap> with SceneCamera {
             sourceId: 'quake-clusters',
             filter: .has('point_count'),
             textField: .get('point_count_abbreviated').asString(),
-            textFont: const .literal(['Noto Sans Regular']),
+            textFont: const .literal(ExampleData.font),
             textSize: const .literal(12),
             textColor: const .literal(Colors.white),
           ),
@@ -208,7 +218,7 @@ class _EarthquakesMapState extends State<_EarthquakesMap> with SceneCamera {
   void _applyMode() {
     final style = _style;
     if (style == null) return;
-    final mode = _modes[widget.scene];
+    final mode = _scenes[widget.scene].mode;
     void show(String id, bool visible) => style.layers[id]?.visible = visible;
     show('quake-heatmap', mode == _Mode.heatmap);
     show('quake-circles', mode == _Mode.circles);

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 /// Plays the scenes of one or more showcases in turn, and pauses while the
 /// user interacts.
@@ -35,6 +35,11 @@ class ScenePlayer extends ChangeNotifier {
   /// The index of the scene in the showcase that plays.
   int get scene => _scene;
   int _scene = 0;
+
+  /// Counts the scenes shown, so that showing the same scene again, e.g.
+  /// after the user moved the map, still counts as a change.
+  int get revision => _revision;
+  int _revision = 0;
 
   /// Whether the player moves on to the next scene by itself.
   bool get playing => _playing;
@@ -74,6 +79,7 @@ class ScenePlayer extends ChangeNotifier {
   /// Shows [scene] of the current showcase, e.g. one the user picked.
   void select(int scene) {
     _scene = scene.clamp(0, holds[_showcase].length - 1);
+    _revision++;
     if (_playing) {
       _paused = false;
       _schedule(_holdOfScene);
@@ -90,6 +96,7 @@ class ScenePlayer extends ChangeNotifier {
       _scene = 0;
       _showcase = (_showcase + 1) % holds.length;
     }
+    _revision++;
     if (_playing) _schedule(_holdOfScene);
     notifyListeners();
   }
@@ -105,5 +112,45 @@ class ScenePlayer extends ChangeNotifier {
   void dispose() {
     _timer?.cancel();
     super.dispose();
+  }
+}
+
+/// Reports every pointer and key input to [player], so that the tour waits
+/// while the user drags, pinches or scrolls, not only when a touch starts.
+///
+/// A gesture on the map also stops a running camera flight.
+class SceneInputListener extends StatelessWidget {
+  const SceneInputListener({
+    required this.player,
+    required this.child,
+    this.autofocus = false,
+    super.key,
+  });
+
+  final ScenePlayer player;
+  final Widget child;
+
+  /// Whether to take the keyboard focus, so that keys count as input before
+  /// anything else has the focus.
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) {
+    void interact(Object? _) => player.interact();
+    return Focus(
+      autofocus: autofocus,
+      onKeyEvent: (node, event) {
+        player.interact();
+        return KeyEventResult.ignored;
+      },
+      child: Listener(
+        onPointerDown: interact,
+        onPointerMove: interact,
+        onPointerSignal: interact,
+        onPointerPanZoomStart: interact,
+        onPointerPanZoomUpdate: interact,
+        child: child,
+      ),
+    );
   }
 }

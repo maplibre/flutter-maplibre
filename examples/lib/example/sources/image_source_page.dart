@@ -76,7 +76,6 @@ class _ImageSourcePageState extends State<ImageSourcePage> {
   }
 
   Future<void> _onStyleLoaded(StyleController style) async {
-    _style = style;
     // One source and layer per frame. The loop shows one layer at a time.
     _radarLayers.clear();
     for (var index = 0; index < 5; index++) {
@@ -115,12 +114,15 @@ class _ImageSourcePageState extends State<ImageSourcePage> {
       ),
     );
     await style.layers.add(RasterStyleLayer(id: 'asset', sourceId: 'asset'));
+    if (!mounted) return;
+    // Set last, so that the loop starts only once every frame has its layer.
+    _style = style;
     _restartTimer();
   }
 
   void _restartTimer() {
     _timer?.cancel();
-    if (!_playing || _style == null) return;
+    if (!_playing || _style == null || _radarLayers.length < 5) return;
     _timer = Timer.periodic(const Duration(milliseconds: 200), (_) {
       _radarLayers[_frame].visible = false;
       setState(() => _frame = (_frame + 1) % 5);

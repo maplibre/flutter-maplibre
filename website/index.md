@@ -30,7 +30,7 @@ server. `maplibre` needs no API key of its own and has no vendor lock-in.
 
 </div>
 <div class="ml-hero__image">
-<iframe src="demo/#/kiosk" title="A tour through the showcases of the live demo" loading="lazy" allow="fullscreen"></iframe>
+<iframe src="demo/#/kiosk?wheel=false" title="A tour through the showcases of the live demo" loading="lazy" allow="fullscreen"></iframe>
 </div>
 </div>
 

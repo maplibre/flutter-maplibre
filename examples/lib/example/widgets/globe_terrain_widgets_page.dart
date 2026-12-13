@@ -78,7 +78,7 @@ class _GlobeTerrainWidgetsPageState extends State<GlobeTerrainWidgetsPage> {
         onMapCreated: (controller) => _controller = controller,
         onStyleLoaded: (style) async {
           _style = style;
-          await style.sources.add(ExampleData.terrain('terrain'));
+          await style.sources.add(ExampleData.terrain());
           style.setProjection(const .literal(.globe));
           _applyView();
         },

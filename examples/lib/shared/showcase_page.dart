@@ -35,10 +35,9 @@ class _ShowcasePageState extends State<ShowcasePage> {
       builder: (context, _) {
         final theme = Theme.of(context);
         return ExampleScaffold(
-          body: Listener(
-            onPointerDown: (_) => _player.interact(),
-            onPointerSignal: (_) => _player.interact(),
-            child: widget.showcase.map(_player.scene),
+          body: SceneInputListener(
+            player: _player,
+            child: widget.showcase.map(_player.scene, _player.revision),
           ),
           options: [
             OptionSwitch(

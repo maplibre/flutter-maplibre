@@ -1,5 +1,6 @@
 import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_example/app/example_scaffold.dart';
+import 'package:maplibre_example/shared/data.dart';
 import 'package:maplibre_example/shared/options.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -181,9 +182,7 @@ class _InteractionPageState extends State<InteractionPage> {
       ],
       body: MapLibreMap(
         options: MapOptions(
-          style: const MapStyle.url(
-            'https://tiles.openfreemap.org/styles/liberty',
-          ),
+          style: ExampleData.liberty,
           movements: _movements,
           gestures: _gestures,
           minZoom: _zoom.start,

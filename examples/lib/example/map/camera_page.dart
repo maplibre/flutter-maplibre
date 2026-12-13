@@ -1,5 +1,6 @@
 import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_example/app/example_scaffold.dart';
+import 'package:maplibre_example/shared/data.dart';
 import 'package:maplibre_example/shared/options.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -158,7 +159,7 @@ class _CameraPageState extends State<CameraPage> {
       ],
       body: MapLibreMap(
         options: const MapOptions(
-          style: MapStyle.url('https://tiles.openfreemap.org/styles/liberty'),
+          style: ExampleData.liberty,
           maxPitch: .fixed(85),
           bearingLimit: .free(),
           // lookAt places the camera above the ground.

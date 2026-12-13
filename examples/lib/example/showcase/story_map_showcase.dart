@@ -1,5 +1,6 @@
 import 'package:maplibre/maplibre.dart';
-import 'package:maplibre_example/example/showcase/city_showcase.dart';
+import 'package:maplibre_example/shared/data.dart';
+import 'package:maplibre_example/shared/expressions.dart';
 import 'package:maplibre_example/shared/showcase.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,7 +12,7 @@ final storyMapShowcase = Showcase(
       'A trip down the Rhine in chapters. Each chapter flies the camera to '
       'its place, with pitch and bearing.',
   scenes: _scenes,
-  map: (scene) => _StoryMap(scene: scene),
+  map: (scene, revision) => _StoryMap(scene: scene, revision: revision),
 );
 
 const _fly = CameraAnimation.fly(duration: Duration(seconds: 6));
@@ -98,7 +99,7 @@ const _scenes = [
 ];
 
 class _StoryMap extends ShowcaseMap {
-  const _StoryMap({required super.scene});
+  const _StoryMap({required super.scene, required super.revision});
 
   @override
   List<Scene> get scenes => _scenes;
@@ -112,9 +113,8 @@ class _StoryMapState extends State<_StoryMap> with SceneCamera {
   Widget build(BuildContext context) {
     return MapLibreMap(
       options: MapOptions(
-        style: const MapStyle.url(
-          'https://tiles.openfreemap.org/styles/liberty',
-        ),
+        gestures: ShowcaseGestures.of(context),
+        style: ExampleData.liberty,
         maxPitch: const .fixed(80),
         bearingLimit: const .free(),
         initCamera: widget.initCamera,
@@ -122,7 +122,7 @@ class _StoryMapState extends State<_StoryMap> with SceneCamera {
       onMapCreated: onMapCreated,
       onStyleLoaded: (style) =>
           style.layers.get<FillExtrusionStyleLayer>('building-3d')?.color =
-              cityBuildingColor,
+              ExampleExpressions.buildingColorByHeight,
       children: const [SourceAttribution(), MapCompass()],
     );
   }

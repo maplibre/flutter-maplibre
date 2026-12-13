@@ -1,5 +1,6 @@
 import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_example/app/example_scaffold.dart';
+import 'package:maplibre_example/shared/data.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A Flutter widget, drawn once into an image, as the icon of a
@@ -39,7 +40,7 @@ class _WidgetIconPageState extends State<WidgetIconPage> {
       ),
       body: MapLibreMap(
         options: const MapOptions(
-          style: MapStyle.url('https://tiles.openfreemap.org/styles/positron'),
+          style: ExampleData.positron,
           initCamera: CameraUpdate.position(
             zoom: 9.5,
             center: Geographic(lon: 9.4, lat: 47.62),
@@ -71,7 +72,7 @@ class _WidgetIconPageState extends State<WidgetIconPage> {
           MarkerLayer(
             points: _points,
             textField: const .literal('{name}'),
-            textFont: const .literal(['Noto Sans Regular']),
+            textFont: const .literal(ExampleData.font),
             textSize: const .literal(13),
             textHaloColor: const .literal(Colors.white),
             textHaloWidth: const .literal(1.5),

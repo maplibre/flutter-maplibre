@@ -168,5 +168,13 @@ void main() {
         player.dispose();
       });
     });
+
+    test('counts picking the same scene again as a change', () {
+      final player = newPlayer();
+      final revision = player.revision;
+      player.select(player.scene);
+      expect(player.revision, revision + 1);
+      player.dispose();
+    });
   });
 }

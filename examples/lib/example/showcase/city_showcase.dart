@@ -1,4 +1,6 @@
 import 'package:maplibre/maplibre.dart';
+import 'package:maplibre_example/shared/data.dart';
+import 'package:maplibre_example/shared/expressions.dart';
 import 'package:maplibre_example/shared/showcase.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,7 +12,7 @@ final cityShowcase = Showcase(
       'OpenStreetMap buildings extruded in 3D, colored by their height with '
       'a data-driven expression, under a directional light.',
   scenes: _scenes,
-  map: (scene) => _CityMap(scene: scene),
+  map: (scene, revision) => _CityMap(scene: scene, revision: revision),
 );
 
 const _scenes = [
@@ -69,7 +71,7 @@ const _scenes = [
 ];
 
 class _CityMap extends ShowcaseMap {
-  const _CityMap({required super.scene});
+  const _CityMap({required super.scene, required super.revision});
 
   @override
   List<Scene> get scenes => _scenes;
@@ -83,9 +85,8 @@ class _CityMapState extends State<_CityMap> with SceneCamera {
   Widget build(BuildContext context) {
     return MapLibreMap(
       options: MapOptions(
-        style: const MapStyle.url(
-          'https://tiles.openfreemap.org/styles/liberty',
-        ),
+        gestures: ShowcaseGestures.of(context),
+        style: ExampleData.liberty,
         maxPitch: const .fixed(80),
         bearingLimit: const .free(),
         initCamera: widget.initCamera,
@@ -99,7 +100,7 @@ class _CityMapState extends State<_CityMap> with SceneCamera {
   void _onStyleLoaded(StyleController style) {
     // The style already has the 3D buildings; the app only restyles them.
     style.layers.get<FillExtrusionStyleLayer>('building-3d')
-      ?..color = cityBuildingColor
+      ?..color = ExampleExpressions.buildingColorByHeight
       ..opacity = const .literal(0.95)
       ..ambientOcclusionWallIntensity = const .literal(0.6)
       ..ambientOcclusionGroundIntensity = const .literal(0.4);
@@ -109,16 +110,3 @@ class _CityMapState extends State<_CityMap> with SceneCamera {
       ..intensity = const .literal(0.45);
   }
 }
-
-/// The color of a building by its height in meters.
-final Expression<Color> cityBuildingColor = .interpolate(
-  const .linear(),
-  .coalesce([.get('render_height').asNumber(), const .literal(0)]),
-  {
-    0: const .literal(Color(0xFFE8EFFA)),
-    15: const .literal(Color(0xFF95BEFA)),
-    60: const .literal(Color(0xFF5B8EDB)),
-    150: const .literal(Color(0xFF285DAA)),
-    300: const .literal(Color(0xFFF2B33D)),
-  },
-);

@@ -1,6 +1,7 @@
 import 'package:http/http.dart';
 import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_example/app/example_scaffold.dart';
+import 'package:maplibre_example/shared/data.dart';
 import 'package:maplibre_example/shared/options.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,8 +15,6 @@ class ClickHoverDragPage extends StatefulWidget {
 }
 
 class _ClickHoverDragPageState extends State<ClickHoverDragPage> {
-  static const _url =
-      'https://maplibre.org/maplibre-gl-js/docs/assets/us_states.geojson';
   static const _color = Color(0xFF285DAA);
 
   /// The polygons of the US states, one per part of a state.
@@ -37,7 +36,7 @@ class _ClickHoverDragPageState extends State<ClickHoverDragPage> {
   String _status = 'Hover over a state, tap one, or drag a marker or circle.';
 
   static Future<List<Feature<Polygon>>> _loadStates() async {
-    final response = await get(Uri.parse(_url));
+    final response = await get(Uri.parse(ExampleData.usStates));
     if (response.statusCode != 200) {
       throw Exception('Loading the states failed: ${response.statusCode}');
     }
@@ -83,9 +82,7 @@ class _ClickHoverDragPageState extends State<ClickHoverDragPage> {
           final states = snapshot.data ?? const <Feature<Polygon>>[];
           return MapLibreMap(
             options: const MapOptions(
-              style: MapStyle.url(
-                'https://tiles.openfreemap.org/styles/positron',
-              ),
+              style: ExampleData.positron,
               initCamera: CameraUpdate.position(
                 zoom: 3,
                 center: Geographic(lon: -97, lat: 38.5),
@@ -128,11 +125,23 @@ class _ClickHoverDragPageState extends State<ClickHoverDragPage> {
                     setState(() => _status = 'Dragging a circle.'),
                 onDragEnd: (event) => _drop(_circles, event, 'circle'),
               ),
+              // The hint of the circles. It moves to a circle once it is
+              // dropped.
+              MarkerLayer(
+                points: _circles,
+                textField: const .literal('Drag me'),
+                textFont: const .literal(ExampleData.font),
+                textSize: const .literal(13),
+                textOffset: const .literal(Offset(0, 1.8)),
+                textHaloColor: const .literal(Colors.white),
+                textHaloWidth: const .literal(1.5),
+                textAllowOverlap: const .literal(true),
+              ),
               MarkerLayer(
                 points: _pins,
                 // A hint on the map says what users can do.
                 textField: const .literal('Drag me'),
-                textFont: const .literal(['Noto Sans Regular']),
+                textFont: const .literal(ExampleData.font),
                 textSize: const .literal(13),
                 textHaloColor: const .literal(Colors.white),
                 textHaloWidth: const .literal(1.5),

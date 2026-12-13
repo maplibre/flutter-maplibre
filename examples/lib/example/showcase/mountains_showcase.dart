@@ -1,4 +1,5 @@
 import 'package:maplibre/maplibre.dart';
+import 'package:maplibre_example/shared/data.dart';
 import 'package:maplibre_example/shared/showcase.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,7 +11,7 @@ final mountainsShowcase = Showcase(
       'Satellite imagery on 3D terrain under a hazy sky, with OpenStreetMap '
       'buildings extruded on the slopes.',
   scenes: _scenes,
-  map: (scene) => _MountainsMap(scene: scene),
+  map: (scene, revision) => _MountainsMap(scene: scene, revision: revision),
 );
 
 const _scenes = [
@@ -68,7 +69,7 @@ const _scenes = [
 ];
 
 class _MountainsMap extends ShowcaseMap {
-  const _MountainsMap({required super.scene});
+  const _MountainsMap({required super.scene, required super.revision});
 
   @override
   List<Scene> get scenes => _scenes;
@@ -82,6 +83,7 @@ class _MountainsMapState extends State<_MountainsMap> with SceneCamera {
   Widget build(BuildContext context) {
     return MapLibreMap(
       options: MapOptions(
+        gestures: ShowcaseGestures.of(context),
         style: const MapStyle.url(
           'https://tiles.versatiles.org/assets/styles/satellite/style.json',
         ),
@@ -96,10 +98,10 @@ class _MountainsMapState extends State<_MountainsMap> with SceneCamera {
   }
 
   Future<void> _onStyleLoaded(StyleController style) async {
-    await style.sources.add(terrainSource);
+    await style.sources.add(ExampleData.terrain());
     style
       ..setTerrain(
-        const StyleTerrain(sourceId: terrainSourceId, exaggeration: 1.2),
+        const StyleTerrain(sourceId: ExampleData.terrainId, exaggeration: 1.2),
       )
       ..sky.skyColor = const .literal(Color(0xFF5E93D1))
       ..sky.horizonColor = const .literal(Color(0xFFE3ECF6))
@@ -108,10 +110,7 @@ class _MountainsMapState extends State<_MountainsMap> with SceneCamera {
       ..sky.horizonFogBlend = const .literal(0.5)
       ..sky.fogGroundBlend = const .literal(0.6);
     await style.sources.add(
-      const VectorSource.url(
-        id: 'openmaptiles',
-        url: 'https://tiles.openfreemap.org/planet',
-      ),
+      const VectorSource.url(id: 'openmaptiles', url: ExampleData.openMapTiles),
     );
     await style.layers.add(
       FillExtrusionStyleLayer(
@@ -133,14 +132,3 @@ class _MountainsMapState extends State<_MountainsMap> with SceneCamera {
     );
   }
 }
-
-/// The id of [terrainSource].
-const terrainSourceId = 'terrain';
-
-/// The heights of Mapterhorn, in the Terrarium encoding, which its TileJSON
-/// doesn't state.
-const terrainSource = RasterDemSource.url(
-  id: terrainSourceId,
-  url: 'https://tiles.mapterhorn.com/tilejson.json',
-  encoding: RasterDemTerrariumEncoding(),
-);
