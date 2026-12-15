@@ -39,6 +39,8 @@ macOS.
 | `MapLogCategory.shader`, `.jni`, `.android` | Removed. Such messages arrive as `general`. |
 | `MapLibreNetwork.requestHeaders`, `RequestHeaders`, `urlTransform`, `UrlTransform` | Replaced by `MapLibreNetwork.requestTransform` and `RequestChange`, see below. |
 | `MapEventTile.wrap`                  | Removed.                                              |
+| `MapGestures(scrollWheel: false)` and the other `bool` switches | `MapGestures(scrollWheel: null)`: each gesture takes an options class (`DragGesture`, `PinchGesture`, …), and `null` turns it off. `MapGestures.none(drag: DragGesture())` turns one on. |
+| `MapGestures(rotateThreshold: 15)`, `copyWith` | `MapGestures(pinch: PinchGesture(rotateThreshold: 13))`; `copyWith` is gone. |
 | `MapGestures(fling: false)`          | `MapOptions(momentum: CameraMomentum.none())`, see [Gestures](../map.md#gestures). `MapOptions.momentum` sets the glide of each axis. |
 | `GestureCameraSink`, `GestureCameraUpdate`, `GestureVelocity`, `MapGestureDetector` and the momentum constants (`maplibre_platform_interface`) | Removed. A platform builds its gesture detector in `MapLibreMapState.gestureDetector` from `MapGestureHandlers`. |
 
@@ -135,7 +137,7 @@ fit to the middle of that frame.
 - The gesture recognizer of mln-rs recognizes the gestures from the raw
   pointers on every platform. A right-button or Ctrl + left-button drag
   turns the map 0.5° per pixel to the right, the same above and below the
-  center, and tilts it 0.5° per pixel. `MapGestures.rotateThreshold` is in
+  center, and tilts it 0.5° per pixel. `PinchGesture.rotateThreshold` is in
   logical pixels along the circle of the fingers, 25 by default, instead
   of degrees; a value of 15 degrees is about 13 px for fingers 100 px
   apart. A double tap and drag zooms even when `onDoubleClick` prevents the

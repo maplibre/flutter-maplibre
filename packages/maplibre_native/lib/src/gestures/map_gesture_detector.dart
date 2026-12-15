@@ -9,17 +9,6 @@ import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
-/// Zoom levels per logical pixel of mouse wheel scroll, as MapLibre GL JS
-/// uses for wheel zoom.
-const double _wheelZoomRate = 1 / 450;
-
-/// Logical pixels that an arrow key pans, degrees that Shift and a left or
-/// right arrow rotate and that Shift and an up or down arrow tilt, as in
-/// MapLibre GL JS and the recognizer's recommendation.
-const _keyPanPixels = 100.0;
-const _keyRotateDegrees = 15.0;
-const _keyPitchDegrees = 10.0;
-
 /// The map's gesture recognizer, as [MapGestureDetector] sees it.
 abstract interface class MapGestureTarget {
   /// Whether the recognizer takes inputs: the map exists.
@@ -158,7 +147,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
   /// Whether a click waits until it can't be a double tap.
   bool get _clickWaitsForDoubleTap =>
       _handlers.onDoubleClick != null ||
-      (_gestures.doubleTap && _movements.zoom);
+      (_gestures.doubleTap != null && _movements.zoom);
 
   @override
   void initState() {
@@ -245,7 +234,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
           }),
           child: Focus(
             focusNode: _focusNode,
-            canRequestFocus: _gestures.keyboard || _box != null,
+            canRequestFocus: _gestures.keyboard != null || _box != null,
             onKeyEvent: _onKeyEvent,
             child: Stack(
               alignment: Alignment.topLeft,
@@ -289,7 +278,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     final mouse = event.kind == PointerDeviceKind.mouse;
     // A click focuses the map for the keyboard, as in a browser. A touch
     // doesn't, so that it doesn't close the on-screen keyboard.
-    if (mouse && _gestures.keyboard) _focusNode.requestFocus();
+    if (mouse && _gestures.keyboard != null) _focusNode.requestFocus();
     // A second pointer ends the drag, and the pinch that it starts.
     _endDrag();
     _syncModes();
@@ -303,7 +292,8 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     } else if (secondary) {
       // Rotates and tilts as in MapLibre GL JS.
       dragAction =
-          gestures.secondaryDrag && (movements.rotate || movements.pitch)
+          gestures.secondaryDrag != null &&
+              (movements.rotate || movements.pitch)
           ? mln.GestureDragAction.rotate
           : mln.GestureDragAction.none;
     } else {
@@ -312,10 +302,11 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
       dragAction = _handlers.reportsDrags && _modes == mln.GestureMode.none
           ? mln.GestureDragAction.defer
           : mln.GestureDragAction.pan;
-      if (!mouse && (gestures.pinch || gestures.twoFingerDrag)) {
+      if (!mouse &&
+          (gestures.pinch != null || gestures.twoFingerDrag != null)) {
         flags = flags | mln.GesturePointerFlag.allowPinch;
       }
-      if (gestures.doubleTapDrag && movements.zoom) {
+      if (gestures.doubleTapDrag != null && movements.zoom) {
         flags = flags | mln.GesturePointerFlag.allowTapDrag;
       }
     }
@@ -399,10 +390,12 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
   void _syncModes() {
     final keyboard = HardwareKeyboard.instance;
     var modes = mln.GestureMode.none;
-    if (_gestures.secondaryDrag && keyboard.isControlPressed) {
+    if (_gestures.secondaryDrag != null && keyboard.isControlPressed) {
       modes = modes | mln.GestureMode.rotate;
     }
-    if (_gestures.boxZoom && _movements.zoom && keyboard.isShiftPressed) {
+    if (_gestures.boxZoom != null &&
+        _movements.zoom &&
+        keyboard.isShiftPressed) {
       modes = modes | mln.GestureMode.boxZoom;
     }
     if (modes == _modes) return;
@@ -537,19 +530,21 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
         ? null
         : _guard(() => onDoubleClick(event), 'a double click');
     void zoomIn() {
+      final doubleTap = _gestures.doubleTap;
       if (!mounted ||
           (event?.defaultPrevented ?? false) ||
-          !_gestures.doubleTap ||
+          doubleTap == null ||
           !_movements.zoom) {
         return;
       }
+      final atTap = doubleTap.anchor == GestureAnchor.focalPoint;
       widget.target.handle(
         mln.GestureInput.delta(
           mln.GestureDelta(
-            hasAnchor: true,
-            anchor: position.toMln(),
+            hasAnchor: atTap,
+            anchor: atTap ? position.toMln() : const mln.ScreenPoint(),
             discrete: true,
-            zoom: 1,
+            zoom: doubleTap.zoomLevels,
           ),
         ),
       );
@@ -671,16 +666,18 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     if (!widget.target.ready || !_movements.zoom) return;
     final double levels;
     switch (event) {
-      case PointerScrollEvent(:final scrollDelta) when _gestures.scrollWheel:
+      case PointerScrollEvent(:final scrollDelta)
+          when _gestures.scrollWheel != null:
         final scale = MapGestureDetector.wheelPixelScale(
           isWeb: kIsWeb,
           platform: defaultTargetPlatform,
           devicePixelRatio: View.of(context).devicePixelRatio,
         );
-        levels = -scrollDelta.dy * scale * _wheelZoomRate;
+        levels = -scrollDelta.dy * scale * _gestures.scrollWheel!.zoomPerPixel;
       // A trackpad pinch where the platform reports it as a signal, as on
       // the web.
-      case PointerScaleEvent(:final scale) when _gestures.pinch && scale > 0:
+      case PointerScaleEvent(:final scale)
+          when _gestures.pinch != null && scale > 0:
         levels = log(scale) / ln2;
       default:
         return;
@@ -701,7 +698,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
 
   /// A trackpad's two-finger pan, pinch and twist, as continuous deltas.
   void _onPanZoomUpdate(PointerPanZoomUpdateEvent event) {
-    if (!widget.target.ready || !_gestures.pinch) return;
+    if (!widget.target.ready || _gestures.pinch == null) return;
     final movements = _movements;
     final scale = event.scale / _panZoomScale;
     final rotation = event.rotation - _panZoomRotation;
@@ -742,7 +739,8 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
       _pointers.keys.toList().forEach(_cancelPointer);
       return KeyEventResult.handled;
     }
-    if (!_gestures.keyboard ||
+    final steps = _gestures.keyboard;
+    if (steps == null ||
         keyboard.isControlPressed ||
         keyboard.isAltPressed ||
         keyboard.isMetaPressed) {
@@ -756,23 +754,23 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
               LogicalKeyboardKey.add ||
               LogicalKeyboardKey.numpadAdd
           when movements.zoom:
-        _delta(zoom: shift ? 2 : 1);
+        _delta(zoom: steps.zoomLevels * (shift ? 2 : 1));
       case LogicalKeyboardKey.minus || LogicalKeyboardKey.numpadSubtract
           when movements.zoom:
-        _delta(zoom: shift ? -2 : -1);
+        _delta(zoom: -steps.zoomLevels * (shift ? 2 : 1));
       case LogicalKeyboardKey.arrowLeft || LogicalKeyboardKey.arrowRight
           when shift && movements.rotate:
         _delta(
           bearing: key == LogicalKeyboardKey.arrowLeft
-              ? -_keyRotateDegrees
-              : _keyRotateDegrees,
+              ? -steps.bearingDegrees
+              : steps.bearingDegrees,
         );
       case LogicalKeyboardKey.arrowUp || LogicalKeyboardKey.arrowDown
           when shift && movements.pitch:
         _delta(
           pitch: key == LogicalKeyboardKey.arrowUp
-              ? _keyPitchDegrees
-              : -_keyPitchDegrees,
+              ? steps.pitchDegrees
+              : -steps.pitchDegrees,
         );
       // The arrow shows more of the map in its direction, so the content
       // moves the other way.
@@ -783,10 +781,10 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
           when !shift && movements.pan:
         _delta(
           pan: switch (key) {
-            LogicalKeyboardKey.arrowLeft => const Offset(_keyPanPixels, 0),
-            LogicalKeyboardKey.arrowRight => const Offset(-_keyPanPixels, 0),
-            LogicalKeyboardKey.arrowUp => const Offset(0, _keyPanPixels),
-            _ => const Offset(0, -_keyPanPixels),
+            LogicalKeyboardKey.arrowLeft => Offset(steps.panPixels, 0),
+            LogicalKeyboardKey.arrowRight => Offset(-steps.panPixels, 0),
+            LogicalKeyboardKey.arrowUp => Offset(0, steps.panPixels),
+            _ => Offset(0, -steps.panPixels),
           },
         );
       default:

@@ -110,8 +110,8 @@ class MapPlugin extends StatefulWidget {
   /// [MapController.animateCamera] still move the map in every way.
   final MapMovements movements;
 
-  /// The gestures that the plugin allows, combined like [movements]. The
-  /// [MapGestures.rotateThreshold] of [MapOptions.gestures] stays.
+  /// The gestures that the plugin allows, combined like [movements]. Each
+  /// gesture keeps its options from [MapOptions.gestures].
   final MapGestures gestures;
 
   /// See [MapLibreMap.onStyleLoaded]. The plugin is added once the map is

@@ -1,13 +1,20 @@
 part of 'map_options.dart';
 
-/// The gestures that move the map camera, all on by default.
+/// The gestures that move the map camera and how they move it, all on by
+/// default.
 ///
-/// A gesture moves the camera only along the [MapMovements] that are on.
+/// Each gesture has its own options class; null turns the gesture off. A
+/// gesture moves the camera only along the [MapMovements] that are on. The
+/// defaults are the ones of the gesture recognizer of mln-rs.
 ///
 /// ```dart
 /// MapOptions(
-///   // No zooming with the scroll wheel.
-///   gestures: MapGestures(scrollWheel: false),
+///   gestures: MapGestures(
+///     // No zooming with the scroll wheel.
+///     scrollWheel: null,
+///     // A double tap zooms in two levels.
+///     doubleTap: TapZoomGesture(zoomLevels: 2),
+///   ),
 /// )
 /// ```
 ///
@@ -16,119 +23,83 @@ part of 'map_options.dart';
 class MapGestures {
   /// Turns every gesture on by default.
   const MapGestures({
-    this.drag = true,
-    this.pinch = true,
-    this.scrollWheel = true,
-    this.doubleTap = true,
-    this.doubleTapDrag = true,
-    this.twoFingerTap = true,
-    this.secondaryDrag = true,
-    this.twoFingerDrag = true,
-    this.boxZoom = true,
-    this.keyboard = true,
-    this.rotateThreshold = 25,
-  }) : assert(rotateThreshold >= 0, 'rotateThreshold must not be negative');
+    this.drag = const DragGesture(),
+    this.pinch = const PinchGesture(),
+    this.scrollWheel = const ScrollWheelGesture(),
+    this.doubleTap = const TapZoomGesture(zoomLevels: 1),
+    this.doubleTapDrag = const TapDragGesture(),
+    this.twoFingerTap = const TapZoomGesture(zoomLevels: -1),
+    this.secondaryDrag = const SecondaryDragGesture(),
+    this.twoFingerDrag = const TwoFingerDragGesture(),
+    this.boxZoom = const BoxZoomGesture(),
+    this.keyboard = const KeyboardGesture(),
+  });
 
   /// Turns every gesture off by default.
   ///
-  /// For example, `MapGestures.none(drag: true)` only drags.
+  /// For example, `MapGestures.none(drag: DragGesture())` only drags.
   const MapGestures.none({
-    this.drag = false,
-    this.pinch = false,
-    this.scrollWheel = false,
-    this.doubleTap = false,
-    this.doubleTapDrag = false,
-    this.twoFingerTap = false,
-    this.secondaryDrag = false,
-    this.twoFingerDrag = false,
-    this.boxZoom = false,
-    this.keyboard = false,
-    this.rotateThreshold = 25,
-  }) : assert(rotateThreshold >= 0, 'rotateThreshold must not be negative');
+    this.drag,
+    this.pinch,
+    this.scrollWheel,
+    this.doubleTap,
+    this.doubleTapDrag,
+    this.twoFingerTap,
+    this.secondaryDrag,
+    this.twoFingerDrag,
+    this.boxZoom,
+    this.keyboard,
+  });
 
   /// Drag one finger or the mouse to pan.
-  final bool drag;
+  final DragGesture? drag;
 
   /// Move two fingers on the screen or the trackpad: moving them together
   /// pans, spreading or pinching them zooms, and twisting them rotates.
-  final bool pinch;
+  final PinchGesture? pinch;
 
   /// Scroll with a mouse wheel to zoom.
-  final bool scrollWheel;
+  final ScrollWheelGesture? scrollWheel;
 
   /// Double tap or double click to zoom in.
-  final bool doubleTap;
+  final TapZoomGesture? doubleTap;
 
   /// Double tap, keep the finger down and drag it to zoom: down zooms in, up
   /// zooms out.
-  final bool doubleTapDrag;
+  final TapDragGesture? doubleTapDrag;
 
   /// Tap with two fingers at once to zoom out.
-  final bool twoFingerTap;
+  final TapZoomGesture? twoFingerTap;
 
   /// Drag with the right mouse button, or with the left button while Ctrl is
   /// held: sideways to rotate, up or down to tilt.
-  final bool secondaryDrag;
+  final SecondaryDragGesture? secondaryDrag;
 
   /// Drag two fingers side by side up or down to tilt.
-  final bool twoFingerDrag;
+  final TwoFingerDragGesture? twoFingerDrag;
 
   /// Drag with the left mouse button while Shift is held to zoom into the
   /// box that the drag draws. Escape cancels it.
-  final bool boxZoom;
+  final BoxZoomGesture? boxZoom;
 
   /// Move the map with the keyboard once a click focused it: the arrow keys
   /// pan, `+` and `-` zoom (twice as far with Shift), and Shift with the
   /// left and right arrows rotates, with the up and down arrows tilts.
-  final bool keyboard;
+  final KeyboardGesture? keyboard;
 
-  /// Logical pixels that two fingers of a [pinch] travel along their circle
-  /// as they twist before it rotates the map, so that a pinch that only zooms
-  /// or pans doesn't turn the map by accident. Once the twist passes it, the
-  /// map turns with the fingers until they lift. 0 rotates right away.
-  final double rotateThreshold;
-
-  /// The gestures that both these and [other] allow, with the
-  /// [rotateThreshold] of these.
-  MapGestures restrictedBy(MapGestures other) => MapGestures(
-    drag: drag && other.drag,
-    pinch: pinch && other.pinch,
-    scrollWheel: scrollWheel && other.scrollWheel,
-    doubleTap: doubleTap && other.doubleTap,
-    doubleTapDrag: doubleTapDrag && other.doubleTapDrag,
-    twoFingerTap: twoFingerTap && other.twoFingerTap,
-    secondaryDrag: secondaryDrag && other.secondaryDrag,
-    twoFingerDrag: twoFingerDrag && other.twoFingerDrag,
-    boxZoom: boxZoom && other.boxZoom,
-    keyboard: keyboard && other.keyboard,
-    rotateThreshold: rotateThreshold,
-  );
-
-  /// A copy with the given gestures replaced.
-  MapGestures copyWith({
-    bool? drag,
-    bool? pinch,
-    bool? scrollWheel,
-    bool? doubleTap,
-    bool? doubleTapDrag,
-    bool? twoFingerTap,
-    bool? secondaryDrag,
-    bool? twoFingerDrag,
-    bool? boxZoom,
-    bool? keyboard,
-    double? rotateThreshold,
-  }) => MapGestures(
-    drag: drag ?? this.drag,
-    pinch: pinch ?? this.pinch,
-    scrollWheel: scrollWheel ?? this.scrollWheel,
-    doubleTap: doubleTap ?? this.doubleTap,
-    doubleTapDrag: doubleTapDrag ?? this.doubleTapDrag,
-    twoFingerTap: twoFingerTap ?? this.twoFingerTap,
-    secondaryDrag: secondaryDrag ?? this.secondaryDrag,
-    twoFingerDrag: twoFingerDrag ?? this.twoFingerDrag,
-    boxZoom: boxZoom ?? this.boxZoom,
-    keyboard: keyboard ?? this.keyboard,
-    rotateThreshold: rotateThreshold ?? this.rotateThreshold,
+  /// The gestures that both these and [other] allow, each with its options
+  /// from these.
+  MapGestures restrictedBy(MapGestures other) => MapGestures.none(
+    drag: other.drag == null ? null : drag,
+    pinch: other.pinch == null ? null : pinch,
+    scrollWheel: other.scrollWheel == null ? null : scrollWheel,
+    doubleTap: other.doubleTap == null ? null : doubleTap,
+    doubleTapDrag: other.doubleTapDrag == null ? null : doubleTapDrag,
+    twoFingerTap: other.twoFingerTap == null ? null : twoFingerTap,
+    secondaryDrag: other.secondaryDrag == null ? null : secondaryDrag,
+    twoFingerDrag: other.twoFingerDrag == null ? null : twoFingerDrag,
+    boxZoom: other.boxZoom == null ? null : boxZoom,
+    keyboard: other.keyboard == null ? null : keyboard,
   );
 
   @override
@@ -144,8 +115,7 @@ class MapGestures {
           secondaryDrag == other.secondaryDrag &&
           twoFingerDrag == other.twoFingerDrag &&
           boxZoom == other.boxZoom &&
-          keyboard == other.keyboard &&
-          rotateThreshold == other.rotateThreshold;
+          keyboard == other.keyboard;
 
   @override
   int get hashCode => Object.hash(
@@ -159,15 +129,324 @@ class MapGestures {
     twoFingerDrag,
     boxZoom,
     keyboard,
-    rotateThreshold,
   );
 
   @override
   String toString() =>
-      'MapGestures(drag: $drag, pinch: $pinch, '
-      'scrollWheel: $scrollWheel, doubleTap: $doubleTap, '
-      'doubleTapDrag: $doubleTapDrag, twoFingerTap: $twoFingerTap, '
-      'secondaryDrag: $secondaryDrag, '
-      'twoFingerDrag: $twoFingerDrag, boxZoom: $boxZoom, keyboard: $keyboard, '
-      'rotateThreshold: $rotateThreshold)';
+      'MapGestures(drag: $drag, pinch: $pinch, scrollWheel: $scrollWheel, '
+      'doubleTap: $doubleTap, doubleTapDrag: $doubleTapDrag, '
+      'twoFingerTap: $twoFingerTap, secondaryDrag: $secondaryDrag, '
+      'twoFingerDrag: $twoFingerDrag, boxZoom: $boxZoom, '
+      'keyboard: $keyboard)';
+}
+
+/// The point that stays in place while a gesture zooms or turns the map.
+///
+/// {@category Basic}
+enum GestureAnchor {
+  /// The point of the gesture: the pointer, or the middle of the fingers.
+  focalPoint,
+
+  /// The camera's center, where its [CameraPosition.focus] places it.
+  cameraCenter,
+}
+
+/// A one-finger or mouse drag that pans ([MapGestures.drag]).
+///
+/// {@category Basic}
+@immutable
+class DragGesture {
+  /// Creates a drag that pans.
+  const DragGesture();
+
+  @override
+  bool operator ==(Object other) => other is DragGesture;
+
+  @override
+  int get hashCode => (DragGesture).hashCode;
+
+  @override
+  String toString() => 'DragGesture()';
+}
+
+/// Two fingers that pan, zoom and rotate ([MapGestures.pinch]).
+///
+/// {@category Basic}
+@immutable
+class PinchGesture {
+  /// Creates a pinch with the defaults of mln-rs.
+  const PinchGesture({
+    this.rotateThreshold = 25,
+    this.rotateDuringZoom = true,
+    this.zoomAnchor = GestureAnchor.focalPoint,
+    this.rotateAnchor = GestureAnchor.focalPoint,
+  }) : assert(rotateThreshold >= 0, 'rotateThreshold must not be negative');
+
+  /// Logical pixels that the fingers travel along their circle as they
+  /// twist before the pinch rotates the map, so that a pinch that only
+  /// zooms or pans doesn't turn the map by accident. Once the twist passes
+  /// it, the map turns with the fingers until they lift. 0 rotates right
+  /// away. 25 by default.
+  final double rotateThreshold;
+
+  /// Whether a pinch that started zooming may still rotate. True by default.
+  final bool rotateDuringZoom;
+
+  /// The point that stays while the pinch zooms. The middle of the fingers
+  /// by default.
+  final GestureAnchor zoomAnchor;
+
+  /// The point that stays while the pinch rotates. The middle of the
+  /// fingers by default.
+  final GestureAnchor rotateAnchor;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PinchGesture &&
+          rotateThreshold == other.rotateThreshold &&
+          rotateDuringZoom == other.rotateDuringZoom &&
+          zoomAnchor == other.zoomAnchor &&
+          rotateAnchor == other.rotateAnchor;
+
+  @override
+  int get hashCode =>
+      Object.hash(rotateThreshold, rotateDuringZoom, zoomAnchor, rotateAnchor);
+
+  @override
+  String toString() =>
+      'PinchGesture(rotateThreshold: $rotateThreshold, '
+      'rotateDuringZoom: $rotateDuringZoom, zoomAnchor: $zoomAnchor, '
+      'rotateAnchor: $rotateAnchor)';
+}
+
+/// A scroll wheel that zooms at the pointer ([MapGestures.scrollWheel]).
+///
+/// {@category Basic}
+@immutable
+class ScrollWheelGesture {
+  /// Creates a scroll wheel zoom.
+  const ScrollWheelGesture({this.zoomPerPixel = 1 / 450});
+
+  /// Zoom levels per CSS pixel that the wheel scrolls, 1/450 by default as
+  /// in MapLibre GL JS.
+  final double zoomPerPixel;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ScrollWheelGesture && zoomPerPixel == other.zoomPerPixel;
+
+  @override
+  int get hashCode => zoomPerPixel.hashCode;
+
+  @override
+  String toString() => 'ScrollWheelGesture(zoomPerPixel: $zoomPerPixel)';
+}
+
+/// A tap that zooms in steps: a double tap ([MapGestures.doubleTap]) or a
+/// two-finger tap ([MapGestures.twoFingerTap]).
+///
+/// {@category Basic}
+@immutable
+class TapZoomGesture {
+  /// Creates a tap that zooms by [zoomLevels].
+  const TapZoomGesture({
+    required this.zoomLevels,
+    this.anchor = GestureAnchor.focalPoint,
+  });
+
+  /// Zoom levels that a tap adds; negative zooms out. 1 for a double tap
+  /// and -1 for a two-finger tap by default.
+  final double zoomLevels;
+
+  /// The point that stays while the tap zooms. The tap by default.
+  final GestureAnchor anchor;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TapZoomGesture &&
+          zoomLevels == other.zoomLevels &&
+          anchor == other.anchor;
+
+  @override
+  int get hashCode => Object.hash(zoomLevels, anchor);
+
+  @override
+  String toString() =>
+      'TapZoomGesture(zoomLevels: $zoomLevels, anchor: $anchor)';
+}
+
+/// A double tap whose second press drags to zoom
+/// ([MapGestures.doubleTapDrag]).
+///
+/// {@category Basic}
+@immutable
+class TapDragGesture {
+  /// Creates a double tap drag with the defaults of mln-rs.
+  const TapDragGesture({
+    this.zoomPerPixel = 1 / 128,
+    this.anchor = GestureAnchor.cameraCenter,
+  });
+
+  /// Zoom levels per logical pixel that the finger drags down; negative
+  /// zooms in as the finger moves up. 1/128 by default.
+  final double zoomPerPixel;
+
+  /// The point that stays while the drag zooms. The camera's center by
+  /// default.
+  final GestureAnchor anchor;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TapDragGesture &&
+          zoomPerPixel == other.zoomPerPixel &&
+          anchor == other.anchor;
+
+  @override
+  int get hashCode => Object.hash(zoomPerPixel, anchor);
+
+  @override
+  String toString() =>
+      'TapDragGesture(zoomPerPixel: $zoomPerPixel, anchor: $anchor)';
+}
+
+/// A right-button or Ctrl + left-button drag that rotates and tilts
+/// ([MapGestures.secondaryDrag]).
+///
+/// {@category Basic}
+@immutable
+class SecondaryDragGesture {
+  /// Creates a rotating drag with the defaults of mln-rs.
+  const SecondaryDragGesture({
+    this.bearingPerPixel = 0.5,
+    this.pitchPerPixel = -0.5,
+    this.anchor = GestureAnchor.cameraCenter,
+  });
+
+  /// Degrees of bearing per logical pixel that the pointer drags to the
+  /// right. 0.5 by default.
+  final double bearingPerPixel;
+
+  /// Degrees of pitch per logical pixel that the pointer drags down;
+  /// negative tilts up as the pointer moves up. -0.5 by default.
+  final double pitchPerPixel;
+
+  /// The point that stays while the drag turns or tilts the map. The
+  /// camera's center by default.
+  final GestureAnchor anchor;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SecondaryDragGesture &&
+          bearingPerPixel == other.bearingPerPixel &&
+          pitchPerPixel == other.pitchPerPixel &&
+          anchor == other.anchor;
+
+  @override
+  int get hashCode => Object.hash(bearingPerPixel, pitchPerPixel, anchor);
+
+  @override
+  String toString() =>
+      'SecondaryDragGesture(bearingPerPixel: $bearingPerPixel, '
+      'pitchPerPixel: $pitchPerPixel, anchor: $anchor)';
+}
+
+/// Two fingers side by side that drag up or down to tilt
+/// ([MapGestures.twoFingerDrag]).
+///
+/// {@category Basic}
+@immutable
+class TwoFingerDragGesture {
+  /// Creates a two-finger tilt with the defaults of mln-rs.
+  const TwoFingerDragGesture({this.pitchPerPixel = -0.5});
+
+  /// Degrees of pitch per logical pixel that the fingers drag down;
+  /// negative tilts up as the fingers move up. -0.5 by default.
+  final double pitchPerPixel;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TwoFingerDragGesture && pitchPerPixel == other.pitchPerPixel;
+
+  @override
+  int get hashCode => pitchPerPixel.hashCode;
+
+  @override
+  String toString() => 'TwoFingerDragGesture(pitchPerPixel: $pitchPerPixel)';
+}
+
+/// A Shift + drag that zooms into the box it draws ([MapGestures.boxZoom]).
+///
+/// {@category Basic}
+@immutable
+class BoxZoomGesture {
+  /// Creates a box zoom with the defaults of mln-rs.
+  const BoxZoomGesture({this.duration = const Duration(milliseconds: 500)});
+
+  /// How long the camera eases into the box. [Duration.zero] jumps. 500 ms
+  /// by default.
+  final Duration duration;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BoxZoomGesture && duration == other.duration;
+
+  @override
+  int get hashCode => duration.hashCode;
+
+  @override
+  String toString() => 'BoxZoomGesture(duration: $duration)';
+}
+
+/// The keys that move a focused map ([MapGestures.keyboard]), with the
+/// steps of MapLibre GL JS by default.
+///
+/// {@category Basic}
+@immutable
+class KeyboardGesture {
+  /// Creates the keyboard steps.
+  const KeyboardGesture({
+    this.panPixels = 100,
+    this.zoomLevels = 1,
+    this.bearingDegrees = 15,
+    this.pitchDegrees = 10,
+  });
+
+  /// Logical pixels that an arrow key pans. 100 by default.
+  final double panPixels;
+
+  /// Zoom levels that `+` and `-` zoom, twice as many with Shift. 1 by
+  /// default.
+  final double zoomLevels;
+
+  /// Degrees that Shift with the left or right arrow rotates. 15 by
+  /// default.
+  final double bearingDegrees;
+
+  /// Degrees that Shift with the up or down arrow tilts. 10 by default.
+  final double pitchDegrees;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyboardGesture &&
+          panPixels == other.panPixels &&
+          zoomLevels == other.zoomLevels &&
+          bearingDegrees == other.bearingDegrees &&
+          pitchDegrees == other.pitchDegrees;
+
+  @override
+  int get hashCode =>
+      Object.hash(panPixels, zoomLevels, bearingDegrees, pitchDegrees);
+
+  @override
+  String toString() =>
+      'KeyboardGesture(panPixels: $panPixels, zoomLevels: $zoomLevels, '
+      'bearingDegrees: $bearingDegrees, pitchDegrees: $pitchDegrees)';
 }

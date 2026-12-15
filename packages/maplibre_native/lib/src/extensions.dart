@@ -669,36 +669,76 @@ extension PointerDeviceKindExt on PointerDeviceKind {
   };
 }
 
+/// Extension methods for [GestureAnchor].
+extension GestureAnchorExt on GestureAnchor {
+  /// This anchor in the C API.
+  mln.GestureAnchor toMln() => switch (this) {
+    GestureAnchor.focalPoint => mln.GestureAnchor.focalPoint,
+    GestureAnchor.cameraCenter => mln.GestureAnchor.cameraCenter,
+  };
+}
+
 /// Extension methods for [MapGestures].
 extension MapGesturesExt on MapGestures {
   /// The options of the map's gesture recognizer for these gestures and
-  /// [movements]. Everything else keeps the recognizer's defaults: its slops
-  /// and step eases. The glide after a release is a map option,
-  /// [MapOptions.momentum]. The recognizer reports double taps without zooming: the map
-  /// zooms itself, after asking `onDoubleClick`, and only for double taps of
-  /// the primary button.
-  mln.GestureOptions toMln(MapMovements movements) => mln.GestureOptions(
-    axes: mln.GestureAxes(
-      pan: movements.pan,
-      zoom: movements.zoom,
-      bearing: movements.rotate,
-      pitch: movements.pitch,
-    ),
-    gestures: mln.GestureBehaviorOptions(
-      drag: mln.GestureDragOptions(pan: drag),
-      pinch: mln.GesturePinchOptions(
-        pan: pinch,
-        zoom: pinch,
-        rotate: pinch,
-        pitch: twoFingerDrag,
+  /// [movements]. The slops and the eases of discrete steps keep the
+  /// recognizer's defaults, and the glide after a release is a map option,
+  /// [MapOptions.momentum]. The recognizer reports double taps without
+  /// zooming: the map zooms itself, after asking `onDoubleClick`, and only
+  /// for double taps of the primary button. The scroll wheel and the
+  /// keyboard are the detector's own.
+  mln.GestureOptions toMln(MapMovements movements) {
+    final pinch = this.pinch;
+    final secondaryDrag = this.secondaryDrag;
+    final twoFingerDrag = this.twoFingerDrag;
+    final doubleTapDrag = this.doubleTapDrag;
+    final twoFingerTap = this.twoFingerTap;
+    final boxZoom = this.boxZoom;
+    return mln.GestureOptions(
+      axes: mln.GestureAxes(
+        pan: movements.pan,
+        zoom: movements.zoom,
+        bearing: movements.rotate,
+        pitch: movements.pitch,
       ),
-      tapDrag: mln.GestureTapDragOptions(enabled: doubleTapDrag),
-      doubleTap: const mln.GestureTapZoomOptions(enabled: false),
-      twoFingerTap: mln.GestureTapZoomOptions(enabled: twoFingerTap),
-      boxZoom: mln.GestureBoxZoomOptions(enabled: boxZoom),
-    ),
-    metrics: mln.GestureMetrics(pinchRotateThreshold: rotateThreshold),
-  );
+      gestures: mln.GestureBehaviorOptions(
+        drag: mln.GestureDragOptions(
+          pan: drag != null,
+          rotateBearingPerPx: secondaryDrag?.bearingPerPixel,
+          rotatePitchPerPx: secondaryDrag?.pitchPerPixel,
+          rotateAnchor: secondaryDrag?.anchor.toMln(),
+        ),
+        pinch: mln.GesturePinchOptions(
+          pan: pinch != null,
+          zoom: pinch != null,
+          rotate: pinch != null,
+          pitch: twoFingerDrag != null,
+          rotateDuringZoom: pinch?.rotateDuringZoom,
+          zoomAnchor: pinch?.zoomAnchor.toMln(),
+          rotateAnchor: pinch?.rotateAnchor.toMln(),
+          pitchPerPx: twoFingerDrag?.pitchPerPixel,
+        ),
+        tapDrag: mln.GestureTapDragOptions(
+          enabled: doubleTapDrag != null,
+          zoomPerPx: doubleTapDrag?.zoomPerPixel,
+          anchor: doubleTapDrag?.anchor.toMln(),
+        ),
+        doubleTap: const mln.GestureTapZoomOptions(enabled: false),
+        twoFingerTap: mln.GestureTapZoomOptions(
+          enabled: twoFingerTap != null,
+          zoomLevels: twoFingerTap?.zoomLevels,
+          anchor: twoFingerTap?.anchor.toMln(),
+        ),
+        boxZoom: mln.GestureBoxZoomOptions(
+          enabled: boxZoom != null,
+          durationMs: boxZoom == null
+              ? null
+              : boxZoom.duration.inMicroseconds / 1000,
+        ),
+      ),
+      metrics: mln.GestureMetrics(pinchRotateThreshold: pinch?.rotateThreshold),
+    );
+  }
 }
 
 /// Decodes region metadata, which regions from other databases may store as

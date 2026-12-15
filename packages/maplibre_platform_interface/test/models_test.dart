@@ -498,7 +498,7 @@ void main() {
     test('turns every gesture on by default and off with none', () {
       const all = MapGestures();
       const none = MapGestures.none();
-      List<bool> values(MapGestures g) => [
+      List<Object?> values(MapGestures g) => [
         g.drag,
         g.pinch,
         g.scrollWheel,
@@ -510,41 +510,73 @@ void main() {
         g.boxZoom,
         g.keyboard,
       ];
-      expect(values(all), everyElement(isTrue));
-      expect(values(none), everyElement(isFalse));
+      expect(values(all), everyElement(isNotNull));
+      expect(values(none), everyElement(isNull));
+      expect(all.doubleTap, const TapZoomGesture(zoomLevels: 1));
+      expect(all.twoFingerTap, const TapZoomGesture(zoomLevels: -1));
       expect(
-        const MapGestures.none(drag: true),
+        const MapGestures.none(drag: DragGesture()),
         const MapGestures(
-          pinch: false,
-          scrollWheel: false,
-          doubleTap: false,
-          doubleTapDrag: false,
-          twoFingerTap: false,
-          secondaryDrag: false,
-          twoFingerDrag: false,
-          boxZoom: false,
-          keyboard: false,
+          pinch: null,
+          scrollWheel: null,
+          doubleTap: null,
+          doubleTapDrag: null,
+          twoFingerTap: null,
+          secondaryDrag: null,
+          twoFingerDrag: null,
+          boxZoom: null,
+          keyboard: null,
         ),
       );
     });
 
     test('compares by value', () {
-      const a = MapGestures(scrollWheel: false);
-      final b = const MapGestures().copyWith(scrollWheel: false);
+      const a = MapGestures(pinch: PinchGesture(rotateThreshold: 0));
+      // A non-constant instance, to compare by value and not by identity.
+      final b = MapGestures(pinch: PinchGesture(rotateThreshold: zero()));
       expect(a, b);
       expect(a.hashCode, b.hashCode);
       expect(a, isNot(const MapGestures()));
-      expect(a.toString(), contains('scrollWheel: false'));
+      expect(a.toString(), contains('rotateThreshold: 0'));
+      expect(
+        const MapGestures(scrollWheel: null).toString(),
+        contains('scrollWheel: null'),
+      );
     });
 
-    test('waits for a 25 px twist before rotating by default', () {
-      expect(const MapGestures().rotateThreshold, 25);
-      expect(const MapGestures.none().rotateThreshold, 25);
-      final a = const MapGestures().copyWith(rotateThreshold: 0);
-      expect(a.rotateThreshold, 0);
-      expect(a, isNot(const MapGestures()));
-      expect(a, const MapGestures(rotateThreshold: 0));
-      expect(a.toString(), contains('rotateThreshold: 0'));
+    test('each gesture compares by value', () {
+      final pairs = <(Object, Object)>[
+        (const PinchGesture(), const PinchGesture(rotateDuringZoom: false)),
+        (
+          const PinchGesture(),
+          const PinchGesture(zoomAnchor: GestureAnchor.cameraCenter),
+        ),
+        (const ScrollWheelGesture(), const ScrollWheelGesture(zoomPerPixel: 1)),
+        (
+          const TapZoomGesture(zoomLevels: 1),
+          const TapZoomGesture(
+            zoomLevels: 1,
+            anchor: GestureAnchor.cameraCenter,
+          ),
+        ),
+        (const TapDragGesture(), const TapDragGesture(zoomPerPixel: 1)),
+        (
+          const SecondaryDragGesture(),
+          const SecondaryDragGesture(pitchPerPixel: 0),
+        ),
+        (
+          const TwoFingerDragGesture(),
+          const TwoFingerDragGesture(pitchPerPixel: 1),
+        ),
+        (const BoxZoomGesture(), const BoxZoomGesture(duration: Duration.zero)),
+        (const KeyboardGesture(), const KeyboardGesture(panPixels: 1)),
+      ];
+      for (final (a, b) in pairs) {
+        expect(a, isNot(b));
+        expect(a.toString(), isNot(b.toString()));
+      }
+      expect(const DragGesture(), const DragGesture());
+      expect(const DragGesture().hashCode, const DragGesture().hashCode);
     });
   });
 
@@ -622,12 +654,22 @@ void main() {
       );
     });
 
-    test('allows what both gestures allow and keeps the threshold', () {
+    test('allows what both gestures allow and keeps its own options', () {
       expect(
-        const MapGestures(drag: false, rotateThreshold: 3).restrictedBy(
-          const MapGestures(doubleTap: false, rotateThreshold: 40),
+        const MapGestures(
+          drag: null,
+          pinch: PinchGesture(rotateThreshold: 3),
+        ).restrictedBy(
+          const MapGestures(
+            doubleTap: null,
+            pinch: PinchGesture(rotateThreshold: 40),
+          ),
         ),
-        const MapGestures(drag: false, doubleTap: false, rotateThreshold: 3),
+        const MapGestures(
+          drag: null,
+          doubleTap: null,
+          pinch: PinchGesture(rotateThreshold: 3),
+        ),
       );
     });
   });
@@ -1080,3 +1122,6 @@ void main() {
     });
   });
 }
+
+/// Zero, from a call and not a constant.
+double zero() => 0;

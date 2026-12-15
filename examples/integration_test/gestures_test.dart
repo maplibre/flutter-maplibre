@@ -230,7 +230,7 @@ void runTests() {
       final pinched = steps * log(grow) / ln2;
       final twisted =
           steps * turn * 180 / pi -
-          const MapGestures().rotateThreshold / 40 * 180 / pi;
+          const PinchGesture().rotateThreshold / 40 * 180 / pi;
       final flung = await map.waitForCamera(
         (camera) =>
             camera.zoom > before.zoom + pinched + 0.05 &&

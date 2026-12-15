@@ -19,6 +19,18 @@
   the recognizer's defaults. A new gesture, or an option such as cooperative
   gestures for maps in a scrolling list, is a new optional field, not a
   breaking change.
+- **Each `MapGestures` field is a const options class of its gesture
+  (`PinchGesture`, `TapZoomGesture`, …), and `null` turns the gesture
+  off**, as in mln-rs, whose recognizer takes options per gesture
+  (`GestureDragOptions`, `GesturePinchOptions`, …). The user chose this
+  over flat `bool` switches with the tuning beside them, so that an option
+  can't be set for a gesture that is off. The defaults equal what
+  `gestureResolveOptions()` reports, checked by a unit test. The fields
+  follow the Flutter input, not the mln-rs grouping: `secondaryDrag` sets
+  the rotate fields of the mln-rs drag, `twoFingerDrag` the pinch pitch.
+  The scroll wheel and keyboard options are the detector's own, because the
+  detector does those steps itself. `MapPlugin.gestures` only turns
+  gestures off; the options of the map's own `MapOptions.gestures` stay.
 - **The glide after a release is `MapOptions.momentum`, a `CameraMomentum`
   with an `AxisMomentum` per axis (friction, curve or none), as in mln-rs,
   where it is camera behavior of the map, not of the recognizer.** The
@@ -190,7 +202,7 @@
   drag or fling past `maxBounds` or the edge of the world rubber-bands up
   to 120 px and springs back on release; camera calls keep to the limits.
 - **A pinch rotates only after its fingers travel
-  `MapGestures.rotateThreshold` logical pixels (default 25) along their
+  `PinchGesture.rotateThreshold` logical pixels (default 25) along their
   circle**, the recognizer's `pinchRotateThreshold`, as GL JS; zoom and pan
   are never held back.
 - **A long click is the recognizer's long press**, a hold of one pointer

@@ -166,7 +166,7 @@ void main() {
     ) async {
       await pumpMap(
         tester,
-        gestures: const MapGestures(rotateThreshold: 3),
+        gestures: const MapGestures(pinch: PinchGesture(rotateThreshold: 3)),
         movements: const MapMovements(pitch: false),
       );
       final options = target.options!;
@@ -176,6 +176,69 @@ void main() {
       // The detector zooms on double taps itself.
       expect(options.gestures.doubleTap.enabled, isFalse);
     });
+  });
+
+  test('the options of each gesture reach the recognizer', () {
+    final settings = mln
+        .gestureResolveOptions(
+          options: const MapGestures(
+            pinch: PinchGesture(
+              rotateDuringZoom: false,
+              zoomAnchor: GestureAnchor.cameraCenter,
+            ),
+            doubleTapDrag: TapDragGesture(zoomPerPixel: 0.01),
+            twoFingerTap: TapZoomGesture(zoomLevels: -2),
+            secondaryDrag: SecondaryDragGesture(bearingPerPixel: 1),
+            twoFingerDrag: TwoFingerDragGesture(pitchPerPixel: -1),
+            boxZoom: BoxZoomGesture(duration: Duration(milliseconds: 250)),
+          ).toMln(const MapMovements()),
+        )
+        .gestures;
+    expect(settings.pinch.rotateDuringZoom, isFalse);
+    expect(settings.pinch.zoomAnchor, mln.GestureAnchor.cameraCenter);
+    expect(settings.pinch.pitchPerPx, -1);
+    expect(settings.tapDrag.zoomPerPx, 0.01);
+    expect(settings.twoFingerTap.zoomLevels, -2);
+    expect(settings.drag.rotateBearingPerPx, 1);
+    expect(settings.boxZoom.durationMs, 250);
+
+    final off = mln
+        .gestureResolveOptions(
+          options: const MapGestures.none().toMln(const MapMovements()),
+        )
+        .gestures;
+    expect(off.drag.pan, isFalse);
+    expect(
+      [off.pinch.pan, off.pinch.zoom, off.pinch.rotate],
+      [false, false, false],
+    );
+    expect(off.pinch.pitch, isFalse);
+    expect(off.tapDrag.enabled, isFalse);
+    expect(off.twoFingerTap.enabled, isFalse);
+    expect(off.boxZoom.enabled, isFalse);
+  });
+
+  test('the standard gestures are the defaults of the recognizer', () {
+    final defaults = mln.gestureResolveOptions().gestures;
+    final standard = mln.gestureResolveOptions(
+      options: const MapGestures().toMln(const MapMovements()),
+    );
+    expect(standard.gestures.drag, defaults.drag);
+    expect(standard.gestures.pinch, defaults.pinch);
+    expect(standard.gestures.tapDrag, defaults.tapDrag);
+    expect(standard.gestures.twoFingerTap, defaults.twoFingerTap);
+    expect(standard.gestures.boxZoom, defaults.boxZoom);
+    expect(standard.metrics, mln.gestureResolveOptions().metrics);
+    // The map zooms on a double tap itself, by the same levels.
+    expect(standard.gestures.doubleTap.enabled, isFalse);
+    expect(
+      const MapGestures().doubleTap!.zoomLevels,
+      defaults.doubleTap.zoomLevels,
+    );
+    expect(
+      const MapGestures().doubleTap!.anchor.toMln(),
+      defaults.doubleTap.anchor,
+    );
   });
 
   group('arena', () {
@@ -223,7 +286,7 @@ void main() {
     testWidgets('a tap is a click at once while no double tap matters', (
       tester,
     ) async {
-      await pumpMap(tester, gestures: const MapGestures(doubleTap: false));
+      await pumpMap(tester, gestures: const MapGestures(doubleTap: null));
       target.tick([mln.GestureEvent.tap(_tap(_center))]);
       expect((events.single as MapEventClick).screenPoint, _center);
       target.tick([mln.GestureEvent.singleTap(_tap(_center))]);
@@ -416,7 +479,7 @@ void main() {
     });
 
     testWidgets('the keyboard switch turns keys off', (tester) async {
-      await pumpMap(tester, gestures: const MapGestures(keyboard: false));
+      await pumpMap(tester, gestures: const MapGestures(keyboard: null));
       await tester.tapAt(_center, kind: PointerDeviceKind.mouse);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
       expect(target.of<mln.GestureInputDelta>(), isEmpty);
@@ -426,7 +489,12 @@ void main() {
   for (final keyboard in [true, false]) {
     testWidgets('the box of a box zoom shows, and Escape stops it '
         '(keyboard: $keyboard)', (tester) async {
-      await pumpMap(tester, gestures: MapGestures(keyboard: keyboard));
+      await pumpMap(
+        tester,
+        gestures: MapGestures(
+          keyboard: keyboard ? const KeyboardGesture() : null,
+        ),
+      );
       final mouse = await tester.startGesture(
         _center,
         kind: PointerDeviceKind.mouse,
