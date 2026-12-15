@@ -82,6 +82,29 @@ void main() {
       );
     });
 
+    test('fits compare by margin and focus', () {
+      expect(
+        const CameraUpdate.bounds(bounds, margin: EdgeInsets.all(8)),
+        isNot(const CameraUpdate.bounds(bounds)),
+      );
+      expect(
+        const CameraUpdate.bounds(bounds, focus: Alignment(0, 0.5)),
+        isNot(const CameraUpdate.bounds(bounds)),
+      );
+      expect(
+        const CameraUpdate.position(focus: Alignment(0, 0.5)),
+        isNot(const CameraUpdate.position()),
+      );
+      expect(
+        const CameraUpdate.bounds(bounds, focus: Alignment(0, 0.5)).toString(),
+        contains('focus: Alignment(0.0, 0.5)'),
+      );
+      expect(
+        const CameraUpdate.points([Geographic(lon: 1, lat: 2)]).toString(),
+        contains('margin: EdgeInsets.zero'),
+      );
+    });
+
     test('points compare by their list and fit into their bounds', () {
       const points = CameraUpdate.points([
         Geographic(lon: 4, lat: -2),
