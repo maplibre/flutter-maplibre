@@ -217,6 +217,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
           if (mounted) setState(() {});
         };
       _syncSleep();
+      _gestures.applyFling();
       setState(() {
         camera = _readCamera();
         isInitialized = true;
@@ -317,7 +318,6 @@ class MapLibreMapStateNative extends MapLibreMapState {
         padding: _padding.toMln(),
       ),
     );
-    _gestures.applyFling();
     final initCamera = initialCamera;
     // Without an initial camera, MapLibre Native moves to the camera of the
     // style once it loads, but only while no camera change happened. Setting
@@ -1276,12 +1276,17 @@ class _NativeGestures implements MapGestureTarget {
   }
 
   /// Turns the map's glide after a released gesture on or off, as [_fling]
-  /// says, once the map exists. The glide belongs to the map, not to the
-  /// recognizer.
+  /// says, once the map is built: its snapshot holds the default momentum
+  /// only then. The glide belongs to the map, not to the recognizer.
   void applyFling() {
     final map = _state._map;
     final fling = _fling;
-    if (map == null || fling == null || fling == _mapFlings) return;
+    if (map == null ||
+        _state._renderer == null ||
+        fling == null ||
+        fling == _mapFlings) {
+      return;
+    }
     if (!fling) {
       _defaultMomentum ??= map.getSnapshot().cameraSettings.momentum;
     }
