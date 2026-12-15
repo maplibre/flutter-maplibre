@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show Alignment, EdgeInsets;
+import 'package:flutter/widgets.dart' show Alignment, EdgeInsets, Offset;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/map_renderer.dart';
@@ -266,6 +266,89 @@ void main() {
     expect(snapshot.view.camera.focus.toAlignment(), Alignment.bottomLeft);
     expect(snapshot.view.viewport.padding.bottom, 0);
     expect(snapshot.view.viewport.padding.top, 10);
+  });
+
+  test('a padding change keeps the center or the picture', () async {
+    final map = await create();
+    const center = Geographic(lon: 11, lat: 47);
+    await map.updateCamera(
+      const mln.CameraUpdate(
+        camera: mln.CameraOptions(
+          center: mln.LatLng(latitude: 47, longitude: 11),
+          zoom: 10,
+        ),
+      ),
+    );
+    await map.setOptions(
+      mln.MapOptions(
+        padding: const EdgeInsets.only(left: 100).toMln(),
+        paddingKeep: PaddingKeep.picture.toMln(),
+      ),
+    );
+    var pixel = map.pixelsForLatLngs([center.toMln()]).single;
+    // The picture stays: the old center draws where it did.
+    expect(pixel.x, closeTo(100, 1e-6));
+    expect(pixel.y, closeTo(50, 1e-6));
+
+    await map.setOptions(
+      mln.MapOptions(
+        padding: const EdgeInsets.only(right: 100).toMln(),
+        paddingKeep: PaddingKeep.center.toMln(),
+      ),
+    );
+    final newCenter = map.getSnapshot().view.camera.center;
+    pixel = map.pixelsForLatLngs([newCenter]).single;
+    // The center moves to the middle of the new visible area.
+    expect(pixel.x, closeTo(50, 1e-6));
+  });
+
+  test('a fit around a center keeps the center', () async {
+    final map = await create();
+    const center = Geographic(lon: 10, lat: 47);
+    final camera = await map.cameraForArea(
+      mln.CameraFitArea.bounds(
+        const GeoBox(west: 10, south: 47, east: 11, north: 47.5).toMln(),
+      ),
+      fitOptions: mln.CameraFitOptions(center: center.toMln()),
+    );
+    expect(camera.center!.longitude, closeTo(center.lon, 1e-9));
+    expect(camera.center!.latitude, closeTo(center.lat, 1e-9));
+    await map.updateCamera(mln.CameraUpdate(camera: camera));
+    final corner = map.pixelsForLatLngs([
+      const mln.LatLng(latitude: 47.5, longitude: 11),
+    ]).single;
+    // The far corner of the bounds is inside the map.
+    expect(corner.x, inInclusiveRange(100, 200 + 1e-6));
+    expect(corner.y, inInclusiveRange(-1e-6, 50));
+  });
+
+  test('the globe pan mode and camera projection reach the map', () async {
+    final map = await create();
+    await map.setOptions(
+      mln.MapOptions(
+        globePanMode: GlobePanMode.trackball.toMln(),
+        cameraProjection: const CameraProjection.oblique(
+          heightOffset: Offset(0.5, -0.5),
+        ).toMln(),
+      ),
+    );
+    final snapshot = map.getSnapshot();
+    expect(snapshot.cameraSettings.globePanMode, mln.GlobePanMode.trackball);
+    expect(
+      snapshot.view.viewport.cameraProjection,
+      const mln.CameraProjection.oblique(
+        mln.ObliqueProjection(heightOffset: mln.ScreenPoint(x: 0.5, y: -0.5)),
+      ),
+    );
+    await map.setOptions(
+      mln.MapOptions(
+        cameraProjection: const CameraProjection.perspective().toMln(),
+      ),
+    );
+    expect(
+      map.getSnapshot().view.viewport.cameraProjection,
+      const mln.CameraProjection.perspective(),
+    );
   });
 
   test('the momentum of a map turns off and back to its defaults', () async {

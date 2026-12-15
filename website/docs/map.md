@@ -39,6 +39,9 @@ MapLibreMap(
 | `bearingLimit`          | Where the bearing may change, see [Camera limits](#camera-limits).              |
 | `maxBounds`             | The area the whole view stays in.                                               |
 | `padding`               | The insets of the area the user can see, see [below](#padding-and-focus).       |
+| `paddingKeep`           | What stays when the padding changes, see [below](#padding-and-focus).           |
+| `globePanMode`          | How gestures turn a globe: `turntable` keeps the bearing, `trackball` turns freely. |
+| `cameraProjection`      | `perspective`, or `oblique` for an axonometric view without perspective.        |
 | `movements`             | What the user may change, see [Gestures](#gestures).                            |
 | `gestures`              | Which gestures move the map, see [Gestures](#gestures).                         |
 | `localIdeographs` | Draw CJK ideographs, kana and Hangul with the device's fonts instead of downloading the style's glyphs. Defaults to `true`; `false` draws the style's glyphs. Only read once. |
@@ -157,8 +160,22 @@ await controller.animateCamera(
 );
 ```
 
+When the padding changes, the camera's center moves with the visible area.
+With `paddingKeep: PaddingKeep.picture`, the map keeps its picture
+instead: the place under the new focus becomes the center, as when a panel
+slides over a place the user looks at.
+
 The `margin` of a fit keeps space around its target without moving the
 focus; set the fit's `focus` to fit the target into a frame off the middle.
+A fit with a `center` keeps that center and fits the target around it, as a
+navigation camera keeps the user's location in place with the route ahead
+in view:
+
+```dart
+await controller.animateCamera(
+  CameraUpdate.bounds(route.bounds, center: location, focus: Alignment(0, 0.5)),
+);
+```
 
 ### Animations
 

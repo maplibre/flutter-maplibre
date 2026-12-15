@@ -37,6 +37,8 @@ MapOptions offlineOptions({
   MapGestures gestures = const MapGestures(),
   MapMovements movements = const MapMovements(),
   EdgeInsets padding = EdgeInsets.zero,
+  PaddingKeep paddingKeep = PaddingKeep.center,
+  CameraProjection cameraProjection = const CameraProjection.perspective(),
 }) => MapOptions(
   style: MapStyle.json(offlineStyle),
   minZoom: minZoom,
@@ -47,6 +49,8 @@ MapOptions offlineOptions({
   gestures: gestures,
   movements: movements,
   padding: padding,
+  paddingKeep: paddingKeep,
+  cameraProjection: cameraProjection,
   initCamera: CameraUpdate.position(
     center: center,
     zoom: zoom,

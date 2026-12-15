@@ -59,6 +59,7 @@ sealed class CameraUpdate {
     GeoBox bounds, {
     EdgeInsets margin,
     Alignment? focus,
+    Geographic? center,
     double? bearing,
     double? pitch,
     double? maxZoom,
@@ -69,6 +70,7 @@ sealed class CameraUpdate {
     List<Geographic> points, {
     EdgeInsets margin,
     Alignment? focus,
+    Geographic? center,
     double? bearing,
     double? pitch,
     double? maxZoom,
@@ -79,6 +81,7 @@ sealed class CameraUpdate {
     Geometry geometry, {
     EdgeInsets margin,
     Alignment? focus,
+    Geographic? center,
     double? bearing,
     double? pitch,
     double? maxZoom,
@@ -225,6 +228,7 @@ sealed class CameraUpdateFit extends CameraUpdate {
   const CameraUpdateFit({
     this.margin = EdgeInsets.zero,
     this.focus,
+    this.center,
     this.bearing,
     this.pitch,
     this.maxZoom,
@@ -235,11 +239,17 @@ sealed class CameraUpdateFit extends CameraUpdate {
   /// the [focus].
   final EdgeInsets margin;
 
-  /// Where the middle of the target draws in the visible area, from -1 to 1
-  /// on each axis, see [CameraPosition.focus]. Null keeps the current one. Set it to the
-  /// middle of a frame off the visible area's middle to fit the target into
-  /// that frame.
+  /// Where the middle of the target, or the [center], draws in the visible
+  /// area, from -1 to 1 on each axis, see [CameraPosition.focus]. Null keeps
+  /// the current one. Set it to the middle of a frame off the visible area's
+  /// middle to fit the target into that frame.
   final Alignment? focus;
+
+  /// The center of the camera, which the target fits around, for example
+  /// the user's location that a navigation camera follows with the route
+  /// ahead in view. The center draws at the [focus]. Null centers the
+  /// camera on the middle of the target.
+  final Geographic? center;
 
   /// The bearing in degrees, 0 is north on top. Null keeps the current one.
   final double? bearing;
@@ -256,13 +266,14 @@ sealed class CameraUpdateFit extends CameraUpdate {
   bool _fitEquals(CameraUpdateFit other) =>
       margin == other.margin &&
       focus == other.focus &&
+      center == other.center &&
       bearing == other.bearing &&
       pitch == other.pitch &&
       maxZoom == other.maxZoom;
 
   String get _fitString =>
-      'margin: $margin, focus: $focus, bearing: $bearing, pitch: $pitch, '
-      'maxZoom: $maxZoom';
+      'margin: $margin, focus: $focus, center: $center, bearing: $bearing, '
+      'pitch: $pitch, maxZoom: $maxZoom';
 }
 
 /// A [CameraUpdate] that fits bounds into the map, see
@@ -275,6 +286,7 @@ final class CameraUpdateBounds extends CameraUpdateFit {
     this.bounds, {
     super.margin,
     super.focus,
+    super.center,
     super.bearing,
     super.pitch,
     super.maxZoom,
@@ -292,7 +304,7 @@ final class CameraUpdateBounds extends CameraUpdateFit {
 
   @override
   int get hashCode =>
-      Object.hash(bounds, margin, focus, bearing, pitch, maxZoom);
+      Object.hash(bounds, margin, focus, center, bearing, pitch, maxZoom);
 
   @override
   String toString() => 'CameraUpdate.bounds($bounds, $_fitString)';
@@ -308,6 +320,7 @@ final class CameraUpdatePoints extends CameraUpdateFit {
     this.points, {
     super.margin,
     super.focus,
+    super.center,
     super.bearing,
     super.pitch,
     super.maxZoom,
@@ -346,6 +359,7 @@ final class CameraUpdatePoints extends CameraUpdateFit {
     Object.hashAll(points),
     margin,
     focus,
+    center,
     bearing,
     pitch,
     maxZoom,
@@ -365,6 +379,7 @@ final class CameraUpdateGeometry extends CameraUpdateFit {
     this.geometry, {
     super.margin,
     super.focus,
+    super.center,
     super.bearing,
     super.pitch,
     super.maxZoom,
@@ -396,7 +411,7 @@ final class CameraUpdateGeometry extends CameraUpdateFit {
 
   @override
   int get hashCode =>
-      Object.hash(geometry, margin, focus, bearing, pitch, maxZoom);
+      Object.hash(geometry, margin, focus, center, bearing, pitch, maxZoom);
 
   @override
   String toString() =>

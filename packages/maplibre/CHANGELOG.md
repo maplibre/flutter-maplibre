@@ -83,6 +83,9 @@
   rubber-bands and springs back.
 - `style.layers.get<T>()` and `style.sources.get<T>()` return a layer or
   source of a type.
+- `MapOptions.paddingKeep`, `globePanMode` (turntable or trackball) and
+  `cameraProjection` (perspective or oblique), and fits around a fixed
+  `center`.
 - The style light's `shadowIntensity` casts shadows of 3D layers, and
   `Expression.distanceFromCamera()` filters symbols by their distance.
 - Style changes that the map rejects, such as a layer property or feature

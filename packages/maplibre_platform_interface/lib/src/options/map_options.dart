@@ -4,6 +4,7 @@ import 'package:maplibre_platform_interface/src/style/expressions/expression_jso
 import 'package:maplibre_platform_interface/src/widget/inherited_model.dart';
 
 part 'camera_limits.dart';
+part 'camera_view.dart';
 part 'map_gestures.dart';
 part 'map_movements.dart';
 
@@ -25,6 +26,9 @@ class MapOptions {
     this.maxBounds,
     this.centerClampedToGround = true,
     this.padding = EdgeInsets.zero,
+    this.paddingKeep = PaddingKeep.center,
+    this.globePanMode = GlobePanMode.turntable,
+    this.cameraProjection = const CameraProjection.perspective(),
     this.movements = const MapMovements(),
     this.gestures = const MapGestures(),
     this.localIdeographs = true,
@@ -113,6 +117,19 @@ class MapOptions {
   /// [EdgeInsets.zero].
   final EdgeInsets padding;
 
+  /// What stays in place when [padding] changes: the center of the camera,
+  /// which moves with the visible area, or the picture under the new
+  /// [CameraPosition.focus]. Defaults to [PaddingKeep.center].
+  final PaddingKeep paddingKeep;
+
+  /// How pan, fling and anchored zoom gestures turn a globe. Defaults to
+  /// [GlobePanMode.turntable], which keeps the bearing.
+  final GlobePanMode globePanMode;
+
+  /// How the camera projects the map onto the screen. Defaults to
+  /// [CameraProjection.perspective].
+  final CameraProjection cameraProjection;
+
   /// How the user may move the camera, whatever the gesture.
   final MapMovements movements;
 
@@ -174,6 +191,9 @@ class MapOptions {
           maxBounds == other.maxBounds &&
           centerClampedToGround == other.centerClampedToGround &&
           padding == other.padding &&
+          paddingKeep == other.paddingKeep &&
+          globePanMode == other.globePanMode &&
+          cameraProjection == other.cameraProjection &&
           movements == other.movements &&
           gestures == other.gestures &&
           localIdeographs == other.localIdeographs &&
@@ -192,6 +212,9 @@ class MapOptions {
     maxBounds,
     centerClampedToGround,
     padding,
+    paddingKeep,
+    globePanMode,
+    cameraProjection,
     movements,
     gestures,
     localIdeographs,

@@ -245,6 +245,36 @@ extension BearingLimitExt on BearingLimit {
   };
 }
 
+/// Extension methods for the [GlobePanMode] enum.
+extension GlobePanModeExt on GlobePanMode {
+  /// This globe pan mode in the C API.
+  mln.GlobePanMode toMln() => switch (this) {
+    GlobePanMode.turntable => mln.GlobePanMode.turntable,
+    GlobePanMode.trackball => mln.GlobePanMode.trackball,
+  };
+}
+
+/// Extension methods for the [PaddingKeep] enum.
+extension PaddingKeepExt on PaddingKeep {
+  /// What a padding change keeps, in the C API.
+  mln.PaddingKeep toMln() => switch (this) {
+    PaddingKeep.center => mln.PaddingKeep.center,
+    PaddingKeep.picture => mln.PaddingKeep.picture,
+  };
+}
+
+/// Extension methods for the [CameraProjection] class.
+extension CameraProjectionExt on CameraProjection {
+  /// This camera projection in the C API.
+  mln.CameraProjection toMln() => switch (this) {
+    CameraProjectionPerspective() => const mln.CameraProjection.perspective(),
+    CameraProjectionOblique(:final heightOffset) =>
+      mln.CameraProjection.oblique(
+        mln.ObliqueProjection(heightOffset: heightOffset.toMln()),
+      ),
+  };
+}
+
 /// Extension methods for the [Offset] class.
 extension OffsetExt on Offset {
   /// This screen location in the C API.

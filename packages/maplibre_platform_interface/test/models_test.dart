@@ -42,6 +42,50 @@ void main() {
       );
       expect(const MapOptions().style, MapStyle.demo);
     });
+
+    test('camera view options compare by value', () {
+      const options = MapOptions();
+      expect(options.paddingKeep, PaddingKeep.center);
+      expect(options.globePanMode, GlobePanMode.turntable);
+      expect(options.cameraProjection, const CameraProjection.perspective());
+      expect(
+        const MapOptions(paddingKeep: PaddingKeep.picture),
+        isNot(options),
+      );
+      expect(
+        const MapOptions(globePanMode: GlobePanMode.trackball),
+        isNot(options),
+      );
+      const oblique = MapOptions(
+        cameraProjection: CameraProjection.oblique(heightOffset: Offset(1, -1)),
+      );
+      expect(oblique, isNot(options));
+      expect(
+        oblique,
+        const MapOptions(
+          cameraProjection: CameraProjectionOblique(
+            heightOffset: Offset(1, -1),
+          ),
+        ),
+      );
+      expect(oblique.hashCode, isNot(options.hashCode));
+      expect(
+        const CameraProjection.oblique(),
+        isA<CameraProjectionOblique>().having(
+          (projection) => projection.heightOffset,
+          'heightOffset',
+          const Offset(0, -1),
+        ),
+      );
+      expect(
+        const CameraProjection.oblique().toString(),
+        'CameraProjection.oblique(heightOffset: Offset(0.0, -1.0))',
+      );
+      expect(
+        const CameraProjection.perspective().toString(),
+        'CameraProjection.perspective()',
+      );
+    });
   });
 
   group('CameraUpdate', () {
@@ -82,7 +126,7 @@ void main() {
       );
     });
 
-    test('fits compare by margin and focus', () {
+    test('fits compare by margin, focus and center', () {
       expect(
         const CameraUpdate.bounds(bounds, margin: EdgeInsets.all(8)),
         isNot(const CameraUpdate.bounds(bounds)),
@@ -94,6 +138,19 @@ void main() {
       expect(
         const CameraUpdate.position(focus: Alignment(0, 0.5)),
         isNot(const CameraUpdate.position()),
+      );
+      const center = Geographic(lon: 1, lat: 2);
+      expect(
+        const CameraUpdate.bounds(bounds, center: center),
+        isNot(const CameraUpdate.bounds(bounds)),
+      );
+      expect(
+        const CameraUpdate.points([center], center: center),
+        const CameraUpdate.points([center], center: center),
+      );
+      expect(
+        const CameraUpdate.geometry(Point(center), center: center).hashCode,
+        const CameraUpdate.geometry(Point(center), center: center).hashCode,
       );
       expect(
         const CameraUpdate.bounds(bounds, focus: Alignment(0, 0.5)).toString(),

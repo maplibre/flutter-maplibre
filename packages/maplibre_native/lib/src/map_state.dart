@@ -45,6 +45,13 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// [_applyOptions].
   EdgeInsets _padding = EdgeInsets.zero;
 
+  /// The [MapOptions.globePanMode] that the map has, see [_applyOptions].
+  GlobePanMode _globePanMode = .turntable;
+
+  /// The [MapOptions.cameraProjection] that the map has, see
+  /// [_applyOptions].
+  CameraProjection _cameraProjection = const CameraProjection.perspective();
+
   /// The view of the map frame on screen. The map image trails the latest
   /// camera by a frame or two, so [camera] and screen locations follow this
   /// one, and widgets over the map stay on what they mark. Null before the
@@ -310,12 +317,16 @@ class MapLibreMapStateNative extends MapLibreMapState {
     // limit the camera of the first style. The camera of a new map faces
     // north without pitch, so setting them moves no camera.
     _padding = options.padding;
+    _globePanMode = options.globePanMode;
+    _cameraProjection = options.cameraProjection;
     map.discarding.setOptions(
       mln.MapOptions(
         eventMask: eventMask,
         bearingLimit: options.bearingLimit.toMln(),
         maxPitch: options.maxPitch.toMln(),
         padding: _padding.toMln(),
+        globePanMode: _globePanMode.toMln(),
+        cameraProjection: _cameraProjection.toMln(),
       ),
     );
     final initCamera = initialCamera;
@@ -343,24 +354,9 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final map = _map;
     if (map == null) return;
     final options = this.options;
-    // Not a camera constraint: only a terrain, which comes with a style,
-    // clamps the center.
-    final clamped = options.centerClampedToGround;
-    final clampedChanged = clamped != _centerClampedToGround;
-    _centerClampedToGround = clamped;
-    // Not a camera constraint either: the visible area applies at once.
-    final padding = options.padding;
-    final paddingChanged = padding != _padding;
-    _padding = padding;
+    final view = _takeViewChanges(options);
     if (_constraintsAfterStyle) {
-      if (clampedChanged || paddingChanged) {
-        map.discarding.setOptions(
-          mln.MapOptions(
-            centerClampedToGround: clampedChanged ? clamped : null,
-            padding: paddingChanged ? padding.toMln() : null,
-          ),
-        );
-      }
+      if (view != null) map.discarding.setOptions(view);
       return;
     }
     final maxBounds = options.maxBounds;
@@ -370,9 +366,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final constrainChanged = constrainScreen != _constrainScreen;
     _constrainScreen = constrainScreen;
     await map.setOptions(
-      mln.MapOptions(
-        centerClampedToGround: clampedChanged ? clamped : null,
-        padding: paddingChanged ? padding.toMln() : null,
+      (view ?? const mln.MapOptions()).copyWith(
         constrainMode: constrainChanged
             ? constrainScreen
                   ? mln.ConstrainMode.screen
@@ -386,6 +380,39 @@ class MapLibreMapStateNative extends MapLibreMapState {
         maxPitch: options.maxPitch.toMln(),
         bearingLimit: options.bearingLimit.toMln(),
       ),
+    );
+  }
+
+  /// The options of [options] that aren't camera constraints and changed
+  /// since the map got them, or null when none changed. They apply at once,
+  /// also before the first style: only a terrain, which comes with a style,
+  /// clamps the center, and the visible area, globe panning and projection
+  /// limit no camera.
+  mln.MapOptions? _takeViewChanges(MapOptions options) {
+    final clamped = options.centerClampedToGround;
+    final clampedChanged = clamped != _centerClampedToGround;
+    _centerClampedToGround = clamped;
+    final padding = options.padding;
+    final paddingChanged = padding != _padding;
+    _padding = padding;
+    final globePanMode = options.globePanMode;
+    final globePanModeChanged = globePanMode != _globePanMode;
+    _globePanMode = globePanMode;
+    final projection = options.cameraProjection;
+    final projectionChanged = projection != _cameraProjection;
+    _cameraProjection = projection;
+    if (!clampedChanged &&
+        !paddingChanged &&
+        !globePanModeChanged &&
+        !projectionChanged) {
+      return null;
+    }
+    return mln.MapOptions(
+      centerClampedToGround: clampedChanged ? clamped : null,
+      padding: paddingChanged ? padding.toMln() : null,
+      paddingKeep: paddingChanged ? options.paddingKeep.toMln() : null,
+      globePanMode: globePanModeChanged ? globePanMode.toMln() : null,
+      cameraProjection: projectionChanged ? projection.toMln() : null,
     );
   }
 
@@ -1081,6 +1108,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
           fitOptions: mln.CameraFitOptions(
             margin: update.margin.toMln(),
             focus: update.focus?.toMln(),
+            center: update.center?.toMln(),
             bearing: update.bearing,
             pitch: update.pitch,
             maxZoom: update.maxZoom,

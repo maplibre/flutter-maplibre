@@ -71,8 +71,14 @@
   screen) are different jobs; one camera padding made every command decide
   whose padding won. The padding applies at once, like a resize; the focus
   is an `Alignment` in the visible area and animates like the bearing.
-  Fits take a `margin`, which doesn't move the focus, and an optional
-  `focus`, the names of `CameraFitOptions`.
+  Fits take a `margin`, which doesn't move the focus, an optional `focus`
+  and an optional `center`, the names of `CameraFitOptions`.
+  `MapOptions.paddingKeep` goes to mln-rs only with a padding change, as
+  mln-rs reads it only then.
+- **View options that limit no camera (`centerClampedToGround`, `padding`,
+  `globePanMode`, `cameraProjection`) apply at once, also before the first
+  style; the camera limits wait for it** (see `_takeViewChanges` in
+  `map_state.dart`). They are per-map options with the mln-rs defaults.
 - **`CameraUpdate.lookAt` resolves to an ordinary camera in Dart, not to
   the C API's free camera.** It centers on the target at its altitude and
   takes the zoom, bearing and pitch from the Web Mercator offset to the eye
