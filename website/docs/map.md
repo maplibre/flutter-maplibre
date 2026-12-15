@@ -40,8 +40,8 @@ MapLibreMap(
 | `maxBounds`             | The area the whole view stays in.                                               |
 | `padding`               | The insets of the area the user can see, see [below](#padding-and-focus).       |
 | `paddingKeep`           | What stays when the padding changes, see [below](#padding-and-focus).           |
-| `globePanMode`          | How gestures turn a globe: `turntable` keeps the bearing, `trackball` turns freely. |
-| `cameraProjection`      | `perspective`, or `oblique` for an axonometric view without perspective.        |
+| `globePanMode`          | How gestures turn a globe, see [below](#globe-panning-and-oblique-views).       |
+| `cameraProjection`      | How heights draw, see [below](#globe-panning-and-oblique-views).                |
 | `movements`             | What the user may change, see [Gestures](#gestures).                            |
 | `gestures`              | Which gestures move the map, see [Gestures](#gestures).                         |
 | `localIdeographs` | Draw CJK ideographs, kana and Hangul with the device's fonts instead of downloading the style's glyphs. Defaults to `true`; `false` draws the style's glyphs. Only read once. |
@@ -175,6 +175,24 @@ in view:
 await controller.animateCamera(
   CameraUpdate.bounds(route.bounds, center: location, focus: Alignment(0, 0.5)),
 );
+```
+
+### Globe panning and oblique views
+
+On a globe, `GlobePanMode.turntable`, the default, keeps the bearing while
+the globe turns, and stops at the poles. `GlobePanMode.trackball` turns the
+globe freely across the poles where `bearingLimit` lets the bearing turn,
+so pair it with `bearingLimit: .free()` to turn it at every zoom.
+
+`CameraProjection.oblique` draws heights, such as extruded buildings, as a
+fixed shift on the screen instead of in perspective. The ground keeps the
+camera's pitch, so with a pitch of 0 the map is an axonometric view:
+
+```dart
+MapOptions(
+  maxPitch: .fixed(0),
+  cameraProjection: .oblique(heightOffset: Offset(0.5, -0.5)),
+)
 ```
 
 ### Animations

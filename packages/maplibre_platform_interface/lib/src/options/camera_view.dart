@@ -9,9 +9,11 @@ enum GlobePanMode {
   /// the poles.
   turntable,
 
-  /// Turns the globe freely like a trackball. The bearing turns with the
-  /// globe, and a pan crosses the poles where [MapOptions.bearingLimit]
-  /// lets the bearing turn.
+  /// Turns the globe freely like a trackball where [MapOptions.bearingLimit]
+  /// lets the bearing turn: the bearing turns with the globe, and a pan
+  /// crosses the poles. With the default [BearingLimit.standard], the map
+  /// stays north up below zoom 5.5, so it pans like [turntable] there; set
+  /// `bearingLimit: .free()` for a free globe at every zoom.
   trackball,
 }
 
@@ -46,15 +48,22 @@ sealed class CameraProjection {
   /// A perspective view, where what is far away draws smaller. The default.
   const factory CameraProjection.perspective() = CameraProjectionPerspective;
 
-  /// An oblique (axonometric) view without perspective, where the height of
-  /// a point, such as of an extruded building, shifts it on the screen by
-  /// [heightOffset] logical pixels per pixel of height. The default draws
-  /// heights straight up.
+  /// Draws heights, such as of extruded buildings, as a fixed shift on the
+  /// screen: a point moves by [heightOffset] logical pixels per pixel of its
+  /// height, the same near and far. The default draws heights straight up.
   ///
-  /// It applies to a flat map; a globe always draws in perspective.
+  /// The ground still draws with the camera's pitch, as in perspective. With
+  /// a pitch of 0, for example with `maxPitch: .fixed(0)`, the map is an
+  /// oblique (axonometric) view: a top-down map whose buildings lean by
+  /// [heightOffset]. A globe always draws in perspective.
+  ///
+  /// [heightOffset] must be finite; the map keeps its projection otherwise.
   ///
   /// ```dart
-  /// MapOptions(cameraProjection: .oblique(heightOffset: Offset(0.5, -0.5)))
+  /// MapOptions(
+  ///   maxPitch: .fixed(0),
+  ///   cameraProjection: .oblique(heightOffset: Offset(0.5, -0.5)),
+  /// )
   /// ```
   const factory CameraProjection.oblique({Offset heightOffset}) =
       CameraProjectionOblique;
@@ -77,16 +86,16 @@ final class CameraProjectionPerspective extends CameraProjection {
   String toString() => 'CameraProjection.perspective()';
 }
 
-/// An oblique view without perspective ([CameraProjection.oblique]).
+/// Heights drawn as a fixed shift on the screen ([CameraProjection.oblique]).
 ///
 /// {@category Basic}
 final class CameraProjectionOblique extends CameraProjection {
-  /// Creates an oblique view.
+  /// Creates an oblique projection.
   const CameraProjectionOblique({this.heightOffset = const Offset(0, -1)})
     : super._();
 
   /// The shift on the screen of a point per logical pixel of its height, x
-  /// to the right and y down.
+  /// to the right and y down. Must be finite.
   final Offset heightOffset;
 
   @override

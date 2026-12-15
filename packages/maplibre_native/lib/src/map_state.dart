@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/gestures/map_gesture_detector.dart';
+import 'package:maplibre_native/src/logging.dart';
 import 'package:maplibre_native/src/map_renderer.dart'
     if (dart.library.js_interop) 'package:maplibre_native/src/web/map_renderer.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
@@ -65,6 +66,11 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// The style's projection in the frame on screen, which moves screen
   /// locations, as a new extent does, while the camera stays.
   mln.ProjectionDefinition? _shownViewProjection;
+
+  /// The viewport of the frame that Flutter shows: a new padding, camera
+  /// projection or ground clamping moves screen locations while the camera
+  /// stays, see [_onFrameShown].
+  mln.MapViewport? _shownViewport;
 
   /// The terrain of the frame that Flutter shows, see [_onFrameShown].
   StyleTerrain? _shownTerrain;
@@ -318,7 +324,9 @@ class MapLibreMapStateNative extends MapLibreMapState {
     // north without pitch, so setting them moves no camera.
     _padding = options.padding;
     _globePanMode = options.globePanMode;
-    _cameraProjection = options.cameraProjection;
+    if (_isFinite(options.cameraProjection)) {
+      _cameraProjection = options.cameraProjection;
+    }
     map.discarding.setOptions(
       mln.MapOptions(
         eventMask: eventMask,
@@ -399,8 +407,11 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final globePanModeChanged = globePanMode != _globePanMode;
     _globePanMode = globePanMode;
     final projection = options.cameraProjection;
-    final projectionChanged = projection != _cameraProjection;
-    _cameraProjection = projection;
+    // mln-rs rejects the whole call for a non-finite height offset, so a
+    // bad one keeps the projection that the map has.
+    final projectionChanged =
+        projection != _cameraProjection && _isFinite(projection);
+    if (projectionChanged) _cameraProjection = projection;
     if (!clampedChanged &&
         !paddingChanged &&
         !globePanModeChanged &&
@@ -414,6 +425,20 @@ class MapLibreMapStateNative extends MapLibreMapState {
       globePanMode: globePanModeChanged ? globePanMode.toMln() : null,
       cameraProjection: projectionChanged ? projection.toMln() : null,
     );
+  }
+
+  /// Whether mln-rs takes [projection], or logs why not.
+  static bool _isFinite(CameraProjection projection) {
+    if (projection case CameraProjectionOblique(:final heightOffset)
+        when !heightOffset.isFinite) {
+      logError(
+        MapLogCategory.general,
+        'MapOptions.cameraProjection: the heightOffset $heightOffset '
+        "isn't finite, so the map keeps its projection",
+      );
+      return false;
+    }
+    return true;
   }
 
   @override
@@ -669,10 +694,12 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final viewChanged =
         frame.generation != _shownExtentGeneration ||
         frame.view.projection != _shownViewProjection ||
+        frame.view.viewport != _shownViewport ||
         terrain != null ||
         terrain != _shownTerrain;
     _shownExtentGeneration = frame.generation;
     _shownViewProjection = frame.view.projection;
+    _shownViewport = frame.view.viewport;
     _shownTerrain = terrain;
     if (shown == camera && !viewChanged) return;
     setState(() {

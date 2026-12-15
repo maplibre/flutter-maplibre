@@ -68,7 +68,14 @@ void main() {
           ),
         ),
       );
-      expect(oblique.hashCode, isNot(options.hashCode));
+      expect(
+        oblique.hashCode,
+        const MapOptions(
+          cameraProjection: CameraProjection.oblique(
+            heightOffset: Offset(1, -1),
+          ),
+        ).hashCode,
+      );
       expect(
         const CameraProjection.oblique(),
         isA<CameraProjectionOblique>().having(

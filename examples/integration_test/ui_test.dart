@@ -53,6 +53,42 @@ void runTests() {
       await expectOnPoint();
     });
 
+    testWidgets('WidgetLayer follows a new padding', (tester) async {
+      const point = Geographic(lon: 2, lat: 1);
+      const key = Key('marker');
+      final children = [
+        WidgetLayer(
+          markers: [
+            Marker(
+              point: point,
+              size: const Size.square(20),
+              child: Container(key: key, color: Colors.red),
+            ),
+          ],
+        ),
+      ];
+      final map = await pumpMap(
+        tester,
+        options: offlineOptions(),
+        children: children,
+      );
+      await map.waitForLatestFrame();
+      await tester.pump();
+      final before = tester.getCenter(find.byKey(key));
+      // The camera stays, but every screen location moves with the area.
+      await map.setOptions(
+        offlineOptions(padding: const EdgeInsets.only(left: 200)),
+      );
+      await map.pumpUntil(
+        () =>
+            (tester.getCenter(find.byKey(key)).dx - before.dx - 100).abs() < 1,
+        reason: () =>
+            'marker at ${tester.getCenter(find.byKey(key))}, was at $before',
+      );
+      final expected = map.toGlobal(map.controller.toScreenLocation(point));
+      expect(tester.getCenter(find.byKey(key)).dy, closeTo(expected.dy, 1));
+    });
+
     testWidgets('WidgetLayer follows the roll and the curve of a globe', (
       tester,
     ) async {

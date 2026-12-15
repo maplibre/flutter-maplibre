@@ -78,7 +78,11 @@
 - **View options that limit no camera (`centerClampedToGround`, `padding`,
   `globePanMode`, `cameraProjection`) apply at once, also before the first
   style; the camera limits wait for it** (see `_takeViewChanges` in
-  `map_state.dart`). They are per-map options with the mln-rs defaults.
+  `map_state.dart`). They are per-map options with the mln-rs defaults,
+  except that `CameraProjection.oblique()` draws heights straight up
+  (0, -1) where the C default (0, 0) draws them flat. A non-finite height
+  offset is logged and keeps the map's projection, as mln-rs rejects the
+  whole `setOptions` call for it.
 - **`CameraUpdate.lookAt` resolves to an ordinary camera in Dart, not to
   the C API's free camera.** It centers on the target at its altitude and
   takes the zoom, bearing and pitch from the Web Mercator offset to the eye

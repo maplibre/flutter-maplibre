@@ -277,23 +277,32 @@ void runTests() {
       expect(northEast.dy, greaterThanOrEqualTo(-1));
     });
 
-    testWidgets('an oblique camera keeps the center in place', (tester) async {
+    testWidgets('a non-finite oblique offset keeps the projection', (
+      tester,
+    ) async {
+      final messages = <MapLogMessage>[];
+      MapLibreLog.onMessage = messages.add;
+      addTearDown(() => MapLibreLog.onMessage = null);
+      // mln-rs rejects a whole options call with a non-finite offset, so
+      // the padding of the same call shows that the call went through.
       final map = await pumpMap(
         tester,
         options: offlineOptions(
-          zoom: 6,
-          cameraProjection: const CameraProjection.oblique(),
+          padding: const EdgeInsets.only(left: 200),
+          cameraProjection: const CameraProjection.oblique(
+            heightOffset: Offset(double.nan, 0),
+          ),
         ),
       );
       await map.waitForLatestFrame();
       final center = map.controller.toScreenLocation(
         map.controller.getCamera().center,
       );
-      expect(center.dx, closeTo(map.center.dx, 1));
-      expect(center.dy, closeTo(map.center.dy, 1));
-      await map.setOptions(offlineOptions(zoom: 6));
-      await map.waitForLatestFrame();
-      expect(map.controller.getCamera().zoom, closeTo(6, 1e-6));
+      expect(center.dx, closeTo(map.center.dx + 100, 1));
+      expect(
+        messages.map((message) => message.message),
+        contains(contains("isn't finite")),
+      );
     });
 
     testWidgets('fitting bounds fits them inside the padding', (tester) async {

@@ -126,7 +126,8 @@ class MapOptions {
   /// [GlobePanMode.turntable], which keeps the bearing.
   final GlobePanMode globePanMode;
 
-  /// How the camera projects the map onto the screen. Defaults to
+  /// How the camera draws heights: in perspective, or as a fixed shift on
+  /// the screen ([CameraProjection.oblique]). Defaults to
   /// [CameraProjection.perspective].
   final CameraProjection cameraProjection;
 
