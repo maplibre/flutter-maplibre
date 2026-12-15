@@ -8,7 +8,7 @@ import 'package:web/web.dart';
 /// The version of `@maplibre/native-ffi` and its runtime that maplibre_native is
 /// generated from. The binding follows the C API exactly, so the runtime must
 /// be this version.
-const nativeFfiVersion = '0.202612.3';
+const nativeFfiVersion = '0.202612.4';
 
 /// The CDN that serves npm packages.
 const _cdn = 'https://cdn.jsdelivr.net/npm';

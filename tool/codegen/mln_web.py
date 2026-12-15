@@ -239,7 +239,7 @@ print('records %d unions %d enums %d' % (len(records), len(unions), len(enums)))
 
 # --- Handles ----------------------------------------------------------------
 ops = (ffi_dir / 'lib/src/runtime/generated_operations.dart').read_text()
-handles = ['RuntimeHandle', 'MapHandle', 'ViewConverterHandle',
+handles = ['RuntimeHandle', 'MapHandle',
            'GestureRecognizerHandle']
 handle_types = set(handles) | {'AcquiredFrameHandle', 'GpuDeviceHandle'}
 manual = {'toString', 'create', 'acquireFrame'}

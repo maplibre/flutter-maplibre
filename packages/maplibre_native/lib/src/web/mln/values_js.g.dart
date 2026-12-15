@@ -78,6 +78,31 @@ AnimationOptions decodeAnimationOptions(JSAny? a) {
   );
 }
 
+JSObject encodeAxisDetent(AxisDetent v) => _object({
+  'spacing': v.spacing.toJS,
+  'offset': v.offset.toJS,
+  'width': v.width.toJS,
+  'strength': v.strength.toJS,
+  'snapTolerance': v.snapTolerance.toJS,
+  'snapDurationMs': v.snapDurationMs.toJS,
+});
+
+AxisDetent decodeAxisDetent(JSAny? a) {
+  final o = a! as JSObject;
+  return AxisDetent(
+    spacing: o.has('spacing') ? (o['spacing'] as JSNumber).toDartDouble : 0,
+    offset: o.has('offset') ? (o['offset'] as JSNumber).toDartDouble : 0,
+    width: o.has('width') ? (o['width'] as JSNumber).toDartDouble : 0,
+    strength: o.has('strength') ? (o['strength'] as JSNumber).toDartDouble : 0,
+    snapTolerance: o.has('snapTolerance')
+        ? (o['snapTolerance'] as JSNumber).toDartDouble
+        : 0,
+    snapDurationMs: o.has('snapDurationMs')
+        ? (o['snapDurationMs'] as JSNumber).toDartDouble
+        : 0,
+  );
+}
+
 JSObject encodeAxisElasticity(AxisElasticity v) => _object({
   'maxOverscroll': v.maxOverscroll.toJS,
   'resistance': v.resistance.toJS,
@@ -101,6 +126,56 @@ AxisElasticity decodeAxisElasticity(JSAny? a) {
   );
 }
 
+JSObject encodeAxisMomentum(AxisMomentum v) => _object({
+  'minSpeed': v.minSpeed.toJS,
+  'maxSpeed': v.maxSpeed.toJS,
+  'maxDistance': v.maxDistance.toJS,
+  'data': encodeAxisMomentumData(v.data),
+});
+
+AxisMomentum decodeAxisMomentum(JSAny? a) {
+  final o = a! as JSObject;
+  return AxisMomentum(
+    minSpeed: o.has('minSpeed') ? (o['minSpeed'] as JSNumber).toDartDouble : 0,
+    maxSpeed: o.has('maxSpeed') ? (o['maxSpeed'] as JSNumber).toDartDouble : 0,
+    maxDistance: o.has('maxDistance')
+        ? (o['maxDistance'] as JSNumber).toDartDouble
+        : 0,
+    data: decodeAxisMomentumData(o['data']),
+  );
+}
+
+JSObject encodeAxisNotch(AxisNotch v) => _object({
+  'spacing': v.spacing.toJS,
+  'offset': v.offset.toJS,
+  'kind': v.kind.toJS,
+});
+
+AxisNotch decodeAxisNotch(JSAny? a) {
+  final o = a! as JSObject;
+  return AxisNotch(
+    spacing: o.has('spacing') ? (o['spacing'] as JSNumber).toDartDouble : 0,
+    offset: o.has('offset') ? (o['offset'] as JSNumber).toDartDouble : 0,
+    kind: o.has('kind') ? _int(o['kind']) : 0,
+  );
+}
+
+JSObject encodeAxisNotches(AxisNotches v) => _object({
+  'notches': [for (final e in v.notches) encodeAxisNotch(e)].toJS,
+});
+
+AxisNotches decodeAxisNotches(JSAny? a) {
+  final o = a! as JSObject;
+  return AxisNotches(
+    notches: o.has('notches')
+        ? [
+            for (final e in (o['notches'] as JSArray<JSAny?>).toDart)
+              decodeAxisNotch(e),
+          ]
+        : const [],
+  );
+}
+
 JSObject encodeBearingLimitLockedBelow(BearingLimitLockedBelow v) =>
     _object({'minZoom': v.minZoom.toJS, 'bearing': v.bearing.toJS});
 
@@ -115,7 +190,7 @@ BearingLimitLockedBelow decodeBearingLimitLockedBelow(JSAny? a) {
 JSObject encodeCamera(Camera v) => _object({
   'center': encodeLatLng(v.center),
   'centerAltitude': v.centerAltitude.toJS,
-  'padding': encodeEdgeInsets(v.padding),
+  'focus': encodeFocus(v.focus),
   'zoom': v.zoom.toJS,
   'bearing': v.bearing.toJS,
   'pitch': v.pitch.toJS,
@@ -130,9 +205,7 @@ Camera decodeCamera(JSAny? a) {
     centerAltitude: o.has('centerAltitude')
         ? (o['centerAltitude'] as JSNumber).toDartDouble
         : 0,
-    padding: o.has('padding')
-        ? decodeEdgeInsets(o['padding'])
-        : const EdgeInsets(),
+    focus: o.has('focus') ? decodeFocus(o['focus']) : const Focus(),
     zoom: o.has('zoom') ? (o['zoom'] as JSNumber).toDartDouble : 0,
     bearing: o.has('bearing') ? (o['bearing'] as JSNumber).toDartDouble : 0,
     pitch: o.has('pitch') ? (o['pitch'] as JSNumber).toDartDouble : 0,
@@ -140,45 +213,6 @@ Camera decodeCamera(JSAny? a) {
     fieldOfView: o.has('fieldOfView')
         ? (o['fieldOfView'] as JSNumber).toDartDouble
         : 0,
-  );
-}
-
-JSObject encodeCameraBounds(CameraBounds v) => _object({
-  'bounds': encodeLatLngBounds(v.bounds),
-  'unbounded': v.unbounded.toJS,
-  'constrainMode': v.constrainMode.rawValue.toJS,
-  'minZoom': v.minZoom.toJS,
-  'maxZoom': v.maxZoom.toJS,
-  'minPitch': v.minPitch.toJS,
-  'maxPitch': encodePitchLimit(v.maxPitch),
-  'bearing': encodeBearingLimit(v.bearing),
-  'globePanMode': v.globePanMode.rawValue.toJS,
-  'elasticity': encodeCameraElasticity(v.elasticity),
-});
-
-CameraBounds decodeCameraBounds(JSAny? a) {
-  final o = a! as JSObject;
-  return CameraBounds(
-    bounds: o.has('bounds')
-        ? decodeLatLngBounds(o['bounds'])
-        : const LatLngBounds(),
-    unbounded: o.has('unbounded')
-        ? (o['unbounded'] as JSBoolean).toDart
-        : false,
-    constrainMode: o.has('constrainMode')
-        ? ConstrainMode.fromRawValue(_int(o['constrainMode']))
-        : const ConstrainMode.fromRawValue(0),
-    minZoom: o.has('minZoom') ? (o['minZoom'] as JSNumber).toDartDouble : 0,
-    maxZoom: o.has('maxZoom') ? (o['maxZoom'] as JSNumber).toDartDouble : 0,
-    minPitch: o.has('minPitch') ? (o['minPitch'] as JSNumber).toDartDouble : 0,
-    maxPitch: decodePitchLimit(o['maxPitch']),
-    bearing: decodeBearingLimit(o['bearing']),
-    globePanMode: o.has('globePanMode')
-        ? GlobePanMode.fromRawValue(_int(o['globePanMode']))
-        : const GlobePanMode.fromRawValue(0),
-    elasticity: o.has('elasticity')
-        ? decodeCameraElasticity(o['elasticity'])
-        : const CameraElasticity(),
   );
 }
 
@@ -202,6 +236,23 @@ CameraDelta decodeCameraDelta(JSAny? a) {
     animation: o.has('animation')
         ? decodeAnimationOptions(o['animation'])
         : const AnimationOptions(),
+  );
+}
+
+JSObject encodeCameraDetents(CameraDetents v) => _object({
+  'zoom': encodeAxisDetent(v.zoom),
+  'bearing': encodeAxisDetent(v.bearing),
+  'pitch': encodeAxisDetent(v.pitch),
+});
+
+CameraDetents decodeCameraDetents(JSAny? a) {
+  final o = a! as JSObject;
+  return CameraDetents(
+    zoom: o.has('zoom') ? decodeAxisDetent(o['zoom']) : const AxisDetent(),
+    bearing: o.has('bearing')
+        ? decodeAxisDetent(o['bearing'])
+        : const AxisDetent(),
+    pitch: o.has('pitch') ? decodeAxisDetent(o['pitch']) : const AxisDetent(),
   );
 }
 
@@ -246,7 +297,8 @@ CameraFitCoordinates decodeCameraFitCoordinates(JSAny? a) {
 
 JSObject encodeCameraFitOptions(CameraFitOptions v) => _object({
   'margin': v.margin == null ? null : encodeEdgeInsets(v.margin!),
-  'padding': v.padding == null ? null : encodeEdgeInsets(v.padding!),
+  'focus': v.focus == null ? null : encodeFocus(v.focus!),
+  'center': v.center == null ? null : encodeLatLng(v.center!),
   'bearing': v.bearing == null ? null : v.bearing!.toJS,
   'pitch': v.pitch == null ? null : v.pitch!.toJS,
   'maxZoom': v.maxZoom == null ? null : v.maxZoom!.toJS,
@@ -256,7 +308,8 @@ CameraFitOptions decodeCameraFitOptions(JSAny? a) {
   final o = a! as JSObject;
   return CameraFitOptions(
     margin: o.has('margin') ? decodeEdgeInsets(o['margin']) : null,
-    padding: o.has('padding') ? decodeEdgeInsets(o['padding']) : null,
+    focus: o.has('focus') ? decodeFocus(o['focus']) : null,
+    center: o.has('center') ? decodeLatLng(o['center']) : null,
     bearing: o.has('bearing') ? (o['bearing'] as JSNumber).toDartDouble : null,
     pitch: o.has('pitch') ? (o['pitch'] as JSNumber).toDartDouble : null,
     maxZoom: o.has('maxZoom') ? (o['maxZoom'] as JSNumber).toDartDouble : null,
@@ -284,10 +337,42 @@ CameraFitUpdate decodeCameraFitUpdate(JSAny? a) {
   );
 }
 
+JSObject encodeCameraMomentum(CameraMomentum v) => _object({
+  'pan': encodeAxisMomentum(v.pan),
+  'zoom': encodeAxisMomentum(v.zoom),
+  'bearing': encodeAxisMomentum(v.bearing),
+  'pitch': encodeAxisMomentum(v.pitch),
+});
+
+CameraMomentum decodeCameraMomentum(JSAny? a) {
+  final o = a! as JSObject;
+  return CameraMomentum(
+    pan: decodeAxisMomentum(o['pan']),
+    zoom: decodeAxisMomentum(o['zoom']),
+    bearing: decodeAxisMomentum(o['bearing']),
+    pitch: decodeAxisMomentum(o['pitch']),
+  );
+}
+
+JSObject encodeCameraNotches(CameraNotches v) => _object({
+  'zoom': encodeAxisNotches(v.zoom),
+  'bearing': encodeAxisNotches(v.bearing),
+  'pitch': encodeAxisNotches(v.pitch),
+});
+
+CameraNotches decodeCameraNotches(JSAny? a) {
+  final o = a! as JSObject;
+  return CameraNotches(
+    zoom: decodeAxisNotches(o['zoom']),
+    bearing: decodeAxisNotches(o['bearing']),
+    pitch: decodeAxisNotches(o['pitch']),
+  );
+}
+
 JSObject encodeCameraOptions(CameraOptions v) => _object({
   'center': v.center == null ? null : encodeLatLng(v.center!),
   'centerAltitude': v.centerAltitude == null ? null : v.centerAltitude!.toJS,
-  'padding': v.padding == null ? null : encodeEdgeInsets(v.padding!),
+  'focus': v.focus == null ? null : encodeFocus(v.focus!),
   'anchor': v.anchor == null ? null : encodeScreenPoint(v.anchor!),
   'zoom': v.zoom == null ? null : v.zoom!.toJS,
   'bearing': v.bearing == null ? null : v.bearing!.toJS,
@@ -303,7 +388,7 @@ CameraOptions decodeCameraOptions(JSAny? a) {
     centerAltitude: o.has('centerAltitude')
         ? (o['centerAltitude'] as JSNumber).toDartDouble
         : null,
-    padding: o.has('padding') ? decodeEdgeInsets(o['padding']) : null,
+    focus: o.has('focus') ? decodeFocus(o['focus']) : null,
     anchor: o.has('anchor') ? decodeScreenPoint(o['anchor']) : null,
     zoom: o.has('zoom') ? (o['zoom'] as JSNumber).toDartDouble : null,
     bearing: o.has('bearing') ? (o['bearing'] as JSNumber).toDartDouble : null,
@@ -325,6 +410,53 @@ CameraQueryResult decodeCameraQueryResult(JSAny? a) {
   return CameraQueryResult(
     generation: o.has('generation') ? _int(o['generation']) : 0,
     camera: o.has('camera') ? decodeCamera(o['camera']) : const Camera(),
+  );
+}
+
+JSObject encodeCameraSettings(CameraSettings v) => _object({
+  'bounds': encodeLatLngBounds(v.bounds),
+  'unbounded': v.unbounded.toJS,
+  'constrainMode': v.constrainMode.rawValue.toJS,
+  'minZoom': v.minZoom.toJS,
+  'maxZoom': v.maxZoom.toJS,
+  'minPitch': v.minPitch.toJS,
+  'maxPitch': encodePitchLimit(v.maxPitch),
+  'bearing': encodeBearingLimit(v.bearing),
+  'globePanMode': v.globePanMode.rawValue.toJS,
+  'elasticity': encodeCameraElasticity(v.elasticity),
+  'detents': encodeCameraDetents(v.detents),
+  'notches': encodeCameraNotches(v.notches),
+  'momentum': encodeCameraMomentum(v.momentum),
+});
+
+CameraSettings decodeCameraSettings(JSAny? a) {
+  final o = a! as JSObject;
+  return CameraSettings(
+    bounds: o.has('bounds')
+        ? decodeLatLngBounds(o['bounds'])
+        : const LatLngBounds(),
+    unbounded: o.has('unbounded')
+        ? (o['unbounded'] as JSBoolean).toDart
+        : false,
+    constrainMode: o.has('constrainMode')
+        ? ConstrainMode.fromRawValue(_int(o['constrainMode']))
+        : const ConstrainMode.fromRawValue(0),
+    minZoom: o.has('minZoom') ? (o['minZoom'] as JSNumber).toDartDouble : 0,
+    maxZoom: o.has('maxZoom') ? (o['maxZoom'] as JSNumber).toDartDouble : 0,
+    minPitch: o.has('minPitch') ? (o['minPitch'] as JSNumber).toDartDouble : 0,
+    maxPitch: decodePitchLimit(o['maxPitch']),
+    bearing: decodeBearingLimit(o['bearing']),
+    globePanMode: o.has('globePanMode')
+        ? GlobePanMode.fromRawValue(_int(o['globePanMode']))
+        : const GlobePanMode.fromRawValue(0),
+    elasticity: o.has('elasticity')
+        ? decodeCameraElasticity(o['elasticity'])
+        : const CameraElasticity(),
+    detents: o.has('detents')
+        ? decodeCameraDetents(o['detents'])
+        : const CameraDetents(),
+    notches: decodeCameraNotches(o['notches']),
+    momentum: decodeCameraMomentum(o['momentum']),
   );
 }
 
@@ -649,6 +781,16 @@ FeatureStateSelector decodeFeatureStateSelector(JSAny? a) {
   );
 }
 
+JSObject encodeFocus(Focus v) => _object({'x': v.x.toJS, 'y': v.y.toJS});
+
+Focus decodeFocus(JSAny? a) {
+  final o = a! as JSObject;
+  return Focus(
+    x: o.has('x') ? (o['x'] as JSNumber).toDartDouble : 0,
+    y: o.has('y') ? (o['y'] as JSNumber).toDartDouble : 0,
+  );
+}
+
 JSObject encodeFrameDemand(FrameDemand v) =>
     _object({'flags': v.flags.rawValue.toJS, 'token': _big(v.token)});
 
@@ -737,53 +879,36 @@ FreeCameraOptions decodeFreeCameraOptions(JSAny? a) {
 }
 
 JSObject encodeGestureAxes(GestureAxes v) => _object({
-  'pan': encodeGesturePanOptions(v.pan),
-  'zoom': encodeGestureAxisOptions(v.zoom),
-  'bearing': encodeGestureAxisOptions(v.bearing),
-  'pitch': encodeGestureAxisOptions(v.pitch),
+  'pan': v.pan == null ? null : v.pan!.toJS,
+  'zoom': v.zoom == null ? null : v.zoom!.toJS,
+  'bearing': v.bearing == null ? null : v.bearing!.toJS,
+  'pitch': v.pitch == null ? null : v.pitch!.toJS,
 });
 
 GestureAxes decodeGestureAxes(JSAny? a) {
   final o = a! as JSObject;
   return GestureAxes(
-    pan: o.has('pan')
-        ? decodeGesturePanOptions(o['pan'])
-        : const GesturePanOptions(),
-    zoom: o.has('zoom') ? decodeGestureAxisOptions(o['zoom']) : null,
-    bearing: o.has('bearing') ? decodeGestureAxisOptions(o['bearing']) : null,
-    pitch: o.has('pitch') ? decodeGestureAxisOptions(o['pitch']) : null,
+    pan: o.has('pan') ? (o['pan'] as JSBoolean).toDart : null,
+    zoom: o.has('zoom') ? (o['zoom'] as JSBoolean).toDart : null,
+    bearing: o.has('bearing') ? (o['bearing'] as JSBoolean).toDart : null,
+    pitch: o.has('pitch') ? (o['pitch'] as JSBoolean).toDart : null,
   );
 }
 
-JSObject encodeGestureAxisOptions(GestureAxisOptions v) => _object({
-  'enabled': v.enabled == null ? null : v.enabled!.toJS,
-  'glides': v.glides == null ? null : v.glides!.toJS,
-  'momentum': v.momentum == null ? null : encodeMomentumDecay(v.momentum!),
-  'snaps': v.snaps == null ? null : v.snaps!.toJS,
-  'snap': v.snap == null ? null : encodeMomentumSnap(v.snap!),
-  'notches': v.notches == null
-      ? null
-      : [for (final e in v.notches!) encodeGestureNotch(e)].toJS,
-  'detents': v.detents == null ? null : v.detents!.toJS,
-  'detent': v.detent == null ? null : encodeGestureDetent(v.detent!),
+JSObject encodeGestureAxesSettings(GestureAxesSettings v) => _object({
+  'pan': v.pan.toJS,
+  'zoom': v.zoom.toJS,
+  'bearing': v.bearing.toJS,
+  'pitch': v.pitch.toJS,
 });
 
-GestureAxisOptions decodeGestureAxisOptions(JSAny? a) {
+GestureAxesSettings decodeGestureAxesSettings(JSAny? a) {
   final o = a! as JSObject;
-  return GestureAxisOptions(
-    enabled: o.has('enabled') ? (o['enabled'] as JSBoolean).toDart : null,
-    glides: o.has('glides') ? (o['glides'] as JSBoolean).toDart : null,
-    momentum: o.has('momentum') ? decodeMomentumDecay(o['momentum']) : null,
-    snaps: o.has('snaps') ? (o['snaps'] as JSBoolean).toDart : null,
-    snap: o.has('snap') ? decodeMomentumSnap(o['snap']) : null,
-    notches: o.has('notches')
-        ? [
-            for (final e in (o['notches'] as JSArray<JSAny?>).toDart)
-              decodeGestureNotch(e),
-          ]
-        : null,
-    detents: o.has('detents') ? (o['detents'] as JSBoolean).toDart : null,
-    detent: o.has('detent') ? decodeGestureDetent(o['detent']) : null,
+  return GestureAxesSettings(
+    pan: o.has('pan') ? (o['pan'] as JSBoolean).toDart : false,
+    zoom: o.has('zoom') ? (o['zoom'] as JSBoolean).toDart : false,
+    bearing: o.has('bearing') ? (o['bearing'] as JSBoolean).toDart : false,
+    pitch: o.has('pitch') ? (o['pitch'] as JSBoolean).toDart : false,
   );
 }
 
@@ -824,6 +949,43 @@ GestureBehaviorOptions decodeGestureBehaviorOptions(JSAny? a) {
   );
 }
 
+JSObject encodeGestureBehaviorSettings(GestureBehaviorSettings v) => _object({
+  'drag': encodeGestureDragSettings(v.drag),
+  'pinch': encodeGesturePinchSettings(v.pinch),
+  'tapDrag': encodeGestureTapDragSettings(v.tapDrag),
+  'doubleTap': encodeGestureTapZoomSettings(v.doubleTap),
+  'twoFingerTap': encodeGestureTapZoomSettings(v.twoFingerTap),
+  'boxZoom': encodeGestureBoxZoomSettings(v.boxZoom),
+  'deltas': encodeGestureDeltaSettings(v.deltas),
+});
+
+GestureBehaviorSettings decodeGestureBehaviorSettings(JSAny? a) {
+  final o = a! as JSObject;
+  return GestureBehaviorSettings(
+    drag: o.has('drag')
+        ? decodeGestureDragSettings(o['drag'])
+        : const GestureDragSettings(),
+    pinch: o.has('pinch')
+        ? decodeGesturePinchSettings(o['pinch'])
+        : const GesturePinchSettings(),
+    tapDrag: o.has('tapDrag')
+        ? decodeGestureTapDragSettings(o['tapDrag'])
+        : const GestureTapDragSettings(),
+    doubleTap: o.has('doubleTap')
+        ? decodeGestureTapZoomSettings(o['doubleTap'])
+        : const GestureTapZoomSettings(),
+    twoFingerTap: o.has('twoFingerTap')
+        ? decodeGestureTapZoomSettings(o['twoFingerTap'])
+        : const GestureTapZoomSettings(),
+    boxZoom: o.has('boxZoom')
+        ? decodeGestureBoxZoomSettings(o['boxZoom'])
+        : const GestureBoxZoomSettings(),
+    deltas: o.has('deltas')
+        ? decodeGestureDeltaSettings(o['deltas'])
+        : const GestureDeltaSettings(),
+  );
+}
+
 JSObject encodeGestureBoxZoomOptions(GestureBoxZoomOptions v) => _object({
   'enabled': v.enabled == null ? null : v.enabled!.toJS,
   'durationMs': v.durationMs == null ? null : v.durationMs!.toJS,
@@ -836,6 +998,19 @@ GestureBoxZoomOptions decodeGestureBoxZoomOptions(JSAny? a) {
     durationMs: o.has('durationMs')
         ? (o['durationMs'] as JSNumber).toDartDouble
         : null,
+  );
+}
+
+JSObject encodeGestureBoxZoomSettings(GestureBoxZoomSettings v) =>
+    _object({'enabled': v.enabled.toJS, 'durationMs': v.durationMs.toJS});
+
+GestureBoxZoomSettings decodeGestureBoxZoomSettings(JSAny? a) {
+  final o = a! as JSObject;
+  return GestureBoxZoomSettings(
+    enabled: o.has('enabled') ? (o['enabled'] as JSBoolean).toDart : false,
+    durationMs: o.has('durationMs')
+        ? (o['durationMs'] as JSNumber).toDartDouble
+        : 0,
   );
 }
 
@@ -908,22 +1083,22 @@ GestureDeltaOptions decodeGestureDeltaOptions(JSAny? a) {
   );
 }
 
-JSObject encodeGestureDetent(GestureDetent v) => _object({
-  'spacing': v.spacing == null ? null : v.spacing!.toJS,
-  'offset': v.offset == null ? null : v.offset!.toJS,
-  'width': v.width == null ? null : v.width!.toJS,
-  'strength': v.strength == null ? null : v.strength!.toJS,
+JSObject encodeGestureDeltaSettings(GestureDeltaSettings v) => _object({
+  'stepDurationMs': v.stepDurationMs.toJS,
+  'maxStepZoom': v.maxStepZoom.toJS,
+  'idleMs': v.idleMs.toJS,
 });
 
-GestureDetent decodeGestureDetent(JSAny? a) {
+GestureDeltaSettings decodeGestureDeltaSettings(JSAny? a) {
   final o = a! as JSObject;
-  return GestureDetent(
-    spacing: o.has('spacing') ? (o['spacing'] as JSNumber).toDartDouble : null,
-    offset: o.has('offset') ? (o['offset'] as JSNumber).toDartDouble : null,
-    width: o.has('width') ? (o['width'] as JSNumber).toDartDouble : null,
-    strength: o.has('strength')
-        ? (o['strength'] as JSNumber).toDartDouble
-        : null,
+  return GestureDeltaSettings(
+    stepDurationMs: o.has('stepDurationMs')
+        ? (o['stepDurationMs'] as JSNumber).toDartDouble
+        : 0,
+    maxStepZoom: o.has('maxStepZoom')
+        ? (o['maxStepZoom'] as JSNumber).toDartDouble
+        : 0,
+    idleMs: o.has('idleMs') ? (o['idleMs'] as JSNumber).toDartDouble : 0,
   );
 }
 
@@ -986,6 +1161,29 @@ GestureDragPending decodeGestureDragPending(JSAny? a) {
   );
 }
 
+JSObject encodeGestureDragSettings(GestureDragSettings v) => _object({
+  'pan': v.pan.toJS,
+  'rotateBearingPerPx': v.rotateBearingPerPx.toJS,
+  'rotatePitchPerPx': v.rotatePitchPerPx.toJS,
+  'rotateAnchor': v.rotateAnchor.rawValue.toJS,
+});
+
+GestureDragSettings decodeGestureDragSettings(JSAny? a) {
+  final o = a! as JSObject;
+  return GestureDragSettings(
+    pan: o.has('pan') ? (o['pan'] as JSBoolean).toDart : false,
+    rotateBearingPerPx: o.has('rotateBearingPerPx')
+        ? (o['rotateBearingPerPx'] as JSNumber).toDartDouble
+        : 0,
+    rotatePitchPerPx: o.has('rotatePitchPerPx')
+        ? (o['rotatePitchPerPx'] as JSNumber).toDartDouble
+        : 0,
+    rotateAnchor: o.has('rotateAnchor')
+        ? GestureAnchor.fromRawValue(_int(o['rotateAnchor']))
+        : const GestureAnchor.fromRawValue(0),
+  );
+}
+
 JSObject encodeGestureFling(GestureFling v) => _object({
   'hasAnchor': v.hasAnchor.toJS,
   'anchor': encodeScreenPoint(v.anchor),
@@ -1008,6 +1206,47 @@ GestureFling decodeGestureFling(JSAny? a) {
     zoom: o.has('zoom') ? (o['zoom'] as JSNumber).toDartDouble : 0,
     bearing: o.has('bearing') ? (o['bearing'] as JSNumber).toDartDouble : 0,
     pitch: o.has('pitch') ? (o['pitch'] as JSNumber).toDartDouble : 0,
+  );
+}
+
+JSObject encodeGestureMetricSettings(GestureMetricSettings v) => _object({
+  'touchSlop': v.touchSlop.toJS,
+  'pointerSlop': v.pointerSlop.toJS,
+  'doubleTapSlop': v.doubleTapSlop.toJS,
+  'doubleTapIntervalMs': v.doubleTapIntervalMs.toJS,
+  'longPressMs': v.longPressMs.toJS,
+  'pinchZoomThreshold': v.pinchZoomThreshold.toJS,
+  'pinchRotateThreshold': v.pinchRotateThreshold.toJS,
+  'pinchPitchSlop': v.pinchPitchSlop.toJS,
+});
+
+GestureMetricSettings decodeGestureMetricSettings(JSAny? a) {
+  final o = a! as JSObject;
+  return GestureMetricSettings(
+    touchSlop: o.has('touchSlop')
+        ? (o['touchSlop'] as JSNumber).toDartDouble
+        : 0,
+    pointerSlop: o.has('pointerSlop')
+        ? (o['pointerSlop'] as JSNumber).toDartDouble
+        : 0,
+    doubleTapSlop: o.has('doubleTapSlop')
+        ? (o['doubleTapSlop'] as JSNumber).toDartDouble
+        : 0,
+    doubleTapIntervalMs: o.has('doubleTapIntervalMs')
+        ? (o['doubleTapIntervalMs'] as JSNumber).toDartDouble
+        : 0,
+    longPressMs: o.has('longPressMs')
+        ? (o['longPressMs'] as JSNumber).toDartDouble
+        : 0,
+    pinchZoomThreshold: o.has('pinchZoomThreshold')
+        ? (o['pinchZoomThreshold'] as JSNumber).toDartDouble
+        : 0,
+    pinchRotateThreshold: o.has('pinchRotateThreshold')
+        ? (o['pinchRotateThreshold'] as JSNumber).toDartDouble
+        : 0,
+    pinchPitchSlop: o.has('pinchPitchSlop')
+        ? (o['pinchPitchSlop'] as JSNumber).toDartDouble
+        : 0,
   );
 }
 
@@ -1058,42 +1297,6 @@ GestureMetrics decodeGestureMetrics(JSAny? a) {
   );
 }
 
-JSObject encodeGestureNotch(GestureNotch v) => _object({
-  'spacing': v.spacing.toJS,
-  'offset': v.offset.toJS,
-  'kind': v.kind.toJS,
-});
-
-GestureNotch decodeGestureNotch(JSAny? a) {
-  final o = a! as JSObject;
-  return GestureNotch(
-    spacing: o.has('spacing') ? (o['spacing'] as JSNumber).toDartDouble : 0,
-    offset: o.has('offset') ? (o['offset'] as JSNumber).toDartDouble : 0,
-    kind: o.has('kind') ? _int(o['kind']) : 0,
-  );
-}
-
-JSObject encodeGestureNotchEvent(GestureNotchEvent v) => _object({
-  'axis': v.axis.rawValue.toJS,
-  'kind': v.kind.toJS,
-  'value': v.value.toJS,
-  'source': v.source.rawValue.toJS,
-});
-
-GestureNotchEvent decodeGestureNotchEvent(JSAny? a) {
-  final o = a! as JSObject;
-  return GestureNotchEvent(
-    axis: o.has('axis')
-        ? GestureAxis.fromRawValue(_int(o['axis']))
-        : const GestureAxis.fromRawValue(0),
-    kind: o.has('kind') ? _int(o['kind']) : 0,
-    value: o.has('value') ? (o['value'] as JSNumber).toDartDouble : 0,
-    source: o.has('source')
-        ? GestureNotchSource.fromRawValue(_int(o['source']))
-        : const GestureNotchSource.fromRawValue(0),
-  );
-}
-
 JSObject encodeGestureOptions(GestureOptions v) => _object({
   'axes': encodeGestureAxes(v.axes),
   'gestures': encodeGestureBehaviorOptions(v.gestures),
@@ -1103,28 +1306,13 @@ JSObject encodeGestureOptions(GestureOptions v) => _object({
 GestureOptions decodeGestureOptions(JSAny? a) {
   final o = a! as JSObject;
   return GestureOptions(
-    axes: o.has('axes') ? decodeGestureAxes(o['axes']) : null,
+    axes: o.has('axes') ? decodeGestureAxes(o['axes']) : const GestureAxes(),
     gestures: o.has('gestures')
         ? decodeGestureBehaviorOptions(o['gestures'])
         : const GestureBehaviorOptions(),
     metrics: o.has('metrics')
         ? decodeGestureMetrics(o['metrics'])
         : const GestureMetrics(),
-  );
-}
-
-JSObject encodeGesturePanOptions(GesturePanOptions v) => _object({
-  'enabled': v.enabled == null ? null : v.enabled!.toJS,
-  'glides': v.glides == null ? null : v.glides!.toJS,
-  'momentum': v.momentum == null ? null : encodeMomentumDecay(v.momentum!),
-});
-
-GesturePanOptions decodeGesturePanOptions(JSAny? a) {
-  final o = a! as JSObject;
-  return GesturePanOptions(
-    enabled: o.has('enabled') ? (o['enabled'] as JSBoolean).toDart : null,
-    glides: o.has('glides') ? (o['glides'] as JSBoolean).toDart : null,
-    momentum: o.has('momentum') ? decodeMomentumDecay(o['momentum']) : null,
   );
 }
 
@@ -1160,6 +1348,39 @@ GesturePinchOptions decodeGesturePinchOptions(JSAny? a) {
     pitchPerPx: o.has('pitchPerPx')
         ? (o['pitchPerPx'] as JSNumber).toDartDouble
         : null,
+  );
+}
+
+JSObject encodeGesturePinchSettings(GesturePinchSettings v) => _object({
+  'pan': v.pan.toJS,
+  'zoom': v.zoom.toJS,
+  'rotate': v.rotate.toJS,
+  'pitch': v.pitch.toJS,
+  'rotateDuringZoom': v.rotateDuringZoom.toJS,
+  'zoomAnchor': v.zoomAnchor.rawValue.toJS,
+  'rotateAnchor': v.rotateAnchor.rawValue.toJS,
+  'pitchPerPx': v.pitchPerPx.toJS,
+});
+
+GesturePinchSettings decodeGesturePinchSettings(JSAny? a) {
+  final o = a! as JSObject;
+  return GesturePinchSettings(
+    pan: o.has('pan') ? (o['pan'] as JSBoolean).toDart : false,
+    zoom: o.has('zoom') ? (o['zoom'] as JSBoolean).toDart : false,
+    rotate: o.has('rotate') ? (o['rotate'] as JSBoolean).toDart : false,
+    pitch: o.has('pitch') ? (o['pitch'] as JSBoolean).toDart : false,
+    rotateDuringZoom: o.has('rotateDuringZoom')
+        ? (o['rotateDuringZoom'] as JSBoolean).toDart
+        : false,
+    zoomAnchor: o.has('zoomAnchor')
+        ? GestureAnchor.fromRawValue(_int(o['zoomAnchor']))
+        : const GestureAnchor.fromRawValue(0),
+    rotateAnchor: o.has('rotateAnchor')
+        ? GestureAnchor.fromRawValue(_int(o['rotateAnchor']))
+        : const GestureAnchor.fromRawValue(0),
+    pitchPerPx: o.has('pitchPerPx')
+        ? (o['pitchPerPx'] as JSNumber).toDartDouble
+        : 0,
   );
 }
 
@@ -1241,6 +1462,27 @@ GestureResult decodeGestureResult(JSAny? a) {
   );
 }
 
+JSObject encodeGestureSettings(GestureSettings v) => _object({
+  'axes': encodeGestureAxesSettings(v.axes),
+  'gestures': encodeGestureBehaviorSettings(v.gestures),
+  'metrics': encodeGestureMetricSettings(v.metrics),
+});
+
+GestureSettings decodeGestureSettings(JSAny? a) {
+  final o = a! as JSObject;
+  return GestureSettings(
+    axes: o.has('axes')
+        ? decodeGestureAxesSettings(o['axes'])
+        : const GestureAxesSettings(),
+    gestures: o.has('gestures')
+        ? decodeGestureBehaviorSettings(o['gestures'])
+        : const GestureBehaviorSettings(),
+    metrics: o.has('metrics')
+        ? decodeGestureMetricSettings(o['metrics'])
+        : const GestureMetricSettings(),
+  );
+}
+
 JSObject encodeGestureTap(GestureTap v) =>
     _object({'id': v.id.toJS, 'position': encodeScreenPoint(v.position)});
 
@@ -1273,6 +1515,25 @@ GestureTapDragOptions decodeGestureTapDragOptions(JSAny? a) {
   );
 }
 
+JSObject encodeGestureTapDragSettings(GestureTapDragSettings v) => _object({
+  'enabled': v.enabled.toJS,
+  'zoomPerPx': v.zoomPerPx.toJS,
+  'anchor': v.anchor.rawValue.toJS,
+});
+
+GestureTapDragSettings decodeGestureTapDragSettings(JSAny? a) {
+  final o = a! as JSObject;
+  return GestureTapDragSettings(
+    enabled: o.has('enabled') ? (o['enabled'] as JSBoolean).toDart : false,
+    zoomPerPx: o.has('zoomPerPx')
+        ? (o['zoomPerPx'] as JSNumber).toDartDouble
+        : 0,
+    anchor: o.has('anchor')
+        ? GestureAnchor.fromRawValue(_int(o['anchor']))
+        : const GestureAnchor.fromRawValue(0),
+  );
+}
+
 JSObject encodeGestureTapZoomOptions(GestureTapZoomOptions v) => _object({
   'enabled': v.enabled == null ? null : v.enabled!.toJS,
   'zoomLevels': v.zoomLevels == null ? null : v.zoomLevels!.toJS,
@@ -1289,6 +1550,25 @@ GestureTapZoomOptions decodeGestureTapZoomOptions(JSAny? a) {
     anchor: o.has('anchor')
         ? GestureAnchor.fromRawValue(_int(o['anchor']))
         : null,
+  );
+}
+
+JSObject encodeGestureTapZoomSettings(GestureTapZoomSettings v) => _object({
+  'enabled': v.enabled.toJS,
+  'zoomLevels': v.zoomLevels.toJS,
+  'anchor': v.anchor.rawValue.toJS,
+});
+
+GestureTapZoomSettings decodeGestureTapZoomSettings(JSAny? a) {
+  final o = a! as JSObject;
+  return GestureTapZoomSettings(
+    enabled: o.has('enabled') ? (o['enabled'] as JSBoolean).toDart : false,
+    zoomLevels: o.has('zoomLevels')
+        ? (o['zoomLevels'] as JSNumber).toDartDouble
+        : 0,
+    anchor: o.has('anchor')
+        ? GestureAnchor.fromRawValue(_int(o['anchor']))
+        : const GestureAnchor.fromRawValue(0),
   );
 }
 
@@ -1594,6 +1874,8 @@ MapCreateOptions decodeMapCreateOptions(JSAny? a) {
 }
 
 JSObject encodeMapOptions(MapOptions v) => _object({
+  'padding': v.padding == null ? null : encodeEdgeInsets(v.padding!),
+  'paddingKeep': v.paddingKeep == null ? null : v.paddingKeep!.rawValue.toJS,
   'northOrientation': v.northOrientation == null
       ? null
       : v.northOrientation!.rawValue.toJS,
@@ -1638,12 +1920,19 @@ JSObject encodeMapOptions(MapOptions v) => _object({
   'elasticity': v.elasticity == null
       ? null
       : encodeCameraElasticity(v.elasticity!),
+  'detents': v.detents == null ? null : encodeCameraDetents(v.detents!),
+  'notches': v.notches == null ? null : encodeCameraNotches(v.notches!),
+  'momentum': v.momentum == null ? null : encodeCameraMomentum(v.momentum!),
   'unbounded': v.unbounded.toJS,
 });
 
 MapOptions decodeMapOptions(JSAny? a) {
   final o = a! as JSObject;
   return MapOptions(
+    padding: o.has('padding') ? decodeEdgeInsets(o['padding']) : null,
+    paddingKeep: o.has('paddingKeep')
+        ? PaddingKeep.fromRawValue(_int(o['paddingKeep']))
+        : null,
     northOrientation: o.has('northOrientation')
         ? NorthOrientation.fromRawValue(_int(o['northOrientation']))
         : null,
@@ -1696,6 +1985,9 @@ MapOptions decodeMapOptions(JSAny? a) {
     elasticity: o.has('elasticity')
         ? decodeCameraElasticity(o['elasticity'])
         : null,
+    detents: o.has('detents') ? decodeCameraDetents(o['detents']) : null,
+    notches: o.has('notches') ? decodeCameraNotches(o['notches']) : null,
+    momentum: o.has('momentum') ? decodeCameraMomentum(o['momentum']) : null,
     unbounded: o.has('unbounded')
         ? (o['unbounded'] as JSBoolean).toDart
         : false,
@@ -1710,7 +2002,7 @@ JSObject encodeMapSnapshot(MapSnapshot v) => _object({
   'eventMask': _big(v.eventMask.rawValue),
   'latestRenderUpdateGeneration': _big(v.latestRenderUpdateGeneration),
   'tile': encodeMapTileSettings(v.tile),
-  'bounds': encodeCameraBounds(v.bounds),
+  'cameraSettings': encodeCameraSettings(v.cameraSettings),
   'freeCamera': encodeFreeCamera(v.freeCamera),
   'view': encodeMapView(v.view),
   'globeRendering': v.globeRendering.toJS,
@@ -1740,7 +2032,7 @@ MapSnapshot decodeMapSnapshot(JSAny? a) {
     tile: o.has('tile')
         ? decodeMapTileSettings(o['tile'])
         : const MapTileSettings(),
-    bounds: decodeCameraBounds(o['bounds']),
+    cameraSettings: decodeCameraSettings(o['cameraSettings']),
     freeCamera: o.has('freeCamera')
         ? decodeFreeCamera(o['freeCamera'])
         : const FreeCamera(),
@@ -1815,6 +2107,7 @@ MapView decodeMapView(JSAny? a) {
 }
 
 JSObject encodeMapViewport(MapViewport v) => _object({
+  'padding': encodeEdgeInsets(v.padding),
   'northOrientation': v.northOrientation.rawValue.toJS,
   'frustumOffset': encodeEdgeInsets(v.frustumOffset),
   'centerClampedToGround': v.centerClampedToGround.toJS,
@@ -1824,6 +2117,9 @@ JSObject encodeMapViewport(MapViewport v) => _object({
 MapViewport decodeMapViewport(JSAny? a) {
   final o = a! as JSObject;
   return MapViewport(
+    padding: o.has('padding')
+        ? decodeEdgeInsets(o['padding'])
+        : const EdgeInsets(),
     northOrientation: o.has('northOrientation')
         ? NorthOrientation.fromRawValue(_int(o['northOrientation']))
         : const NorthOrientation.fromRawValue(0),
@@ -1937,73 +2233,43 @@ MetalTextureFrame decodeMetalTextureFrame(JSAny? a) {
   );
 }
 
-JSObject encodeMomentumDecay(MomentumDecay v) => _object({
-  'model': v.model == null ? null : v.model!.rawValue.toJS,
-  'halfLifeMs': v.halfLifeMs == null ? null : v.halfLifeMs!.toJS,
-  'stopSpeed': v.stopSpeed == null ? null : v.stopSpeed!.toJS,
-  'referenceSpeed': v.referenceSpeed == null ? null : v.referenceSpeed!.toJS,
-  'durationMs': v.durationMs == null ? null : v.durationMs!.toJS,
-  'durationExponent': v.durationExponent == null
-      ? null
-      : v.durationExponent!.toJS,
-  'easing': v.easing == null ? null : encodeUnitBezier(v.easing!),
-  'minSpeed': v.minSpeed == null ? null : v.minSpeed!.toJS,
-  'maxSpeed': v.maxSpeed == null ? null : v.maxSpeed!.toJS,
-  'maxDistance': v.maxDistance == null ? null : v.maxDistance!.toJS,
+JSObject encodeMomentumCurve(MomentumCurve v) => _object({
+  'referenceSpeed': v.referenceSpeed.toJS,
+  'durationMs': v.durationMs.toJS,
+  'durationExponent': v.durationExponent.toJS,
+  'easing': encodeUnitBezier(v.easing),
 });
 
-MomentumDecay decodeMomentumDecay(JSAny? a) {
+MomentumCurve decodeMomentumCurve(JSAny? a) {
   final o = a! as JSObject;
-  return MomentumDecay(
-    model: o.has('model')
-        ? MomentumDecayModel.fromRawValue(_int(o['model']))
-        : null,
-    halfLifeMs: o.has('halfLifeMs')
-        ? (o['halfLifeMs'] as JSNumber).toDartDouble
-        : null,
-    stopSpeed: o.has('stopSpeed')
-        ? (o['stopSpeed'] as JSNumber).toDartDouble
-        : null,
+  return MomentumCurve(
     referenceSpeed: o.has('referenceSpeed')
         ? (o['referenceSpeed'] as JSNumber).toDartDouble
-        : null,
+        : 0,
     durationMs: o.has('durationMs')
         ? (o['durationMs'] as JSNumber).toDartDouble
-        : null,
+        : 0,
     durationExponent: o.has('durationExponent')
         ? (o['durationExponent'] as JSNumber).toDartDouble
-        : null,
-    easing: o.has('easing') ? decodeUnitBezier(o['easing']) : null,
-    minSpeed: o.has('minSpeed')
-        ? (o['minSpeed'] as JSNumber).toDartDouble
-        : null,
-    maxSpeed: o.has('maxSpeed')
-        ? (o['maxSpeed'] as JSNumber).toDartDouble
-        : null,
-    maxDistance: o.has('maxDistance')
-        ? (o['maxDistance'] as JSNumber).toDartDouble
-        : null,
+        : 0,
+    easing: o.has('easing')
+        ? decodeUnitBezier(o['easing'])
+        : const UnitBezier(),
   );
 }
 
-JSObject encodeMomentumSnap(MomentumSnap v) => _object({
-  'spacing': v.spacing == null ? null : v.spacing!.toJS,
-  'offset': v.offset == null ? null : v.offset!.toJS,
-  'tolerance': v.tolerance == null ? null : v.tolerance!.toJS,
-  'durationMs': v.durationMs == null ? null : v.durationMs!.toJS,
-});
+JSObject encodeMomentumFriction(MomentumFriction v) =>
+    _object({'halfLifeMs': v.halfLifeMs.toJS, 'stopSpeed': v.stopSpeed.toJS});
 
-MomentumSnap decodeMomentumSnap(JSAny? a) {
+MomentumFriction decodeMomentumFriction(JSAny? a) {
   final o = a! as JSObject;
-  return MomentumSnap(
-    spacing: o.has('spacing') ? (o['spacing'] as JSNumber).toDartDouble : null,
-    offset: o.has('offset') ? (o['offset'] as JSNumber).toDartDouble : null,
-    tolerance: o.has('tolerance')
-        ? (o['tolerance'] as JSNumber).toDartDouble
-        : null,
-    durationMs: o.has('durationMs')
-        ? (o['durationMs'] as JSNumber).toDartDouble
-        : null,
+  return MomentumFriction(
+    halfLifeMs: o.has('halfLifeMs')
+        ? (o['halfLifeMs'] as JSNumber).toDartDouble
+        : 0,
+    stopSpeed: o.has('stopSpeed')
+        ? (o['stopSpeed'] as JSNumber).toDartDouble
+        : 0,
   );
 }
 
@@ -2978,6 +3244,27 @@ RuntimeEventCameraChange decodeRuntimeEventCameraChange(JSAny? a) {
   );
 }
 
+JSObject encodeRuntimeEventCameraNotch(RuntimeEventCameraNotch v) => _object({
+  'axis': v.axis.rawValue.toJS,
+  'value': v.value.toJS,
+  'kind': v.kind.toJS,
+  'source': v.source.rawValue.toJS,
+});
+
+RuntimeEventCameraNotch decodeRuntimeEventCameraNotch(JSAny? a) {
+  final o = a! as JSObject;
+  return RuntimeEventCameraNotch(
+    axis: o.has('axis')
+        ? CameraAxis.fromRawValue(_int(o['axis']))
+        : const CameraAxis.fromRawValue(0),
+    value: o.has('value') ? (o['value'] as JSNumber).toDartDouble : 0,
+    kind: o.has('kind') ? _int(o['kind']) : 0,
+    source: o.has('source')
+        ? CameraNotchSource.fromRawValue(_int(o['source']))
+        : const CameraNotchSource.fromRawValue(0),
+  );
+}
+
 JSObject encodeRuntimeEventGlyphs(RuntimeEventGlyphs v) => _object({
   'fontStack': [for (final e in v.fontStack) e.toJS].toJS,
   'first': v.first.toJS,
@@ -3521,7 +3808,6 @@ TextureReadbackResult decodeTextureReadbackResult(JSAny? a) {
 
 JSObject encodeTileId(TileId v) => _object({
   'overscaledZ': v.overscaledZ.toJS,
-  'wrap': v.wrap.toJS,
   'canonicalZ': v.canonicalZ.toJS,
   'canonicalX': v.canonicalX.toJS,
   'canonicalY': v.canonicalY.toJS,
@@ -3531,7 +3817,6 @@ TileId decodeTileId(JSAny? a) {
   final o = a! as JSObject;
   return TileId(
     overscaledZ: o.has('overscaledZ') ? _int(o['overscaledZ']) : 0,
-    wrap: o.has('wrap') ? _int(o['wrap']) : 0,
     canonicalZ: o.has('canonicalZ') ? _int(o['canonicalZ']) : 0,
     canonicalX: o.has('canonicalX') ? _int(o['canonicalX']) : 0,
     canonicalY: o.has('canonicalY') ? _int(o['canonicalY']) : 0,
@@ -3580,26 +3865,16 @@ Vec4 decodeVec4(JSAny? a) {
   );
 }
 
-JSObject encodeViewConverterBearingResult(ViewConverterBearingResult v) =>
+JSObject encodeViewBearingResult(ViewBearingResult v) =>
     _object({'hasBearing': v.hasBearing.toJS, 'bearing': v.bearing.toJS});
 
-ViewConverterBearingResult decodeViewConverterBearingResult(JSAny? a) {
+ViewBearingResult decodeViewBearingResult(JSAny? a) {
   final o = a! as JSObject;
-  return ViewConverterBearingResult(
+  return ViewBearingResult(
     hasBearing: o.has('hasBearing')
         ? (o['hasBearing'] as JSBoolean).toDart
         : false,
     bearing: o.has('bearing') ? (o['bearing'] as JSNumber).toDartDouble : 0,
-  );
-}
-
-JSObject encodeViewConverterCameraResult(ViewConverterCameraResult v) =>
-    _object({'camera': encodeCamera(v.camera)});
-
-ViewConverterCameraResult decodeViewConverterCameraResult(JSAny? a) {
-  final o = a! as JSObject;
-  return ViewConverterCameraResult(
-    camera: o.has('camera') ? decodeCamera(o['camera']) : const Camera(),
   );
 }
 
@@ -3994,6 +4269,30 @@ AcquiredFrameTexture decodeAcquiredFrameTexture(JSAny? a) {
   };
 }
 
+JSObject encodeAxisMomentumData(AxisMomentumData v) => switch (v) {
+  AxisMomentumDataFriction(:final value) => _union(
+    'friction',
+    encodeMomentumFriction(value),
+  ),
+  AxisMomentumDataCurve(:final value) => _union(
+    'curve',
+    encodeMomentumCurve(value),
+  ),
+  AxisMomentumDataNone() => _union('none', null),
+  AxisMomentumDataUnknown() => _union('unknown', null),
+};
+
+AxisMomentumData decodeAxisMomentumData(JSAny? a) {
+  final o = a! as JSObject;
+  return switch ((o['kind']! as JSString).toDart) {
+    'friction' => AxisMomentumDataFriction(decodeMomentumFriction(o['value'])),
+    'curve' => AxisMomentumDataCurve(decodeMomentumCurve(o['value'])),
+    'none' => const AxisMomentumDataNone(),
+    'unknown' => AxisMomentumDataUnknown(0, Uint8List(0)),
+    _ => AxisMomentumDataUnknown(0, Uint8List(0)),
+  };
+}
+
 JSObject encodeBearingLimit(BearingLimit v) => switch (v) {
   BearingLimitLocked(:final value) => _union('locked', value.toJS),
   BearingLimitLockedBelowVariant(:final value) => _union(
@@ -4113,10 +4412,6 @@ JSObject encodeGestureEvent(GestureEvent v) => switch (v) {
     'twoFingerTap',
     encodeGestureTap(value),
   ),
-  GestureEventNotch(:final value) => _union(
-    'notch',
-    encodeGestureNotchEvent(value),
-  ),
   GestureEventLongPress(:final value) => _union(
     'longPress',
     encodeGestureTap(value),
@@ -4138,7 +4433,6 @@ GestureEvent decodeGestureEvent(JSAny? a) {
     'tap' => GestureEventTap(decodeGestureTap(o['value'])),
     'doubleTap' => GestureEventDoubleTap(decodeGestureTap(o['value'])),
     'twoFingerTap' => GestureEventTwoFingerTap(decodeGestureTap(o['value'])),
-    'notch' => GestureEventNotch(decodeGestureNotchEvent(o['value'])),
     'longPress' => GestureEventLongPress(decodeGestureTap(o['value'])),
     'singleTap' => GestureEventSingleTap(decodeGestureTap(o['value'])),
     'dragPending' => GestureEventDragPending(
@@ -4653,6 +4947,10 @@ JSObject encodeRuntimeEventPayload(RuntimeEventPayload v) => switch (v) {
     'sprite',
     encodeRuntimeEventSprite(value),
   ),
+  RuntimeEventPayloadCameraNotch(:final value) => _union(
+    'cameraNotch',
+    encodeRuntimeEventCameraNotch(value),
+  ),
   RuntimeEventPayloadNone() => _union('none', null),
   RuntimeEventPayloadUnknown() => _union('unknown', null),
 };
@@ -4687,6 +4985,9 @@ RuntimeEventPayload decodeRuntimeEventPayload(JSAny? a) {
       ),
     'glyphs' => RuntimeEventPayloadGlyphs(decodeRuntimeEventGlyphs(o['value'])),
     'sprite' => RuntimeEventPayloadSprite(decodeRuntimeEventSprite(o['value'])),
+    'cameraNotch' => RuntimeEventPayloadCameraNotch(
+      decodeRuntimeEventCameraNotch(o['value']),
+    ),
     'none' => const RuntimeEventPayloadNone(),
     'unknown' => RuntimeEventPayloadUnknown(0, Uint8List(0)),
     _ => RuntimeEventPayloadUnknown(0, Uint8List(0)),

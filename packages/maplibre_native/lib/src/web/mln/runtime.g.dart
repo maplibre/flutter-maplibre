@@ -264,6 +264,19 @@ final class MapHandle {
     return decodeCommandCompletion(r);
   }
 
+  ViewBearingResult getBearingForHeading(
+    double headingDegrees, {
+    MapView? view,
+    LatLng? coordinate,
+  }) {
+    final r = _call(js, 'getBearingForHeading', [
+      view == null ? null : encodeMapView(view!),
+      coordinate == null ? null : encodeLatLng(coordinate!),
+      headingDegrees.toJS,
+    ]);
+    return decodeViewBearingResult(r);
+  }
+
   Future<CameraQueryResult> getCamera() async {
     final r = await _await(_call(js, 'getCamera', []));
     return decodeCameraQueryResult(r);
@@ -306,6 +319,19 @@ final class MapHandle {
   Future<Object?> getLoadedStyleJson() async {
     final r = await _await(_call(js, 'getLoadedStyleJson', []));
     return r.isUndefinedOrNull ? null : decodeJson(r);
+  }
+
+  ViewLocationInfo getLocationInfo(
+    ViewLocationInfoField fields, {
+    MapView? view,
+    LatLng? coordinate,
+  }) {
+    final r = _call(js, 'getLocationInfo', [
+      view == null ? null : encodeMapView(view!),
+      coordinate == null ? null : encodeLatLng(coordinate!),
+      fields.rawValue.toJS,
+    ]);
+    return decodeViewLocationInfo(r);
   }
 
   RenderCapabilities getRenderCapabilities() {
@@ -396,6 +422,32 @@ final class MapHandle {
     return decodeLatLngBounds(r);
   }
 
+  List<LatLng> latLngsForPixels(
+    List<ScreenPoint> points,
+    bool wrapped, {
+    MapView? view,
+  }) {
+    final r = _call(js, 'latLngsForPixels', [
+      view == null ? null : encodeMapView(view!),
+      [for (final e in points) encodeScreenPoint(e)].toJS,
+      wrapped.toJS,
+    ]);
+    return [for (final e in (r as JSArray<JSAny?>).toDart) decodeLatLng(e)];
+  }
+
+  List<LatLng> latLngsForWorldPoints(
+    List<WorldPoint> points,
+    bool wrapped, {
+    MapView? view,
+  }) {
+    final r = _call(js, 'latLngsForWorldPoints', [
+      view == null ? null : encodeMapView(view!),
+      [for (final e in points) encodeWorldPoint(e)].toJS,
+      wrapped.toJS,
+    ]);
+    return [for (final e in (r as JSArray<JSAny?>).toDart) decodeLatLng(e)];
+  }
+
   Future<List<StyleLayerInfo>> listStyleLayers() async {
     final r = await _await(_call(js, 'listStyleLayers', []));
     return [
@@ -419,6 +471,19 @@ final class MapHandle {
       ]),
     );
     return decodeCommandCompletion(r);
+  }
+
+  List<ScreenPoint> pixelsForLatLngs(
+    List<LatLng> coordinates, {
+    MapView? view,
+  }) {
+    final r = _call(js, 'pixelsForLatLngs', [
+      view == null ? null : encodeMapView(view!),
+      [for (final e in coordinates) encodeLatLng(e)].toJS,
+    ]);
+    return [
+      for (final e in (r as JSArray<JSAny?>).toDart) decodeScreenPoint(e),
+    ];
   }
 
   Future<List<RenderedFeature>> queryRenderedFeatures(
@@ -654,79 +719,12 @@ final class MapHandle {
     return decodeCommandCompletion(r);
   }
 
-  ViewConverterHandle viewConverterCreate({MapView? view}) {
-    final r = _call(js, 'viewConverterCreate', [
-      view == null ? null : encodeMapView(view!),
-    ]);
-    return ViewConverterHandle._(r! as JSObject);
-  }
-}
-
-final class ViewConverterHandle {
-  ViewConverterHandle._(this.js);
-
-  /// The JS handle.
-  final JSObject js;
-
-  void dispose() => _call(js, 'dispose', []);
-
-  ViewConverterBearingResult getBearingForHeading(
-    double headingDegrees, {
-    LatLng? coordinate,
+  List<WorldPoint> worldPointsForLatLngs(
+    List<LatLng> coordinates, {
+    MapView? view,
   }) {
-    final r = _call(js, 'getBearingForHeading', [
-      coordinate == null ? null : encodeLatLng(coordinate!),
-      headingDegrees.toJS,
-    ]);
-    return decodeViewConverterBearingResult(r);
-  }
-
-  ViewConverterCameraResult getCamera() {
-    final r = _call(js, 'getCamera', []);
-    return decodeViewConverterCameraResult(r);
-  }
-
-  ViewLocationInfo getLocationInfo(
-    ViewLocationInfoField fields, {
-    LatLng? coordinate,
-  }) {
-    final r = _call(js, 'getLocationInfo', [
-      coordinate == null ? null : encodeLatLng(coordinate!),
-      fields.rawValue.toJS,
-    ]);
-    return decodeViewLocationInfo(r);
-  }
-
-  List<LatLng> latLngsForPixels(List<ScreenPoint> points, bool wrapped) {
-    final r = _call(js, 'latLngsForPixels', [
-      [for (final e in points) encodeScreenPoint(e)].toJS,
-      wrapped.toJS,
-    ]);
-    return [for (final e in (r as JSArray<JSAny?>).toDart) decodeLatLng(e)];
-  }
-
-  List<LatLng> latLngsForWorldPoints(List<WorldPoint> points, bool wrapped) {
-    final r = _call(js, 'latLngsForWorldPoints', [
-      [for (final e in points) encodeWorldPoint(e)].toJS,
-      wrapped.toJS,
-    ]);
-    return [for (final e in (r as JSArray<JSAny?>).toDart) decodeLatLng(e)];
-  }
-
-  List<ScreenPoint> pixelsForLatLngs(List<LatLng> coordinates) {
-    final r = _call(js, 'pixelsForLatLngs', [
-      [for (final e in coordinates) encodeLatLng(e)].toJS,
-    ]);
-    return [
-      for (final e in (r as JSArray<JSAny?>).toDart) decodeScreenPoint(e),
-    ];
-  }
-
-  void setCamera(CameraOptions camera) =>
-      _call(js, 'setCamera', [encodeCameraOptions(camera)]);
-
-  List<WorldPoint> worldPointsForLatLngs(List<LatLng> coordinates) {
     final r = _call(js, 'worldPointsForLatLngs', [
+      view == null ? null : encodeMapView(view!),
       [for (final e in coordinates) encodeLatLng(e)].toJS,
     ]);
     return [for (final e in (r as JSArray<JSAny?>).toDart) decodeWorldPoint(e)];
