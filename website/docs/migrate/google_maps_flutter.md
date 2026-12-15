@@ -93,11 +93,10 @@ Coordinates are geobase `Geographic(lon: …, lat: …)` instead of
 | `myLocationButtonEnabled`                    | `MapControlButtons` with `tracking` and `onTrackingPressed`     |
 | `onTap`, `onLongPress`                       | `onClick`, `onLongClick`                                        |
 | `onCameraMoveStarted`, `onCameraMove`, `onCameraIdle` | `onCameraMoveStart`, `onCameraMove`, `onCameraMoveEnd`  |
-| `padding`                                    | `padding` of `CameraUpdate.position` and `CameraUpdate.bounds` for the camera; widgets in `children` take their own padding |
+| `padding`                                    | `MapOptions.padding`; widgets in `children` take their own padding |
 
-Google Maps applies its map padding to every later camera move. `maplibre`
-has no map-wide padding: pass `padding` with each camera update that should
-keep clear of an overlay, including every bounds fit.
+As in Google Maps, the map padding applies to every later camera move: the
+camera centers and fits bounds in the area inside it.
 
 Options of `MapOptions` can change at any time with `setState()`, except
 `initCamera` and `localIdeographs`, which are read once.

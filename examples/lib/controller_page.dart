@@ -75,7 +75,7 @@ class _ControllerPageState extends State<ControllerPage> {
                           south: 45.806154,
                           north: 47.902069,
                         ),
-                        padding: EdgeInsets.all(50),
+                        margin: EdgeInsets.all(50),
                       ),
                       animation: const CameraAnimation.fly(),
                     );

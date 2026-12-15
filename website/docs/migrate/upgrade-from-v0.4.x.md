@@ -7,7 +7,7 @@ description: 'Every breaking change of 0.5 and how to update code written for 0.
 # Upgrade from 0.4.x to 0.5
 
 In 0.5, Android, iOS, macOS, Windows and Linux render with
-[mln-rs](https://github.com/maplibre/mln-rs), through version 0.202612.3 of
+[mln-rs](https://github.com/maplibre/mln-rs), through version 0.202612.4 of
 [maplibre-native-ffi](https://github.com/maplibre/maplibre-native-ffi), and
 web renders with its WebAssembly build. The
 [changelog](https://pub.dev/packages/maplibre/changelog) lists every change.
@@ -38,6 +38,7 @@ macOS.
 | `MapController.dumpDebugLogs()`      | Removed. Collect the messages of `MapLibreLog.onMessage` instead. |
 | `MapLogCategory.shader`, `.jni`, `.android` | Removed. Such messages arrive as `general`. |
 | `MapLibreNetwork.requestHeaders`, `RequestHeaders`, `urlTransform`, `UrlTransform` | Replaced by `MapLibreNetwork.requestTransform` and `RequestChange`, see below. |
+| `MapEventTile.wrap`                  | Removed.                                              |
 | `GestureCameraSink`, `GestureCameraUpdate`, `GestureVelocity`, `MapGestureDetector` and the momentum constants (`maplibre_platform_interface`) | Removed. A platform builds its gesture detector in `MapLibreMapState.gestureDetector` from `MapGestureHandlers`. |
 
 ## 3. Request transform
@@ -82,7 +83,32 @@ MapOptions(maxPitch: .fixed(85), bearingLimit: .free())
 
 See [Camera limits](../map.md#camera-limits).
 
-## 5. Behavior changes
+## 5. Padding and focus
+
+The camera has no padding. `MapOptions.padding` sets the area of the map
+that the user can see, for example clear of a bottom sheet, and applies to
+every camera move and fit. `CameraPosition.focus` sets where the center
+draws in that area, as an `Alignment`, for example low on the screen for
+navigation:
+
+```dart
+// 0.4
+controller.moveCamera(
+  CameraUpdate.position(padding: EdgeInsets.only(bottom: sheetHeight)),
+);
+controller.moveCamera(CameraUpdate.bounds(bounds, padding: EdgeInsets.all(50)));
+
+// 0.5
+MapOptions(padding: EdgeInsets.only(bottom: sheetHeight))
+controller.moveCamera(const CameraUpdate.position(focus: Alignment(0, 0.5)));
+controller.moveCamera(CameraUpdate.bounds(bounds, margin: EdgeInsets.all(50)));
+```
+
+The `margin` of a fit keeps space around the target but doesn't move the
+focus. To fit a target into a frame off the middle, set the `focus` of the
+fit to the middle of that frame.
+
+## 6. Behavior changes
 
 - Web renders with mln-rs, as every other platform does, instead of
   maplibre-gl-js. Maps behave the same on every platform. The first map

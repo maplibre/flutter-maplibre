@@ -29,7 +29,13 @@ class _Target implements MapGestureTarget {
   }
 
   @override
-  void setOptions(mln.GestureOptions options) => this.options = options;
+  void setOptions(mln.GestureOptions options, {required bool fling}) {
+    this.options = options;
+    this.fling = fling;
+  }
+
+  /// Whether the map glides after a release, see [setOptions].
+  bool? fling;
 
   /// Reports [events] as the result of a tick.
   void tick(List<mln.GestureEvent> events, {bool active = false}) => onResult
@@ -170,9 +176,9 @@ void main() {
         movements: const MapMovements(pitch: false),
       );
       final options = target.options!;
-      expect(options.axes.pitch.enabled, isFalse);
-      expect(options.axes.zoom.enabled, isTrue);
-      expect(options.axes.pan.glides, isFalse);
+      expect(options.axes.pitch, isFalse);
+      expect(options.axes.zoom, isTrue);
+      expect(target.fling, isFalse);
       expect(options.metrics.pinchRotateThreshold, 3);
       // The detector zooms on double taps itself.
       expect(options.gestures.doubleTap.enabled, isFalse);

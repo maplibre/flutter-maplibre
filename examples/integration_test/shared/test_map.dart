@@ -36,6 +36,7 @@ MapOptions offlineOptions({
   bool centerClampedToGround = true,
   MapGestures gestures = const MapGestures(),
   MapMovements movements = const MapMovements(),
+  EdgeInsets padding = EdgeInsets.zero,
 }) => MapOptions(
   style: MapStyle.json(offlineStyle),
   minZoom: minZoom,
@@ -45,6 +46,7 @@ MapOptions offlineOptions({
   centerClampedToGround: centerClampedToGround,
   gestures: gestures,
   movements: movements,
+  padding: padding,
   initCamera: CameraUpdate.position(
     center: center,
     zoom: zoom,

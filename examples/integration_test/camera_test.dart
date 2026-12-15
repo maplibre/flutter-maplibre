@@ -164,22 +164,31 @@ void runTests() {
       );
     });
 
-    testWidgets('padding moves the center of the camera', (tester) async {
-      final map = await pumpMap(tester);
-      await map.controller.moveCamera(
-        const CameraUpdate.position(
-          center: Geographic(lon: 0, lat: 0),
-          padding: EdgeInsets.only(top: 200),
-        ),
+    testWidgets('padding and focus move the center of the camera', (
+      tester,
+    ) async {
+      final map = await pumpMap(
+        tester,
+        options: offlineOptions(padding: const EdgeInsets.only(top: 200)),
       );
-      // Padding is not part of CameraPosition, so waitForLatestFrame can't tell a
-      // frame with it from the earlier frame at the same center.
+      // The padding is not part of CameraPosition, so waitForLatestFrame
+      // can't tell a frame with it from the earlier frame at the same center.
       Offset center() =>
           map.controller.toScreenLocation(const Geographic(lon: 0, lat: 0));
       await map.pumpUntil(
         () => (center().dy - map.center.dy - 100).abs() < 1,
         reason: () => 'center at ${center()}, map center at ${map.center}',
       );
+      expect(center().dx, closeTo(map.center.dx, 1));
+
+      // Halfway between the middle and the bottom edge of the visible area.
+      await map.controller.moveCamera(
+        const CameraUpdate.position(focus: Alignment(0, 0.5)),
+      );
+      await map.waitForLatestFrame();
+      final visibleHeight = map.size.height - 200;
+      expect(map.controller.camera!.focus, const Alignment(0, 0.5));
+      expect(center().dy, closeTo(200 + visibleHeight * 0.75, 1));
       expect(center().dx, closeTo(map.center.dx, 1));
     });
 
@@ -307,20 +316,18 @@ void runTests() {
       expect(map.controller.isCameraMoving, isFalse);
     });
 
-    testWidgets('fitting bounds replaces padding from a previous camera move', (
+    testWidgets('fitting bounds with a focus replaces the previous focus', (
       tester,
     ) async {
       final map = await pumpMap(tester);
       await map.controller.moveCamera(
-        const CameraUpdate.position(
-          zoom: 4,
-          padding: EdgeInsets.only(bottom: 200),
-        ),
+        const CameraUpdate.position(zoom: 4, focus: Alignment(0, -0.5)),
       );
       await map.pumpFuture(
         map.controller.animateCamera(
           const CameraUpdate.bounds(
             GeoBox(west: -10, east: 10, south: -10, north: 10),
+            focus: Alignment.center,
           ),
           animation: const CameraAnimation.ease(
             duration: Duration(milliseconds: 100),

@@ -396,7 +396,6 @@ final class MapEventTile extends MapEvent {
     required this.x,
     required this.y,
     required this.overscaledZ,
-    required this.wrap,
   });
 
   /// The step that the tile reached.
@@ -418,14 +417,10 @@ final class MapEventTile extends MapEvent {
   /// source has no tiles that deep.
   final int overscaledZ;
 
-  /// The copy of the world that holds the tile: 0 for the main one, negative
-  /// to the west, positive to the east.
-  final int wrap;
-
   @override
   String toString() =>
       'MapEventTile(operation: $operation, sourceId: $sourceId, '
-      'tile: $z/$x/$y, overscaledZ: $overscaledZ, wrap: $wrap)';
+      'tile: $z/$x/$y, overscaledZ: $overscaledZ)';
 }
 
 /// Statistics of a rendered frame, see [MapEventRenderFrame].

@@ -3,7 +3,7 @@
 ### Breaking Changes
 
 - Android, iOS, macOS, Windows and Linux render with mln-rs through
-  maplibre-native-ffi 0.202612.3. The `maplibre_native_ffi` backend user
+  maplibre-native-ffi 0.202612.4. The `maplibre_native_ffi` backend user
   define is gone. See the
   [migration guide](https://maplibre.org/flutter-maplibre/docs/migrate/upgrade-from-v0.4.x/).
 - `MapDebugOverlays.renderingStats` and `OfflineTileCountLimitException` were
@@ -37,6 +37,11 @@
 - `MapOptions.maxPitch` is a `PitchLimit`, fixed or rising with the zoom. By
   default the pitch ceiling rises from 0° at zoom 3 to 60° at zoom 16, and
   the map stays north up below zoom 5.5 (`MapOptions.bearingLimit`).
+- `MapOptions.padding` sets the visible area of the map, and
+  `CameraPosition.focus` where the camera's center draws in it. They replace
+  the `padding` of `CameraPosition` and `CameraUpdate.position`. Camera fits
+  take a `margin` instead of `padding`, and an optional `focus`.
+- `MapEventTile.wrap` was removed.
 
 ### Features
 
@@ -78,6 +83,8 @@
   rubber-bands and springs back.
 - `style.layers.get<T>()` and `style.sources.get<T>()` return a layer or
   source of a type.
+- The style light's `shadowIntensity` casts shadows of 3D layers, and
+  `Expression.distanceFromCamera()` filters symbols by their distance.
 - Style changes that the map rejects, such as a layer property or feature
   state, are logged to `MapLibreLog` instead of being dropped.
 - The style API follows the style spec of mln-rs: `Expression.pitch`,

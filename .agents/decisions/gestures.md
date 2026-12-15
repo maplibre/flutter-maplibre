@@ -16,8 +16,11 @@
   `doubleTapDrag`, `fling`) rather than Compose's (`transform`, `scroll`,
   `tapDrag`, momentum), and `secondaryDrag` matches `onSecondaryClick`. Both
   options become the options of the map's gesture recognizer
-  (`MapGesturesExt.toMln`); everything else, such as momentum, snaps and
-  slops, keeps the recognizer's defaults. A new gesture, or an option such
+  (`MapGesturesExt.toMln`); everything else, such as snaps and slops,
+  keeps the recognizer's defaults. The glide after a release is camera
+  behavior of the map in mln-rs, not of the recognizer: `fling` false sets
+  `MapOptions.momentum` to none on every axis, and true restores the
+  map's default momentum, read from its snapshot before the first change. A new gesture, or an option such
   as cooperative gestures for maps in a scrolling list, is a new optional
   field, not a breaking change.
 - **Drags are map events, and annotation layers build feature dragging on

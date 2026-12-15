@@ -65,6 +65,14 @@
   in `setUp`: points with `cameraForLatLngs` and geometries with
   `cameraForGeometry`. The ffi `CameraFitOptions` has no max zoom, so the
   fitted zoom is clamped in Dart.
+- **Padding is the map's visible area, `MapOptions.padding`, and the
+  camera has a `focus` instead, as in mln-rs.** The host's layout (sheets,
+  the keyboard, safe areas) and the app's focal point (a location low on the
+  screen) are different jobs; one camera padding made every command decide
+  whose padding won. The padding applies at once, like a resize; the focus
+  is an `Alignment` in the visible area and animates like the bearing.
+  Fits take a `margin`, which doesn't move the focus, and an optional
+  `focus`, the names of `CameraFitOptions`.
 - **`CameraUpdate.lookAt` resolves to an ordinary camera in Dart, not to
   the C API's free camera.** It centers on the target at its altitude and
   takes the zoom, bearing and pitch from the Web Mercator offset to the eye
@@ -91,8 +99,8 @@
   (`Localizations.maybeLocaleOf`, then the platform's), read once at map
   creation like `localIdeographs`, since mln-rs takes it in
   `MapCreateOptions`.
-- **`MapController.getNorthDirection` is the view converter's
-  `northDirection`, and `MapCompass` turns by it,** falling back to the
+- **`MapController.getNorthDirection` is the `northDirection` of the
+  map's `getLocationInfo` for the frame on screen, and `MapCompass` turns by it,** falling back to the
   bearing and roll where the map draws no north (such as the far side of
   the globe). It includes registered projections, which the camera alone
   misses. A press with `rotateNorthOnPressed` resets the bearing and the

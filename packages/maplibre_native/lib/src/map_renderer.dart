@@ -137,17 +137,15 @@ final class MapRenderer implements FrameTargetHost {
   /// Receives every runtime event the map queues.
   void Function(RuntimeEvent event)? onEvent;
 
-  /// Receives the view converter and render result of each frame once
-  /// Flutter can show it, so overlays can follow what is on screen rather than
-  /// the latest camera, which the map image reaches a frame or two later. The
-  /// converter converts for the view the frame drew, and the receiver owns
-  /// it.
+  /// Receives the render result of each frame once Flutter can show it, so
+  /// overlays can follow what is on screen rather than the latest camera,
+  /// which the map image reaches a frame or two later. Conversions for the
+  /// result's view match the frame.
   ///
   /// On Windows, Linux, iOS, and macOS Flutter shows the frame in its next
   /// frame. On Android the frame went to the Surface, and Flutter takes the
   /// newest image there, which is nearly always the same one.
-  void Function(ViewConverterHandle converter, RenderFrameResult frame)?
-  onFrameShown;
+  void Function(RenderFrameResult frame)? onFrameShown;
 
   /// Creates a renderer of [extent] whose map queues the events of
   /// [eventMask] and draws CJK ideographs, kana and Hangul with the system's
@@ -164,8 +162,7 @@ final class MapRenderer implements FrameTargetHost {
     RuntimeEventFlag? eventMask,
     Future<void> Function(MapHandle map)? setUp,
     void Function(RuntimeEvent event)? onEvent,
-    void Function(ViewConverterHandle converter, RenderFrameResult frame)?
-    onFrameShown,
+    void Function(RenderFrameResult frame)? onFrameShown,
     @visibleForTesting FrameTarget Function(LogicalExtent extent)? createTarget,
   }) async {
     // Also initializes the platform's graphics context, which Android needs
@@ -564,12 +561,11 @@ final class MapRenderer implements FrameTargetHost {
     }
   }
 
-  /// Hands [frame] and the converter of the view it drew to [onFrameShown]
-  /// once the frame reached Flutter.
+  /// Hands [frame] to [onFrameShown] once the frame reached Flutter.
   void _showFrame(RenderFrameResult frame) {
     final onFrameShown = this.onFrameShown;
     if (_disposed || onFrameShown == null) return;
-    onFrameShown(_map.viewConverterCreate(view: frame.view), frame);
+    onFrameShown(frame);
   }
 
   void _onEvents(List<RuntimeEvent> events) {

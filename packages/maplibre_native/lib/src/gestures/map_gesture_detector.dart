@@ -29,8 +29,9 @@ abstract interface class MapGestureTarget {
   /// that follow it, go to [onResult].
   void handle(mln.GestureInput input);
 
-  /// Sets the recognizer's options, from the next input on.
-  void setOptions(mln.GestureOptions options);
+  /// Sets the recognizer's options, from the next input on, and whether a
+  /// released gesture glides on ([MapGestures.fling]), a setting of the map.
+  void setOptions(mln.GestureOptions options, {required bool fling});
 
   /// Receives every result of the recognizer.
   abstract ValueSetter<mln.GestureResult>? onResult;
@@ -185,7 +186,10 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
   }
 
   void _applyOptions() {
-    widget.target.setOptions(_gestures.toMln(_movements));
+    widget.target.setOptions(
+      _gestures.toMln(_movements),
+      fling: _gestures.fling,
+    );
   }
 
   @override

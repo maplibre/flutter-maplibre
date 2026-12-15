@@ -41,15 +41,15 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// see [_applyOptions].
   var _centerClampedToGround = true;
 
-  /// A view converter of the latest published camera. Closed whenever the
-  /// camera or extent changes, because a converter never sees later map
-  /// changes.
-  mln.ViewConverterHandle? _converter;
+  /// The visible area of [MapOptions.padding] that the map has, see
+  /// [_applyOptions].
+  EdgeInsets _padding = EdgeInsets.zero;
 
-  /// The view converter of the map frame on screen. The map image trails the
-  /// latest camera by a frame or two, so [camera] and screen locations follow
-  /// this one, and widgets over the map stay on what they mark.
-  mln.ViewConverterHandle? _shownConverter;
+  /// The view of the map frame on screen. The map image trails the latest
+  /// camera by a frame or two, so [camera] and screen locations follow this
+  /// one, and widgets over the map stay on what they mark. Null before the
+  /// first frame, when conversions use the map's latest view.
+  mln.MapView? _shownView;
 
   /// The session extent generation of the frame on screen. Screen locations
   /// move with the extent even while the camera stays.
@@ -159,7 +159,6 @@ class MapLibreMapStateNative extends MapLibreMapState {
         }
         if (renderer.extent != extent) {
           renderer.resize(extent);
-          _invalidateConverter();
         }
         return Listener(
           behavior: HitTestBehavior.opaque,
@@ -309,13 +308,16 @@ class MapLibreMapStateNative extends MapLibreMapState {
     // The bearing and pitch limits apply from the start, so that they also
     // limit the camera of the first style. The camera of a new map faces
     // north without pitch, so setting them moves no camera.
+    _padding = options.padding;
     map.discarding.setOptions(
       mln.MapOptions(
         eventMask: eventMask,
         bearingLimit: options.bearingLimit.toMln(),
         maxPitch: options.maxPitch.toMln(),
+        padding: _padding.toMln(),
       ),
     );
+    _gestures.applyFling();
     final initCamera = initialCamera;
     // Without an initial camera, MapLibre Native moves to the camera of the
     // style once it loads, but only while no camera change happened. Setting
@@ -346,10 +348,17 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final clamped = options.centerClampedToGround;
     final clampedChanged = clamped != _centerClampedToGround;
     _centerClampedToGround = clamped;
+    // Not a camera constraint either: the visible area applies at once.
+    final padding = options.padding;
+    final paddingChanged = padding != _padding;
+    _padding = padding;
     if (_constraintsAfterStyle) {
-      if (clampedChanged) {
+      if (clampedChanged || paddingChanged) {
         map.discarding.setOptions(
-          mln.MapOptions(centerClampedToGround: clamped),
+          mln.MapOptions(
+            centerClampedToGround: clampedChanged ? clamped : null,
+            padding: paddingChanged ? padding.toMln() : null,
+          ),
         );
       }
       return;
@@ -363,6 +372,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
     await map.setOptions(
       mln.MapOptions(
         centerClampedToGround: clampedChanged ? clamped : null,
+        padding: paddingChanged ? padding.toMln() : null,
         constrainMode: constrainChanged
             ? constrainScreen
                   ? mln.ConstrainMode.screen
@@ -439,9 +449,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
     _gestures.dispose();
     style?.dispose();
     _loadingStyle?.dispose();
-    _invalidateConverter();
-    _shownConverter?.dispose();
-    _shownConverter = null;
+    _shownView = null;
     _map = null;
     unawaited(_renderer?.dispose());
     super.dispose();
@@ -532,7 +540,6 @@ class MapLibreMapStateNative extends MapLibreMapState {
             x: tile.canonicalX,
             y: tile.canonicalY,
             overscaledZ: tile.overscaledZ,
-            wrap: tile.wrap,
           ),
         );
       case mln.RuntimeEventType.mapRenderFrameFinished:
@@ -616,7 +623,6 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// Reports the map's latest camera. [camera] instead follows the frame on
   /// screen, see [_onFrameShown].
   void _onCameraChanged() {
-    _invalidateConverter();
     final newCamera = _readCamera();
     if (newCamera == null || newCamera == _eventCamera) return;
     _eventCamera = newCamera;
@@ -627,16 +633,9 @@ class MapLibreMapStateNative extends MapLibreMapState {
 
   /// Moves [camera] and screen locations to the frame that Flutter shows
   /// next, so widgets over the map rebuild in the same frame as the map.
-  void _onFrameShown(
-    mln.ViewConverterHandle converter,
-    mln.RenderFrameResult frame,
-  ) {
-    if (_disposed) {
-      converter.dispose();
-      return;
-    }
-    _shownConverter?.dispose();
-    _shownConverter = converter;
+  void _onFrameShown(mln.RenderFrameResult frame) {
+    if (_disposed) return;
+    _shownView = frame.view;
     final shown = frame.view.camera.toCameraPosition();
     final terrain = style?.terrain;
     // Over terrain, every frame may draw heights that its tiles just loaded.
@@ -863,21 +862,10 @@ class MapLibreMapStateNative extends MapLibreMapState {
 
   // MapController
 
-  /// The view converter of the frame on screen, so that screen locations
-  /// match the map image, or of the latest camera before the first frame.
-  mln.ViewConverterHandle _currentConverter() {
-    final map = _map;
-    if (map == null) {
-      throw StateError('The map has not been created yet.');
-    }
-    return _shownConverter ??
-        (_converter ??= map.viewConverterCreate(view: map.getSnapshot().view));
-  }
-
-  void _invalidateConverter() {
-    _converter?.dispose();
-    _converter = null;
-  }
+  /// The map, for conversions in the view of [_shownView], so that screen
+  /// locations match the map image.
+  mln.MapHandle _viewMap() =>
+      _map ?? (throw StateError('The map has not been created yet.'));
 
   // The map's latest camera, so it reflects a completed moveCamera. [camera]
   // instead follows the frame on screen, for widgets over the map.
@@ -897,27 +885,30 @@ class MapLibreMapStateNative extends MapLibreMapState {
 
   @override
   List<Offset> toScreenLocations(List<Geographic> lngLats) => [
-    for (final point in _currentConverter().pixelsForLatLngs([
+    for (final point in _viewMap().pixelsForLatLngs([
       for (final lngLat in lngLats) lngLat.toMln(),
-    ]))
+    ], view: _shownView))
       point.toOffset(),
   ];
 
   @override
   List<Geographic> toLngLats(List<Offset> screenLocations) => [
-    for (final lngLat in _currentConverter().latLngsForPixels([
-      for (final screenLocation in screenLocations) screenLocation.toMln(),
-    ], true))
+    for (final lngLat in _viewMap().latLngsForPixels(
+      [for (final screenLocation in screenLocations) screenLocation.toMln()],
+      true,
+      view: _shownView,
+    ))
       lngLat.toGeographic(),
   ];
 
   @override
   double getMetersPerPixelAtLatitude(double latitude) {
-    final converter = _currentConverter();
-    final center = converter.getCamera().camera.center;
-    return converter
+    final map = _viewMap();
+    final center = (_shownView ?? map.getSnapshot().view).camera.center;
+    return map
             .getLocationInfo(
               mln.ViewLocationInfoField.metersPerPixel,
+              view: _shownView,
               coordinate: mln.LatLng(
                 latitude: latitude,
                 longitude: center.longitude,
@@ -928,17 +919,19 @@ class MapLibreMapStateNative extends MapLibreMapState {
   }
 
   @override
-  double? getTerrainElevation(Geographic lngLat) => _currentConverter()
+  double? getTerrainElevation(Geographic lngLat) => _viewMap()
       .getLocationInfo(
         mln.ViewLocationInfoField.terrainElevation,
+        view: _shownView,
         coordinate: lngLat.toMln(),
       )
       .elevationMeters;
 
   @override
-  double? getNorthDirection([Geographic? lngLat]) => switch (_currentConverter()
+  double? getNorthDirection([Geographic? lngLat]) => switch (_viewMap()
       .getLocationInfo(
         mln.ViewLocationInfoField.northDirection,
+        view: _shownView,
         coordinate: lngLat?.toMln(),
       )
       .northDirection) {
@@ -951,15 +944,19 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final size = context.size ?? Size.zero;
     // Unwrapped, so that the corners of a view across the antimeridian keep
     // their order; toGeoBox wraps them as visibleBoundsFor does.
-    final corners = _currentConverter().latLngsForPixels([
-      for (final corner in [
-        Offset.zero,
-        Offset(size.width, 0),
-        Offset(0, size.height),
-        Offset(size.width, size.height),
-      ])
-        corner.toMln(),
-    ], false);
+    final corners = _viewMap().latLngsForPixels(
+      [
+        for (final corner in [
+          Offset.zero,
+          Offset(size.width, 0),
+          Offset(0, size.height),
+          Offset(size.width, size.height),
+        ])
+          corner.toMln(),
+      ],
+      false,
+      view: _shownView,
+    );
     return mln.LatLngBounds(
       southwest: mln.LatLng(
         latitude: corners.map((c) => c.latitude).reduce(min),
@@ -1018,14 +1015,14 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final current = getCamera();
     final camera = await _cameraOptions(map, update);
     final center = camera.center;
-    final padding = camera.padding;
+    final focus = camera.focus;
     return CameraPosition(
       center: center?.toGeographic() ?? current.center,
       zoom: camera.zoom ?? current.zoom,
       bearing: camera.bearing ?? current.bearing,
       pitch: camera.pitch ?? current.pitch,
       roll: camera.roll ?? current.roll,
-      padding: padding?.toEdgeInsets() ?? current.padding,
+      focus: focus?.toAlignment() ?? current.focus,
       fieldOfView: camera.fieldOfView ?? current.fieldOfView,
       centerAltitude: camera.centerAltitude ?? current.centerAltitude,
     );
@@ -1082,7 +1079,8 @@ class MapLibreMapStateNative extends MapLibreMapState {
               mln.CameraFitArea.geometryJson(jsonDecode(geometry.toText())),
           },
           fitOptions: mln.CameraFitOptions(
-            padding: update.padding.toMln(),
+            margin: update.margin.toMln(),
+            focus: update.focus?.toMln(),
             bearing: update.bearing,
             pitch: update.pitch,
             maxZoom: update.maxZoom,
@@ -1212,6 +1210,17 @@ class _NativeGestures implements MapGestureTarget {
 
   mln.GestureOptions? _options;
 
+  /// Whether a released gesture glides, see [MapGestures.fling], and whether
+  /// the map glides now: the map's default momentum glides.
+  bool? _fling;
+  var _mapFlings = true;
+
+  /// The map's default momentum, from before [applyFling] turned it off.
+  mln.CameraMomentum? _defaultMomentum;
+
+  /// The momentum of a map without glides.
+  static const _noMomentum = mln.AxisMomentum(data: mln.AxisMomentumDataNone());
+
   @override
   ValueSetter<mln.GestureResult>? onResult;
 
@@ -1258,10 +1267,37 @@ class _NativeGestures implements MapGestureTarget {
   double get _now => _clock.elapsedMicroseconds / 1000;
 
   @override
-  void setOptions(mln.GestureOptions options) {
+  void setOptions(mln.GestureOptions options, {required bool fling}) {
+    _fling = fling;
+    applyFling();
     if (options == _options) return;
     _options = options;
     _recognizer?.setOptions(options);
+  }
+
+  /// Turns the map's glide after a released gesture on or off, as [_fling]
+  /// says, once the map exists. The glide belongs to the map, not to the
+  /// recognizer.
+  void applyFling() {
+    final map = _state._map;
+    final fling = _fling;
+    if (map == null || fling == null || fling == _mapFlings) return;
+    if (!fling) {
+      _defaultMomentum ??= map.getSnapshot().cameraSettings.momentum;
+    }
+    _mapFlings = fling;
+    map.discarding.setOptions(
+      mln.MapOptions(
+        momentum: fling
+            ? _defaultMomentum
+            : const mln.CameraMomentum(
+                pan: _noMomentum,
+                zoom: _noMomentum,
+                bearing: _noMomentum,
+                pitch: _noMomentum,
+              ),
+      ),
+    );
   }
 
   @override
@@ -1297,7 +1333,7 @@ class _NativeGestures implements MapGestureTarget {
     final options = _options;
     if (options != null &&
         options.gestures.twoFingerTap.enabled != false &&
-        options.axes.zoom.enabled != false &&
+        options.axes.zoom != false &&
         result.events.any((event) => event is mln.GestureEventTwoFingerTap)) {
       _beginStep();
     }

@@ -31,7 +31,7 @@ The first map loads the map library, about 2.8 MB compressed, from the
 
     ```html title="web/index.html"
     <link rel="preload" as="fetch" crossorigin
-      href="https://cdn.jsdelivr.net/npm/@maplibre/native-ffi-runtime-webgl@0.202612.3/maplibre_native_ffi_bg.wasm">
+      href="https://cdn.jsdelivr.net/npm/@maplibre/native-ffi-runtime-webgl@0.202612.4/maplibre_native_ffi_bg.wasm">
     ```
 
 ??? note "Optional: host the map library yourself"
@@ -56,8 +56,8 @@ The first map loads the map library, about 2.8 MB compressed, from the
 
     | Option                    | Default  | Description                                                                                                      |
     |---------------------------|----------|------------------------------------------------------------------------------------------------------------------|
-    | `nativeFfiBaseUrl`        | jsDelivr | The URL of the `dist` folder of the npm package `@maplibre/native-ffi`, version 0.202612.3.                      |
-    | `nativeFfiRuntimeBaseUrl` | jsDelivr | The URL of the folder of the npm package `@maplibre/native-ffi-runtime-webgl`, version 0.202612.3, with its `.wasm` files. |
+    | `nativeFfiBaseUrl`        | jsDelivr | The URL of the `dist` folder of the npm package `@maplibre/native-ffi`, version 0.202612.4.                      |
+    | `nativeFfiRuntimeBaseUrl` | jsDelivr | The URL of the folder of the npm package `@maplibre/native-ffi-runtime-webgl`, version 0.202612.4, with its `.wasm` files. |
 
 ## Android
 

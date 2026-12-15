@@ -38,6 +38,7 @@ MapLibreMap(
 | `minPitch`, `maxPitch`  | The pitch range the camera stays in, see [Camera limits](#camera-limits).       |
 | `bearingLimit`          | Where the bearing may change, see [Camera limits](#camera-limits).              |
 | `maxBounds`             | The area the whole view stays in.                                               |
+| `padding`               | The insets of the area the user can see, see [below](#padding-and-focus).       |
 | `movements`             | What the user may change, see [Gestures](#gestures).                            |
 | `gestures`              | Which gestures move the map, see [Gestures](#gestures).                         |
 | `localIdeographs` | Draw CJK ideographs, kana and Hangul with the device's fonts instead of downloading the style's glyphs. Defaults to `true`; `false` draws the style's glyphs. Only read once. |
@@ -75,8 +76,8 @@ camera methods of the controller:
 - `CameraUpdate.position` starts at a `center`, `zoom`, `bearing`, `pitch`
   and `roll`.
 - `CameraUpdate.bounds`, `CameraUpdate.points` and `CameraUpdate.geometry`
-  fit a target into the map from its first frame, inset by `padding`, with an
-  optional `bearing`, `pitch` and `maxZoom`.
+  fit a target into the map from its first frame, inset by `margin`, with an
+  optional `focus`, `bearing`, `pitch` and `maxZoom`.
 - Without `initCamera`, the map starts at the camera stored in the style.
 
 ```dart
@@ -109,7 +110,7 @@ await controller.animateCamera(
 final result = await controller.animateCamera(
   CameraUpdate.bounds(
     GeoBox(west: 9.5, south: 47.4, east: 9.8, north: 47.6),
-    padding: const EdgeInsets.all(32),
+    margin: const EdgeInsets.all(32),
   ),
   animation: const CameraAnimation.fly(duration: Duration(seconds: 2)),
 );
@@ -136,6 +137,30 @@ so raise it for views close to the horizon. Over the
 [3D terrain](styles.md#3d-terrain), the center stands on the ground; set
 `MapOptions.centerClampedToGround` to false to look at a point above it,
 such as a peak.
+
+### Padding and focus
+
+`MapOptions.padding` insets the area of the map that the user can see, for
+example clear of a bottom sheet or the keyboard. The camera's `center`
+draws at its `focus` in that area, the middle by default, and fits fit into
+it. A change of the padding applies at once, like a new size of the map.
+The `focus` is an `Alignment` that animates like the bearing, so a
+navigation app can keep its location low on the screen:
+
+```dart
+MapLibreMap(
+  options: MapOptions(padding: EdgeInsets.only(bottom: sheetHeight)),
+)
+
+await controller.animateCamera(
+  CameraUpdate.position(center: location, focus: const Alignment(0, 0.5)),
+);
+```
+
+The `margin` of a fit keeps space around its target without moving the
+focus; set the fit's `focus` to fit the target into a frame off the middle.
+
+### Animations
 
 `CameraAnimation.ease` interpolates the camera over a `duration` along a
 `curve`. `CameraAnimation.fly` zooms out and in again like a flight, which

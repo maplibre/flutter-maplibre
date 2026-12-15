@@ -8,7 +8,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:flutter/widgets.dart' show EdgeInsets;
+import 'package:flutter/widgets.dart' show Alignment, EdgeInsets;
 import 'package:geobase/geobase.dart' show GeometryBuilder, WGS84;
 import 'package:maplibre_native/src/mln.dart' as mln;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
@@ -265,6 +265,19 @@ extension EdgeInsetsExt on EdgeInsets {
       mln.EdgeInsets(top: top, left: left, bottom: bottom, right: right);
 }
 
+/// Extension methods for the [Alignment] class.
+extension AlignmentExt on Alignment {
+  /// This alignment as the camera focus of the C API, fractions of the
+  /// visible area from its top left corner.
+  mln.Focus toMln() => mln.Focus(x: (x + 1) / 2, y: (y + 1) / 2);
+}
+
+/// Extension methods for the [mln.Focus] class.
+extension MlnFocusExt on mln.Focus {
+  /// This camera focus as an [Alignment].
+  Alignment toAlignment() => Alignment(x * 2 - 1, y * 2 - 1);
+}
+
 /// Extension methods for the [CameraUpdatePosition] class.
 extension CameraUpdatePositionExt on CameraUpdatePosition {
   /// This update as the camera options of the C API. Values that are null
@@ -275,7 +288,7 @@ extension CameraUpdatePositionExt on CameraUpdatePosition {
     bearing: bearing,
     pitch: pitch,
     roll: roll,
-    padding: padding?.toMln(),
+    focus: focus?.toMln(),
     anchor: anchor?.toMln(),
     fieldOfView: fieldOfView,
     centerAltitude: centerAltitude,
@@ -418,7 +431,7 @@ extension MlnCameraExt on mln.Camera {
     bearing: bearing,
     pitch: pitch,
     roll: roll,
-    padding: padding.toEdgeInsets(),
+    focus: focus.toAlignment(),
     fieldOfView: fieldOfView,
     centerAltitude: centerAltitude,
   );
@@ -570,16 +583,17 @@ extension PointerDeviceKindExt on PointerDeviceKind {
 /// Extension methods for [MapGestures].
 extension MapGesturesExt on MapGestures {
   /// The options of the map's gesture recognizer for these gestures and
-  /// [movements]. Everything else keeps the recognizer's defaults: its
-  /// momentum, north snap, slops and step eases. The recognizer reports
-  /// double taps without zooming: the map zooms itself, after asking
-  /// `onDoubleClick`, and only for double taps of the primary button.
+  /// [movements]. Everything else keeps the recognizer's defaults: its slops
+  /// and step eases. The glide after a release is a map option, see
+  /// [fling]. The recognizer reports double taps without zooming: the map
+  /// zooms itself, after asking `onDoubleClick`, and only for double taps of
+  /// the primary button.
   mln.GestureOptions toMln(MapMovements movements) => mln.GestureOptions(
     axes: mln.GestureAxes(
-      pan: mln.GesturePanOptions(enabled: movements.pan, glides: fling),
-      zoom: mln.GestureAxisOptions(enabled: movements.zoom, glides: fling),
-      bearing: mln.GestureAxisOptions(enabled: movements.rotate, glides: fling),
-      pitch: mln.GestureAxisOptions(enabled: movements.pitch, glides: fling),
+      pan: movements.pan,
+      zoom: movements.zoom,
+      bearing: movements.rotate,
+      pitch: movements.pitch,
     ),
     gestures: mln.GestureBehaviorOptions(
       drag: mln.GestureDragOptions(pan: drag),

@@ -323,6 +323,18 @@ sealed class Expression<T> {
   /// The bearing of the map in degrees (spec: `bearing`).
   static Expression<num> bearing() => const Call(['bearing']);
 
+  /// The distance of a symbol along the view, over the one of the map's
+  /// center: 1 at the center and everywhere on an unpitched map, and growing
+  /// toward the horizon of a pitched map. Only a symbol layer's filter reads
+  /// it, for example to hide labels far away (spec:
+  /// `distance-from-camera`).
+  ///
+  /// ```dart
+  /// filter: Expression.distanceFromCamera() < const Literal(2),
+  /// ```
+  static Expression<num> distanceFromCamera() =>
+      const Call(['distance-from-camera']);
+
   /// The density at a point of a heatmap, for its color (spec:
   /// `heatmap-density`).
   static Expression<num> heatmapDensity() => const Call(['heatmap-density']);

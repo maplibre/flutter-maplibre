@@ -311,7 +311,7 @@ void runTests() {
           style: MapStyle.json(_styleWithCamera),
           initCamera: const CameraUpdate.bounds(
             bounds,
-            padding: EdgeInsets.all(20),
+            margin: EdgeInsets.all(20),
           ),
         ),
       );
@@ -324,7 +324,7 @@ void runTests() {
       expect(visible.east, greaterThanOrEqualTo(bounds.east));
       expect(visible.south, lessThanOrEqualTo(bounds.south));
       expect(visible.north, greaterThanOrEqualTo(bounds.north));
-      // The bounds fill the map on one axis, up to the padding.
+      // The bounds fill the map on one axis, up to the margin.
       final corner = map.controller.toScreenLocation(
         Geographic(lon: bounds.west, lat: bounds.north),
       );

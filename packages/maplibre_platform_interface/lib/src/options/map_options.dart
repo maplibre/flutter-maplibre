@@ -24,6 +24,7 @@ class MapOptions {
     this.bearingLimit = BearingLimit.standard,
     this.maxBounds,
     this.centerClampedToGround = true,
+    this.padding = EdgeInsets.zero,
     this.movements = const MapMovements(),
     this.gestures = const MapGestures(),
     this.localIdeographs = true,
@@ -100,6 +101,16 @@ class MapOptions {
   /// Without a terrain, it has no effect.
   final bool centerClampedToGround;
 
+  /// The insets in logical pixels of the area that the user can see, for
+  /// example clear of a bottom sheet, a keyboard or the system's safe areas.
+  /// The camera's [CameraPosition.center] draws at its
+  /// [CameraPosition.focus] inside this area, camera fits fit into it, and
+  /// [maxBounds] keeps the whole map in view behind it.
+  ///
+  /// A change applies at once, like a new size of the map: the center stays
+  /// and moves with the area. Defaults to [EdgeInsets.zero].
+  final EdgeInsets padding;
+
   /// How the user may move the camera, whatever the gesture.
   final MapMovements movements;
 
@@ -160,6 +171,7 @@ class MapOptions {
           bearingLimit == other.bearingLimit &&
           maxBounds == other.maxBounds &&
           centerClampedToGround == other.centerClampedToGround &&
+          padding == other.padding &&
           movements == other.movements &&
           gestures == other.gestures &&
           localIdeographs == other.localIdeographs &&
@@ -177,6 +189,7 @@ class MapOptions {
     bearingLimit,
     maxBounds,
     centerClampedToGround,
+    padding,
     movements,
     gestures,
     localIdeographs,

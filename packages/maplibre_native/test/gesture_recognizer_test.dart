@@ -39,7 +39,7 @@ class _Recognizer implements MapGestureTarget {
   }
 
   @override
-  void setOptions(mln.GestureOptions options) {
+  void setOptions(mln.GestureOptions options, {required bool fling}) {
     _options = options;
     _recognizer?.setOptions(options);
   }

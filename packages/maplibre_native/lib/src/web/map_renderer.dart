@@ -104,10 +104,8 @@ final class MapRenderer {
   /// Receives every runtime event the map queues.
   void Function(RuntimeEvent event)? onEvent;
 
-  /// Receives the view converter and render result of each frame once the
-  /// canvas shows it. The receiver owns the converter.
-  void Function(ViewConverterHandle converter, RenderFrameResult frame)?
-  onFrameShown;
+  /// Receives the render result of each frame once the canvas shows it.
+  void Function(RenderFrameResult frame)? onFrameShown;
 
   /// Creates a renderer of [extent] whose map queues the events of
   /// [eventMask]. [setUp] submits the map's first commands, such as its
@@ -119,8 +117,7 @@ final class MapRenderer {
     RuntimeEventFlag? eventMask,
     Future<void> Function(MapHandle map)? setUp,
     void Function(RuntimeEvent event)? onEvent,
-    void Function(ViewConverterHandle converter, RenderFrameResult frame)?
-    onFrameShown,
+    void Function(RenderFrameResult frame)? onFrameShown,
   }) async {
     await loadNativeFfi();
     listenToLog();
@@ -394,7 +391,7 @@ final class MapRenderer {
   void _showFrame(RenderFrameResult frame) {
     final onFrameShown = this.onFrameShown;
     if (_disposed || onFrameShown == null) return;
-    onFrameShown(_map.viewConverterCreate(view: frame.view), frame);
+    onFrameShown(frame);
   }
 
   void _onEvents(List<RuntimeEvent> events) {
