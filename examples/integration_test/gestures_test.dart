@@ -18,10 +18,12 @@ void main() {
 MapOptions _options({
   MapGestures gestures = const MapGestures(),
   double bearing = 0,
+  CameraMomentum momentum = const CameraMomentum(),
 }) => offlineOptions(
   center: const Geographic(lon: 10, lat: 50),
   gestures: gestures,
   bearing: bearing,
+  momentum: momentum,
 );
 
 /// Drags with the mouse from [from] by [step] ten times, holding [buttons].
@@ -149,6 +151,41 @@ void runTests() {
       expect(settled.center.lon, closeTo(afterTap.center.lon, 1e-6));
       expect(settled.center.lat, closeTo(afterTap.center.lat, 1e-6));
     }, skip: kIsWeb);
+
+    testWidgets('a fast drag without pan momentum stops with the finger', (
+      tester,
+    ) async {
+      final map = await pumpMap(
+        tester,
+        options: _options(momentum: const CameraMomentum.none()),
+      );
+      final location = map.controller.getCamera().center;
+      final gesture = await tester.startGesture(map.toGlobal(map.center));
+      for (var i = 1; i <= 3; i++) {
+        await gesture.moveBy(
+          const Offset(-60, 0),
+          timeStamp: Duration(milliseconds: 16 * i),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up(timeStamp: const Duration(milliseconds: 49));
+      // The location under the finger stays where the finger lifted.
+      await map.pumpUntil(
+        () =>
+            (map.controller.toScreenLocation(location).dx -
+                    (map.center.dx - 180))
+                .abs() <
+            2,
+        reason: () =>
+            'location at ${map.controller.toScreenLocation(location)}',
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await map.waitForLatestFrame();
+      expect(
+        map.controller.toScreenLocation(location).dx,
+        closeTo(map.center.dx - 180, 2),
+      );
+    });
 
     testWidgets('pinch zoom and rotation continue after release', (
       tester,

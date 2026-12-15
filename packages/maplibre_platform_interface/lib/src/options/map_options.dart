@@ -4,6 +4,7 @@ import 'package:maplibre_platform_interface/src/style/expressions/expression_jso
 import 'package:maplibre_platform_interface/src/widget/inherited_model.dart';
 
 part 'camera_limits.dart';
+part 'camera_momentum.dart';
 part 'camera_view.dart';
 part 'map_gestures.dart';
 part 'map_movements.dart';
@@ -29,6 +30,7 @@ class MapOptions {
     this.paddingKeep = PaddingKeep.center,
     this.globePanMode = GlobePanMode.turntable,
     this.cameraProjection = const CameraProjection.perspective(),
+    this.momentum = const CameraMomentum(),
     this.movements = const MapMovements(),
     this.gestures = const MapGestures(),
     this.localIdeographs = true,
@@ -131,6 +133,11 @@ class MapOptions {
   /// [CameraProjection.perspective].
   final CameraProjection cameraProjection;
 
+  /// How the camera glides on after a drag, pinch or turn is released, per
+  /// axis. Defaults to the glide of mln-rs on every axis;
+  /// [CameraMomentum.none] stops the camera with the release.
+  final CameraMomentum momentum;
+
   /// How the user may move the camera, whatever the gesture.
   final MapMovements movements;
 
@@ -195,6 +202,7 @@ class MapOptions {
           paddingKeep == other.paddingKeep &&
           globePanMode == other.globePanMode &&
           cameraProjection == other.cameraProjection &&
+          momentum == other.momentum &&
           movements == other.movements &&
           gestures == other.gestures &&
           localIdeographs == other.localIdeographs &&
@@ -216,6 +224,7 @@ class MapOptions {
     paddingKeep,
     globePanMode,
     cameraProjection,
+    momentum,
     movements,
     gestures,
     localIdeographs,

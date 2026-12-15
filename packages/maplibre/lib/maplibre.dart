@@ -19,6 +19,11 @@ export 'package:geobase/geobase.dart'
         earthCircumferenceWgs84;
 export 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
     show
+        AxisMomentum,
+        AxisMomentumCurve,
+        AxisMomentumFriction,
+        AxisMomentumGlide,
+        AxisMomentumNone,
         BackgroundStyleLayer,
         BearingLimit,
         BearingLimitFree,
@@ -31,6 +36,7 @@ export 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
         CameraAnimationFly,
         CameraAnimationResult,
         CameraChangeReason,
+        CameraMomentum,
         CameraPosition,
         CameraProjection,
         CameraProjectionOblique,

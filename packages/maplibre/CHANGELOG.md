@@ -20,6 +20,8 @@
   always decode.
 - `MapOptions.localIdeographFontFamily` is now the `bool`
   `MapOptions.localIdeographs`, on by default.
+- `MapGestures.fling` is replaced by `MapOptions.momentum`, the glide of
+  each camera axis after a release (`CameraMomentum`, `AxisMomentum`).
 - `MapGestures.rotateThreshold` is in logical pixels (25 by default), and a
   secondary drag turns the map the same way above and below the center.
 - `GestureCameraSink` and `MapGestureDetector` are removed from the platform

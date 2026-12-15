@@ -245,6 +245,56 @@ extension BearingLimitExt on BearingLimit {
   };
 }
 
+/// Extension methods for the [CameraMomentum] class.
+extension CameraMomentumExt on CameraMomentum {
+  /// This momentum in the C API.
+  mln.CameraMomentum toMln() => mln.CameraMomentum(
+    pan: pan.toMln(),
+    zoom: zoom.toMln(),
+    bearing: bearing.toMln(),
+    pitch: pitch.toMln(),
+  );
+}
+
+/// Extension methods for the [AxisMomentum] class.
+extension AxisMomentumExt on AxisMomentum {
+  /// This glide of one axis in the C API.
+  mln.AxisMomentum toMln() => switch (this) {
+    AxisMomentumNone() => const mln.AxisMomentum(
+      data: mln.AxisMomentumDataNone(),
+    ),
+    final AxisMomentumFriction friction => mln.AxisMomentum(
+      minSpeed: friction.minSpeed,
+      maxSpeed: friction.maxSpeed,
+      maxDistance: friction.maxDistance,
+      data: mln.AxisMomentumDataFriction(
+        mln.MomentumFriction(
+          halfLifeMs: friction.halfLife.inMicroseconds / 1000,
+          stopSpeed: friction.stopSpeed,
+        ),
+      ),
+    ),
+    final AxisMomentumCurve curve => mln.AxisMomentum(
+      minSpeed: curve.minSpeed,
+      maxSpeed: curve.maxSpeed,
+      maxDistance: curve.maxDistance,
+      data: mln.AxisMomentumDataCurve(
+        mln.MomentumCurve(
+          referenceSpeed: curve.referenceSpeed,
+          durationMs: curve.duration.inMicroseconds / 1000,
+          durationExponent: curve.durationExponent,
+          easing: mln.UnitBezier(
+            x1: curve.easing.a,
+            y1: curve.easing.b,
+            x2: curve.easing.c,
+            y2: curve.easing.d,
+          ),
+        ),
+      ),
+    ),
+  };
+}
+
 /// Extension methods for the [GlobePanMode] enum.
 extension GlobePanModeExt on GlobePanMode {
   /// This globe pan mode in the C API.
@@ -623,8 +673,8 @@ extension PointerDeviceKindExt on PointerDeviceKind {
 extension MapGesturesExt on MapGestures {
   /// The options of the map's gesture recognizer for these gestures and
   /// [movements]. Everything else keeps the recognizer's defaults: its slops
-  /// and step eases. The glide after a release is a map option, see
-  /// [fling]. The recognizer reports double taps without zooming: the map
+  /// and step eases. The glide after a release is a map option,
+  /// [MapOptions.momentum]. The recognizer reports double taps without zooming: the map
   /// zooms itself, after asking `onDoubleClick`, and only for double taps of
   /// the primary button.
   mln.GestureOptions toMln(MapMovements movements) => mln.GestureOptions(

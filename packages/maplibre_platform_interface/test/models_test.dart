@@ -500,7 +500,6 @@ void main() {
       const none = MapGestures.none();
       List<bool> values(MapGestures g) => [
         g.drag,
-        g.fling,
         g.pinch,
         g.scrollWheel,
         g.doubleTap,
@@ -516,7 +515,6 @@ void main() {
       expect(
         const MapGestures.none(drag: true),
         const MapGestures(
-          fling: false,
           pinch: false,
           scrollWheel: false,
           doubleTap: false,
@@ -550,6 +548,71 @@ void main() {
     });
   });
 
+  group('CameraMomentum', () {
+    test('defaults to the standard glide and none turns it off', () {
+      const momentum = CameraMomentum();
+      expect(momentum.pan, AxisMomentum.standardPan);
+      expect(momentum.zoom, AxisMomentum.standardZoom);
+      expect(momentum.bearing, AxisMomentum.standardBearing);
+      expect(momentum.pitch, AxisMomentum.standardPitch);
+      expect(const MapOptions().momentum, momentum);
+      const none = CameraMomentum.none();
+      for (final axis in [none.pan, none.zoom, none.bearing, none.pitch]) {
+        expect(axis, const AxisMomentum.none());
+      }
+      expect(none, isNot(momentum));
+      expect(const MapOptions(momentum: none), isNot(const MapOptions()));
+    });
+
+    test('compares by value', () {
+      const friction = AxisMomentum.friction(
+        stopSpeed: 2,
+        halfLife: Duration(milliseconds: 300),
+        maxDistance: 100,
+      );
+      expect(
+        friction,
+        const AxisMomentumFriction(
+          stopSpeed: 2,
+          halfLife: Duration(milliseconds: 300),
+          maxDistance: 100,
+        ),
+      );
+      expect(friction, isNot(const AxisMomentum.friction(stopSpeed: 2)));
+      const curve = AxisMomentum.curve(
+        referenceSpeed: 1000,
+        duration: Duration(milliseconds: 500),
+        durationExponent: 0.5,
+      );
+      expect((curve as AxisMomentumCurve).easing, Curves.easeOutCubic);
+      expect(
+        curve.hashCode,
+        const AxisMomentumCurve(
+          referenceSpeed: 1000,
+          duration: Duration(milliseconds: 500),
+          durationExponent: 0.5,
+        ).hashCode,
+      );
+      expect(
+        curve,
+        isNot(
+          const AxisMomentum.curve(
+            referenceSpeed: 1000,
+            duration: Duration(milliseconds: 500),
+            durationExponent: 0.5,
+            easing: Curves.easeOutQuad,
+          ),
+        ),
+      );
+      final momentum = const CameraMomentum().copyWith(pan: friction);
+      expect(momentum, const CameraMomentum(pan: friction));
+      expect(momentum.hashCode, const CameraMomentum(pan: friction).hashCode);
+      expect(momentum.toString(), contains('stopSpeed: 2.0'));
+      expect(curve.toString(), contains('referenceSpeed: 1000.0'));
+      expect(const AxisMomentum.none().toString(), 'AxisMomentum.none()');
+    });
+  });
+
   group('restrictedBy', () {
     test('allows what both movements allow', () {
       expect(
@@ -561,10 +624,10 @@ void main() {
 
     test('allows what both gestures allow and keeps the threshold', () {
       expect(
-        const MapGestures(fling: false, rotateThreshold: 3).restrictedBy(
+        const MapGestures(drag: false, rotateThreshold: 3).restrictedBy(
           const MapGestures(doubleTap: false, rotateThreshold: 40),
         ),
-        const MapGestures(fling: false, doubleTap: false, rotateThreshold: 3),
+        const MapGestures(drag: false, doubleTap: false, rotateThreshold: 3),
       );
     });
   });

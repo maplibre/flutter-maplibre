@@ -12,16 +12,19 @@
   `MapInteractions` allows the `pan`, `zoom`, `rotate` and `pitch` movements
   and whose `InteractionBindings` bind inputs that can't enable a disallowed
   movement. The input names are Flutter's (`pinch`, `scrollWheel`,
-  `doubleTapDrag`, `fling`) rather than Compose's (`transform`, `scroll`,
-  `tapDrag`, momentum), and `secondaryDrag` matches `onSecondaryClick`. Both
+  `doubleTapDrag`) rather than Compose's (`transform`, `scroll`,
+  `tapDrag`), and `secondaryDrag` matches `onSecondaryClick`. Both
   options become the options of the map's gesture recognizer
   (`MapGesturesExt.toMln`); everything else, such as snaps and slops, keeps
-  the recognizer's defaults. The glide after a release is camera behavior of
-  the map in mln-rs, not of the recognizer: `fling` false sets
-  `MapOptions.momentum` to none on every axis, and true restores the map's
-  default momentum, read from its snapshot before the first change. A new
-  gesture, or an option such as cooperative gestures for maps in a scrolling
-  list, is a new optional field, not a breaking change.
+  the recognizer's defaults. A new gesture, or an option such as cooperative
+  gestures for maps in a scrolling list, is a new optional field, not a
+  breaking change.
+- **The glide after a release is `MapOptions.momentum`, a `CameraMomentum`
+  with an `AxisMomentum` per axis (friction, curve or none), as in mln-rs,
+  where it is camera behavior of the map, not of the recognizer.** The
+  Dart defaults (`AxisMomentum.standardPan`, …) equal the mln-rs defaults,
+  which a unit test compares with a new map's, so the map state sends the
+  momentum without reading the map's snapshot first.
 - **Drags are map events, and annotation layers build feature dragging on
   them (#544, #151).** `MapGestureDetector` reports `onDragStart` (where the
   pointer went down), `onDrag` and `onDragEnd` for one-finger and

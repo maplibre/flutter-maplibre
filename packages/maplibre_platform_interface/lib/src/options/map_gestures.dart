@@ -17,7 +17,6 @@ class MapGestures {
   /// Turns every gesture on by default.
   const MapGestures({
     this.drag = true,
-    this.fling = true,
     this.pinch = true,
     this.scrollWheel = true,
     this.doubleTap = true,
@@ -35,7 +34,6 @@ class MapGestures {
   /// For example, `MapGestures.none(drag: true)` only drags.
   const MapGestures.none({
     this.drag = false,
-    this.fling = false,
     this.pinch = false,
     this.scrollWheel = false,
     this.doubleTap = false,
@@ -50,9 +48,6 @@ class MapGestures {
 
   /// Drag one finger or the mouse to pan.
   final bool drag;
-
-  /// Keep the map moving after a fast [drag] or [pinch] is released.
-  final bool fling;
 
   /// Move two fingers on the screen or the trackpad: moving them together
   /// pans, spreading or pinching them zooms, and twisting them rotates.
@@ -97,7 +92,6 @@ class MapGestures {
   /// [rotateThreshold] of these.
   MapGestures restrictedBy(MapGestures other) => MapGestures(
     drag: drag && other.drag,
-    fling: fling && other.fling,
     pinch: pinch && other.pinch,
     scrollWheel: scrollWheel && other.scrollWheel,
     doubleTap: doubleTap && other.doubleTap,
@@ -113,7 +107,6 @@ class MapGestures {
   /// A copy with the given gestures replaced.
   MapGestures copyWith({
     bool? drag,
-    bool? fling,
     bool? pinch,
     bool? scrollWheel,
     bool? doubleTap,
@@ -126,7 +119,6 @@ class MapGestures {
     double? rotateThreshold,
   }) => MapGestures(
     drag: drag ?? this.drag,
-    fling: fling ?? this.fling,
     pinch: pinch ?? this.pinch,
     scrollWheel: scrollWheel ?? this.scrollWheel,
     doubleTap: doubleTap ?? this.doubleTap,
@@ -144,7 +136,6 @@ class MapGestures {
       identical(this, other) ||
       other is MapGestures &&
           drag == other.drag &&
-          fling == other.fling &&
           pinch == other.pinch &&
           scrollWheel == other.scrollWheel &&
           doubleTap == other.doubleTap &&
@@ -159,7 +150,6 @@ class MapGestures {
   @override
   int get hashCode => Object.hash(
     drag,
-    fling,
     pinch,
     scrollWheel,
     doubleTap,
@@ -174,7 +164,7 @@ class MapGestures {
 
   @override
   String toString() =>
-      'MapGestures(drag: $drag, fling: $fling, pinch: $pinch, '
+      'MapGestures(drag: $drag, pinch: $pinch, '
       'scrollWheel: $scrollWheel, doubleTap: $doubleTap, '
       'doubleTapDrag: $doubleTapDrag, twoFingerTap: $twoFingerTap, '
       'secondaryDrag: $secondaryDrag, '

@@ -39,6 +39,7 @@ MapOptions offlineOptions({
   EdgeInsets padding = EdgeInsets.zero,
   PaddingKeep paddingKeep = PaddingKeep.center,
   CameraProjection cameraProjection = const CameraProjection.perspective(),
+  CameraMomentum momentum = const CameraMomentum(),
 }) => MapOptions(
   style: MapStyle.json(offlineStyle),
   minZoom: minZoom,
@@ -51,6 +52,7 @@ MapOptions offlineOptions({
   padding: padding,
   paddingKeep: paddingKeep,
   cameraProjection: cameraProjection,
+  momentum: momentum,
   initCamera: CameraUpdate.position(
     center: center,
     zoom: zoom,

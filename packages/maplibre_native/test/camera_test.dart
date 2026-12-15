@@ -2,7 +2,8 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show Alignment, EdgeInsets, Offset;
+import 'package:flutter/widgets.dart'
+    show Alignment, Curves, EdgeInsets, Offset;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/map_renderer.dart';
@@ -351,32 +352,46 @@ void main() {
     );
   });
 
-  test('the momentum of a map turns off and back to its defaults', () async {
+  test('the standard momentum is the one of a new map', () async {
     final map = await create();
     final defaults = map.getSnapshot().cameraSettings.momentum;
-    expect(defaults.pan.data, isA<mln.AxisMomentumDataFriction>());
-    const none = mln.AxisMomentum(data: mln.AxisMomentumDataNone());
+    void expectAxis(mln.AxisMomentum actual, AxisMomentum expected) {
+      final mapped = expected.toMln();
+      expect(actual.minSpeed, mapped.minSpeed);
+      expect(actual.maxSpeed, mapped.maxSpeed);
+      expect(actual.maxDistance, mapped.maxDistance);
+      final friction = (actual.data as mln.AxisMomentumDataFriction).value;
+      expect(friction, (mapped.data as mln.AxisMomentumDataFriction).value);
+    }
+
+    const momentum = CameraMomentum();
+    expectAxis(defaults.pan, momentum.pan);
+    expectAxis(defaults.zoom, momentum.zoom);
+    expectAxis(defaults.bearing, momentum.bearing);
+    expectAxis(defaults.pitch, momentum.pitch);
+  });
+
+  test('a momentum per axis reaches the map', () async {
+    final map = await create();
     await map.setOptions(
-      const mln.MapOptions(
-        momentum: mln.CameraMomentum(
-          pan: none,
-          zoom: none,
-          bearing: none,
-          pitch: none,
-        ),
+      const mln.MapOptions().copyWith(
+        momentum: const CameraMomentum.none(
+          pan: AxisMomentum.curve(
+            referenceSpeed: 1000,
+            duration: Duration(milliseconds: 400),
+            maxDistance: 300,
+          ),
+        ).toMln(),
       ),
     );
-    expect(
-      map.getSnapshot().cameraSettings.momentum.pan.data,
-      isA<mln.AxisMomentumDataNone>(),
-    );
-    await map.setOptions(mln.MapOptions(momentum: defaults));
-    // AxisMomentum has no value equality.
-    double halfLife(mln.AxisMomentum axis) =>
-        (axis.data as mln.AxisMomentumDataFriction).value.halfLifeMs;
-    final restored = map.getSnapshot().cameraSettings.momentum;
-    expect(halfLife(restored.pan), halfLife(defaults.pan));
-    expect(restored.zoom.maxSpeed, defaults.zoom.maxSpeed);
+    final momentum = map.getSnapshot().cameraSettings.momentum;
+    expect(momentum.zoom.data, isA<mln.AxisMomentumDataNone>());
+    expect(momentum.bearing.data, isA<mln.AxisMomentumDataNone>());
+    expect(momentum.pan.maxDistance, 300);
+    final curve = (momentum.pan.data as mln.AxisMomentumDataCurve).value;
+    expect(curve.referenceSpeed, 1000);
+    expect(curve.durationMs, 400);
+    expect(curve.easing.x1, Curves.easeOutCubic.a);
   });
 
   test('lookAt from right above keeps the bearing', () async {

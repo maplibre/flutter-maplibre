@@ -31,9 +31,6 @@ class _Target implements MapGestureTarget {
   @override
   void setOptions(mln.GestureOptions options) => this.options = options;
 
-  @override
-  bool fling = true;
-
   /// Reports [events] as the result of a tick.
   void tick(List<mln.GestureEvent> events, {bool active = false}) => onResult
       ?.call(mln.GestureResult(events: events, pointerGestureActive: active));
@@ -169,13 +166,12 @@ void main() {
     ) async {
       await pumpMap(
         tester,
-        gestures: const MapGestures(fling: false, rotateThreshold: 3),
+        gestures: const MapGestures(rotateThreshold: 3),
         movements: const MapMovements(pitch: false),
       );
       final options = target.options!;
       expect(options.axes.pitch, isFalse);
       expect(options.axes.zoom, isTrue);
-      expect(target.fling, isFalse);
       expect(options.metrics.pinchRotateThreshold, 3);
       // The detector zooms on double taps itself.
       expect(options.gestures.doubleTap.enabled, isFalse);

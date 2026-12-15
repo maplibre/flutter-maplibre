@@ -39,6 +39,7 @@ macOS.
 | `MapLogCategory.shader`, `.jni`, `.android` | Removed. Such messages arrive as `general`. |
 | `MapLibreNetwork.requestHeaders`, `RequestHeaders`, `urlTransform`, `UrlTransform` | Replaced by `MapLibreNetwork.requestTransform` and `RequestChange`, see below. |
 | `MapEventTile.wrap`                  | Removed.                                              |
+| `MapGestures(fling: false)`          | `MapOptions(momentum: CameraMomentum.none())`, see [Gestures](../map.md#gestures). `MapOptions.momentum` sets the glide of each axis. |
 | `GestureCameraSink`, `GestureCameraUpdate`, `GestureVelocity`, `MapGestureDetector` and the momentum constants (`maplibre_platform_interface`) | Removed. A platform builds its gesture detector in `MapLibreMapState.gestureDetector` from `MapGestureHandlers`. |
 
 ## 3. Request transform

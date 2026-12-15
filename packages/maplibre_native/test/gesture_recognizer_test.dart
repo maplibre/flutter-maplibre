@@ -44,9 +44,6 @@ class _Recognizer implements MapGestureTarget {
     _recognizer?.setOptions(options);
   }
 
-  @override
-  bool fling = true;
-
   /// Moves the clock by [ms] and ticks the recognizer.
   void wait(double ms) {
     now += ms;

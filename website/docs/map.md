@@ -260,7 +260,6 @@ options decide what they do, and everything is on by default:
 | Gesture switch  | Gesture                                                       | Moves             |
 |-----------------|---------------------------------------------------------------|-------------------|
 | `drag`          | Drag with one finger or the left mouse button                 | pan               |
-| `fling`         | Keep moving after a fast drag or pinch                        | pan               |
 | `pinch`         | Move, spread or twist two fingers on the screen or a trackpad | pan, zoom, rotate |
 | `scrollWheel`   | Scroll wheel                                                  | zoom              |
 | `doubleTap`     | Double tap or double click                                    | zoom              |
@@ -277,6 +276,27 @@ A pinch rotates the map only once its fingers travel more than
 `MapGestures.rotateThreshold` logical pixels along their circle, 25 by
 default, so that zooming and panning with two fingers doesn't turn the map
 by accident. Set it to 0 to rotate right away.
+
+After a drag, pinch or turn is released, the camera glides on along each
+axis by the `MapOptions.momentum`: friction slows it down like a puck on
+ice, a curve glides like an Android scroll view, and `AxisMomentum.none()`
+stops that axis with the finger. The defaults are the ones of mln-rs.
+
+```dart
+MapOptions(
+  // Pans glide twice as long; zoom, bearing and pitch stop with the fingers.
+  momentum: CameraMomentum.none(
+    pan: .friction(
+      stopSpeed: 10,
+      minSpeed: 200,
+      halfLife: Duration(milliseconds: 280),
+    ),
+  ),
+)
+
+// No glide at all.
+MapOptions(momentum: CameraMomentum.none())
+```
 
 A map inside a scroll view takes every drag that starts on it while it can
 pan; the scroll view only gets the drags that the map can't do, such as all
