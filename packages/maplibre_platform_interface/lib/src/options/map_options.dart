@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 import 'package:maplibre_platform_interface/src/style/expressions/expression_json.dart';
 import 'package:maplibre_platform_interface/src/widget/inherited_model.dart';
 
+part 'camera_feel.dart';
 part 'camera_limits.dart';
 part 'camera_momentum.dart';
 part 'camera_view.dart';
@@ -31,6 +33,9 @@ class MapOptions {
     this.globePanMode = GlobePanMode.turntable,
     this.cameraProjection = const CameraProjection.perspective(),
     this.momentum = const CameraMomentum(),
+    this.elasticity = const CameraElasticity(),
+    this.detents = const CameraDetents(),
+    this.notches = const CameraNotches(),
     this.movements = const MapMovements(),
     this.gestures = const MapGestures(),
     this.localIdeographs = true,
@@ -138,6 +143,19 @@ class MapOptions {
   /// [CameraMomentum.none] stops the camera with the release.
   final CameraMomentum momentum;
 
+  /// How far gestures may stretch the camera past its limits before it
+  /// springs back, per axis. Defaults to the stretch of mln-rs;
+  /// [CameraElasticity.none] stops gestures hard at the limits.
+  final CameraElasticity elasticity;
+
+  /// Values that gestures slow down at and snap to, per axis. Defaults to
+  /// north on the bearing; [CameraDetents.none] turns them off.
+  final CameraDetents detents;
+
+  /// Values that report [MapLibreMap.onCameraNotch] when a gesture moves
+  /// the camera across them. Defaults to north on the bearing.
+  final CameraNotches notches;
+
   /// How the user may move the camera, whatever the gesture.
   final MapMovements movements;
 
@@ -203,6 +221,9 @@ class MapOptions {
           globePanMode == other.globePanMode &&
           cameraProjection == other.cameraProjection &&
           momentum == other.momentum &&
+          elasticity == other.elasticity &&
+          detents == other.detents &&
+          notches == other.notches &&
           movements == other.movements &&
           gestures == other.gestures &&
           localIdeographs == other.localIdeographs &&
@@ -210,7 +231,7 @@ class MapOptions {
           jsonEquals(globalState, other.globalState);
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     style,
     initCamera,
     minZoom,
@@ -225,10 +246,13 @@ class MapOptions {
     globePanMode,
     cameraProjection,
     momentum,
+    elasticity,
+    detents,
+    notches,
     movements,
     gestures,
     localIdeographs,
     textLanguage,
     jsonHash(globalState),
-  );
+  ]);
 }

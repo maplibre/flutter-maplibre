@@ -394,6 +394,49 @@ void main() {
     expect(curve.easing.x1, Curves.easeOutCubic.a);
   });
 
+  test('the standard elasticity, detents and notches are the ones of a new '
+      'map', () async {
+    final map = await create();
+    final settings = map.getSnapshot().cameraSettings;
+    expect(settings.elasticity, const CameraElasticity().toMln());
+    expect(settings.detents, const CameraDetents().toMln());
+    expect(settings.notches, const CameraNotches().toMln());
+  });
+
+  test('elasticity, detents and notches reach the map', () async {
+    final map = await create();
+    await map.setOptions(
+      const mln.MapOptions().copyWith(
+        elasticity: const CameraElasticity.none(
+          zoom: AxisElasticity(
+            maxOverscroll: 0.5,
+            response: Duration(milliseconds: 200),
+          ),
+        ).toMln(),
+        detents: const CameraDetents.none(
+          zoom: AxisDetent(
+            spacing: 1,
+            width: 0.1,
+            strength: 0.5,
+            snapTolerance: 0.2,
+          ),
+        ).toMln(),
+        notches: const CameraNotches.none(
+          pitch: [AxisNotch(spacing: 15, kind: 3)],
+        ).toMln(),
+      ),
+    );
+    final settings = map.getSnapshot().cameraSettings;
+    expect(settings.elasticity.pan.maxOverscroll, 0);
+    expect(settings.elasticity.zoom.maxOverscroll, 0.5);
+    expect(settings.elasticity.zoom.responseMs, 200);
+    expect(settings.detents.bearing.spacing, 0);
+    expect(settings.detents.zoom.snapTolerance, 0.2);
+    expect(settings.detents.zoom.snapDurationMs, 300);
+    expect(settings.notches.bearing.notches, isEmpty);
+    expect(settings.notches.pitch.notches.single.kind, 3);
+  });
+
   test('lookAt from right above keeps the bearing', () async {
     final map = await create();
     await map.updateCamera(

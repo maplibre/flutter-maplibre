@@ -384,6 +384,53 @@ enum MapTileOperation {
   cancelled,
 }
 
+/// A camera axis that [MapEventCameraNotch] reports.
+///
+/// {@category Events}
+enum CameraAxis {
+  /// The zoom, in zoom levels.
+  zoom,
+
+  /// The bearing, in degrees.
+  bearing,
+
+  /// The pitch, in degrees.
+  pitch,
+}
+
+/// A gesture or its glide moved the camera across a notch of
+/// [MapOptions.notches], see [MapLibreMap.onCameraNotch].
+///
+/// {@category Events}
+final class MapEventCameraNotch extends MapEvent {
+  /// Creates a [MapEventCameraNotch].
+  const MapEventCameraNotch({
+    required this.axis,
+    required this.value,
+    required this.kind,
+    required this.momentum,
+  });
+
+  /// The axis that crossed the notch.
+  final CameraAxis axis;
+
+  /// Where the notch is, in zoom levels or degrees; a bearing from 0 to
+  /// 360.
+  final double value;
+
+  /// The [AxisNotch.kind] of the notch.
+  final int kind;
+
+  /// Whether the glide, spring or snap after a release crossed the notch,
+  /// rather than the gesture itself.
+  final bool momentum;
+
+  @override
+  String toString() =>
+      'MapEventCameraNotch(axis: $axis, value: $value, kind: $kind, '
+      'momentum: $momentum)';
+}
+
 /// A tile moved to another step of loading, see [MapLibreMap.onTile].
 ///
 /// {@category Events}

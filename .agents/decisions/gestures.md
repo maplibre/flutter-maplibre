@@ -37,6 +37,13 @@
   Dart defaults (`AxisMomentum.standardPan`, …) equal the mln-rs defaults,
   which a unit test compares with a new map's, so the map state sends the
   momentum without reading the map's snapshot first.
+- **Elasticity, detents and notches are `MapOptions` too
+  (`CameraElasticity`, `CameraDetents`, `CameraNotches`), with `null` or
+  an empty list for an axis that is off, and the mln-rs defaults, which a
+  unit test compares with a new map's.** They are camera behavior of the
+  map in mln-rs, like the momentum. A notch reports
+  `MapLibreMap.onCameraNotch`; the map asks mln-rs for the event only while
+  a callback is set.
 - **Drags are map events, and annotation layers build feature dragging on
   them (#544, #151).** `MapGestureDetector` reports `onDragStart` (where the
   pointer went down), `onDrag` and `onDragEnd` for one-finger and
@@ -198,7 +205,7 @@
   JS: arrows pan 100 px, `+` and `-` zoom one level (two with Shift), Shift
   + left and right rotate 15° and Shift + up and down tilt 10°. A touch
   doesn't focus the map, so it doesn't close the on-screen keyboard. A turn
-  slows down within 12° of north (the recognizer's north detent), and a
+  slows down within 12° of north (the default `MapOptions.detents`), and a
   drag or fling past `maxBounds` or the edge of the world rubber-bands up
   to 120 px and springs back on release; camera calls keep to the limits.
 - **A pinch rotates only after its fingers travel

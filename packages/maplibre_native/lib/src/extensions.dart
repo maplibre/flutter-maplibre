@@ -77,6 +77,9 @@ extension MapLibreMapExt on MapLibreMap {
       (onTile != null
           ? mln.RuntimeEventFlag.mapTileAction
           : mln.RuntimeEventFlag.none) |
+      (onCameraNotch != null
+          ? mln.RuntimeEventFlag.mapCameraNotch
+          : mln.RuntimeEventFlag.none) |
       (onRenderFrame != null
           ? mln.RuntimeEventFlag.mapRenderFrameFinished
           : mln.RuntimeEventFlag.none) |
@@ -243,6 +246,100 @@ extension BearingLimitExt on BearingLimit {
         mln.BearingLimitLockedBelow(minZoom: zoom, bearing: bearing),
       ),
   };
+}
+
+/// Extension methods for the [CameraElasticity] class.
+extension CameraElasticityExt on CameraElasticity {
+  /// This stretch in the C API; a zeroed axis stops hard.
+  mln.CameraElasticity toMln() => mln.CameraElasticity(
+    zoom: zoom.toMln(),
+    pitch: pitch.toMln(),
+    bearing: bearing.toMln(),
+    pan: pan.toMln(),
+  );
+}
+
+/// Extension methods for an optional [AxisElasticity].
+extension AxisElasticityExt on AxisElasticity? {
+  /// This stretch of one axis in the C API, zeroed for none.
+  mln.AxisElasticity toMln() => switch (this) {
+    null => const mln.AxisElasticity(),
+    final elasticity => mln.AxisElasticity(
+      maxOverscroll: elasticity.maxOverscroll,
+      resistance: elasticity.resistance,
+      responseMs: elasticity.response.inMilliseconds,
+      dampingRatio: elasticity.dampingRatio,
+    ),
+  };
+}
+
+/// Extension methods for the [CameraDetents] class.
+extension CameraDetentsExt on CameraDetents {
+  /// These stops in the C API; a zeroed axis has none.
+  mln.CameraDetents toMln() => mln.CameraDetents(
+    zoom: zoom.toMln(),
+    bearing: bearing.toMln(),
+    pitch: pitch.toMln(),
+  );
+}
+
+/// Extension methods for an optional [AxisDetent].
+extension AxisDetentExt on AxisDetent? {
+  /// These stops of one axis in the C API, zeroed for none.
+  mln.AxisDetent toMln() => switch (this) {
+    null => const mln.AxisDetent(),
+    final detent => mln.AxisDetent(
+      spacing: detent.spacing,
+      offset: detent.offset,
+      width: detent.width,
+      strength: detent.strength,
+      snapTolerance: detent.snapTolerance,
+      snapDurationMs: detent.snapDuration.inMicroseconds / 1000,
+    ),
+  };
+}
+
+/// Extension methods for the [CameraNotches] class.
+extension CameraNotchesExt on CameraNotches {
+  /// These notches in the C API.
+  mln.CameraNotches toMln() {
+    mln.AxisNotches axis(List<AxisNotch> notches) => mln.AxisNotches(
+      notches: [
+        for (final notch in notches)
+          mln.AxisNotch(
+            spacing: notch.spacing,
+            offset: notch.offset,
+            kind: notch.kind,
+          ),
+      ],
+    );
+    return mln.CameraNotches(
+      zoom: axis(zoom),
+      bearing: axis(bearing),
+      pitch: axis(pitch),
+    );
+  }
+}
+
+/// Extension methods for [mln.RuntimeEventCameraNotch].
+extension MlnRuntimeEventCameraNotchExt on mln.RuntimeEventCameraNotch {
+  /// This notch as a [MapEventCameraNotch], or null for an axis that this
+  /// plugin doesn't know.
+  MapEventCameraNotch? toMapEvent() {
+    final axis = switch (this.axis) {
+      mln.CameraAxis.zoom => CameraAxis.zoom,
+      mln.CameraAxis.bearing => CameraAxis.bearing,
+      mln.CameraAxis.pitch => CameraAxis.pitch,
+      _ => null,
+    };
+    if (axis == null) return null;
+    return MapEventCameraNotch(
+      axis: axis,
+      value: value,
+      kind: kind,
+      momentum: source == mln.CameraNotchSource.momentum,
+    );
+  }
 }
 
 /// Extension methods for the [CameraMomentum] class.

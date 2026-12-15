@@ -857,6 +857,7 @@ abstract class MapLibreMapState extends State<MapLibreMap>
       ),
       onSourceChanged: _toAll(app.onSourceChanged, (p) => p.onSourceChanged),
       onTile: _toAll(app.onTile, (p) => p.onTile),
+      onCameraNotch: _toAll(app.onCameraNotch, (p) => p.onCameraNotch),
       onRenderFrame: _toAll(app.onRenderFrame, (p) => p.onRenderFrame),
       onRenderMap: _toAll(app.onRenderMap, (p) => p.onRenderMap),
       onGlyphs: _toAll(app.onGlyphs, (p) => p.onGlyphs),

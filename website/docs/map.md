@@ -304,6 +304,40 @@ MapOptions(
 MapOptions(momentum: CameraMomentum.none())
 ```
 
+Three more options shape how gestures feel. Camera calls of the app ignore
+all three.
+
+- `elasticity` (`CameraElasticity`): how far a gesture may push the camera
+  past `minZoom`, `maxZoom`, the pitch limits, a locked bearing or
+  `maxBounds` before it springs back, per axis. A `null` axis stops hard at
+  its limit, and `CameraElasticity.none()` turns all of it off.
+- `detents` (`CameraDetents`): values that a gesture slows down at and that
+  a gesture or glide ending close by snaps to. By default a turn sticks to
+  north within 12° and snaps to it within 7°.
+- `notches` (`CameraNotches`): values that report `onCameraNotch` when a
+  gesture or its glide crosses them, to play haptic or sound feedback. By
+  default only north reports. The event says the axis, the value, the
+  `kind` that you gave the notch, and whether the glide crossed it.
+
+```dart
+MapLibreMap(
+  options: MapOptions(
+    // Pinches stick to whole zoom levels.
+    detents: CameraDetents(
+      zoom: AxisDetent(
+        spacing: 1,
+        width: 0.1,
+        strength: 0.5,
+        snapTolerance: 0.1,
+      ),
+    ),
+    // A tick at every zoom level, and another one at north.
+    notches: CameraNotches(zoom: [AxisNotch(spacing: 1, kind: 1)]),
+  ),
+  onCameraNotch: (event) => HapticFeedback.selectionClick(),
+)
+```
+
 A map inside a scroll view takes every drag that starts on it while it can
 pan; the scroll view only gets the drags that the map can't do, such as all
 of them with `MapMovements(pan: false)`. A scroll wheel over the map zooms

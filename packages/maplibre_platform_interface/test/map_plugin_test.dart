@@ -508,6 +508,7 @@ void main() {
       onLoadingFinished: onEvent,
       onSourceChanged: onEvent,
       onTile: onEvent,
+      onCameraNotch: onEvent,
       onRenderFrame: onEvent,
       onRenderMap: onEvent,
       onGlyphs: onEvent,

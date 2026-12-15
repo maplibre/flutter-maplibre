@@ -90,6 +90,7 @@ class MapPlugin extends StatefulWidget {
     this.onLoadingFinished,
     this.onSourceChanged,
     this.onTile,
+    this.onCameraNotch,
     this.onRenderFrame,
     this.onRenderMap,
     this.onGlyphs,
@@ -177,6 +178,9 @@ class MapPlugin extends StatefulWidget {
 
   /// See [MapLibreMap.onTile].
   final MapEventCallback<MapEventTile>? onTile;
+
+  /// See [MapLibreMap.onCameraNotch].
+  final MapEventCallback<MapEventCameraNotch>? onCameraNotch;
 
   /// See [MapLibreMap.onRenderFrame].
   final MapEventCallback<MapEventRenderFrame>? onRenderFrame;
@@ -290,6 +294,7 @@ List<bool> mapPluginCallbacksSet(MapPlugin p) => [
   p.onLoadingFinished != null,
   p.onSourceChanged != null,
   p.onTile != null,
+  p.onCameraNotch != null,
   p.onRenderFrame != null,
   p.onRenderMap != null,
   p.onGlyphs != null,

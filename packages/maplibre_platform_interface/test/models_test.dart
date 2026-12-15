@@ -580,6 +580,89 @@ void main() {
     });
   });
 
+  group('camera feel', () {
+    test('defaults to the stretch of mln-rs and none stops hard', () {
+      const elasticity = CameraElasticity();
+      expect(elasticity.zoom, AxisElasticity.standardZoom);
+      expect(elasticity.pan, AxisElasticity.standardPan);
+      expect(AxisElasticity.standardPitch.resistance, 0.5);
+      expect(AxisElasticity.standardBearing.maxOverscroll, 15);
+      expect(const MapOptions().elasticity, elasticity);
+      const none = CameraElasticity.none(pan: AxisElasticity.standardPan);
+      expect([none.zoom, none.pitch, none.bearing], everyElement(isNull));
+      expect(none, isNot(elasticity));
+      expect(
+        AxisElasticity(maxOverscroll: one()),
+        const AxisElasticity(maxOverscroll: 1),
+      );
+      expect(
+        AxisElasticity(maxOverscroll: one()).hashCode,
+        const AxisElasticity(maxOverscroll: 1).hashCode,
+      );
+      expect(elasticity.toString(), contains('maxOverscroll: 120'));
+    });
+
+    test('stops only at north by default', () {
+      const detents = CameraDetents();
+      expect(detents.bearing, AxisDetent.standardBearing);
+      expect([detents.zoom, detents.pitch], everyElement(isNull));
+      expect(const MapOptions().detents, detents);
+      expect(const CameraDetents.none().bearing, isNull);
+      expect(AxisDetent(spacing: one()), const AxisDetent(spacing: 1));
+      expect(
+        const AxisDetent(spacing: 1),
+        isNot(const AxisDetent(spacing: 1, snapDuration: Duration.zero)),
+      );
+      expect(detents.toString(), contains('snapTolerance: 7.0'));
+    });
+
+    test('notches north by default and compares lists by value', () {
+      const notches = CameraNotches();
+      expect(notches.bearing, [const AxisNotch(spacing: 360)]);
+      expect(notches.zoom, isEmpty);
+      expect(const MapOptions().notches, notches);
+      expect(const CameraNotches.none().bearing, isEmpty);
+      final built = CameraNotches(bearing: [AxisNotch(spacing: one() * 360)]);
+      expect(built, notches);
+      expect(built.hashCode, notches.hashCode);
+      expect(
+        const CameraNotches(zoom: [AxisNotch(spacing: 1, kind: 2)]),
+        isNot(notches),
+      );
+      expect(notches.toString(), contains('kind: 0'));
+    });
+
+    test('takes part in the equality of MapOptions', () {
+      expect(
+        const MapOptions(elasticity: CameraElasticity.none()),
+        isNot(const MapOptions()),
+      );
+      expect(
+        const MapOptions(detents: CameraDetents.none()),
+        isNot(const MapOptions()),
+      );
+      expect(
+        const MapOptions(notches: CameraNotches.none()),
+        isNot(const MapOptions()),
+      );
+      expect(
+        const MapOptions(notches: CameraNotches.none()).hashCode,
+        const MapOptions(notches: CameraNotches.none()).hashCode,
+      );
+    });
+
+    test('a notch event describes itself', () {
+      const event = MapEventCameraNotch(
+        axis: CameraAxis.zoom,
+        value: 3,
+        kind: 1,
+        momentum: true,
+      );
+      expect(event.toString(), contains('CameraAxis.zoom'));
+      expect(event.toString(), contains('momentum: true'));
+    });
+  });
+
   group('CameraMomentum', () {
     test('defaults to the standard glide and none turns it off', () {
       const momentum = CameraMomentum();
@@ -1125,3 +1208,6 @@ void main() {
 
 /// Zero, from a call and not a constant.
 double zero() => 0;
+
+/// One, from a call and not a constant.
+double one() => 1;

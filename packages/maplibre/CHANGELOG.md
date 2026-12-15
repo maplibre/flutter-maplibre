@@ -51,6 +51,9 @@
 
 ### Features
 
+- `MapOptions.elasticity`, `detents` and `notches` tune how gestures
+  stretch past limits, stick to values such as north, and report
+  `onCameraNotch` for haptic feedback.
 - The globe and vertical perspective projections and the style's light on
   every platform.
 - `MapLibreMap.preload()` loads the map library on web before the first map.

@@ -511,6 +511,21 @@ void runTests() {
       );
     });
 
+    testWidgets('a turn across north reports the north notch', (tester) async {
+      final map = await pumpMap(tester, options: _options(bearing: 350));
+      final since = map.events.length;
+      await _mouseDrag(
+        tester,
+        map.toGlobal(map.center + const Offset(0, 100)),
+        const Offset(5, 0),
+      );
+      final notch = await map.waitForEvent<MapEventCameraNotch>(since: since);
+      expect(notch.axis, CameraAxis.bearing);
+      expect(notch.value, closeTo(0, 1e-6));
+      expect(notch.kind, 0);
+      expect(notch.momentum, isFalse);
+    });
+
     testWidgets('right drag up tilts', (tester) async {
       final map = await pumpMap(tester, options: _options());
       final before = map.controller.getCamera();
