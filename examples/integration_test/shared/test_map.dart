@@ -238,7 +238,11 @@ class TestMap {
             (shown.center.lat - latest.center.lat).abs() < 1e-9 &&
             (shown.zoom - latest.zoom).abs() < 1e-9 &&
             (shown.bearing - latest.bearing).abs() < 1e-9 &&
-            (shown.pitch - latest.pitch).abs() < 1e-9;
+            (shown.pitch - latest.pitch).abs() < 1e-9 &&
+            (shown.roll - latest.roll).abs() < 1e-9 &&
+            shown.focus == latest.focus &&
+            (shown.fieldOfView - latest.fieldOfView).abs() < 1e-9 &&
+            (shown.centerAltitude - latest.centerAltitude).abs() < 1e-9;
       }, timeout: timeout);
 
   /// The RGBA color of the pixel at the center of the map, as Flutter paints
