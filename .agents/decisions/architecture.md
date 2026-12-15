@@ -106,18 +106,17 @@
   that frame, the renderer hands the frame result to the map state, which
   passes its view to the map's conversions (`pixelsForLatLngs(view:)`,
   `getLocationInfo(view:)`). `camera`, screen locations and
-  `getTerrainElevation` (the height of the terrain the frame drew) come
-  from it, so widget layers rebuild in the same Flutter frame as the map
-  image. Camera events and `getCamera()` still
-  report the latest camera, so `await moveCamera(...)` is followed by the new
-  one. Exact on Windows. On Android Flutter takes the newest Surface
-  image itself, so it can be off by a frame. The map takes its bounds,
-  initial camera and style before the target attaches (`MapRenderer.create`
-  `setUp`, which map creation runs once the map is ready), so the first frame
-  already shows them. Events that arrive meanwhile wait for
-  `MapRenderer.start()`, after `onMapCreated`. The native camera center is unwrapped to the visible
-  world copy; the conversions keep it, while `CameraPosition` wraps the longitude
-  into [-180, 180).
+  `getTerrainElevation` (the height of the terrain the frame drew) come from
+  it, so widget layers rebuild in the same Flutter frame as the map image.
+  Camera events and `getCamera()` still report the latest camera, so `await
+  moveCamera(...)` is followed by the new one. Exact on Windows. On Android
+  Flutter takes the newest Surface image itself, so it can be off by a frame.
+  The map takes its bounds, initial camera and style before the target
+  attaches (`MapRenderer.create` `setUp`, which map creation runs once the map
+  is ready), so the first frame already shows them. Events that arrive
+  meanwhile wait for `MapRenderer.start()`, after `onMapCreated`. The native
+  camera center is unwrapped to the visible world copy; the conversions keep
+  it, while `CameraPosition` wraps the longitude into [-180, 180).
 - **Dart calls the plugins on its UI thread.** Flutter's Windows and Linux
   texture registrar functions may be called from any thread. On Android the UI
   thread is the main thread, which SurfaceProducer needs, and its `JNIEnv*`

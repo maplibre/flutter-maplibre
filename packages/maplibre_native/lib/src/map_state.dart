@@ -1267,12 +1267,19 @@ class _NativeGestures implements MapGestureTarget {
   double get _now => _clock.elapsedMicroseconds / 1000;
 
   @override
-  void setOptions(mln.GestureOptions options, {required bool fling}) {
-    _fling = fling;
-    applyFling();
+  void setOptions(mln.GestureOptions options) {
     if (options == _options) return;
     _options = options;
     _recognizer?.setOptions(options);
+  }
+
+  @override
+  bool get fling => _fling ?? true;
+
+  @override
+  set fling(bool fling) {
+    _fling = fling;
+    applyFling();
   }
 
   /// Turns the map's glide after a released gesture on or off, as [_fling]

@@ -29,13 +29,10 @@ class _Target implements MapGestureTarget {
   }
 
   @override
-  void setOptions(mln.GestureOptions options, {required bool fling}) {
-    this.options = options;
-    this.fling = fling;
-  }
+  void setOptions(mln.GestureOptions options) => this.options = options;
 
-  /// Whether the map glides after a release, see [setOptions].
-  bool? fling;
+  @override
+  bool fling = true;
 
   /// Reports [events] as the result of a tick.
   void tick(List<mln.GestureEvent> events, {bool active = false}) => onResult

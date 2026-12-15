@@ -89,10 +89,10 @@ void main() {
       createTarget: (_) => OffscreenTarget(),
     );
     addTearDown(renderer.dispose);
-    final bounds = renderer.map.getSnapshot().cameraSettings;
+    final settings = renderer.map.getSnapshot().cameraSettings;
     const options = MapOptions();
     // The map keeps the pitch in radians.
-    final actual = (bounds.maxPitch as mln.PitchLimitCurveVariant).value;
+    final actual = (settings.maxPitch as mln.PitchLimitCurveVariant).value;
     final expected =
         (options.maxPitch.toMln() as mln.PitchLimitCurveVariant).value;
     expect(actual.lowZoom, expected.lowZoom);
@@ -100,7 +100,7 @@ void main() {
     expect(actual.lowPitch, closeTo(expected.lowPitch, 1e-9));
     expect(actual.highPitch, closeTo(expected.highPitch, 1e-9));
     expect(actual.curve, expected.curve);
-    expect(bounds.bearing, options.bearingLimit.toMln());
+    expect(settings.bearing, options.bearingLimit.toMln());
   });
 
   test('pitch and bearing limits follow the zoom', () async {
@@ -248,6 +248,24 @@ void main() {
       map.getSnapshot().view.camera.focus.toAlignment(),
       const Alignment(-0.5, 0.5),
     );
+  });
+
+  test('a focus outside the area and negative insets are clamped', () async {
+    final map = await create();
+    await map.setOptions(
+      mln.MapOptions(
+        padding: const EdgeInsets.only(top: 10, bottom: -20).toMln(),
+      ),
+    );
+    await map.updateCamera(
+      mln.CameraUpdate(
+        camera: const CameraUpdatePosition(focus: Alignment(-3, 1.2)).toMln(),
+      ),
+    );
+    final snapshot = map.getSnapshot();
+    expect(snapshot.view.camera.focus.toAlignment(), Alignment.bottomLeft);
+    expect(snapshot.view.viewport.padding.bottom, 0);
+    expect(snapshot.view.viewport.padding.top, 10);
   });
 
   test('the momentum of a map turns off and back to its defaults', () async {

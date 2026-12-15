@@ -1,28 +1,27 @@
 # Gestures
 
 - **Two options decide what gestures do: `MapOptions.movements`
-  (`MapMovements`: `pan`, `zoom`, `rotate`, `pitch`) and
-  `MapOptions.gestures` (`MapGestures`: `drag`, `pinch`, `scrollWheel`,
-  ...), all on by default.** A gesture moves the camera only along the
-  movements that are on. Grouping gestures by movement didn't fit, because a
-  two-finger pinch pans, zooms and rotates, and a right-button drag rotates
-  and tilts; the user wanted the two kinds of switch in separate options.
-  Min/max options can't replace the movement switches: there is no bearing
-  limit, and limits also clamp the camera that the app sets. The
-  model is the one of maplibre-compose, whose `MapInteractions` allows the
-  `pan`, `zoom`, `rotate` and `pitch` movements and whose
-  `InteractionBindings` bind inputs that can't enable a disallowed
+  (`MapMovements`: `pan`, `zoom`, `rotate`, `pitch`) and `MapOptions.gestures`
+  (`MapGestures`: `drag`, `pinch`, `scrollWheel`, ...), all on by default.** A
+  gesture moves the camera only along the movements that are on. Grouping
+  gestures by movement didn't fit, because a two-finger pinch pans, zooms and
+  rotates, and a right-button drag rotates and tilts; the user wanted the two
+  kinds of switch in separate options. Min/max options can't replace the
+  movement switches: there is no bearing limit, and limits also clamp the
+  camera that the app sets. The model is the one of maplibre-compose, whose
+  `MapInteractions` allows the `pan`, `zoom`, `rotate` and `pitch` movements
+  and whose `InteractionBindings` bind inputs that can't enable a disallowed
   movement. The input names are Flutter's (`pinch`, `scrollWheel`,
   `doubleTapDrag`, `fling`) rather than Compose's (`transform`, `scroll`,
   `tapDrag`, momentum), and `secondaryDrag` matches `onSecondaryClick`. Both
   options become the options of the map's gesture recognizer
-  (`MapGesturesExt.toMln`); everything else, such as snaps and slops,
-  keeps the recognizer's defaults. The glide after a release is camera
-  behavior of the map in mln-rs, not of the recognizer: `fling` false sets
-  `MapOptions.momentum` to none on every axis, and true restores the
-  map's default momentum, read from its snapshot before the first change. A new gesture, or an option such
-  as cooperative gestures for maps in a scrolling list, is a new optional
-  field, not a breaking change.
+  (`MapGesturesExt.toMln`); everything else, such as snaps and slops, keeps
+  the recognizer's defaults. The glide after a release is camera behavior of
+  the map in mln-rs, not of the recognizer: `fling` false sets
+  `MapOptions.momentum` to none on every axis, and true restores the map's
+  default momentum, read from its snapshot before the first change. A new
+  gesture, or an option such as cooperative gestures for maps in a scrolling
+  list, is a new optional field, not a breaking change.
 - **Drags are map events, and annotation layers build feature dragging on
   them (#544, #151).** `MapGestureDetector` reports `onDragStart` (where the
   pointer went down), `onDrag` and `onDragEnd` for one-finger and

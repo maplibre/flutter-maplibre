@@ -235,8 +235,8 @@ sealed class CameraUpdateFit extends CameraUpdate {
   /// the [focus].
   final EdgeInsets margin;
 
-  /// Where the middle of the target draws in the visible area, see
-  /// [CameraPosition.focus]. Null keeps the current one. Set it to the
+  /// Where the middle of the target draws in the visible area, from -1 to 1
+  /// on each axis, see [CameraPosition.focus]. Null keeps the current one. Set it to the
   /// middle of a frame off the visible area's middle to fit the target into
   /// that frame.
   final Alignment? focus;

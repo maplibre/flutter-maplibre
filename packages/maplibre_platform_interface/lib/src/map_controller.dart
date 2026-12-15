@@ -123,7 +123,8 @@ abstract interface class MapController {
   /// the globe.
   double? getNorthDirection([Geographic? lngLat]);
 
-  /// The smallest bounding box that includes the visible part of the map.
+  /// The smallest bounding box that includes the visible part of the map:
+  /// the whole map widget, the part behind [MapOptions.padding] included.
   ///
   /// A view across the antimeridian gives bounds whose east is less than
   /// their west, see [GeoBox.spansAntimeridian].

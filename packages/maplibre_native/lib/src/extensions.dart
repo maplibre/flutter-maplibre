@@ -260,16 +260,25 @@ extension RectExt on Rect {
 
 /// Extension methods for the [EdgeInsets] class.
 extension EdgeInsetsExt on EdgeInsets {
-  /// This padding in the C API.
-  mln.EdgeInsets toMln() =>
-      mln.EdgeInsets(top: top, left: left, bottom: bottom, right: right);
+  /// This padding in the C API, which rejects negative insets, so they
+  /// become 0.
+  mln.EdgeInsets toMln() => mln.EdgeInsets(
+    top: math.max(0, top),
+    left: math.max(0, left),
+    bottom: math.max(0, bottom),
+    right: math.max(0, right),
+  );
 }
 
 /// Extension methods for the [Alignment] class.
 extension AlignmentExt on Alignment {
   /// This alignment as the camera focus of the C API, fractions of the
-  /// visible area from its top left corner.
-  mln.Focus toMln() => mln.Focus(x: (x + 1) / 2, y: (y + 1) / 2);
+  /// visible area from its top left corner. The C API rejects a focus
+  /// outside the area, so the alignment is clamped to -1..1.
+  mln.Focus toMln() => mln.Focus(
+    x: (x.clamp(-1.0, 1.0) + 1) / 2,
+    y: (y.clamp(-1.0, 1.0) + 1) / 2,
+  );
 }
 
 /// Extension methods for the [mln.Focus] class.

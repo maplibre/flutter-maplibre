@@ -99,12 +99,12 @@
   (`Localizations.maybeLocaleOf`, then the platform's), read once at map
   creation like `localIdeographs`, since mln-rs takes it in
   `MapCreateOptions`.
-- **`MapController.getNorthDirection` is the `northDirection` of the
-  map's `getLocationInfo` for the frame on screen, and `MapCompass` turns by it,** falling back to the
-  bearing and roll where the map draws no north (such as the far side of
-  the globe). It includes registered projections, which the camera alone
-  misses. A press with `rotateNorthOnPressed` resets the bearing and the
-  roll, so the needle points up afterwards.
+- **`MapController.getNorthDirection` is the `northDirection` of the map's
+  `getLocationInfo` for the frame on screen, and `MapCompass` turns by it,**
+  falling back to the bearing and roll where the map draws no north (such as
+  the far side of the globe). It includes registered projections, which the
+  camera alone misses. A press with `rotateNorthOnPressed` resets the bearing
+  and the roll, so the needle points up afterwards.
 - **There are no Web Mercator helpers.** geobase's `WGS84.webMercator`
   converts the same way, and `CameraUpdateLookAtExt` uses it.
 - **There is no unwrapped `toLngLat` (`latLngsForPixels` with `wrapped` false).** geobase's

@@ -1,16 +1,17 @@
 # User location
 
 - **User location is a `MapPlugin`, `UserLocationLayer`, fed by a
-  `Stream<UserLocation>`; there is no `PermissionManager`.** Tracking runs
-  in Dart over `animateCamera`, and the plugin's `onCameraMoveStart` stops
-  it when a gesture moves the map. `trackingAlignment` becomes the camera `focus` of each follow: mln-rs
-  draws the center at the focus even on a pitched, turned map, tilts around
-  it and keeps it at the same fraction of the visible area when the map
-  resizes, which a center offset in Dart would not. The focus stays when
-  tracking stops: restoring it then would move the view under the user's
-  gesture. The focus from before the first alignment comes back once the
-  alignment is null again, so null means the app's focus. Permissions are left to `geolocator` or
-  `permission_handler`; `maplibre_geolocator` adapts `geolocator` positions.
+  `Stream<UserLocation>`; there is no `PermissionManager`.** Tracking runs in
+  Dart over `animateCamera`, and the plugin's `onCameraMoveStart` stops it
+  when a gesture moves the map. `trackingAlignment` becomes the camera `focus`
+  of each follow: mln-rs draws the center at the focus even on a pitched,
+  turned map, tilts around it and keeps it at the same fraction of the visible
+  area when the map resizes, which a center offset in Dart would not. The
+  focus stays when tracking stops: restoring it then would move the view under
+  the user's gesture. The focus from before the first alignment comes back
+  once the alignment is null again, so null means the app's focus. Permissions
+  are left to `geolocator` or `permission_handler`; `maplibre_geolocator`
+  adapts `geolocator` positions.
 - **The user location is drawn with style layers, styled by a
   `UserLocationStyle` (user decision on #689: one `style` object in the
   Flutter convention, no choice of renderer).** Style layers draw in the

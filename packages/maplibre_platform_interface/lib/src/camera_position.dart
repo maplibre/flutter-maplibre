@@ -41,6 +41,9 @@ class CameraPosition {
   /// its [MapOptions.padding]: [Alignment.center] in its middle, and
   /// `Alignment(0, 0.5)` three quarters of the way down, as a navigation app
   /// shows the user's location low on the screen.
+  ///
+  /// Like an [Alignment] within its box, it ranges from -1 to 1 on each axis;
+  /// the map clamps values outside that range.
   final Alignment focus;
 
   /// The vertical field of view of the camera in degrees.

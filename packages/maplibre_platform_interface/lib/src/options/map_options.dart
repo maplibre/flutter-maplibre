@@ -104,11 +104,13 @@ class MapOptions {
   /// The insets in logical pixels of the area that the user can see, for
   /// example clear of a bottom sheet, a keyboard or the system's safe areas.
   /// The camera's [CameraPosition.center] draws at its
-  /// [CameraPosition.focus] inside this area, camera fits fit into it, and
-  /// [maxBounds] keeps the whole map in view behind it.
+  /// [CameraPosition.focus] inside this area, and camera fits fit into it.
+  /// [maxBounds] still holds the whole map, the part behind the padding
+  /// included.
   ///
   /// A change applies at once, like a new size of the map: the center stays
-  /// and moves with the area. Defaults to [EdgeInsets.zero].
+  /// and moves with the area. Negative insets count as 0. Defaults to
+  /// [EdgeInsets.zero].
   final EdgeInsets padding;
 
   /// How the user may move the camera, whatever the gesture.
