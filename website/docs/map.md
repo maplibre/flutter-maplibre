@@ -428,17 +428,12 @@ whether the map renders.
 
 ## In the background
 
-While the app is in the background, every map, paused or not, releases its
-renderer and the GPU memory it holds, so iOS can freeze the app instead of
-terminating it. Not on web. The map keeps its style, sources and camera.
-When the app comes back, the map shows the background color of its style for
-a moment, and then its tiles and labels as it draws them again. A map that is
-only `paused` keeps its renderer and its last frame.
-
-Until the map renders again, it has no renderer to ask:
-`queryRenderedFeatures`, `querySourceFeatures`, `getClusterChildren` and
-`getClusterLeaves` return an empty list, and `getClusterExpansionZoom` throws a
-`StateError`.
+While the app is in the background, every map, paused or not, stops
+rendering and frees the textures it draws into, so iOS can freeze the app
+instead of terminating it. Not on web. The map keeps its style, sources,
+camera, loaded tiles and labels, and feature queries still answer. When the
+app comes back, the map shows its tiles and labels at once. A map that is
+only `paused` keeps its textures and its last frame.
 
 ## Capture the map
 
