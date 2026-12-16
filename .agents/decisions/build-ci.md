@@ -37,5 +37,5 @@
 - **Every workflow job runs with an explicit `permissions` block that grants
   only what it needs, at the top of the workflow or on the job.** The default
   `GITHUB_TOKEN` can write to the repository, and CodeQL flags workflows
-  without the block. CI jobs read only, except `lint-kotlin`, which writes
-  the reviewdog check run; `fix-ci.yml` writes contents to push its fixes.
+  without the block. Each scope beyond `contents: read` gets a comment
+  saying why.
