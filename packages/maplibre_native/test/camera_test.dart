@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/map_renderer.dart';
+import 'package:maplibre_native/src/map_state.dart';
 import 'package:maplibre_native_ffi/maplibre_native_ffi.dart' as mln;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
@@ -361,6 +362,41 @@ void main() {
     expect(tile.lodZoomShift, defaults.lodZoomShift);
   });
 
+  test('the map takes every tile setting that passes the guard', () async {
+    final map = await create();
+    const tiles = TileLoading(
+      prefetchZoomDelta: 255,
+      lodZoomTolerance: -1000000000,
+      lodZoomShift: -1000000000,
+    );
+    expect(MapLibreMapStateNative.isValidTileLoading(tiles), isTrue);
+    await map.setOptions(
+      mln.MapOptions(
+        prefetchZoomDelta: tiles.prefetchZoomDelta,
+        lodZoomTolerance: tiles.lodZoomTolerance.clamp(0, double.infinity),
+        lodZoomShift: tiles.lodZoomShift,
+      ),
+    );
+    expect(map.getSnapshot().tile.prefetchZoomDelta, 255);
+  });
+
+  test('the guard logs tile settings that mln-rs rejects', () {
+    final messages = <MapLogMessage>[];
+    MapLibreLog.onMessage = messages.add;
+    addTearDown(() => MapLibreLog.onMessage = null);
+    for (final tiles in [
+      const _Tiles(prefetchZoomDelta: -1),
+      const _Tiles(prefetchZoomDelta: 256),
+      const _Tiles(lodZoomTolerance: double.nan),
+      const _Tiles(lodZoomTolerance: double.infinity),
+      const _Tiles(lodZoomShift: double.negativeInfinity),
+    ]) {
+      expect(MapLibreMapStateNative.isValidTileLoading(tiles), isFalse);
+    }
+    expect(messages, hasLength(5));
+    expect(messages.first.message, contains('MapOptions.tiles'));
+  });
+
   test('the north orientation turns where north draws', () async {
     final map = await create();
     await map.setOptions(
@@ -511,4 +547,22 @@ void main() {
     expect(bounds.west, -180);
     expect(bounds.east, 180);
   });
+}
+
+/// Tile settings that skip the asserts of [TileLoading].
+class _Tiles implements TileLoading {
+  const _Tiles({
+    this.prefetchZoomDelta = 4,
+    this.lodZoomTolerance = 2.5,
+    this.lodZoomShift = 0,
+  });
+
+  @override
+  final int prefetchZoomDelta;
+  @override
+  final double lodZoomTolerance;
+  @override
+  final double lodZoomShift;
+  @override
+  bool get cache => true;
 }

@@ -361,7 +361,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
     _padding = options.padding;
     _globePanMode = options.globePanMode;
     _northOrientation = options.northOrientation;
-    _tiles = options.tiles;
+    if (isValidTileLoading(options.tiles)) _tiles = options.tiles;
     _momentum = options.momentum;
     _elasticity = options.elasticity;
     _detents = options.detents;
@@ -461,8 +461,15 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final northOrientationChanged = northOrientation != _northOrientation;
     _northOrientation = northOrientation;
     final tiles = options.tiles;
-    final tilesChanged = tiles != _tiles;
-    _tiles = tiles;
+    // mln-rs rejects the whole call for tile values out of its range, so bad
+    // ones keep the tile settings that the map has. The cache is read only
+    // when the map is created.
+    final tilesChanged =
+        (tiles.prefetchZoomDelta != _tiles.prefetchZoomDelta ||
+            tiles.lodZoomTolerance != _tiles.lodZoomTolerance ||
+            tiles.lodZoomShift != _tiles.lodZoomShift) &&
+        isValidTileLoading(tiles);
+    if (tilesChanged) _tiles = tiles;
     final projection = options.cameraProjection;
     // mln-rs rejects the whole call for a non-finite height offset, so a
     // bad one keeps the projection that the map has.
@@ -512,6 +519,29 @@ class MapLibreMapStateNative extends MapLibreMapState {
       detents: detentsChanged ? detents.toMln() : null,
       notches: notchesChanged ? notches.toMln() : null,
     );
+  }
+
+  /// Whether mln-rs takes the live values of [tiles], or logs why not.
+  ///
+  /// [TileLoading] asserts its ranges, so this only catches bad values in
+  /// release builds.
+  @visibleForTesting
+  static bool isValidTileLoading(TileLoading tiles) {
+    final TileLoading(:prefetchZoomDelta, :lodZoomTolerance, :lodZoomShift) =
+        tiles;
+    if (prefetchZoomDelta >= 0 &&
+        prefetchZoomDelta <= 255 &&
+        lodZoomTolerance.isFinite &&
+        lodZoomShift.isFinite) {
+      return true;
+    }
+    logError(
+      MapLogCategory.general,
+      'MapOptions.tiles: prefetchZoomDelta $prefetchZoomDelta (0 to 255), '
+      'lodZoomTolerance $lodZoomTolerance and lodZoomShift $lodZoomShift '
+      '(finite) are out of range, so the map keeps its tile settings',
+    );
+    return false;
   }
 
   /// Whether mln-rs takes [projection], or logs why not.
