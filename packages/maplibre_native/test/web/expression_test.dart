@@ -12,16 +12,16 @@ void main() {
   setUpAll(() => MapLibrePlatform.instance = MapLibrePluginWeb());
 
   test('evaluates an expression with the runtime', () async {
-    final color = Expression.interpolate<Color>(.linear(), .zoom(), {
-      0: .literal(const Color(0xff0000ff)),
-      10: .literal(const Color(0xffff0000)),
+    final color = Expression.interpolate<Color>(const .linear(), .zoom(), {
+      0: const .literal(Color(0xff0000ff)),
+      10: const .literal(Color(0xffff0000)),
     });
     expect(await color.evaluate(zoom: 10), const Color(0xffff0000));
     expect(
       await Expression.get('name').asString().evaluate(
-        feature: Feature(
-          geometry: Point(const Geographic(lon: 0, lat: 0)),
-          properties: const {'name': 'Konstanz'},
+        feature: const Feature(
+          geometry: Point(Geographic(lon: 0, lat: 0)),
+          properties: {'name': 'Konstanz'},
         ),
       ),
       'Konstanz',
