@@ -279,6 +279,7 @@ export 'src/location/user_location_style.dart' show UserLocationStyle;
 export 'src/ui/map_align.dart' show MapAlign, MapAlignItem;
 export 'src/ui/map_compass.dart' show MapCompass;
 export 'src/ui/map_control_buttons.dart' show MapControlButtons;
+export 'src/ui/map_popup.dart' show MapPopup;
 export 'src/ui/map_scalebar.dart' show MapScalebar, ScaleBarUnit;
 export 'src/ui/source_attribution.dart' show SourceAttribution;
 export 'src/widget_layer.dart' show Marker, WidgetLayer;

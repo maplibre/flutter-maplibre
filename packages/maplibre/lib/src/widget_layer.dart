@@ -149,6 +149,29 @@ double _northStep(double lat, double east) {
   return lat + step > 89 ? -step : step;
 }
 
+/// Whether the ground faces the camera where [east] and [north] are the
+/// screen offsets of equally long steps east and north. The far side of a
+/// globe shows mirrored: its east is left of north. So does the ground
+/// behind the camera, which a perspective turns over.
+bool _facesCamera(Offset east, Offset north) =>
+    east.dx * north.dy - east.dy * north.dx < 0;
+
+/// Where [point] shows on the map, or null if it lies on the far side of a
+/// globe or behind the camera.
+Offset? visibleScreenLocation(
+  MapController controller,
+  CameraPosition camera,
+  Geographic point,
+) {
+  final step = _stepPixels * 360 / (512 * pow(2, camera.zoom));
+  final offsets = controller.toScreenLocations([point, ..._steps(point, step)]);
+  final base = offsets[1];
+  final east = (offsets[2] - base) * _eastStep(point.lon, step).sign;
+  final north =
+      (offsets[3] - base) * _northStep(_stepLatitude(point.lat), step).sign;
+  return _facesCamera(east, north) ? offsets[0] : null;
+}
+
 /// The transform of a marker at a location where [east] and [north] are the
 /// screen offsets of equally long steps east and north, or null if the
 /// location is on the far side of a globe or behind the camera. A [flat]
@@ -161,10 +184,8 @@ Matrix4? _markerMatrix(
   required bool flat,
   required bool rotate,
 }) {
-  // The far side of a globe shows mirrored: its east is left of north. So
-  // does the ground behind the camera, which a perspective turns over.
+  if (!_facesCamera(east, north)) return null;
   final det = east.dx * north.dy - east.dy * north.dx;
-  if (!(det < 0)) return null;
   if (!flat) {
     if (!rotate) return Matrix4.identity();
     return Matrix4.rotationZ(atan2(north.dx, -north.dy));

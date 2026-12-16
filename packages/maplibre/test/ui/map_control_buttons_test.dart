@@ -113,6 +113,44 @@ void main() {
       expect(icon(MapButtonIcon.locationAndHeading), findsOneWidget);
     });
 
+    testWidgets('shows the globe, terrain and fullscreen toggles', (
+      tester,
+    ) async {
+      final presses = <String>[];
+      Future<void> pumpToggles({required bool on}) => tester.pumpWidget(
+        App(
+          camera: camera,
+          controller: controller,
+          children: [
+            MapControlButtons(
+              globe: on,
+              onGlobePressed: () => presses.add('globe'),
+              terrain: on,
+              onTerrainPressed: () => presses.add('terrain'),
+              fullscreen: on,
+              onFullscreenPressed: () => presses.add('fullscreen'),
+            ),
+          ],
+        ),
+      );
+      await pumpToggles(on: false);
+      expect(icon(MapButtonIcon.globe), findsOneWidget);
+      expect(icon(MapButtonIcon.terrainOff), findsOneWidget);
+      expect(icon(MapButtonIcon.fullscreen), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Show a globe'));
+      await tester.tap(find.bySemanticsLabel('Show the terrain'));
+      await tester.tap(find.bySemanticsLabel('Fullscreen'));
+      expect(presses, ['globe', 'terrain', 'fullscreen']);
+
+      await pumpToggles(on: true);
+      expect(icon(MapButtonIcon.flatMap), findsOneWidget);
+      expect(icon(MapButtonIcon.terrain), findsOneWidget);
+      expect(icon(MapButtonIcon.fullscreenExit), findsOneWidget);
+      expect(find.bySemanticsLabel('Show a flat map'), findsOneWidget);
+      expect(find.bySemanticsLabel('Flatten the terrain'), findsOneWidget);
+      expect(find.bySemanticsLabel('Leave fullscreen'), findsOneWidget);
+    });
+
     testWidgets('takes custom colors', (tester) async {
       await tester.pumpWidget(
         App(

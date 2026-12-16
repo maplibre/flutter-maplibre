@@ -51,6 +51,10 @@
 
 ### Features
 
+- `MapPopup` shows a widget at a location of the map and reports taps
+  outside of it, and `MapControlButtons` can show globe, terrain and
+  fullscreen toggles
+  ([#664](https://github.com/maplibre/flutter-maplibre/issues/664)).
 - `MapOptions.elasticity`, `detents` and `notches` tune how gestures
   stretch past limits, stick to values such as north, and report
   `onCameraNotch` for haptic feedback.

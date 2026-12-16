@@ -144,6 +144,24 @@ enum MapButtonIcon {
 
   /// An "i" in a circle.
   info,
+
+  /// Four corners pointing out: show the map on the whole screen.
+  fullscreen,
+
+  /// Four corners pointing in: leave the whole screen.
+  fullscreenExit,
+
+  /// A globe with a meridian and the equator.
+  globe,
+
+  /// A flat map, folded in three.
+  flatMap,
+
+  /// An outlined mountain: the terrain is flat.
+  terrainOff,
+
+  /// A filled mountain: the terrain shows its heights.
+  terrain,
 }
 
 /// Paints a [MapButtonIcon] in a square of the canvas size.
@@ -229,6 +247,62 @@ class MapButtonIconPainter extends CustomPainter {
               ..strokeWidth = s * .12
               ..strokeCap = StrokeCap.round,
           );
+      case MapButtonIcon.fullscreen || MapButtonIcon.fullscreenExit:
+        // Each corner bends towards the edge, or towards the center to exit.
+        final inward = icon == MapButtonIcon.fullscreenExit;
+        for (final (dx, dy) in const [(-1, -1), (1, -1), (1, 1), (-1, 1)]) {
+          final corner = c.translate(dx * s * .38, dy * s * .38);
+          final along = inward ? -1 : 1;
+          final tip = inward ? c.translate(dx * s * .14, dy * s * .14) : corner;
+          canvas
+            ..drawLine(tip, tip.translate(-dx * along * s * .22, 0), stroke)
+            ..drawLine(tip, tip.translate(0, -dy * along * s * .22), stroke);
+        }
+      case MapButtonIcon.globe:
+        canvas
+          ..drawCircle(c, s * .42, stroke)
+          ..drawOval(
+            Rect.fromCenter(center: c, width: s * .4, height: s * .84),
+            stroke,
+          )
+          ..drawLine(c.translate(-s * .42, 0), c.translate(s * .42, 0), stroke);
+      case MapButtonIcon.flatMap:
+        final fold = Path()
+          ..moveTo(c.dx - s * .42, c.dy - s * .3)
+          ..lineTo(c.dx - s * .14, c.dy - s * .4)
+          ..lineTo(c.dx + s * .14, c.dy - s * .3)
+          ..lineTo(c.dx + s * .42, c.dy - s * .4)
+          ..lineTo(c.dx + s * .42, c.dy + s * .3)
+          ..lineTo(c.dx + s * .14, c.dy + s * .4)
+          ..lineTo(c.dx - s * .14, c.dy + s * .3)
+          ..lineTo(c.dx - s * .42, c.dy + s * .4)
+          ..close();
+        canvas
+          ..drawPath(fold, stroke..strokeJoin = StrokeJoin.round)
+          ..drawLine(
+            c.translate(-s * .14, -s * .4),
+            c.translate(-s * .14, s * .3),
+            stroke,
+          )
+          ..drawLine(
+            c.translate(s * .14, -s * .3),
+            c.translate(s * .14, s * .4),
+            stroke,
+          );
+      case MapButtonIcon.terrain || MapButtonIcon.terrainOff:
+        final mountains = Path()
+          ..moveTo(c.dx - s * .45, c.dy + s * .3)
+          ..lineTo(c.dx - s * .12, c.dy - s * .3)
+          ..lineTo(c.dx + s * .08, c.dy + s * .05)
+          ..lineTo(c.dx + s * .2, c.dy - s * .12)
+          ..lineTo(c.dx + s * .45, c.dy + s * .3)
+          ..close();
+        canvas.drawPath(
+          mountains,
+          icon == MapButtonIcon.terrain
+              ? fill
+              : (stroke..strokeJoin = StrokeJoin.round),
+        );
     }
   }
 
