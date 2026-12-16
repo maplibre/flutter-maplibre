@@ -83,13 +83,22 @@ abstract base class FrameTarget {
   /// there was none to hand over.
   Future<bool> present(MapHandle map);
 
-  /// Gives up the texture while the map sleeps, once the map detached,
-  /// where the platform keeps memory for it; see `MapRenderer.setAsleep`.
-  /// The other targets keep their texture.
+  /// Lets [map] stop rendering into the target while it sleeps, and keeps
+  /// the map's render session; see `MapRenderer.setAsleep`. Targets whose
+  /// textures the map allocates have it free them. The others keep the
+  /// target attached, as the map renders nothing asleep.
+  Future<void> release(MapHandle map) async {}
+
+  /// Gives the target back to [map] at [extent] after [release].
+  Future<void> restore(MapHandle map, LogicalExtent extent) async {}
+
+  /// Gives up the Flutter texture while the map sleeps, once the target was
+  /// released or detached, where the platform keeps memory for it; see
+  /// `MapRenderer.setAsleep`. The other targets keep their texture.
   void releaseTexture() {}
 
-  /// Gets a texture for the next attach after [releaseTexture], under a new
-  /// [textureId] where the texture went.
+  /// Gets a texture for the next [restore] or [attach] after
+  /// [releaseTexture], under a new [textureId] where the texture went.
   void restoreTexture() {}
 
   /// Detaches the target from [map]. A core-worker target detaches off the
@@ -152,18 +161,21 @@ abstract base class RingTarget extends FrameTarget {
   /// Has the plugin unregister the texture.
   void disposeTexture();
 
+  /// The ring that the map allocates at [extent].
+  RenderTarget _ring(LogicalExtent extent) => RenderTarget.exportedRing(
+    ExportedRingTarget(
+      logicalSize: logicalSize(extent),
+      textureCount: gpuSlotCount,
+      exportKinds: exportKind,
+    ),
+  );
+
   /// Frames are complete on the GPU once acquired, so the plugin can copy or
   /// sample them without waiting.
   @override
   Future<void> attach(MapHandle map, LogicalExtent extent, Wake frameWake) =>
       map.attachTarget(
-        RenderTarget.exportedRing(
-          ExportedRingTarget(
-            logicalSize: logicalSize(extent),
-            textureCount: gpuSlotCount,
-            exportKinds: exportKind,
-          ),
-        ),
+        _ring(extent),
         RenderAttachOptions(
           driver: RenderDriverKind.coreWorker,
           producerSyncKinds: GpuSyncKindFlag.cpuComplete,
@@ -244,15 +256,34 @@ abstract base class RingTarget extends FrameTarget {
     });
   }
 
-  /// The next attach, after a sleep, allocates a ring of its own.
+  /// The map frees the ring's textures and keeps its render session. The
+  /// held frames go first, as the map frees only a ring with no acquired
+  /// frame.
+  @override
+  Future<void> release(MapHandle map) {
+    _letGoOfRing();
+    return map.releaseTarget();
+  }
+
+  /// The map allocates a new ring at [extent], the next ring's number.
+  @override
+  Future<void> restore(MapHandle map, LogicalExtent extent) =>
+      map.setTarget(_ring(extent));
+
+  /// The next attach allocates a ring of its own.
   @override
   Future<void> detach(MapHandle map) {
+    _letGoOfRing();
+    return super.detach(map);
+  }
+
+  /// Releases every held frame and stops the recycling, so the map can
+  /// free the ring, whose successor gets the next number.
+  void _letGoOfRing() {
     _recycler?.cancel();
     _recycler = null;
     _releaseHeld(all: true);
-    final detached = super.detach(map);
     ring++;
-    return detached;
   }
 
   /// The map no longer touches the ring.

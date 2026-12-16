@@ -131,23 +131,28 @@
   `onRenderFrame` listens. Runtime events arrive through
   `RuntimeHandle.setEventHandler`, which the binding calls on the isolate.
   Events that arrive before the first frame demand are kept until then.
-- **A map sleeps while the app is hidden, and only then.**
-  `MapRenderer.setAsleep` detaches the render target, which frees the
-  renderer's GPU memory, and the target gives up its texture where the
-  platform keeps memory for it; why that matters on iOS is in `apple.md`.
-  The map keeps its style, sources and camera, and the target attaches
-  again when the app shows again. Sleep is a wanted state that the renderer
-  settles to on its GPU queue, so the last call wins however queued
-  transitions interleave; a wake that fails is logged and leaves the
-  renderer asleep for the next wake to retry. `paused` keeps the target and
-  the texture, as a paused map can still be on screen, such as a page of a
-  `TabBarView` during a swipe. So a woken map renders until its first
-  complete frame even while paused, as its texture may hold no frame yet.
-  Asleep, the map has no frame to query: feature and cluster queries
-  answer as for a disposed map. The woken map's labels need a
-  workaround, see `ffi-gaps.md`.
-- **A render failure detaches the target and attaches it again, as a sleep
-  and a wake do.** A lost GPU device or WebGL context, or Metal work that
+- **A map sleeps while the app is hidden, and only then, and keeps its
+  render session.** `MapRenderer.setAsleep` stops rendering and releases
+  the target (`MapHandle.releaseTarget`), which frees the textures of an
+  exported ring (Windows, Linux, iOS, macOS) and lets go of the Android
+  Surface; an offscreen target (the CPU readback fallback) stays attached,
+  as `setTarget` can't give it back. The target also gives up its Flutter
+  texture where the platform keeps memory for it; why that matters on iOS is
+  in `apple.md`. The map keeps its style, sources, camera, loaded tiles and
+  label placement, and feature and cluster queries still answer. On wake,
+  `setTarget` gives it a new ring, or the current Surface, so its first frame
+  is complete at once, without the style's background or labels fading in.
+  Detaching instead would end the render session and lose all of that.
+  Sleep is a wanted state that the renderer settles to on its GPU queue, so
+  the last call wins however queued transitions interleave; a wake that
+  fails is logged, detaches the target and leaves the renderer asleep for
+  the next wake to attach it anew. Frame results that arrive asleep are
+  drained and dropped, as an undrained one keeps the map from waking the
+  renderer again. `paused` keeps the target and the texture, as a paused map
+  can still be on screen, such as a page of a `TabBarView` during a swipe.
+  So a woken map renders until its first complete frame even while paused,
+  as its texture may hold no frame yet.
+- **A render failure detaches the target and attaches it again.** A lost GPU device or WebGL context, or Metal work that
   the system rejects in the background, fails the target with
   `RenderResult.failed`; the renderer logs `getRenderFailure` to
   `MapLibreLog` and recovers on its GPU queue, so the map keeps its style,

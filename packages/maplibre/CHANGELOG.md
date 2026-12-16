@@ -114,6 +114,10 @@
 - A map fills its whole area after the screen's pixel ratio changes, such as
   the first map of an Android app
   ([#726](https://github.com/maplibre/flutter-maplibre/issues/726)).
+- A map that comes back from the background shows its tiles and labels at
+  once, without its background flashing or labels fading in, and answers
+  feature queries while the app is hidden
+  ([#727](https://github.com/maplibre/flutter-maplibre/issues/727)).
 - On web, a right click on the map no longer opens the browser's context
   menu, and a disposed map frees its WebGL context at once.
 
