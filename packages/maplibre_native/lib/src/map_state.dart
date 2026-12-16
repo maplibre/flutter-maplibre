@@ -573,14 +573,20 @@ class MapLibreMapStateNative extends MapLibreMapState {
         // the gesture instead, and an animation changes the camera once per
         // transition until its last one ended. The recognizer's gesture
         // lasts through its glide and the snap to north after it.
-        final snapshot = _map?.getSnapshot();
-        if (snapshot == null ||
-            snapshot.transitionInProgress ||
-            snapshot.gestureInProgress) {
+        if (event.payload case mln.RuntimeEventPayloadCameraChange(:final value)
+            when value.transitionInProgress || value.gestureInProgress) {
           return;
         }
         _endFling();
         _onCameraSettled();
+      case mln.RuntimeEventType.mapCameraMotionChanged:
+        // A gesture that ends without moving the camera, such as a release
+        // too slow to glide, reports its end only here.
+        if (event.payload case mln.RuntimeEventPayloadCameraMotion(:final value)
+            when !value.transitionInProgress && !value.gestureInProgress) {
+          _endFling();
+          _onCameraSettled();
+        }
       case mln.RuntimeEventType.mapStyleLoaded:
         unawaited(_onStyleLoaded());
       case mln.RuntimeEventType.mapIdle:
@@ -1334,12 +1340,9 @@ class _NativeGestures implements MapGestureTarget {
 
   /// Whether a released gesture may still glide. The map applies gesture
   /// changes later than they're made, so camera changes from the gesture's
-  /// last moves can arrive before its momentum starts. The move ends with the
-  /// momentum, see [_awaitGestureEnd].
+  /// last moves can arrive before its momentum starts. The move ends once
+  /// the map reports its gesture over.
   var _flinging = false;
-
-  /// Ends a fling once the map reports its gesture over.
-  Timer? _flingTimeout;
 
   /// Whether a released gesture's glide or the eases of discrete deltas may
   /// still move the camera.
@@ -1352,8 +1355,6 @@ class _NativeGestures implements MapGestureTarget {
   bool stopFling() {
     if (!_flinging) return false;
     _flinging = false;
-    _flingTimeout?.cancel();
-    _flingTimeout = null;
     return true;
   }
 
@@ -1425,10 +1426,10 @@ class _NativeGestures implements MapGestureTarget {
         .._nextChangeReason = CameraChangeReason.gesture;
       return;
     }
-    // The glide, or the snap of the bearing to north, ends the move.
+    // The glide, or the snap of the bearing to north, ends the move: the
+    // map reports that its gesture is over.
     _state._gestureActive = false;
     _flinging = true;
-    _awaitGestureEnd();
   }
 
   /// A discrete step starts: the recognizer eases it, merged with the steps
@@ -1439,21 +1440,6 @@ class _NativeGestures implements MapGestureTarget {
       .._endFling()
       .._nextChangeReason = CameraChangeReason.gesture;
     _easing = true;
-  }
-
-  /// Ends the fling once the map's gesture ended without a camera change
-  /// that would end it.
-  void _awaitGestureEnd() {
-    _flingTimeout?.cancel();
-    _flingTimeout = Timer(const Duration(milliseconds: 250), () {
-      final snapshot = _state._map?.getSnapshot();
-      if (snapshot != null &&
-          (snapshot.transitionInProgress || snapshot.gestureInProgress)) {
-        _awaitGestureEnd();
-        return;
-      }
-      _state._endFling();
-    });
   }
 
   /// Stops the eases of discrete deltas where they are, before a camera
@@ -1513,7 +1499,6 @@ class _NativeGestures implements MapGestureTarget {
       SchedulerBinding.instance.cancelFrameCallbackWithId(id);
       _frameTick = null;
     }
-    _flingTimeout?.cancel();
     onResult = null;
     _recognizer?.dispose();
     _recognizer = null;
