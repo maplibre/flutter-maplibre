@@ -32,6 +32,18 @@
   `toJson()` deeply. `RawValue` is an addition for what a style holds but
   `Call` (a list) can't: legacy function objects and colors the reader doesn't
   know, such as extended CSS names. They read back unchanged.
+- **`Expression.evaluate` is async and runs in mln-rs
+  (`StyleExpressionHandle`) on every platform, through
+  `MapLibrePlatform.evaluateExpression`, without a map.** A Dart evaluator
+  would be a second implementation of the spec. It is async because web
+  loads the runtime first; native evaluates at once. `T` sets the expected
+  type for numbers, strings, booleans and colors, and the JSON result reads
+  back as `T` (colors from `rgba`, `Offset` from two numbers); other types,
+  such as spec enums, need `cast<Object?>()`. Every call parses the
+  expression anew and disposes the handle, as a cached handle would need a
+  lifetime the API doesn't have. `getInfo` (zoom or feature constant) is
+  left out until a use asks for it. The web binding lists
+  `StyleExpressionHandle` in `tool/codegen/mln_web.py`.
 - **`StyleLayer` subclasses are generated from the style spec by
   `tool/codegen/style_layers.dart`, and the generated Dart is committed.**
   The API of the generated layers is in the [API guidelines](../../website/docs/contributing/api-guidelines.md); transitions

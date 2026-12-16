@@ -748,6 +748,39 @@ final class GestureRecognizerHandle {
   void dispose() => _call(js, 'dispose', []);
 }
 
+final class StyleExpressionHandle {
+  StyleExpressionHandle._(this.js);
+
+  /// The JS handle.
+  final JSObject js;
+
+  /// Parses [expression], as `StyleExpressionHandle.create` does.
+  static StyleExpressionHandle create(
+    Object? expression, {
+    StyleExpressionOptions? options,
+  }) => StyleExpressionHandle._(
+    _call(mlnModule['StyleExpressionHandle']! as JSObject, 'create', [
+          expression.jsify(),
+          if (options != null) encodeStyleExpressionOptions(options),
+        ])!
+        as JSObject,
+  );
+
+  void dispose() => _call(js, 'dispose', []);
+
+  Object? evaluate({StyleExpressionInputs? inputs}) {
+    final r = _call(js, 'evaluate', [
+      inputs == null ? null : encodeStyleExpressionInputs(inputs!),
+    ]);
+    return r.isUndefinedOrNull ? null : decodeJson(r);
+  }
+
+  StyleExpressionInfo getInfo() {
+    final r = _call(js, 'getInfo', []);
+    return decodeStyleExpressionInfo(r);
+  }
+}
+
 extension type MapHandleDiscarding._(JSObject js) {
   void addStyleLayerJson(Object? layerJson, {String? beforeLayerId}) => _call(
     js,

@@ -51,6 +51,9 @@
 
 ### Features
 
+- `Expression.evaluate` computes an expression for a zoom level, a feature
+  and its state without a map, such as for a legend
+  ([#666](https://github.com/maplibre/flutter-maplibre/issues/666)).
 - `MapOptions.elasticity`, `detents` and `notches` tune how gestures
   stretch past limits, stick to values such as north, and report
   `onCameraNotch` for haptic feedback.

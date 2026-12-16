@@ -63,6 +63,29 @@ before use with `asNumber()` and the like, or change only the static type with
 `Expression.raw(['get', 'x'])` takes the JSON of the style spec, for anything
 not covered.
 
+## Evaluate an expression
+
+`evaluate` computes an expression the way the map does, without a map: for
+a legend that shows the color of a layer at the current zoom, or to check an
+expression in a unit test.
+
+```dart
+final color = await Expression.interpolate<Color>(.linear(), .zoom(), {
+  0: .literal(const Color(0xff0000ff)),
+  10: .literal(const Color(0xffff0000)),
+}).evaluate(zoom: 5);
+
+final big = await (Expression.get('population').asNumber() > .literal(50000))
+    .evaluate(feature: feature);
+```
+
+It takes the zoom, a feature, its feature state, the global state, the
+progress of `heatmap-density`, `line-progress` and `elevation`, and the
+images that `image` finds. Numbers, strings, booleans, colors, offsets and
+lists of them read back as the type of the expression; use
+`cast<Object?>()` for the JSON of anything else. An invalid expression, a
+result of another type or a missing input throws an `ArgumentError`.
+
 ## Layers on the map
 
 A layer you added, or one from `style.layers`, is its own controller. Its setters

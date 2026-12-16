@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'dart:ui' show Color, Offset;
 
 import 'package:flutter/foundation.dart';
+import 'package:geobase/geobase.dart' show Feature;
+import 'package:maplibre_platform_interface/src/platform_interface.dart';
 import 'package:maplibre_platform_interface/src/style/expressions/expression_json.dart';
 
 part 'expression_extensions.dart';
@@ -62,6 +65,56 @@ sealed class Expression<T> {
     Call(:final json) => Call<R>(json),
     RawValue(:final json) => RawValue<R>(json),
   };
+
+  /// Evaluates this expression as the map would for a feature at a zoom
+  /// level, for example to show the color of a layer in a legend, or to
+  /// check an expression in a unit test.
+  ///
+  /// [zoom] is the value of [Expression.zoom], [feature] the feature that
+  /// [Expression.get], [Expression.geometryType] and [Expression.id] read,
+  /// [featureState] and [globalState] the values of
+  /// [Expression.featureState] and [Expression.globalState], [progress] the
+  /// value of `heatmap-density`, `line-progress` and `elevation`, and
+  /// [availableImages] the images that `image` finds.
+  ///
+  /// ```dart
+  /// final color = await Expression.interpolate<Color>(.linear(), .zoom(), {
+  ///   0: .literal(const Color(0xff0000ff)),
+  ///   10: .literal(const Color(0xffff0000)),
+  /// }).evaluate(zoom: 5);
+  /// ```
+  ///
+  /// [num], [double], [int], [String], [bool], [Color], [Offset], lists of
+  /// them and JSON values (`Object?`) are read back as [T]; for other types,
+  /// such as spec enums, evaluate `cast<Object?>()` instead.
+  ///
+  /// Throws an [ArgumentError] when the expression is invalid, doesn't
+  /// result in a [T], or reads an input that isn't given. On web, the first
+  /// call waits for the map library to load, see `MapLibreMap.preload`.
+  Future<T> evaluate({
+    double? zoom,
+    Feature? feature,
+    Map<String, Object?> featureState = const {},
+    Map<String, Object?> globalState = const {},
+    double? progress,
+    List<String> availableImages = const [],
+  }) async {
+    final result = await MapLibrePlatform.instance.evaluateExpression(
+      toJson(),
+      type: _expectedType<T>(),
+      zoom: zoom,
+      feature: feature == null ? null : jsonDecode(feature.toText()),
+      featureState: featureState.map(
+        (key, value) => MapEntry(key, encodeLiteral(value)),
+      ),
+      globalState: globalState.map(
+        (key, value) => MapEntry(key, encodeLiteral(value)),
+      ),
+      progress: progress,
+      availableImages: availableImages,
+    );
+    return _decodeResult<T>(result);
+  }
 
   /// The type of this value as a string (spec: `typeof`).
   Expression<String> type() => _call('typeof', [this]);
@@ -631,4 +684,48 @@ List<Object?> _stopsJson<R>(Map<num, Expression<R>> stops) {
   return [
     for (final key in keys) ...[key, stops[key]!.toJson()],
   ];
+}
+
+/// The type of the style spec that a result of [T] has, which the map checks
+/// the expression against, or null to accept any.
+ExpressionType? _expectedType<T>() {
+  final list = <T>[];
+  if (list is List<num?>) return ExpressionType.number;
+  if (list is List<String?>) return ExpressionType.string;
+  if (list is List<bool?>) return ExpressionType.boolean;
+  if (list is List<Color?>) return ExpressionType.color;
+  return null;
+}
+
+/// Reads [json], an evaluation result in the JSON of the style spec, as a
+/// [T].
+T _decodeResult<T>(Object? json) {
+  final value = _decodeValue<T>(json);
+  if (value is T) return value;
+  throw ArgumentError.value(json, 'result', 'is not a $T');
+}
+
+Object? _decodeValue<T>(Object? json) {
+  final list = <T>[];
+  if (json is num) {
+    if (list is List<double?>) return json.toDouble();
+    if (list is List<int?>) return json.toInt();
+    return json;
+  }
+  if (list is List<Color?>) return decodeColor(json) ?? json;
+  if (list is List<Offset?>) {
+    if (json case [final num dx, final num dy]) {
+      return Offset(dx.toDouble(), dy.toDouble());
+    }
+    return json;
+  }
+  if (json is List<Object?>) {
+    if (list is List<List<double>?>) {
+      return [for (final item in json) (item! as num).toDouble()];
+    }
+    if (list is List<List<num>?>) return json.cast<num>();
+    if (list is List<List<String>?>) return json.cast<String>();
+    if (list is List<List<Color>?>) return decodeColorList(json) ?? json;
+  }
+  return json;
 }
