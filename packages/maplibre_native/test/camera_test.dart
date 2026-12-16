@@ -352,6 +352,35 @@ void main() {
     );
   });
 
+  test('the default tile loading is the one of a new map', () async {
+    final map = await create();
+    final tile = map.getSnapshot().tile;
+    const defaults = TileLoading();
+    expect(tile.prefetchZoomDelta, defaults.prefetchZoomDelta);
+    expect(tile.lodZoomTolerance, defaults.lodZoomTolerance);
+    expect(tile.lodZoomShift, defaults.lodZoomShift);
+  });
+
+  test('the north orientation turns where north draws', () async {
+    final map = await create();
+    await map.setOptions(
+      mln.MapOptions(northOrientation: NorthOrientation.right.toMln()),
+    );
+    expect(
+      map.getSnapshot().view.viewport.northOrientation,
+      mln.NorthOrientation.right,
+    );
+    final center = map.pixelsForLatLngs(const [
+      mln.LatLng(latitude: 0, longitude: 0),
+    ]).single;
+    final north = map.pixelsForLatLngs(const [
+      mln.LatLng(latitude: 10, longitude: 0),
+    ]).single;
+    // North is to the right of the center, at the same height.
+    expect(north.x, greaterThan(center.x));
+    expect(north.y, closeTo(center.y, 0.01));
+  });
+
   test('the standard momentum is the one of a new map', () async {
     final map = await create();
     final defaults = map.getSnapshot().cameraSettings.momentum;

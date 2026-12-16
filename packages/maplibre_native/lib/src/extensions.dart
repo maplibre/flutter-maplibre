@@ -401,6 +401,17 @@ extension GlobePanModeExt on GlobePanMode {
   };
 }
 
+/// Extension methods for the [NorthOrientation] enum.
+extension NorthOrientationExt on NorthOrientation {
+  /// This north orientation in the C API.
+  mln.NorthOrientation toMln() => switch (this) {
+    NorthOrientation.up => mln.NorthOrientation.up,
+    NorthOrientation.right => mln.NorthOrientation.right,
+    NorthOrientation.down => mln.NorthOrientation.down,
+    NorthOrientation.left => mln.NorthOrientation.left,
+  };
+}
+
 /// Extension methods for the [PaddingKeep] enum.
 extension PaddingKeepExt on PaddingKeep {
   /// What a padding change keeps, in the C API.

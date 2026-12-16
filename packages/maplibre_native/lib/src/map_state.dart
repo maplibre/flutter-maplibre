@@ -49,6 +49,13 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// The [MapOptions.globePanMode] that the map has, see [_applyOptions].
   GlobePanMode _globePanMode = .turntable;
 
+  /// The [MapOptions.northOrientation] that the map has, see
+  /// [_applyOptions].
+  NorthOrientation _northOrientation = .up;
+
+  /// The [MapOptions.tiles] that the map has, see [_applyOptions].
+  TileLoading _tiles = const TileLoading();
+
   /// The [MapOptions.cameraProjection] that the map has, see
   /// [_applyOptions].
   CameraProjection _cameraProjection = const CameraProjection.perspective();
@@ -123,9 +130,14 @@ class MapLibreMapStateNative extends MapLibreMapState {
 
   late final AppLifecycleListener _lifecycle;
 
+  /// Frees the caches of the map's renderer when the system runs low on
+  /// memory, see [_reduceMemoryUse].
+  late final _memoryPressure = _MemoryPressureObserver(_reduceMemoryUse);
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(_memoryPressure);
     _lifecycle = AppLifecycleListener(
       onHide: () {
         _appHidden = true;
@@ -142,6 +154,18 @@ class MapLibreMapStateNative extends MapLibreMapState {
   void _syncSleep() {
     if (_disposed) return;
     _renderer?.setAsleep(asleep: _appHidden);
+  }
+
+  /// Has the renderer free the memory that it can rebuild, such as the
+  /// tiles that left the view, on a low-memory warning of the system.
+  void _reduceMemoryUse() {
+    final map = _map;
+    if (map == null || _disposed) return;
+    unawaited(
+      map.reduceMemoryUse().catchError((Object error) {
+        logError(MapLogCategory.render, 'reducing memory use failed: $error');
+      }),
+    );
   }
 
   /// Why the camera changes next. Runtime events arrive after the change was
@@ -228,6 +252,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
         eventMask: _eventMask = effectiveWidget.eventMask,
         localIdeographs: options.localIdeographs,
         textLanguage: textLanguage,
+        tileCache: options.tiles.cache,
         setUp: _setUp,
         onEvent: _onRuntimeEvent,
         onFrameShown: _onFrameShown,
@@ -335,6 +360,8 @@ class MapLibreMapStateNative extends MapLibreMapState {
     // north without pitch, so setting them moves no camera.
     _padding = options.padding;
     _globePanMode = options.globePanMode;
+    _northOrientation = options.northOrientation;
+    _tiles = options.tiles;
     _momentum = options.momentum;
     _elasticity = options.elasticity;
     _detents = options.detents;
@@ -349,6 +376,10 @@ class MapLibreMapStateNative extends MapLibreMapState {
         maxPitch: options.maxPitch.toMln(),
         padding: _padding.toMln(),
         globePanMode: _globePanMode.toMln(),
+        northOrientation: _northOrientation.toMln(),
+        prefetchZoomDelta: _tiles.prefetchZoomDelta,
+        lodZoomTolerance: _tiles.lodZoomTolerance.clamp(0, double.infinity),
+        lodZoomShift: _tiles.lodZoomShift,
         cameraProjection: _cameraProjection.toMln(),
         momentum: _momentum.toMln(),
         elasticity: _elasticity.toMln(),
@@ -413,9 +444,9 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// The options of [options] that aren't camera constraints and changed
   /// since the map got them, or null when none changed. They apply at once,
   /// also before the first style: only a terrain, which comes with a style,
-  /// clamps the center, and the visible area, globe panning, projection and
-  /// the gesture feel (momentum, elasticity, detents, notches) limit no
-  /// camera.
+  /// clamps the center, and the visible area, north orientation, globe
+  /// panning, projection, tile loading and the gesture feel (momentum,
+  /// elasticity, detents, notches) limit no camera.
   mln.MapOptions? _takeViewChanges(MapOptions options) {
     final clamped = options.centerClampedToGround;
     final clampedChanged = clamped != _centerClampedToGround;
@@ -426,6 +457,12 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final globePanMode = options.globePanMode;
     final globePanModeChanged = globePanMode != _globePanMode;
     _globePanMode = globePanMode;
+    final northOrientation = options.northOrientation;
+    final northOrientationChanged = northOrientation != _northOrientation;
+    _northOrientation = northOrientation;
+    final tiles = options.tiles;
+    final tilesChanged = tiles != _tiles;
+    _tiles = tiles;
     final projection = options.cameraProjection;
     // mln-rs rejects the whole call for a non-finite height offset, so a
     // bad one keeps the projection that the map has.
@@ -447,6 +484,8 @@ class MapLibreMapStateNative extends MapLibreMapState {
     if (!clampedChanged &&
         !paddingChanged &&
         !globePanModeChanged &&
+        !northOrientationChanged &&
+        !tilesChanged &&
         !projectionChanged &&
         !momentumChanged &&
         !elasticityChanged &&
@@ -459,6 +498,14 @@ class MapLibreMapStateNative extends MapLibreMapState {
       padding: paddingChanged ? padding.toMln() : null,
       paddingKeep: paddingChanged ? options.paddingKeep.toMln() : null,
       globePanMode: globePanModeChanged ? globePanMode.toMln() : null,
+      northOrientation: northOrientationChanged
+          ? northOrientation.toMln()
+          : null,
+      prefetchZoomDelta: tilesChanged ? tiles.prefetchZoomDelta : null,
+      lodZoomTolerance: tilesChanged
+          ? tiles.lodZoomTolerance.clamp(0, double.infinity)
+          : null,
+      lodZoomShift: tilesChanged ? tiles.lodZoomShift : null,
       cameraProjection: projectionChanged ? projection.toMln() : null,
       momentum: momentumChanged ? momentum.toMln() : null,
       elasticity: elasticityChanged ? elasticity.toMln() : null,
@@ -533,6 +580,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
   @override
   void dispose() {
     _lifecycle.dispose();
+    WidgetsBinding.instance.removeObserver(_memoryPressure);
     _disposed = true;
     _animation?.end(CameraAnimationResult.cancelled);
     _animation = null;
@@ -1539,4 +1587,15 @@ class _CameraAnimationRun {
     if (_result.isCompleted) return;
     _result.complete(cancelled ? CameraAnimationResult.cancelled : result);
   }
+}
+
+/// Calls [onPressure] when the system reports low memory
+/// ([WidgetsBindingObserver.didHaveMemoryPressure]), as Android and iOS do.
+class _MemoryPressureObserver with WidgetsBindingObserver {
+  _MemoryPressureObserver(this.onPressure);
+
+  final void Function() onPressure;
+
+  @override
+  void didHaveMemoryPressure() => onPressure();
 }

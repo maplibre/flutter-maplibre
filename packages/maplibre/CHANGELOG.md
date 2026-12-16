@@ -51,6 +51,13 @@
 
 ### Features
 
+- `MapOptions.northOrientation` turns where north points, such as to the
+  right on a display mounted on its side
+  ([#652](https://github.com/maplibre/flutter-maplibre/issues/652)).
+- `MapOptions.tiles` (`TileLoading`) sets which tiles the map prefetches,
+  how detailed tiles on pitched views are and whether tiles that left the
+  view stay in memory, and maps free their caches when the system runs low
+  on memory ([#659](https://github.com/maplibre/flutter-maplibre/issues/659)).
 - `MapOptions.elasticity`, `detents` and `notches` tune how gestures
   stretch past limits, stick to values such as north, and report
   `onCameraNotch` for haptic feedback.
