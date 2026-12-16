@@ -31,8 +31,7 @@ FrameTarget _createTarget(LogicalExtent extent) {
 /// way on every platform: it demands a frame, hands each rendered one to its
 /// target, and demands the next.
 final class MapRenderer implements FrameTargetHost {
-  MapRenderer._(this._runtime, this._map, this._target, this._extent)
-    : _scaleFactor = _extent.scaleFactor {
+  MapRenderer._(this._runtime, this._map, this._target, this._extent) {
     _target.host = this;
   }
 
@@ -54,10 +53,6 @@ final class MapRenderer implements FrameTargetHost {
   LogicalExtent _extent;
   LogicalExtent? _pendingExtent;
   var _resizing = false;
-
-  /// The scale factor that the map renders at, which a resize sets and which
-  /// stays with the map while it sleeps.
-  double _scaleFactor;
 
   /// Serializes frame presentation and target changes, because a frame must
   /// not be acquired while the map replaces its target.
@@ -112,22 +107,26 @@ final class MapRenderer implements FrameTargetHost {
   bool get attached => !_detached;
 
   /// Asks [query] of the map's latest frame, or returns null while the
-  /// target is detached, also when a sleep or a recovery takes the target
-  /// before the map answers.
+  /// target is detached, also when a recovery or a failed wake detaches it
+  /// before the map answers. Other errors reach the caller, also while the
+  /// map sleeps.
   Future<T?> queryFrame<T>(Future<T> Function(MapHandle map) query) async {
     if (_detached) return null;
     final attachment = _attachment;
     try {
       return await query(_map);
     } on Object {
-      if (_asleep || _detached || attachment != _attachment) return null;
+      if (_detached || attachment != _attachment) return null;
       rethrow;
     }
   }
 
-  /// Counts the wakes, so that a query knows whether the target it asked
-  /// was replaced meanwhile.
+  /// Counts the detaches, so that a query or a presentation knows whether
+  /// the target it asked was detached meanwhile.
   var _attachment = 0;
+
+  /// Whether the renderer settled asleep, see [setAsleep].
+  bool get asleep => _asleep;
 
   @override
   bool get disposed => _disposed;
@@ -262,7 +261,6 @@ final class MapRenderer implements FrameTargetHost {
           // A sleeping renderer takes the extent when it wakes.
           if (_disposed || _asleep) return;
           await _target.resize(_map, extent);
-          _scaleFactor = extent.scaleFactor;
         });
       }
     } on Object catch (error) {
@@ -289,10 +287,14 @@ final class MapRenderer implements FrameTargetHost {
   /// [setAsleep].
   var _asleep = false;
 
-  /// Whether the target is detached from the map, after a wake that failed
-  /// or during a recovery from a render failure, so the next wake attaches
-  /// it anew instead of giving it back.
+  /// Whether the target is detached from the map, after a sleep or a wake
+  /// that failed or during a recovery from a render failure, so the next
+  /// wake attaches it anew instead of giving it back.
   var _detached = false;
+
+  /// Whether rendering failed while the map slept, so the next wake attaches
+  /// the target anew, as a recovery does.
+  var _failedAsleep = false;
 
   /// What the last [setAsleep] asked for, which [_settle] brings the renderer
   /// to on the GPU queue.
@@ -376,7 +378,11 @@ final class MapRenderer implements FrameTargetHost {
     try {
       await _target.release(_map);
     } on Object catch (error) {
-      _logError('releasing the render target failed: $error');
+      // A target that failed, for example just before the app hid, can't be
+      // released; the next wake attaches it anew.
+      _logError('releasing the render target failed, detaching it: $error');
+      await _detachQuietly(_target, _map);
+      _markDetached();
     }
     _target.releaseTexture();
   }
@@ -385,7 +391,7 @@ final class MapRenderer implements FrameTargetHost {
   /// so the next [_wake] attaches the target anew.
   Future<void> _detach() async {
     _asleep = true;
-    _detached = true;
+    _markDetached();
     _pendingToken = null;
     try {
       await _target.detach(_map);
@@ -395,35 +401,52 @@ final class MapRenderer implements FrameTargetHost {
     _target.releaseTexture();
   }
 
-  /// Gives the target back to the map, or attaches it anew after a
-  /// [_detach], and tells whether it did; a failure is logged, detaches the
-  /// target and leaves the renderer asleep.
+  /// Records that the target left the map, so frames and queries of the
+  /// target before are dropped, and the next wake attaches anew.
+  void _markDetached() {
+    _detached = true;
+    _attachment++;
+  }
+
+  /// Gives the target back to the map, or attaches it anew after a detach
+  /// or a failure, and tells whether it did; a failure is logged, detaches
+  /// the target and leaves the renderer asleep.
   Future<bool> _wake() async {
     final extent = this.extent;
     try {
       _target.restoreTexture();
+      if (_failedAsleep && !_detached) {
+        await _detachQuietly(_target, _map);
+        _markDetached();
+      }
+      _failedAsleep = false;
+      if (!_detached) {
+        try {
+          await _target.restore(_map, extent);
+        } on Object catch (error) {
+          _logError('giving the target back failed, attaching it: $error');
+          await _detachQuietly(_target, _map);
+          _markDetached();
+        }
+      }
       if (_detached) {
         await _target.attach(_map, extent, Wake(callback: _drainFrames));
-      } else {
-        await _target.restore(_map, extent);
       }
-      // A target takes only the logical size, and the map keeps the scale
-      // factor it had, so a scale factor that changed during the sleep needs
-      // a resize.
-      if (extent.scaleFactor != _scaleFactor) {
+      // A target that stayed attached keeps the size it slept at, and a new
+      // one takes only the logical size, as the map keeps its scale factor,
+      // so a size that changed during the sleep needs a resize.
+      if (_map.getSnapshot().view.extent != extent) {
         await _target.resize(_map, extent);
       }
     } on Object catch (error) {
       _logError('waking the map failed: $error');
       await _detachQuietly(_target, _map);
-      _detached = true;
+      _markDetached();
       _target.releaseTexture();
       return false;
     }
     _detached = false;
-    _attachment++;
     _extent = extent;
-    _scaleFactor = extent.scaleFactor;
     _pendingExtent = null;
     _asleep = false;
     _owesCompleteFrame = true;
@@ -476,8 +499,16 @@ final class MapRenderer implements FrameTargetHost {
     if (_disposed) return;
     if (_asleep) {
       // A result left in the queue would keep the map from waking the
-      // renderer for the next one, so the results of a sleep go unseen.
-      if (!_detached) _map.drainFrameResults();
+      // renderer for the next one, so the results of a sleep go unseen,
+      // except a failure, after which the next wake attaches anew.
+      for (final result in _map.drainFrameResults()) {
+        if (result.disposition == RenderResult.failed && !_failedAsleep) {
+          _failedAsleep = true;
+          _logError(
+            'rendering failed while asleep: ${_map.getRenderFailure()}',
+          );
+        }
+      }
       return;
     }
     final attachment = _attachment;
@@ -531,7 +562,8 @@ final class MapRenderer implements FrameTargetHost {
   /// new one meanwhile.
   Future<void> _reattach(int attachment) async {
     _recovering = false;
-    // A sleep that the app asked for wins: it detaches the target anyway.
+    // A sleep that the app asked for wins: its release of the failed target
+    // fails and detaches it, or the wake after it attaches anew.
     if (_disposed || _wantAsleep || attachment != _attachment) return;
     if (!_detached) await _detach();
     // The app may have asked for a sleep while the target detached; its

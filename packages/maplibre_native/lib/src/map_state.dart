@@ -138,6 +138,11 @@ class MapLibreMapStateNative extends MapLibreMapState {
     );
   }
 
+  /// Whether the renderer settled asleep, for tests that check that a hidden
+  /// app's map sleeps.
+  @visibleForTesting
+  bool get isAsleep => _renderer?.asleep ?? false;
+
   /// Sleeps while the app is hidden, see [MapRenderer.setAsleep].
   void _syncSleep() {
     if (_disposed) return;
@@ -902,7 +907,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
     if (zoom == null) {
       throw StateError(
         'The map has no renderer to ask for the cluster $clusterId of '
-        '"$sourceId": it was disposed, or the app is in the background.',
+        '"$sourceId": it was disposed, or its render target failed.',
       );
     }
     return zoom.toDouble();
@@ -941,8 +946,8 @@ class MapLibreMapStateNative extends MapLibreMapState {
   );
 
   /// Asks [query] of the map's latest frame, which answers cluster queries,
-  /// or returns null once the map is disposed and while the app is in the
-  /// background.
+  /// also while the map sleeps, or returns null once the map is disposed and
+  /// while its render target is detached, see [MapRenderer.queryFrame].
   Future<T?> _queryFrame<T>(Future<T> Function(mln.MapHandle map) query) async {
     final renderer = _renderer;
     if (renderer == null || _disposed) return null;

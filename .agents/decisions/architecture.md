@@ -143,6 +143,14 @@
   `setTarget` gives it a new ring, or the current Surface, so its first frame
   is complete at once, without the style's background or labels fading in.
   Detaching instead would end the render session and lose all of that.
+  The cost: on Android, Windows and Linux a hidden map keeps the session's
+  GPU memory (tile buffers, glyph and sprite atlases), where a detach freed
+  it; only the ring textures or the Surface go. That is accepted, as the
+  woken map is complete at once and maps free their caches on a low-memory
+  warning anyway. A release that fails, such as of a target that failed
+  just before the app hid, and a failure while asleep detach the target,
+  and the wake attaches anew; a wake whose `setTarget` fails tries one
+  attach. A size change while asleep is applied on wake.
   Sleep is a wanted state that the renderer settles to on its GPU queue, so
   the last call wins however queued transitions interleave; a wake that
   fails is logged, detaches the target and leaves the renderer asleep for

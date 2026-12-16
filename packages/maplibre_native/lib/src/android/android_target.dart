@@ -33,7 +33,8 @@ final class _SurfaceTarget extends FrameTarget {
   /// The map while the target is attached to it, or null once it detached.
   MapHandle? _map;
 
-  /// Whether the map let go of the Surface for a sleep, see [release].
+  /// Whether the map let go of the Surface for a sleep, see [release]. The
+  /// Surface callbacks leave the map alone until [restore] gives it back.
   var _released = false;
 
   /// Whether the Surface accepts frames: false from [_onSurfaceCleanup] until

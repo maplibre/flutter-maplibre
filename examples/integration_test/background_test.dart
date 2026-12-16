@@ -68,8 +68,20 @@ Future<void> _whileHidden(
 /// long enough for the map to release its target. A sleeping map keeps its
 /// render session and answers queries, so nothing public tells when it
 /// slept; releasing the target takes a few milliseconds.
-Future<void> _waitForSleep() =>
-    Future<void>.delayed(const Duration(milliseconds: 500));
+/// Waits until the map has given its render target back.
+///
+/// The state of the map is private to `maplibre_native`, so the test reads
+/// its `isAsleep` dynamically.
+Future<void> _waitForSleep(WidgetTester tester) async {
+  final state = tester.state(find.byType(MapLibreMap)) as dynamic;
+  final deadline = DateTime.now().add(const Duration(seconds: 5));
+  // The state class is private to maplibre_native.
+  // ignore: avoid_dynamic_calls
+  while (!(state.isAsleep as bool)) {
+    if (DateTime.now().isAfter(deadline)) fail('The map never slept.');
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+}
 
 /// A PNG image of a red square of 48 pixels.
 Future<Uint8List> _redSquare() async {
@@ -111,7 +123,7 @@ void runTests() {
         options: MapOptions(style: _style('#ff0000')),
       );
       await map.waitForColorAtCenter('red', 0);
-      await _whileHidden(tester, _waitForSleep);
+      await _whileHidden(tester, () => _waitForSleep(tester));
       await map.setOptions(MapOptions(style: _style('#0000ff')));
       await map.waitForColorAtCenter('blue', 2);
     });
@@ -131,7 +143,7 @@ void runTests() {
       await map.waitForEvent<MapEventRenderingChanged>(
         where: (event) => event.paused,
       );
-      await _whileHidden(tester, _waitForSleep);
+      await _whileHidden(tester, () => _waitForSleep(tester));
       final woken = frames.length;
       await map.waitForColorAtCenter('red', 0);
       expect(map.controller.isRenderingPaused, isTrue);
@@ -157,7 +169,7 @@ void runTests() {
       final clusterId = await addCluster(map);
       final controller = map.controller;
       await _whileHidden(tester, () async {
-        await _waitForSleep();
+        await _waitForSleep(tester);
         expect(
           await controller.queryRenderedFeatures(
             const .viewport(),
@@ -196,7 +208,7 @@ void runTests() {
     ) async {
       await pumpMap(tester, options: MapOptions(style: _style('#ff0000')));
       await _whileHidden(tester, () async {
-        await _waitForSleep();
+        await _waitForSleep(tester);
         // Flutter draws no frame while the app is hidden, so the test forces
         // the one that removes the map.
         final removed = tester.pumpWidget(const SizedBox());
@@ -326,7 +338,7 @@ void runTests() {
       map.style.transition = const StyleTransition(
         duration: Duration(seconds: 5),
       );
-      await _whileHidden(tester, _waitForSleep);
+      await _whileHidden(tester, () => _waitForSleep(tester));
       final events = map.events.length;
       final woken = await samplesUntil(isSquare);
       expect(

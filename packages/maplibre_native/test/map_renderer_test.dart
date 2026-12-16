@@ -146,6 +146,18 @@ void main() {
     },
   );
 
+  test('a logical resize while asleep reaches the woken map', () async {
+    final (renderer, _) = await create();
+    renderer.setAsleep(asleep: true);
+    await settled(renderer);
+    const extent = LogicalExtent(width: 48, height: 32, scaleFactor: 1);
+    renderer
+      ..resize(extent)
+      ..setAsleep(asleep: false);
+    await settled(renderer);
+    expect(renderer.map.getSnapshot().view.extent, extent);
+  });
+
   test('a failed wake is logged, and the next wake tries again', () async {
     final messages = <MapLogMessage>[];
     MapLibreLog.onMessage = messages.add;
@@ -169,16 +181,18 @@ void main() {
             m.severity == MapLogSeverity.error &&
             m.category == MapLogCategory.setup,
       ),
+      // Giving the target back fails, and so does the attach after it.
       [
-        isA<MapLogMessage>().having(
-          (m) => m.message,
-          'message',
-          contains('the GPU is gone'),
-        ),
+        for (final step in ['giving the target back', 'waking the map'])
+          isA<MapLogMessage>().having(
+            (m) => m.message,
+            'message',
+            allOf(contains(step), contains('the GPU is gone')),
+          ),
       ],
     );
     // The failed wake detached the target, and gave up the texture it got.
-    expect(target.detached, 1);
+    expect(target.detached, 2);
     expect(target.texturesRestored, 1);
     expect(target.texturesReleased, 2);
 
