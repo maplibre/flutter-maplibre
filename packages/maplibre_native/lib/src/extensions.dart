@@ -400,6 +400,7 @@ extension ExpressionTypeExt on ExpressionType {
     ExpressionType.string => mln.StyleExpressionTypeKind.string,
     ExpressionType.boolean => mln.StyleExpressionTypeKind.boolean,
     ExpressionType.color => mln.StyleExpressionTypeKind.color,
+    ExpressionType.array => mln.StyleExpressionTypeKind.array,
   };
 }
 

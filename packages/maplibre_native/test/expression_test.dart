@@ -67,6 +67,92 @@ void main() {
     );
   });
 
+  test('reads every list type strictly', () async {
+    expect(await const Expression<List<int>>.literal([1, 2]).evaluate(), [
+      1,
+      2,
+    ]);
+    expect(
+      await const Expression<List<bool>>.literal([true, false]).evaluate(),
+      [true, false],
+    );
+    expect(
+      await const Expression<List<Offset>>.literal([Offset(1, 2)]).evaluate(),
+      [const Offset(1, 2)],
+    );
+    await expectLater(
+      const Expression<List<num>>.raw([
+        'literal',
+        ['a', 'b'],
+      ]).evaluate(),
+      throwsArgumentError,
+    );
+    await expectLater(
+      const Expression<List<num>>.literal([1]).cast<Offset>().evaluate(),
+      throwsArgumentError,
+    );
+  });
+
+  test('never rounds an int', () async {
+    final width = Expression.interpolate<num>(const .linear(), .zoom(), {
+      0: const .literal(1),
+      10: const .literal(11),
+    });
+    expect(await width.cast<int>().evaluate(zoom: 5), 6);
+    await expectLater(
+      width.cast<int>().evaluate(zoom: 5.5),
+      throwsArgumentError,
+    );
+  });
+
+  test('reads null for a nullable type', () async {
+    const feature = Feature(geometry: Point(Geographic(lon: 0, lat: 0)));
+    expect(
+      await Expression.get('x').cast<num?>().evaluate(feature: feature),
+      isNull,
+    );
+  });
+
+  test('reads the camera', () async {
+    const camera = CameraPosition(
+      center: Geographic(lon: 0, lat: 0),
+      zoom: 4,
+      pitch: 30,
+      bearing: 0,
+    );
+    expect(await Expression.pitch().evaluate(camera: camera), 30);
+    expect(await Expression.zoom().evaluate(camera: camera), 4);
+  });
+
+  test('reads the geometry of a feature for within and distance', () async {
+    const feature = Feature(geometry: Point(Geographic(lon: 0.5, lat: 0.5)));
+    const square = {
+      'type': 'Polygon',
+      'coordinates': [
+        [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+          [-1, -1],
+        ],
+      ],
+    };
+    expect(
+      await const Expression<bool>.raw(['within', square])
+          .evaluate(feature: feature, zoom: 10),
+      isTrue,
+    );
+    final distance = await const Expression<num>.raw([
+      'distance',
+      {
+        'type': 'Point',
+        'coordinates': [0, 0],
+      },
+    ]).evaluate(feature: feature, zoom: 10);
+    expect(distance, closeTo(78600, 500));
+  });
+
   test('rejects an expression that has the wrong type', () async {
     await expectLater(
       const Expression<num>.raw(['concat', 'a', 'b']).evaluate(),

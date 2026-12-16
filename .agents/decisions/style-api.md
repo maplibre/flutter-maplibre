@@ -36,10 +36,13 @@
   (`StyleExpressionHandle`) on every platform, through
   `MapLibrePlatform.evaluateExpression`, without a map.** A Dart evaluator
   would be a second implementation of the spec. It is async because web
-  loads the runtime first; native evaluates at once. `T` sets the expected
-  type for numbers, strings, booleans and colors, and the JSON result reads
-  back as `T` (colors from `rgba`, `Offset` from two numbers); other types,
-  such as spec enums, need `cast<Object?>()`. Every call parses the
+  loads the runtime first; native evaluates at once. A non-nullable `T` sets
+  the expected type (lists as arrays of their item type, `Offset` as an
+  array of two numbers), and the JSON result reads back as `T` strictly
+  (colors from `rgba`, never an `int` rounded or a list from one value);
+  other types, such as spec enums, need `cast<Object?>()`. The camera is
+  an input, and the tile of `within` and `distance` is the one at `zoom`
+  that holds the feature's first position, as on the map. Every call parses the
   expression anew and disposes the handle, as a cached handle would need a
   lifetime the API doesn't have. `getInfo` (zoom or feature constant) is
   left out until a use asks for it. The web binding lists

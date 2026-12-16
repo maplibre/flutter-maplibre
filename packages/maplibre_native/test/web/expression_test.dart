@@ -31,4 +31,39 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('passes the camera, a tile and the expected list type', () async {
+    const camera = CameraPosition(
+      center: Geographic(lon: 0, lat: 0),
+      zoom: 4,
+      bearing: 0,
+      pitch: 30,
+    );
+    expect(await Expression.pitch().evaluate(camera: camera), 30);
+    expect(
+      await const Expression<bool>.raw([
+        'within',
+        {
+          'type': 'Polygon',
+          'coordinates': [
+            [
+              [-1, -1],
+              [1, -1],
+              [1, 1],
+              [-1, 1],
+              [-1, -1],
+            ],
+          ],
+        },
+      ]).evaluate(
+        feature: const Feature(geometry: Point(Geographic(lon: 0.5, lat: 0.5))),
+        zoom: 10,
+      ),
+      isTrue,
+    );
+    expect(
+      await const Expression<List<Offset>>.literal([Offset(1, 2)]).evaluate(),
+      [const Offset(1, 2)],
+    );
+  });
 }

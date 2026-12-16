@@ -25,7 +25,10 @@ final class MapLibrePluginWeb extends MapLibrePlatform {
   Future<Object?> evaluateExpression(
     Object? json, {
     ExpressionType? type,
+    ExpressionType? itemType,
+    int itemCount = 0,
     double? zoom,
+    CameraPosition? camera,
     Object? feature,
     Map<String, Object?> featureState = const {},
     Map<String, Object?> globalState = const {},
@@ -36,7 +39,10 @@ final class MapLibrePluginWeb extends MapLibrePlatform {
     return expressions.evaluateExpression(
       json,
       type: type,
+      itemType: itemType,
+      itemCount: itemCount,
       zoom: zoom,
+      camera: camera,
       feature: feature,
       featureState: featureState,
       globalState: globalState,

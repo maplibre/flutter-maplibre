@@ -66,8 +66,7 @@ not covered.
 ## Evaluate an expression
 
 `evaluate` computes an expression the way the map does, without a map: for
-a legend that shows the color of a layer at the current zoom, or to check an
-expression in a unit test.
+example for a legend that shows the color of a layer at the current zoom.
 
 ```dart
 final color = await Expression.interpolate<Color>(.linear(), .zoom(), {
@@ -80,11 +79,14 @@ final big = await (Expression.get('population').asNumber() > .literal(50000))
 ```
 
 It takes the zoom, a feature, its feature state, the global state, the
-progress of `heatmap-density`, `line-progress` and `elevation`, and the
-images that `image` finds. Numbers, strings, booleans, colors, offsets and
+progress of `heatmap-density`, `line-progress` and `elevation`, the
+images that `image` finds, and the camera that `pitch` reads. `within` and
+`distance` read the feature from the tile at the zoom that holds its first
+position, as the map does. Numbers, strings, booleans, colors, offsets and
 lists of them read back as the type of the expression; use
 `cast<Object?>()` for the JSON of anything else. An invalid expression, a
-result of another type or a missing input throws an `ArgumentError`.
+result of another type, an `int` result with a fraction or a missing input
+throws an `ArgumentError`; a nullable type also takes a null result.
 
 ## Layers on the map
 

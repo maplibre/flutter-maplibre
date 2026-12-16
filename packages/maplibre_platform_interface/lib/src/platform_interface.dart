@@ -44,12 +44,16 @@ abstract class MapLibrePlatform extends PlatformInterface {
 
   /// Evaluates the style expression [json] with the given inputs, and
   /// returns the result as JSON: colors as `["rgba", r, g, b, a]`. The
-  /// expression must result in a value of [type], unless it is null. See
-  /// [Expression.evaluate].
+  /// expression must result in a value of [type], unless it is null: for an
+  /// [ExpressionType.array], of [itemCount] items (any number for 0) of
+  /// [itemType] (any type for null). See [Expression.evaluate].
   Future<Object?> evaluateExpression(
     Object? json, {
     ExpressionType? type,
+    ExpressionType? itemType,
+    int itemCount = 0,
     double? zoom,
+    CameraPosition? camera,
     Object? feature,
     Map<String, Object?> featureState = const {},
     Map<String, Object?> globalState = const {},
@@ -74,6 +78,9 @@ enum ExpressionType {
 
   /// A color.
   color,
+
+  /// An array.
+  array,
 }
 
 /// A stub implementation of the MapLibrePlatform interface.
