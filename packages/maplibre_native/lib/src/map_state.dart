@@ -92,8 +92,8 @@ class MapLibreMapStateNative extends MapLibreMapState {
 
   var _gestureActive = false;
 
-  /// Ends a running fling as its own move, before a camera change that isn't
-  /// part of it.
+  /// Ends a running fling as its own move: before a camera change that isn't
+  /// part of it, or once the map reports its gesture over.
   void _endFling() {
     if (_gestures.stopFling()) _onCameraIdle();
   }
@@ -573,19 +573,27 @@ class MapLibreMapStateNative extends MapLibreMapState {
         // the gesture instead, and an animation changes the camera once per
         // transition until its last one ended. The recognizer's gesture
         // lasts through its glide and the snap to north after it.
-        if (event.payload case mln.RuntimeEventPayloadCameraChange(:final value)
-            when value.transitionInProgress || value.gestureInProgress) {
-          return;
+        // A jump without transitions reports no motion change, so a change
+        // without motion flags settles too.
+        switch (event.payload) {
+          case mln.RuntimeEventPayloadCameraChange(:final value):
+            _onCameraMotion(
+              gesture: value.gestureInProgress,
+              transition: value.transitionInProgress,
+            );
+          default:
+            _onCameraMotion(gesture: false, transition: false);
         }
-        _endFling();
-        _onCameraSettled();
       case mln.RuntimeEventType.mapCameraMotionChanged:
         // A gesture that ends without moving the camera, such as a release
         // too slow to glide, reports its end only here.
-        if (event.payload case mln.RuntimeEventPayloadCameraMotion(:final value)
-            when !value.transitionInProgress && !value.gestureInProgress) {
-          _endFling();
-          _onCameraSettled();
+        if (event.payload case mln.RuntimeEventPayloadCameraMotion(
+          :final value,
+        )) {
+          _onCameraMotion(
+            gesture: value.gestureInProgress,
+            transition: value.transitionInProgress,
+          );
         }
       case mln.RuntimeEventType.mapStyleLoaded:
         unawaited(_onStyleLoaded());
@@ -761,6 +769,14 @@ class MapLibreMapStateNative extends MapLibreMapState {
       camera = shown;
       if (viewChanged) viewRevision++;
     });
+  }
+
+  /// Settles the camera once the map reports that neither a [gesture] (with
+  /// its glide and snap) nor a [transition] runs.
+  void _onCameraMotion({required bool gesture, required bool transition}) {
+    if (gesture || transition) return;
+    _endFling();
+    _onCameraSettled();
   }
 
   /// Ends the move once neither a gesture, its glide, nor the gesture
