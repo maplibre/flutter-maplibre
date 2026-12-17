@@ -1,6 +1,10 @@
+import 'dart:convert';
 import 'dart:ui' show Color, Offset;
 
 import 'package:flutter/foundation.dart';
+import 'package:geobase/geobase.dart' show Feature;
+import 'package:maplibre_platform_interface/src/camera_position.dart';
+import 'package:maplibre_platform_interface/src/platform_interface.dart';
 import 'package:maplibre_platform_interface/src/style/expressions/expression_json.dart';
 
 part 'expression_extensions.dart';
@@ -62,6 +66,65 @@ sealed class Expression<T> {
     Call(:final json) => Call<R>(json),
     RawValue(:final json) => RawValue<R>(json),
   };
+
+  /// Evaluates this expression as the map would for a feature at a zoom
+  /// level, for example to show the color of a layer in a legend.
+  ///
+  /// [zoom] is the value of [Expression.zoom], [feature] the feature that
+  /// [Expression.get], [Expression.geometryType] and [Expression.id] read,
+  /// [featureState] and [globalState] the values of
+  /// [Expression.featureState] and [Expression.globalState], [progress] the
+  /// value of `heatmap-density`, `line-progress` and `elevation`,
+  /// [availableImages] the images that `image` finds, and [camera] the
+  /// camera that [Expression.pitch] reads, whose zoom [zoom] defaults to.
+  /// `within` and `distance` read [feature] from the tile at [zoom] that
+  /// holds its first position, as the map does.
+  ///
+  /// ```dart
+  /// final color = await Expression.interpolate<Color>(.linear(), .zoom(), {
+  ///   0: .literal(const Color(0xff0000ff)),
+  ///   10: .literal(const Color(0xffff0000)),
+  /// }).evaluate(zoom: 5);
+  /// ```
+  ///
+  /// [num], [double], [int], [String], [bool], [Color], [Offset], lists of
+  /// them and JSON values (`Object?`) are read back as [T]; for other types,
+  /// such as spec enums, evaluate `cast<Object?>()` instead. The map checks
+  /// the result against [T], unless [T] is nullable, and an [int] result
+  /// must be whole.
+  ///
+  /// Throws an [ArgumentError] when the expression is invalid, doesn't
+  /// result in a [T], or reads an input that isn't given. On web, the first
+  /// call waits for the map library to load, see `MapLibreMap.preload`.
+  Future<T> evaluate({
+    double? zoom,
+    Feature? feature,
+    Map<String, Object?> featureState = const {},
+    Map<String, Object?> globalState = const {},
+    double? progress,
+    List<String> availableImages = const [],
+    CameraPosition? camera,
+  }) async {
+    final expected = _expectedType<T>();
+    final result = await MapLibrePlatform.instance.evaluateExpression(
+      toJson(),
+      type: expected?.type,
+      itemType: expected?.itemType,
+      itemCount: expected?.itemCount ?? 0,
+      zoom: zoom ?? camera?.zoom,
+      camera: camera,
+      feature: feature == null ? null : jsonDecode(feature.toText()),
+      featureState: featureState.map(
+        (key, value) => MapEntry(key, encodeLiteral(value)),
+      ),
+      globalState: globalState.map(
+        (key, value) => MapEntry(key, encodeLiteral(value)),
+      ),
+      progress: progress,
+      availableImages: availableImages,
+    );
+    return _decodeResult<T>(result);
+  }
 
   /// The type of this value as a string (spec: `typeof`).
   Expression<String> type() => _call('typeof', [this]);
@@ -632,3 +695,73 @@ List<Object?> _stopsJson<R>(Map<num, Expression<R>> stops) {
     for (final key in keys) ...[key, stops[key]!.toJson()],
   ];
 }
+
+/// The type of the style spec that a result of [T] has, which the map checks
+/// the expression against, or null to accept any, as for a nullable [T].
+({ExpressionType type, ExpressionType? itemType, int itemCount})?
+_expectedType<T>() {
+  if (null is T) return null;
+  ({ExpressionType type, ExpressionType? itemType, int itemCount}) of(
+    ExpressionType type, [
+    ExpressionType? itemType,
+    int itemCount = 0,
+  ]) => (type: type, itemType: itemType, itemCount: itemCount);
+  final list = <T>[];
+  if (list is List<num>) return of(.number);
+  if (list is List<String>) return of(.string);
+  if (list is List<bool>) return of(.boolean);
+  if (list is List<Color>) return of(.color);
+  if (list is List<Offset>) return of(.array, .number, 2);
+  if (list is List<List<num>>) return of(.array, .number);
+  if (list is List<List<String>>) return of(.array, .string);
+  if (list is List<List<bool>>) return of(.array, .boolean);
+  if (list is List<List<Color>>) return of(.array, .color);
+  if (list is List<List<Offset>>) return of(.array);
+  return null;
+}
+
+/// Reads [json], an evaluation result in the JSON of the style spec, as a
+/// [T].
+T _decodeResult<T>(Object? json) {
+  if (json == null && null is T) return null as T;
+  final value = _resultDecoder<T>()(json);
+  if (value is T) return value;
+  throw ArgumentError.value(json, 'result', 'is not a $T');
+}
+
+/// The reader of a result of [T], which returns null for a result that
+/// isn't one. A list result is never read from a single value.
+LiteralDecoder<Object?> _resultDecoder<T>() {
+  final list = <T>[];
+  if (list is List<Offset?>) return decodeOffset;
+  if (list is List<List<Offset>?>) return _strictList(decodeOffset);
+  if (list is List<List<int>?>) return _strictList(_decodeInt);
+  if (list is List<List<double>?>) return _strictList(_decodeDouble);
+  if (list is List<List<num>?>) return _strictList(decodeNum);
+  if (list is List<List<String>?>) return _strictList(decodeString);
+  if (list is List<List<bool>?>) return _strictList(decodeBool);
+  if (list is List<List<Color>?>) return _strictList(decodeColor);
+  if (list is List<int?>) return _decodeInt;
+  if (list is List<double?>) return _decodeDouble;
+  if (list is List<Color?>) return decodeColor;
+  return (json) => json;
+}
+
+/// Reads a whole number, but never rounds one with a fraction.
+int? _decodeInt(Object? json) =>
+    json is num && json.isFinite && json == json.truncate()
+    ? json.toInt()
+    : null;
+
+double? _decodeDouble(Object? json) => json is num ? json.toDouble() : null;
+
+LiteralDecoder<List<R>> _strictList<R>(LiteralDecoder<R> decode) => (json) {
+  if (json is! List<Object?>) return null;
+  final result = <R>[];
+  for (final item in json) {
+    final value = decode(item);
+    if (value == null) return null;
+    result.add(value);
+  }
+  return result;
+};

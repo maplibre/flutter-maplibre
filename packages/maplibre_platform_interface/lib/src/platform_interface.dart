@@ -41,6 +41,46 @@ abstract class MapLibrePlatform extends PlatformInterface {
 
   /// Return whether offline manager is supported on the current platform.
   bool get offlineManagerIsSupported => false;
+
+  /// Evaluates the style expression [json] with the given inputs, and
+  /// returns the result as JSON: colors as `["rgba", r, g, b, a]`. The
+  /// expression must result in a value of [type], unless it is null: for an
+  /// [ExpressionType.array], of [itemCount] items (any number for 0) of
+  /// [itemType] (any type for null). See [Expression.evaluate].
+  Future<Object?> evaluateExpression(
+    Object? json, {
+    ExpressionType? type,
+    ExpressionType? itemType,
+    int itemCount = 0,
+    double? zoom,
+    CameraPosition? camera,
+    Object? feature,
+    Map<String, Object?> featureState = const {},
+    Map<String, Object?> globalState = const {},
+    double? progress,
+    List<String> availableImages = const [],
+  }) => throw UnsupportedError(
+    'Evaluating expressions is not supported on this platform.',
+  );
+}
+
+/// The types of a style expression's result that
+/// [MapLibrePlatform.evaluateExpression] checks.
+enum ExpressionType {
+  /// A number.
+  number,
+
+  /// A string.
+  string,
+
+  /// A boolean.
+  boolean,
+
+  /// A color.
+  color,
+
+  /// An array.
+  array,
 }
 
 /// A stub implementation of the MapLibrePlatform interface.

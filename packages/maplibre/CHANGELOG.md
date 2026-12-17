@@ -55,6 +55,9 @@
   outside of it, and `MapControlButtons` can show globe, terrain and
   fullscreen toggles
   ([#664](https://github.com/maplibre/flutter-maplibre/issues/664)).
+- `Expression.evaluate` computes an expression for a zoom level, a feature
+  and its state without a map, such as for a legend
+  ([#666](https://github.com/maplibre/flutter-maplibre/issues/666)).
 - `style.sources.updateImageUrl`, `updateImageBytes` and
   `updateImageProvider` replace the image of an image source
   ([#662](https://github.com/maplibre/flutter-maplibre/issues/662)).

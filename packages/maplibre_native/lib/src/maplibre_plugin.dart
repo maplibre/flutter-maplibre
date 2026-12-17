@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:maplibre_native/src/android/android_plugin.dart';
+import 'package:maplibre_native/src/expression_evaluator.dart' as expressions;
 import 'package:maplibre_native/src/map_state.dart';
 import 'package:maplibre_native/src/offline_manager.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
@@ -41,4 +43,35 @@ class MapLibrePluginNative extends MapLibrePlatform {
 
   @override
   bool get offlineManagerIsSupported => isPlatformSupported;
+
+  @override
+  Future<Object?> evaluateExpression(
+    Object? json, {
+    ExpressionType? type,
+    ExpressionType? itemType,
+    int itemCount = 0,
+    double? zoom,
+    CameraPosition? camera,
+    Object? feature,
+    Map<String, Object?> featureState = const {},
+    Map<String, Object?> globalState = const {},
+    double? progress,
+    List<String> availableImages = const [],
+  }) async {
+    // Android needs the C library initialized before its first use.
+    if (Platform.isAndroid) AndroidPlugin.initialize();
+    return expressions.evaluateExpression(
+      json,
+      type: type,
+      itemType: itemType,
+      itemCount: itemCount,
+      zoom: zoom,
+      camera: camera,
+      feature: feature,
+      featureState: featureState,
+      globalState: globalState,
+      progress: progress,
+      availableImages: availableImages,
+    );
+  }
 }

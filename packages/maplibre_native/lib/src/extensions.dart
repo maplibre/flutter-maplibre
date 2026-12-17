@@ -393,6 +393,18 @@ extension AxisMomentumExt on AxisMomentum {
   };
 }
 
+/// Extension methods for the [ExpressionType] enum.
+extension ExpressionTypeExt on ExpressionType {
+  /// This result type of an expression in the C API.
+  mln.StyleExpressionTypeKind toMln() => switch (this) {
+    ExpressionType.number => mln.StyleExpressionTypeKind.number,
+    ExpressionType.string => mln.StyleExpressionTypeKind.string,
+    ExpressionType.boolean => mln.StyleExpressionTypeKind.boolean,
+    ExpressionType.color => mln.StyleExpressionTypeKind.color,
+    ExpressionType.array => mln.StyleExpressionTypeKind.array,
+  };
+}
+
 /// Extension methods for the [GlobePanMode] enum.
 extension GlobePanModeExt on GlobePanMode {
   /// This globe pan mode in the C API.
