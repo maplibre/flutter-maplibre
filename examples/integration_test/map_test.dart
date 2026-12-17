@@ -230,6 +230,32 @@ void runTests() {
       ]);
     });
 
+    testWidgets('keeps rendering after a low-memory warning', (tester) async {
+      // A disposed map must ignore the warning too.
+      await pumpMap(tester);
+      await tester.pumpWidget(const SizedBox());
+      final map = await pumpMap(tester);
+      // Only what the warning causes: tearing down a map's GL surface on
+      // Android logs errors of its own.
+      final messages = <MapLogMessage>[];
+      MapLibreLog.onMessage = messages.add;
+      addTearDown(() => MapLibreLog.onMessage = null);
+      tester.binding.handleMemoryPressure();
+      await map.setOptions(
+        const MapOptions(
+          style: MapStyle.json(
+            '{"version":8,"sources":{},"layers":[{"id":"blue",'
+            '"type":"background","paint":{"background-color":"#0000ff"}}]}',
+          ),
+        ),
+      );
+      await map.waitForColorAtCenter('blue', 2);
+      expect(
+        messages.where((m) => m.severity == MapLogSeverity.error),
+        isEmpty,
+      );
+    });
+
     testWidgets('keeps its style when other options change', (tester) async {
       final map = await pumpMap(tester);
       final since = map.styleLoads;

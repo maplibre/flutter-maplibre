@@ -41,9 +41,11 @@ void main() {
     Future<void> pump(
       WidgetTester tester,
       CameraPosition camera,
-      MapCompass compass,
-    ) async {
+      MapCompass compass, {
+      MapOptions? options,
+    }) async {
       when(controller.getCamera).thenReturn(camera);
+      when(() => controller.options).thenReturn(options ?? const MapOptions());
       await tester.pumpWidget(
         App(camera: camera, controller: controller, children: [compass]),
       );
@@ -86,6 +88,17 @@ void main() {
     ) async {
       await pump(tester, _camera(bearing: 30, roll: 15), const MapCompass());
       expect(angleOf(tester), closeTo(-45, 1e-6));
+    });
+
+    testWidgets('turns by the north orientation where the map draws no '
+        'north', (tester) async {
+      await pump(
+        tester,
+        _camera(bearing: 30),
+        const MapCompass(),
+        options: const MapOptions(northOrientation: NorthOrientation.right),
+      );
+      expect(angleOf(tester), closeTo(60, 1e-6));
     });
 
     testWidgets('hides while north points up', (tester) async {

@@ -164,6 +164,26 @@ void runTests() {
       );
     });
 
+    testWidgets('a north orientation turns the map and keeps the bearing', (
+      tester,
+    ) async {
+      final map = await pumpMap(tester, options: offlineOptions());
+      Offset north() =>
+          map.controller.toScreenLocation(const Geographic(lon: 0, lat: 10));
+      await map.waitForLatestFrame();
+      expect(north().dy, lessThan(map.center.dy));
+
+      await map.setOptions(
+        offlineOptions(northOrientation: NorthOrientation.right),
+      );
+      await map.pumpUntil(
+        () => north().dx > map.center.dx + 10,
+        reason: () => 'north at ${north()}, map center at ${map.center}',
+      );
+      expect(north().dy, closeTo(map.center.dy, 1));
+      expect(map.controller.getCamera().bearing, 0);
+    });
+
     testWidgets('padding and focus move the center of the camera', (
       tester,
     ) async {

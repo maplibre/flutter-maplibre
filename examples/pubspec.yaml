@@ -25,6 +25,7 @@ dev_dependencies:
   flutter_test: { sdk: flutter }
   integration_test: { sdk: flutter }
   very_good_analysis: ^10.0.0
+  vm_service: ^15.0.0
 
 flutter:
   uses-material-design: true

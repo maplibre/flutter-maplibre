@@ -3,7 +3,7 @@
 ### Breaking Changes
 
 - Android, iOS, macOS, Windows and Linux render with mln-rs through
-  maplibre-native-ffi 0.202612.4. The `maplibre_native_ffi` backend user
+  maplibre-native-ffi 0.202612.5. The `maplibre_native_ffi` backend user
   define is gone. See the
   [migration guide](https://maplibre.org/flutter-maplibre/docs/migrate/upgrade-from-v0.4.x/).
 - `MapDebugOverlays.renderingStats` and `OfflineTileCountLimitException` were
@@ -56,6 +56,13 @@
   ([#662](https://github.com/maplibre/flutter-maplibre/issues/662)).
 - `GeoJsonSource` takes `filter`, `generateId`, `promoteId` and
   `synchronousTiling`.
+- `MapOptions.northOrientation` turns where north points, such as to the
+  right on a display mounted on its side
+  ([#652](https://github.com/maplibre/flutter-maplibre/issues/652)).
+- `MapOptions.tiles` (`TileLoading`) sets which tiles the map prefetches,
+  how detailed tiles on pitched views are and whether tiles that left the
+  view stay in memory, and maps free their caches when the system runs low
+  on memory ([#659](https://github.com/maplibre/flutter-maplibre/issues/659)).
 - `MapOptions.elasticity`, `detents` and `notches` tune how gestures
   stretch past limits, stick to values such as north, and report
   `onCameraNotch` for haptic feedback.
@@ -112,6 +119,9 @@
 
 ### Bug Fixes
 
+- `maplibre_geolocator` shows no heading for a resting device, where it
+  pointed north
+  ([#603](https://github.com/maplibre/flutter-maplibre/issues/603)).
 - `MapController.getVisibleBounds` of a view across the antimeridian spans
   it instead of almost the whole world.
 - A map whose renderer fails, for example after a GPU reset, attaches its
@@ -119,6 +129,10 @@
 - A map fills its whole area after the screen's pixel ratio changes, such as
   the first map of an Android app
   ([#726](https://github.com/maplibre/flutter-maplibre/issues/726)).
+- A map that comes back from the background shows its tiles and labels at
+  once, without its background flashing or labels fading in, and answers
+  feature queries while the app is hidden
+  ([#727](https://github.com/maplibre/flutter-maplibre/issues/727)).
 - On web, a right click on the map no longer opens the browser's context
   menu, and a disposed map frees its WebGL context at once.
 

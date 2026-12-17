@@ -17,6 +17,24 @@ enum GlobePanMode {
   trackball,
 }
 
+/// Where north points on the screen at a bearing of 0
+/// ([MapOptions.northOrientation]).
+///
+/// {@category Basic}
+enum NorthOrientation {
+  /// North points up, as on most maps.
+  up,
+
+  /// North points to the right, as on a display mounted on its side.
+  right,
+
+  /// North points down.
+  down,
+
+  /// North points to the left.
+  left,
+}
+
 /// What stays in place when [MapOptions.padding] changes
 /// ([MapOptions.paddingKeep]).
 ///

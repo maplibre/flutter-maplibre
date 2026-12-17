@@ -9,8 +9,8 @@ description: 'Map options, camera updates and animations, gestures, feature quer
 ## Map options
 
 `MapOptions` configures a `MapLibreMap`. Every option except `initCamera`,
-`localIdeographs` and `textLanguage` can change at any time, for
-example with `setState()`, and the map follows:
+`localIdeographs`, `textLanguage` and `tiles.cache` can change at any time,
+for example with `setState()`, and the map follows:
 
 ```dart
 MapLibreMap(
@@ -40,10 +40,12 @@ MapLibreMap(
 | `maxBounds`             | The area the whole view stays in.                                               |
 | `padding`               | The insets of the area the user can see, see [below](#padding-and-focus).       |
 | `paddingKeep`           | What stays when the padding changes, see [below](#padding-and-focus).           |
+| `northOrientation`      | Where north points at a bearing of 0, such as `.right` on a display mounted on its side. Gestures and the bearing turn with it. |
 | `globePanMode`          | How gestures turn a globe, see [below](#globe-panning-and-oblique-views).       |
 | `cameraProjection`      | How heights draw, see [below](#globe-panning-and-oblique-views).                |
 | `movements`             | What the user may change, see [Gestures](#gestures).                            |
 | `gestures`              | Which gestures move the map, see [Gestures](#gestures).                         |
+| `tiles`                 | Which tiles the map loads and keeps, see [Tiles and memory](#tiles-and-memory). |
 | `localIdeographs` | Draw CJK ideographs, kana and Hangul with the device's fonts instead of downloading the style's glyphs. Defaults to `true`; `false` draws the style's glyphs. Only read once. |
 | `textLanguage` | The language whose letter forms the fonts draw labels in, such as Serbian Cyrillic or Traditional Chinese. Defaults to the app's locale. Only read once. |
 
@@ -426,19 +428,39 @@ MapLibreMap(
 `MapController.isRenderingPaused` and the `onRenderingChanged` callback tell
 whether the map renders.
 
+## Tiles and memory
+
+`MapOptions.tiles` takes a `TileLoading` that trades detail for memory and
+data. The defaults are the ones of the map engine.
+
+```dart
+MapOptions(
+  tiles: TileLoading(
+    prefetchZoomDelta: 0, // no coarse tiles while the current ones load
+    lodZoomShift: -1, // coarser tiles everywhere
+    cache: false, // drop tiles that leave the view
+  ),
+)
+```
+
+| Field               | Description                                                                                       |
+|---------------------|---------------------------------------------------------------------------------------------------|
+| `prefetchZoomDelta` | How many zoom levels lower the map also loads tiles, to show a coarse map early. Defaults to 4.   |
+| `lodZoomTolerance`  | How far a tile's zoom may stray from the one its size calls for, mostly on pitched views. Defaults to 2.5. |
+| `lodZoomShift`      | Zoom levels to add when picking tiles: below 0 loads fewer, coarser tiles. Defaults to 0.         |
+| `cache`             | Whether tiles that leave the view stay in memory. Defaults to `true`. Only read once.             |
+
+When the system runs low on memory, every map frees the caches that it can
+rebuild, such as tiles that left the view.
+
 ## In the background
 
-While the app is in the background, every map, paused or not, releases its
-renderer and the GPU memory it holds, so iOS can freeze the app instead of
-terminating it. Not on web. The map keeps its style, sources and camera.
-When the app comes back, the map shows the background color of its style for
-a moment, and then its tiles and labels as it draws them again. A map that is
-only `paused` keeps its renderer and its last frame.
-
-Until the map renders again, it has no renderer to ask:
-`queryRenderedFeatures`, `querySourceFeatures`, `getClusterChildren` and
-`getClusterLeaves` return an empty list, and `getClusterExpansionZoom` throws a
-`StateError`.
+While the app is in the background, every map, paused or not, stops
+rendering and frees the textures it draws into, so iOS can freeze the app
+instead of terminating it. Not on web. The map keeps its style, sources,
+camera, loaded tiles and labels, and feature queries still answer. When the
+app comes back, the map shows its tiles and labels at once. A map that is
+only `paused` keeps its textures and its last frame.
 
 ## Capture the map
 
