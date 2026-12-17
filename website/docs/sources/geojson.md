@@ -81,4 +81,22 @@ await style.sources.updateGeoJsonUrl('points', 'https://example.com/data.geojson
 ```
 
 Large updates don't block the UI thread, as the map prepares the data in the
-background.
+background. A small source that changes often, such as a feature the user
+drags, can set `synchronousTiling: true`: the map then shows each update in
+the next frame.
+
+## Filter and ids
+
+`filter` keeps only the features for which an expression is true, before the
+map cuts the data into tiles. `promoteId` makes a property the id of each
+feature, and `generateId` numbers features without ids, which the
+[feature state](../style-layers/feature-state.md) needs:
+
+```dart
+GeoJsonSource.data(
+  id: 'shops',
+  data: data,
+  filter: .equal(.get('open'), const .literal(true)),
+  promoteId: 'shopId',
+)
+```

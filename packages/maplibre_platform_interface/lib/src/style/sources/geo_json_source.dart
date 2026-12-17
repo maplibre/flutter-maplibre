@@ -17,6 +17,10 @@ sealed class GeoJsonSource extends Source {
     this.tolerance = 0.375,
     this.lineMetrics = false,
     this.cluster,
+    this.filter,
+    this.generateId = false,
+    this.promoteId,
+    this.synchronousTiling = false,
   });
 
   factory GeoJsonSource._fromJson(String id, Map<String, Object?> json) {
@@ -28,6 +32,17 @@ sealed class GeoJsonSource extends Source {
     final cluster = json['cluster'] == true
         ? GeoJsonCluster._fromJson(json)
         : null;
+    final filter = switch (json['filter']) {
+      null => null,
+      final filter => decodeExpression(filter, decodeBool),
+    };
+    final generateId = json['generateId'] as bool? ?? false;
+    // The spec's object form names a property per source layer, which a
+    // GeoJSON source doesn't have, so only the string form is read.
+    final promoteId = switch (json['promoteId']) {
+      final String id => id,
+      _ => null,
+    };
     return switch (json['data']) {
       final String url => GeoJsonSourceUrl(
         id: id,
@@ -38,6 +53,9 @@ sealed class GeoJsonSource extends Source {
         tolerance: tolerance,
         lineMetrics: lineMetrics,
         cluster: cluster,
+        filter: filter,
+        generateId: generateId,
+        promoteId: promoteId,
       ),
       final data => GeoJsonSourceData(
         id: id,
@@ -50,6 +68,9 @@ sealed class GeoJsonSource extends Source {
         tolerance: tolerance,
         lineMetrics: lineMetrics,
         cluster: cluster,
+        filter: filter,
+        generateId: generateId,
+        promoteId: promoteId,
       ),
     };
   }
@@ -64,6 +85,10 @@ sealed class GeoJsonSource extends Source {
     double tolerance,
     bool lineMetrics,
     GeoJsonCluster? cluster,
+    Expression<bool>? filter,
+    bool generateId,
+    String? promoteId,
+    bool synchronousTiling,
   }) = GeoJsonSourceUrl;
 
   /// A GeoJSON source of [data].
@@ -76,6 +101,10 @@ sealed class GeoJsonSource extends Source {
     double tolerance,
     bool lineMetrics,
     GeoJsonCluster? cluster,
+    Expression<bool>? filter,
+    bool generateId,
+    String? promoteId,
+    bool synchronousTiling,
   }) = GeoJsonSourceData;
 
   /// Maximum zoom level at which to create vector tiles (higher means greater
@@ -110,6 +139,28 @@ sealed class GeoJsonSource extends Source {
   /// Groups points into clusters, or null to keep every point on its own.
   final GeoJsonCluster? cluster;
 
+  /// Keeps only the features for which this is true, or every feature if
+  /// null.
+  final Expression<bool>? filter;
+
+  /// Whether to give every feature an id, its index in the data, for
+  /// example for the feature state of features without ids.
+  ///
+  /// Defaults to false.
+  final bool generateId;
+
+  /// The property whose value becomes the id of each feature, for example
+  /// for the feature state, or null to keep the ids of the data.
+  final String? promoteId;
+
+  /// Whether a data change shows in the next frame: the map cuts the data
+  /// into tiles at once instead of in the background, which blocks the map
+  /// for large data. Use it for small sources that change often, such as
+  /// one being dragged.
+  ///
+  /// Defaults to false. Not part of the style JSON.
+  final bool synchronousTiling;
+
   @override
   Map<String, Object?> toJson() => {
     'type': 'geojson',
@@ -128,6 +179,9 @@ sealed class GeoJsonSource extends Source {
     'lineMetrics': lineMetrics,
     'attribution': ?attribution,
     ...?cluster?._toJson(),
+    'filter': ?filter?.toJson(),
+    if (generateId) 'generateId': true,
+    'promoteId': ?promoteId,
   };
 
   /// This source with the [data].
@@ -140,6 +194,10 @@ sealed class GeoJsonSource extends Source {
     tolerance: tolerance,
     lineMetrics: lineMetrics,
     cluster: cluster,
+    filter: filter,
+    generateId: generateId,
+    promoteId: promoteId,
+    synchronousTiling: synchronousTiling,
   );
 
   /// This source loading its data from [url].
@@ -152,6 +210,10 @@ sealed class GeoJsonSource extends Source {
     tolerance: tolerance,
     lineMetrics: lineMetrics,
     cluster: cluster,
+    filter: filter,
+    generateId: generateId,
+    promoteId: promoteId,
+    synchronousTiling: synchronousTiling,
   );
 }
 
@@ -175,6 +237,10 @@ final class GeoJsonSourceUrl extends GeoJsonSource {
     super.tolerance,
     super.lineMetrics,
     super.cluster,
+    super.filter,
+    super.generateId,
+    super.promoteId,
+    super.synchronousTiling,
   }) : super._();
 
   /// A URL to a GeoJSON file.
@@ -196,6 +262,10 @@ final class GeoJsonSourceData extends GeoJsonSource {
     super.tolerance,
     super.lineMetrics,
     super.cluster,
+    super.filter,
+    super.generateId,
+    super.promoteId,
+    super.synchronousTiling,
   }) : super._();
 
   /// The GeoJSON of the source.

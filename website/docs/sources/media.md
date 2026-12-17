@@ -34,5 +34,19 @@ await style.sources.add(
 ```
 
 An example use case is to position a weather radar image on the map. Move the
-image with `style.sources.updateImageCoordinates('radar', coordinates)`.
+image with `style.sources.updateImageCoordinates('radar', coordinates)`, and
+show the next frame of the radar with `updateImageUrl`, `updateImageBytes` or
+`updateImageProvider`, which keep the corners:
+
+```dart
+await style.sources.updateImageProvider(
+  'radar',
+  const AssetImage('assets/radar-2.png'),
+);
+```
+
+To draw a widget on the map, wrap it in a `RepaintBoundary`, capture it with
+`RenderRepaintBoundary.toImage` and pass the PNG bytes of the image to
+`updateImageBytes`. Each update decodes and uploads the whole image, so it
+suits slow animations better than video.
 

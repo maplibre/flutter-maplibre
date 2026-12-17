@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
@@ -448,6 +449,34 @@ void main() {
         sources.updateImageCoordinates('none', other),
         throwsArgumentError,
       );
+    });
+
+    test('replaces the image of an image source', () async {
+      await sources.add(
+        const ImageSource.url(id: 'i', url: 'https://i', coordinates: quad),
+      );
+      final bytes = Uint8List.fromList([1, 2, 3]);
+      await sources.updateImageBytes('i', bytes);
+      final read = sources['i']! as ImageSourceBytes;
+      expect(read.bytes, bytes);
+      expect(read.coordinates, quad);
+      expect(backend.calls.last, 'setImageSourceImage i');
+
+      await sources.updateImageUrl('i', 'https://j');
+      expect((sources['i']! as ImageSourceUrl).url, 'https://j');
+
+      const provider = AssetImage('a.png');
+      await sources.updateImageProvider('i', provider);
+      expect((sources['i']! as ImageSourceProvider).image, provider);
+
+      // A failed image leaves the old one.
+      backend.failNext = true;
+      await expectLater(
+        sources.updateImageUrl('i', 'https://k'),
+        throwsA(anything),
+      );
+      expect((sources['i']! as ImageSourceProvider).image, provider);
+      expect(sources.updateImageUrl('none', ''), throwsArgumentError);
     });
 
     test('updates the tiles and URL of tile sources', () async {
