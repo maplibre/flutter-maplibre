@@ -64,11 +64,8 @@ Future<void> _whileHidden(
   }
 }
 
-/// Waits in real time, as Flutter draws no frame while the app is hidden,
-/// long enough for the map to release its target. A sleeping map keeps its
-/// render session and answers queries, so nothing public tells when it
-/// slept; releasing the target takes a few milliseconds.
-/// Waits until the map has given its render target back.
+/// Waits until the map has given its render target back, in real time, as
+/// Flutter draws no frame while the app is hidden.
 ///
 /// The state of the map is private to `maplibre_native`, so the test reads
 /// its `isAsleep` dynamically.

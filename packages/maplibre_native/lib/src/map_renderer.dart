@@ -31,7 +31,8 @@ FrameTarget _createTarget(LogicalExtent extent) {
 /// way on every platform: it demands a frame, hands each rendered one to its
 /// target, and demands the next.
 final class MapRenderer implements FrameTargetHost {
-  MapRenderer._(this._runtime, this._map, this._target, this._extent) {
+  MapRenderer._(this._runtime, this._map, this._target, this._extent)
+    : _mapExtent = _extent {
     _target.host = this;
   }
 
@@ -51,6 +52,10 @@ final class MapRenderer implements FrameTargetHost {
   int? _pendingToken;
   var _disposed = false;
   LogicalExtent _extent;
+
+  /// The extent that the map was last sized to, which stays while the
+  /// renderer sleeps through a resize.
+  LogicalExtent _mapExtent;
   LogicalExtent? _pendingExtent;
   var _resizing = false;
 
@@ -261,6 +266,7 @@ final class MapRenderer implements FrameTargetHost {
           // A sleeping renderer takes the extent when it wakes.
           if (_disposed || _asleep) return;
           await _target.resize(_map, extent);
+          _mapExtent = extent;
         });
       }
     } on Object catch (error) {
@@ -434,8 +440,10 @@ final class MapRenderer implements FrameTargetHost {
       }
       // A target that stayed attached keeps the size it slept at, and a new
       // one takes only the logical size, as the map keeps its scale factor,
-      // so a size that changed during the sleep needs a resize.
-      if (_map.getSnapshot().view.extent != extent) {
+      // so a size that changed during the sleep needs a resize. The map's own
+      // view can't tell: a window target derives its scale factor from the
+      // window's pixels, which are rounded.
+      if (extent != _mapExtent) {
         await _target.resize(_map, extent);
       }
     } on Object catch (error) {
@@ -447,6 +455,7 @@ final class MapRenderer implements FrameTargetHost {
     }
     _detached = false;
     _extent = extent;
+    _mapExtent = extent;
     _pendingExtent = null;
     _asleep = false;
     _owesCompleteFrame = true;
@@ -487,7 +496,12 @@ final class MapRenderer implements FrameTargetHost {
     final token = _nextToken++;
     _pendingToken = token;
     try {
-      _map.demandFrame(FrameDemand(flags: _target.demandFlags, token: token));
+      // A woken map that still shows its last frame has nothing new to draw,
+      // so it draws one anyway until the complete frame it owes.
+      final flags = _owesCompleteFrame
+          ? FrameDemandFlag.force
+          : _target.demandFlags;
+      _map.demandFrame(FrameDemand(flags: flags, token: token));
     } on MaplibreException catch (error) {
       // Rendering failed before the demand, which the next drain reports.
       _pendingToken = null;

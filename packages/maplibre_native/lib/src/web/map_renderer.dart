@@ -268,6 +268,9 @@ final class MapRenderer {
   /// the map needs no sleep of its own.
   void setAsleep({required bool asleep}) {}
 
+  /// Whether the renderer settled asleep, which it never does on web.
+  bool get asleep => false;
+
   /// Switches label placement transitions on or off, a setting of the map
   /// that styles leave as it is.
   Future<void> setPlacementTransitions({required bool enabled}) async {
