@@ -20,10 +20,12 @@ void main() {
 
 const _point = Geographic(lon: 0, lat: 0);
 
-/// A URL of the PNG [bytes]: a data URL on web, elsewhere one of a local
-/// server, as the other platforms load no data URLs.
-Future<String> _imageUrl(WidgetTester tester, Uint8List bytes) async {
-  if (kIsWeb) return Uri.dataFromBytes(bytes, mimeType: 'image/png').toString();
+/// The URL of `assets/images/green.png`: on web the app serves its assets,
+/// elsewhere a local server serves it, since the map loads network URLs.
+Future<String> _greenImageUrl() async {
+  const asset = 'assets/images/green.png';
+  if (kIsWeb) return Uri.base.resolve('assets/$asset').toString();
+  final bytes = (await rootBundle.load(asset)).buffer.asUint8List();
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   addTearDown(() => server.close(force: true));
   server.listen((request) async {
@@ -1181,10 +1183,7 @@ void runTests() {
       await map.waitForColorAtCenter('red', 0);
 
       // A large image still decoding loses to the URL that follows it.
-      final green = await _imageUrl(
-        tester,
-        await _solidPng(const Color(0xff00ff00)),
-      );
+      final green = await _greenImageUrl();
       final slow = map.style.sources.updateImageBytes(
         'image',
         await _solidPng(const Color(0xff0000ff), 1024),
