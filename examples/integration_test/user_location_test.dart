@@ -96,11 +96,19 @@ void runTests() {
 
       // The camera no longer follows a new location, once the drag's glide
       // ended.
-      await tester.pump(const Duration(seconds: 2));
+      await map.pumpUntil(
+        () => !map.controller.isCameraMoving,
+        reason: () => 'the glide never ended',
+      );
       final dragged = map.controller.camera!.center;
       expect(dragged.lon, greaterThan(0.5));
       locations.add(const UserLocation(position: Geographic(lon: -5, lat: 2)));
-      await tester.pump(const Duration(milliseconds: 500));
+      // Frames for longer than the tracking animation would take.
+      final end = DateTime.now().add(const Duration(seconds: 1));
+      await map.pumpUntil(
+        () => DateTime.now().isAfter(end),
+        reason: () => 'unreachable',
+      );
       final center = map.controller.camera!.center;
       expect(center.lon, closeTo(dragged.lon, 1e-6));
       expect(center.lat, closeTo(dragged.lat, 1e-6));
