@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -60,6 +61,26 @@ class _FakeStyle implements StyleController {
   }) async => images.add('add $id');
 
   @override
+  Future<void> addImageFromAssets({
+    required String id,
+    required String asset,
+    double pixelRatio = 1,
+    StyleImageOptions options = const StyleImageOptions(),
+  }) async {
+    if (imageGate case final gate?) await gate.future;
+    images.add('add $id from $asset at $pixelRatio');
+  }
+
+  @override
+  Future<void> addImageFromUiImage({
+    required String id,
+    required ui.Image image,
+    double pixelRatio = 1,
+    StyleImageOptions options = const StyleImageOptions(),
+  }) async =>
+      images.add('add $id of ${image.width}x${image.height} at $pixelRatio');
+
+  @override
   Future<void> removeImage(String id) async => images.add('remove $id');
 
   @override
@@ -71,6 +92,7 @@ class _TestLayer extends Layer<Feature<Point>> {
     required super.list,
     super.id,
     super.anchor,
+    super.draggable,
     this.radius = 1,
     this.type = 'circle',
     this.sourceLayerId,
@@ -702,6 +724,98 @@ void main() {
       });
     });
 
+    group('drags', () {
+      const moved = Feature<Point>(geometry: Point(Geographic(lon: 5, lat: 5)));
+
+      _TestLayer layer(List<Feature<Point>> list, {bool draggable = true}) =>
+          _TestLayer(list: list, id: 'a', draggable: draggable);
+
+      Object? filterOf(String id) => layers[id]!.toJson()['filter'];
+
+      /// Starts a drag of the first feature of the layer `a`, and returns
+      /// the manager.
+      Future<AnnotationManager> dragging() async {
+        final manager = attached([
+          layer([point, other]),
+        ]);
+        await pumpEventQueue();
+        manager.startDrag(manager.entries.single, 0);
+        await pumpEventQueue();
+        expect(ids(), ['a', 'maplibre-drag-layer']);
+        expect(filterOf('a'), isNotNull);
+        return manager;
+      }
+
+      test('end when the layer is no longer draggable', () async {
+        final manager = await dragging();
+        manager.update([
+          layer([point, other], draggable: false),
+        ]);
+        await pumpEventQueue();
+        expect(ids(), ['a']);
+        expect(sourceIds(), isNot(contains('maplibre-drag-source')));
+        expect(filterOf('a'), isNull);
+      });
+
+      test('end when the layer leaves the list', () async {
+        final manager = await dragging();
+        manager.update(const []);
+        await pumpEventQueue();
+        expect(ids(), isEmpty);
+        expect(sourceIds(), isEmpty);
+      });
+
+      test('end when the layer changes its type', () async {
+        final manager = await dragging();
+        manager.update(const [
+          _HeatmapLayer(list: [point, other]),
+        ]);
+        await pumpEventQueue();
+        expect(ids(), isNot(contains('maplibre-drag-layer')));
+      });
+
+      test('keep going when the dragged feature stays', () async {
+        final manager = await dragging();
+        manager.update([
+          layer([point, other, other]),
+        ]);
+        await pumpEventQueue();
+        expect(ids(), ['a', 'maplibre-drag-layer']);
+        expect(filterOf('a'), isNotNull);
+      });
+
+      testWidgets('show a saved drop in the overlay until the source has it', (
+        tester,
+      ) async {
+        late AnnotationManager manager;
+        await tester.runAsync(() async => manager = await dragging());
+        manager.endDrag();
+        // The app saves the feature at its new place in the same frame.
+        manager.update([
+          layer([moved, other]),
+        ]);
+        await tester.pump();
+        expect(ids(), ['a', 'maplibre-drag-layer']);
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(ids(), ['a', 'maplibre-drag-layer']);
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(ids(), ['a']);
+        expect(filterOf('a'), isNull);
+      });
+
+      testWidgets('show an unsaved drop back in its layer after a frame', (
+        tester,
+      ) async {
+        late AnnotationManager manager;
+        await tester.runAsync(() async => manager = await dragging());
+        manager.endDrag();
+        expect(ids(), ['a', 'maplibre-drag-layer']);
+        await tester.pump();
+        expect(ids(), ['a']);
+        expect(filterOf('a'), isNull);
+      });
+    });
+
     group('icons', () {
       const pin = MarkerIcon.iconData(IconData(0xe55f), size: 24);
       const flag = MarkerIcon.iconData(IconData(0xe153));
@@ -812,6 +926,88 @@ void main() {
         expect(imageOf('a'), 'sprite-pin');
       });
 
+      test('of every kind of image reach the style', () async {
+        attached([
+          const _TestLayer(
+            list: list,
+            id: 'a',
+            type: 'symbol',
+            testIcon: .asset('pin.png', pixelRatio: 2),
+          ),
+          _TestLayer(
+            list: list,
+            id: 'b',
+            type: 'symbol',
+            testIcon: MarkerIcon.bytes(Uint8List.fromList([1, 2, 3])),
+          ),
+          _TestLayer(
+            list: list,
+            id: 'c',
+            type: 'symbol',
+            testIcon: MarkerIcon.expression(Expression.get('icon').asString()),
+          ),
+        ]);
+        await pumpEventQueue();
+        expect(images, [
+          'add maplibre-icon-1 from pin.png at 2.0',
+          'add maplibre-icon-2',
+        ]);
+        expect(imageOf('a'), 'maplibre-icon-1');
+        expect(imageOf('b'), 'maplibre-icon-2');
+        // An expression picks images of the style, which need no adding.
+        expect((layers['c']! as SymbolStyleLayer).iconImage?.toJson(), [
+          'string',
+          ['get', 'icon'],
+        ]);
+      });
+
+      testWidgets('of an image provider reach the style at its scale', (
+        tester,
+      ) async {
+        // The image decodes outside the fake time of the test.
+        await tester.runAsync(() async {
+          final png = await _png(4, 2);
+          attached([
+            _TestLayer(
+              list: list,
+              id: 'a',
+              type: 'symbol',
+              testIcon: MarkerIcon.provider(MemoryImage(png, scale: 2)),
+            ),
+          ]);
+          for (var i = 0; i < 100 && images.isEmpty; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+          }
+        });
+        expect(images, ['add maplibre-icon-1 of 4x2 at 2.0']);
+        expect(imageOf('a'), 'maplibre-icon-1');
+      });
+
+      test('that failed are not waited for again', () async {
+        final errors = <FlutterErrorDetails>[];
+        final onError = FlutterError.onError;
+        FlutterError.onError = errors.add;
+        addTearDown(() => FlutterError.onError = onError);
+        final gate = style.imageGate = Completer();
+        final manager = attached(const [
+          _TestLayer(list: list, id: 'a', type: 'symbol', testIcon: pin),
+        ]);
+        gate.completeError(StateError('no image'));
+        await pumpEventQueue();
+        expect(errors, hasLength(1));
+        style.imageGate = null;
+        // Another layer with the failed icon shows it at once, as there is
+        // nothing to wait for.
+        manager.update(const [
+          _TestLayer(list: list, id: 'a', type: 'symbol', testIcon: pin),
+          _TestLayer(list: list, id: 'b', type: 'symbol', testIcon: pin),
+        ]);
+        expect(imageOf('b'), 'maplibre-icon-1');
+        await pumpEventQueue();
+        expect(errors, hasLength(1));
+        expect(images, isEmpty);
+      });
+
       test('compare bytes by content', () {
         expect(
           MarkerIcon.bytes(Uint8List.fromList([1, 2, 3])),
@@ -824,4 +1020,16 @@ void main() {
       });
     });
   });
+}
+
+Future<Uint8List> _png(int width, int height) async {
+  final recorder = ui.PictureRecorder();
+  ui.Canvas(recorder).drawRect(
+    ui.Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+    ui.Paint()..color = const ui.Color(0xFFFF0000),
+  );
+  final image = await recorder.endRecording().toImage(width, height);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return data!.buffer.asUint8List();
 }

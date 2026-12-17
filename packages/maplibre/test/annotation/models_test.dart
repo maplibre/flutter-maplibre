@@ -285,4 +285,259 @@ void main() {
       );
     });
   });
+
+  group('equality', () {
+    // A list that isn't const, so that no two layers are one instance.
+    final list = List.of(points);
+    final lines = [
+      Feature(
+        geometry: LineString.from(const [
+          Geographic(lon: 0, lat: 0),
+          Geographic(lon: 1, lat: 1),
+        ]),
+      ),
+    ];
+    final polygons = [
+      Feature(
+        geometry: Polygon.from(const [
+          [
+            Geographic(lon: 0, lat: 0),
+            Geographic(lon: 1, lat: 0),
+            Geographic(lon: 1, lat: 1),
+            Geographic(lon: 0, lat: 0),
+          ],
+        ]),
+      ),
+    ];
+
+    /// Checks that [layer] equals [same] with the same hash, and differs
+    /// from every layer of [changed], each of which changes one property.
+    void expectCompares(Layer layer, Layer same, Map<String, Layer> changed) {
+      expect(identical(layer, same), isFalse);
+      expect(layer, same);
+      expect(layer.hashCode, same.hashCode);
+      changed.forEach((property, other) {
+        expect(layer, isNot(other), reason: property);
+        expect(other, isNot(layer), reason: property);
+      });
+    }
+
+    test('of a marker layer takes every property', () {
+      MarkerLayer marker() => MarkerLayer(points: list);
+      expectCompares(marker(), marker(), {
+        'icon': MarkerLayer(points: list, icon: const .named('pin')),
+        'iconAllowOverlap': MarkerLayer(
+          points: list,
+          iconAllowOverlap: const .literal(true),
+        ),
+        'iconIgnorePlacement': MarkerLayer(
+          points: list,
+          iconIgnorePlacement: const .literal(true),
+        ),
+        'iconOptional': MarkerLayer(
+          points: list,
+          iconOptional: const .literal(true),
+        ),
+        'iconSize': MarkerLayer(points: list, iconSize: const .literal(2)),
+        'iconRotate': MarkerLayer(points: list, iconRotate: const .literal(9)),
+        'iconPadding': MarkerLayer(
+          points: list,
+          iconPadding: const .literal([3]),
+        ),
+        'iconKeepUpright': MarkerLayer(
+          points: list,
+          iconKeepUpright: const .literal(true),
+        ),
+        'iconOffset': MarkerLayer(
+          points: list,
+          iconOffset: const .literal(Offset(1, 1)),
+        ),
+        'textField': MarkerLayer(points: list, textField: const .literal('a')),
+        'textFont': MarkerLayer(
+          points: list,
+          textFont: const .literal(['Other Font']),
+        ),
+        'textSize': MarkerLayer(points: list, textSize: const .literal(9)),
+        'textMaxWidth': MarkerLayer(
+          points: list,
+          textMaxWidth: const .literal(9),
+        ),
+        'textLineHeight': MarkerLayer(
+          points: list,
+          textLineHeight: const .literal(9),
+        ),
+        'textLetterSpacing': MarkerLayer(
+          points: list,
+          textLetterSpacing: const .literal(9),
+        ),
+        'textRadialOffset': MarkerLayer(
+          points: list,
+          textRadialOffset: const .literal(9),
+        ),
+        'textMaxAngle': MarkerLayer(
+          points: list,
+          textMaxAngle: const .literal(9),
+        ),
+        'textRotate': MarkerLayer(points: list, textRotate: const .literal(9)),
+        'textPadding': MarkerLayer(
+          points: list,
+          textPadding: const .literal(9),
+        ),
+        'textKeepUpright': MarkerLayer(
+          points: list,
+          textKeepUpright: const .literal(false),
+        ),
+        'textOffset': MarkerLayer(
+          points: list,
+          textOffset: const .literal(Offset(1, 1)),
+        ),
+        'textAllowOverlap': MarkerLayer(
+          points: list,
+          textAllowOverlap: const .literal(true),
+        ),
+        'textIgnorePlacement': MarkerLayer(
+          points: list,
+          textIgnorePlacement: const .literal(true),
+        ),
+        'textOptional': MarkerLayer(
+          points: list,
+          textOptional: const .literal(true),
+        ),
+        'iconOpacity': MarkerLayer(
+          points: list,
+          iconOpacity: const .literal(0.5),
+        ),
+        'iconColor': MarkerLayer(
+          points: list,
+          iconColor: const .literal(Colors.red),
+        ),
+        'iconHaloColor': MarkerLayer(
+          points: list,
+          iconHaloColor: const .literal(Colors.red),
+        ),
+        'iconHaloWidth': MarkerLayer(
+          points: list,
+          iconHaloWidth: const .literal(1),
+        ),
+        'iconHaloBlur': MarkerLayer(
+          points: list,
+          iconHaloBlur: const .literal(1),
+        ),
+        'iconTranslate': MarkerLayer(
+          points: list,
+          iconTranslate: const .literal(Offset(1, 1)),
+        ),
+        'textOpacity': MarkerLayer(
+          points: list,
+          textOpacity: const .literal(0.5),
+        ),
+        'textColor': MarkerLayer(
+          points: list,
+          textColor: const .literal(Colors.red),
+        ),
+        'textHaloColor': MarkerLayer(
+          points: list,
+          textHaloColor: const .literal(Colors.red),
+        ),
+        'textHaloWidth': MarkerLayer(
+          points: list,
+          textHaloWidth: const .literal(1),
+        ),
+        'textHaloBlur': MarkerLayer(
+          points: list,
+          textHaloBlur: const .literal(1),
+        ),
+        'textTranslate': MarkerLayer(
+          points: list,
+          textTranslate: const .literal(Offset(1, 1)),
+        ),
+        'iconAnchor': MarkerLayer(
+          points: list,
+          iconAnchor: const .literal(IconAnchor.top),
+        ),
+        'minZoom': MarkerLayer(points: list, minZoom: 3),
+        'points': MarkerLayer(points: List.of(points)),
+        'type': CircleLayer(points: list),
+      });
+    });
+
+    test('of a polyline layer takes every property', () {
+      PolylineLayer line() => PolylineLayer(polylines: lines);
+      expectCompares(line(), line(), {
+        'color': PolylineLayer(
+          polylines: lines,
+          color: const .literal(Colors.red),
+        ),
+        'opacity': PolylineLayer(
+          polylines: lines,
+          opacity: const .literal(0.5),
+        ),
+        'width': PolylineLayer(polylines: lines, width: const .literal(3)),
+        'gapWidth': PolylineLayer(
+          polylines: lines,
+          gapWidth: const .literal(3),
+        ),
+        'blur': PolylineLayer(polylines: lines, blur: const .literal(3)),
+        'dashArray': PolylineLayer(
+          polylines: lines,
+          dashArray: const .literal([1, 1]),
+        ),
+        'maxZoom': PolylineLayer(polylines: lines, maxZoom: 10),
+        'polylines': PolylineLayer(polylines: List.of(lines)),
+      });
+    });
+
+    test('of a polygon layer takes every property', () {
+      PolygonLayer polygon() => PolygonLayer(polygons: polygons);
+      expectCompares(polygon(), polygon(), {
+        'color': PolygonLayer(
+          polygons: polygons,
+          color: const .literal(Colors.red),
+        ),
+        'opacity': PolygonLayer(
+          polygons: polygons,
+          opacity: const .literal(0.5),
+        ),
+        'outlineColor': PolygonLayer(
+          polygons: polygons,
+          outlineColor: const .literal(Colors.red),
+        ),
+        'id': PolygonLayer(polygons: polygons, id: 'area'),
+        'polygons': PolygonLayer(polygons: List.of(polygons)),
+      });
+    });
+  });
+
+  group('UserLocation', () {
+    test('differs in each of its values and names them', () {
+      final time = DateTime.utc(2026, 12, 17);
+      UserLocation location({
+        Geographic position = const Geographic(lon: 9, lat: 47),
+        double? accuracy = 5,
+        double? heading = 90,
+        DateTime? timestamp,
+      }) => UserLocation(
+        position: position,
+        accuracy: accuracy,
+        heading: heading,
+        timestamp: timestamp ?? time,
+      );
+      expect(location(), location());
+      expect(location().hashCode, location().hashCode);
+      for (final other in [
+        location(position: const Geographic(lon: 9, lat: 48)),
+        location(accuracy: 6),
+        location(accuracy: null),
+        location(heading: 180),
+        location(timestamp: time.add(const Duration(seconds: 1))),
+      ]) {
+        expect(location(), isNot(other));
+      }
+      final text = location().toString();
+      expect(text, startsWith('UserLocation('));
+      expect(text, contains('accuracy: 5.0'));
+      expect(text, contains('heading: 90.0'));
+      expect(text, contains('2026-12-17'));
+    });
+  });
 }

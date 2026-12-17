@@ -106,6 +106,24 @@ void runTests() {
       expect(angle * 180 / pi, closeTo(-40, 2));
     });
 
+    testWidgets('north turns against the bearing', (tester) async {
+      final map = await pumpMap(tester, options: _options());
+      expect(map.controller.getNorthDirection(), closeTo(0, 0.5));
+      await map.controller.moveCamera(const CameraUpdate.position(bearing: 90));
+      await map.waitForLatestFrame();
+      // North points left on a map turned to face east.
+      expect(map.controller.getNorthDirection(), closeTo(-90, 0.5));
+      expect(
+        map.controller.getNorthDirection(const Geographic(lon: 3, lat: 4)),
+        closeTo(-90, 0.5),
+      );
+      await map.controller.moveCamera(
+        const CameraUpdate.position(bearing: 200),
+      );
+      await map.waitForLatestFrame();
+      expect(map.controller.getNorthDirection(), closeTo(160, 0.5));
+    });
+
     testWidgets('getMetersPerPixelAtLatitude matches the projection', (
       tester,
     ) async {
