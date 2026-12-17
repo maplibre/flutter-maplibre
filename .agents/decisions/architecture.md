@@ -134,18 +134,18 @@
 - **A map sleeps while the app is hidden, and only then, and keeps its
   render session.** `MapRenderer.setAsleep` stops rendering and releases
   the target (`MapHandle.releaseTarget`), which frees the textures of an
-  exported ring (Windows, Linux, iOS, macOS) and lets go of the Android
-  Surface; an offscreen target (the CPU readback fallback) stays attached,
-  as `setTarget` can't give it back. The target also gives up its Flutter
+  exported ring (Windows, Linux, iOS, macOS); an offscreen target (the CPU
+  readback fallback) stays attached, as `setTarget` can't give it back, and
+  so does the Android Surface (see `android.md`). The target also gives up its Flutter
   texture where the platform keeps memory for it; why that matters on iOS is
   in `apple.md`. The map keeps its style, sources, camera, loaded tiles and
   label placement, and feature and cluster queries still answer. On wake,
-  `setTarget` gives it a new ring, or the current Surface, so its first frame
+  `setTarget` gives it a new ring, so its first frame
   is complete at once, without the style's background or labels fading in.
   Detaching instead would end the render session and lose all of that.
   The cost: on Android, Windows and Linux a hidden map keeps the session's
   GPU memory (tile buffers, glyph and sprite atlases), where a detach freed
-  it; only the ring textures or the Surface go. That is accepted, as the
+  it; only the ring textures go. That is accepted, as the
   woken map is complete at once and maps free their caches on a low-memory
   warning anyway. A release that fails, such as of a target that failed
   just before the app hid, and a failure while asleep detach the target,

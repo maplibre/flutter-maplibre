@@ -71,3 +71,8 @@
   source that a style change keeps (same id and data) ask again for the
   images of the replaced style, as requests of the new one, so native
   resolves and reports those for the new style.
+- On OpenGL ES, `MapHandle.setTarget` with another window gives the map a
+  new renderer (the GL backend of mln-rs can't move to a new surface), which
+  drops the label placement, so labels fade in again. A sleeping Android map
+  therefore keeps its Surface instead of releasing it, and a Surface that
+  Flutter replaces (a resize, a memory trim) still costs the placement.

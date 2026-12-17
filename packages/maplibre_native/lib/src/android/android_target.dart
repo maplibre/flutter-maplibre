@@ -17,6 +17,9 @@ final GpuDeviceHandle _device = GpuDeviceHandle.create(
   options: GpuDeviceOptions(backend: RenderBackend.openGl),
 );
 
+/// A sleeping map keeps presenting to the Surface, so this target neither
+/// releases nor restores it: a new window target on OpenGL ES gets a new
+/// renderer, which drops the label placement; see `android.md`.
 final class _SurfaceTarget extends FrameTarget {
   _SurfaceTarget(LogicalExtent extent) {
     final (width, height) = physicalSize(extent);
@@ -32,10 +35,6 @@ final class _SurfaceTarget extends FrameTarget {
 
   /// The map while the target is attached to it, or null once it detached.
   MapHandle? _map;
-
-  /// Whether the map let go of the Surface for a sleep, see [release]. The
-  /// Surface callbacks leave the map alone until [restore] gives it back.
-  var _released = false;
 
   /// Whether the Surface accepts frames: false from [_onSurfaceCleanup] until
   /// [_onSurfaceAvailable].
@@ -93,26 +92,11 @@ final class _SurfaceTarget extends FrameTarget {
     AndroidWindowTarget(logicalSize: logicalSize(extent), window: window),
   );
 
-  /// The map lets go of the Surface and keeps its render session.
-  @override
-  Future<void> release(MapHandle map) {
-    _released = true;
-    return map.releaseTarget();
-  }
-
-  /// The map presents to the texture's current Surface again.
-  @override
-  Future<void> restore(MapHandle map, LogicalExtent extent) async {
-    await _setSurface(map, extent);
-    _released = false;
-  }
-
   /// The Surface callbacks act on the map while the target is attached when
   /// their turn on the GPU queue comes, so none reaches a detached one.
   @override
   Future<void> detach(MapHandle map) {
     if (identical(map, _map)) _map = null;
-    _released = false;
     return super.detach(map);
   }
 
@@ -134,14 +118,14 @@ final class _SurfaceTarget extends FrameTarget {
   }
 
   /// The Surface is back, maybe as a new one: the map presents to it and
-  /// rendering resumes. While the map sleeps or is detached, the next
-  /// [restore] or [attach] takes the current Surface.
+  /// rendering resumes. While the map is detached, the next [attach] takes
+  /// the current Surface.
   void _onSurfaceAvailable() {
     final host = this.host;
     if (host == null || host.disposed) return;
     host.onGpuQueue(() async {
       if (host.disposed) return;
-      if (_map case final map? when !_released) {
+      if (_map case final map?) {
         await _setSurface(map, host.extent);
       }
       _surfaceAvailable = true;
