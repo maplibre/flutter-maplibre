@@ -1,14 +1,5 @@
-/// The web has no VM service to count instances with.
-class LiveInstances {
-  /// Returns null: there is no VM service on the web.
-  static Future<LiveInstances?> connect() async => null;
+/// The web can't force a garbage collection: the memory test skips there.
+Future<void> forceGarbageCollection({int cycles = 2}) async {}
 
-  /// Never called.
-  Future<int> count(String name) async => 0;
-
-  /// Never called.
-  Future<String> retainingPaths(String name) async => '';
-
-  /// Never called.
-  Future<void> dispose() async {}
-}
+/// The web has no VM service to ask for retaining paths.
+Future<String> describeRetainingPaths(String name) async => '(no VM service)';

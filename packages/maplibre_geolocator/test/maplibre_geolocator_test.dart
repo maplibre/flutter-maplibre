@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:maplibre/maplibre.dart' show Geographic, UserLocation;
@@ -91,19 +90,11 @@ void main() {
   });
 
   group('toUserLocation', () {
-    tearDown(() => debugDefaultTargetPlatformOverride = null);
-
-    test('drops a heading of 0 at rest on Windows', () {
-      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    test('drops a heading of 0 at rest', () {
       expect(_position(heading: 0, speed: 0).toUserLocation().heading, isNull);
       // Moving north.
       expect(_position(heading: 0).toUserLocation().heading, 0);
       expect(_position(heading: 45, speed: 0).toUserLocation().heading, 45);
-    });
-
-    test('keeps a heading of 0 at rest elsewhere', () {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      expect(_position(heading: 0, speed: 0).toUserLocation().heading, 0);
     });
   });
 }

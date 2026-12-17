@@ -4,51 +4,45 @@ import 'dart:isolate' as isolate;
 import 'package:vm_service/vm_service.dart';
 import 'package:vm_service/vm_service_io.dart';
 
-/// Counts the instances of a class that are alive after a garbage
-/// collection, through the VM service of this app.
-class LiveInstances {
-  LiveInstances._(this._service, this._isolateId);
-
-  /// Connects to the VM service, or returns null if it is off, as in release
-  /// builds.
-  static Future<LiveInstances?> connect() async {
-    final uri = (await Service.getInfo()).serverWebSocketUri;
-    final isolateId = Service.getIsolateId(isolate.Isolate.current);
-    if (uri == null || isolateId == null) return null;
-    return LiveInstances._(
-      await vmServiceConnectUri(uri.toString()),
-      isolateId,
-    );
+/// Runs full garbage collections until [cycles] of them completed, by
+/// allocating memory until the VM's [reachabilityBarrier] advanced, as
+/// `leak_tracker` does. Weak references to unreachable objects are cleared
+/// after it.
+Future<void> forceGarbageCollection({int cycles = 2}) async {
+  final barrier = reachabilityBarrier;
+  final storage = <List<DateTime>>[];
+  while (reachabilityBarrier < barrier + cycles) {
+    await Future<void>.delayed(Duration.zero);
+    storage.add(List.generate(30000, (_) => DateTime.now()));
+    if (storage.length > 100) storage.removeAt(0);
   }
+}
 
-  final VmService _service;
-  final String _isolateId;
-
-  /// The instances of the class [name] after a garbage collection.
-  Future<int> count(String name) async {
-    final profile = await _service.getAllocationProfile(_isolateId, gc: true);
-    var count = 0;
-    for (final stats in profile.members!) {
-      if (stats.classRef?.name == name) count += stats.instancesCurrent ?? 0;
-    }
-    return count;
+/// The retaining paths of the live instances of the class [name], for a
+/// failure message, through the VM service of this app. Where it can't be
+/// reached, such as on a device whose VM service the tool's DDS took over,
+/// or in release builds, it tells why instead.
+Future<String> describeRetainingPaths(String name) async {
+  final uri = (await Service.getInfo()).serverWebSocketUri;
+  final isolateId = Service.getIsolateId(isolate.Isolate.current);
+  if (uri == null || isolateId == null) return '(no VM service)';
+  final VmService service;
+  try {
+    service = await vmServiceConnectUri(uri.toString());
+  } on Object catch (error) {
+    return '(the VM service is unreachable: $error)';
   }
-
-  /// The retaining paths of the live instances of the class [name], for a
-  /// failure message.
-  Future<String> retainingPaths(String name) async {
-    final profile = await _service.getAllocationProfile(_isolateId, gc: true);
-    final classRef = profile.members!
-        .firstWhere((stats) => stats.classRef?.name == name)
-        .classRef!;
-    final instances = await _service.getInstances(_isolateId, classRef.id!, 5);
+  try {
+    final profile = await service.getAllocationProfile(isolateId, gc: true);
+    final classRef = [
+      for (final stats in profile.members ?? <ClassHeapStats>[])
+        if (stats.classRef?.name == name) stats.classRef!,
+    ].firstOrNull;
+    if (classRef == null) return '(collected meanwhile)';
+    final instances = await service.getInstances(isolateId, classRef.id!, 5);
     final paths = <String>[];
     for (final instance in instances.instances ?? <ObjRef>[]) {
-      final path = await _service.getRetainingPath(
-        _isolateId,
-        instance.id!,
-        30,
-      );
+      final path = await service.getRetainingPath(isolateId, instance.id!, 30);
       paths.add(
         [
           for (final element in path.elements ?? <RetainingObject>[])
@@ -56,11 +50,10 @@ class LiveInstances {
         ].join(' <- '),
       );
     }
-    return paths.join('\n\n');
+    return paths.isEmpty ? '(collected meanwhile)' : paths.join('\n\n');
+  } finally {
+    await service.dispose();
   }
-
-  /// Disconnects from the VM service.
-  Future<void> dispose() => _service.dispose();
 }
 
 /// The class and the field, list index or map key of [element].

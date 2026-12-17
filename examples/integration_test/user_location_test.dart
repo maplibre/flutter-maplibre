@@ -66,20 +66,26 @@ void runTests() {
 
     testWidgets('a drag of the map stops the tracking', (tester) async {
       final changes = <UserLocationTracking>[];
+      final locations = StreamController<UserLocation>();
+      addTearDown(locations.close);
+      // Away from the location, so that the camera moves when tracking
+      // starts.
       final map = await pumpMap(
         tester,
-        options: offlineOptions(zoom: 6),
+        options: offlineOptions(
+          center: const Geographic(lon: 10, lat: 0),
+          zoom: 6,
+        ),
         children: [
           UserLocationLayer(
-            locations: Stream.value(
-              const UserLocation(position: Geographic(lon: 0, lat: 0)),
-            ),
+            locations: locations.stream,
             tracking: UserLocationTracking.position,
             trackingDuration: const Duration(milliseconds: 100),
             onTrackingChanged: changes.add,
           ),
         ],
       );
+      locations.add(const UserLocation(position: Geographic(lon: 0, lat: 0)));
       await map.waitForCamera((camera) => camera.center.lon.abs() < 1e-3);
       await tester.dragFrom(map.toGlobal(map.center), const Offset(-150, 0));
       await map.pumpUntil(
@@ -87,6 +93,17 @@ void runTests() {
         reason: () => 'the tracking never stopped',
       );
       expect(changes, [UserLocationTracking.none]);
+
+      // The camera no longer follows a new location, once the drag's glide
+      // ended.
+      await tester.pump(const Duration(seconds: 2));
+      final dragged = map.controller.camera!.center;
+      expect(dragged.lon, greaterThan(0.5));
+      locations.add(const UserLocation(position: Geographic(lon: -5, lat: 2)));
+      await tester.pump(const Duration(milliseconds: 500));
+      final center = map.controller.camera!.center;
+      expect(center.lon, closeTo(dragged.lon, 1e-6));
+      expect(center.lat, closeTo(dragged.lat, 1e-6));
     });
   });
 }
