@@ -87,6 +87,12 @@ class RecordingStyleBackend implements StyleBackend {
   }
 
   @override
+  Future<void> setImageSourceImage(ImageSource source) {
+    calls.add('setImageSourceImage ${source.id}');
+    return _done();
+  }
+
+  @override
   Future<void> setTiles(
     String id,
     List<String> tiles,

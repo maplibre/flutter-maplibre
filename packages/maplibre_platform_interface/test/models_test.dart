@@ -1154,6 +1154,44 @@ void main() {
         isNull,
       );
     });
+
+    test('reads no promoteId of the object form', () {
+      final read = Source.fromJson('g', {
+        'type': 'geojson',
+        'data': 'https://g',
+        'promoteId': {'layer': 'name'},
+      }) as GeoJsonSource;
+      expect(read.promoteId, isNull);
+    });
+
+    test('reads back the filter and the ids, but not the tiling', () {
+      final source = GeoJsonSource.url(
+        id: 'g',
+        url: 'https://g',
+        filter: .equal(.get('kind'), const .literal('a')),
+        generateId: true,
+        promoteId: 'name',
+        synchronousTiling: true,
+      );
+      final json = source.toJson();
+      expect(json['filter'], [
+        '==',
+        ['get', 'kind'],
+        'a',
+      ]);
+      expect(json['generateId'], isTrue);
+      expect(json['promoteId'], 'name');
+      expect(json.keys, isNot(contains('synchronousTiling')));
+      final read = Source.fromJson('g', json) as GeoJsonSource;
+      expect(read.toJson(), json);
+      expect(read.promoteId, 'name');
+      expect(read.generateId, isTrue);
+      expect(read.synchronousTiling, isFalse);
+      expect(
+        const GeoJsonSource.url(id: 'g', url: 'https://g').toJson().keys,
+        isNot(anyOf(contains('filter'), contains('generateId'))),
+      );
+    });
   });
 
   group('MapProjection', () {
