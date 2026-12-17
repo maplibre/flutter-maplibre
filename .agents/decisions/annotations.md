@@ -112,7 +112,10 @@
   culled by its `size` like a marker (see above). A cluster widget sits
   above the markers in a `SharedPointer`, which hit-tests it and lets the
   map behind it hit-test as well: a tap goes to the cluster's tap
-  recognizer, which wins the arena when the map's recognizer hasn't claimed
-  the pointer, and a drag that starts on it pans the map. A tap fits the
-  camera to the cluster's bounds by default, or zooms in by 2 on markers at
-  one location.
+  recognizer alone, which wins the arena's sweep (the map gets the release
+  only when it wins, see `gestures.md`), and a drag that starts on it pans
+  the map. A tap fits the camera to the cluster's bounds by default, or
+  zooms in by 2 on markers at one location. The cluster's `point` and
+  `bounds` unwrap the longitudes around its first marker, as the map draws
+  them, so a cluster across the antimeridian gets bounds with an east less
+  than the west.

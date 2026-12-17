@@ -10,7 +10,7 @@ import 'package:maplibre/maplibre.dart';
 /// The layer groups the markers again whenever the camera moves: starting
 /// with the first marker of [WidgetLayer.markers], each marker that is not
 /// in a cluster yet takes the markers within [radius] around it that aren't
-/// either, if they are at least [minCount] together. A cluster shows as the
+/// either, if they are at least [minPoints] together. A cluster shows as the
 /// widget of [builder] at the center of its markers, instead of them.
 ///
 /// ```dart
@@ -32,11 +32,11 @@ class WidgetLayerCluster {
     this.builder = _defaultBuilder,
     this.size = const Size.square(40),
     this.radius = 60,
-    this.minCount = 2,
+    this.minPoints = 2,
     this.maxZoom,
     this.onClick,
   }) : assert(radius > 0, 'The radius must be positive.'),
-       assert(minCount >= 2, 'A cluster has at least 2 markers.');
+       assert(minPoints >= 2, 'A cluster has at least 2 markers.');
 
   /// Builds the widget of a cluster, by default a blue circle with the number
   /// of its markers.
@@ -49,10 +49,12 @@ class WidgetLayerCluster {
 
   /// How close markers are to be grouped, in logical pixels between their
   /// locations on the screen. Defaults to 60.
+  ///
+  /// [LayerCluster.radius] is in pixels of a 512 pixel tile instead.
   final double radius;
 
   /// The number of markers that a cluster has at least. Defaults to 2.
-  final int minCount;
+  final int minPoints;
 
   /// The zoom level from which every marker shows on its own, or null to
   /// group markers at every zoom level.
@@ -112,31 +114,50 @@ class MarkerCluster {
   /// The center of the locations of the [markers], where the cluster shows.
   final Geographic point;
 
-  /// The box around the locations of the [markers].
+  /// The box around the locations of the [markers]. A box across the
+  /// antimeridian has an east less than its west, see
+  /// [GeoBox.spansAntimeridian].
   final GeoBox bounds;
 
+  /// The longitudes of [markers], unwrapped around the first one, so that
+  /// markers on both sides of the antimeridian lie next to each other, as
+  /// the map draws them.
+  static List<double> _longitudes(List<Marker> markers) {
+    final first = markers.first.point.lon;
+    return [
+      for (final Marker(:point) in markers)
+        point.lon + 360 * ((first - point.lon) / 360).round(),
+    ];
+  }
+
+  /// [lon] wrapped into -180 to 180.
+  static double _wrap(double lon) =>
+      lon >= -180 && lon <= 180 ? lon : (lon + 180) % 360 - 180;
+
   static GeoBox _boundsOf(List<Marker> markers) {
-    var west = double.infinity;
-    var south = double.infinity;
-    var east = double.negativeInfinity;
-    var north = double.negativeInfinity;
-    for (final Marker(:point) in markers) {
-      west = min(west, point.lon);
-      east = max(east, point.lon);
-      south = min(south, point.lat);
-      north = max(north, point.lat);
-    }
-    return GeoBox(west: west, south: south, east: east, north: north);
+    final lons = _longitudes(markers);
+    final lats = [for (final Marker(:point) in markers) point.lat];
+    final west = lons.reduce(min);
+    final east = lons.reduce(max);
+    // Bounds across the antimeridian get an east less than their west.
+    return GeoBox(
+      west: east - west >= 360 ? -180 : _wrap(west),
+      south: lats.reduce(min),
+      east: east - west >= 360 ? 180 : _wrap(east),
+      north: lats.reduce(max),
+    );
   }
 
   static Geographic _centerOf(List<Marker> markers) {
-    var lon = 0.0;
+    final lons = _longitudes(markers);
     var lat = 0.0;
     for (final Marker(:point) in markers) {
-      lon += point.lon;
       lat += point.lat;
     }
-    return Geographic(lon: lon / markers.length, lat: lat / markers.length);
+    return Geographic(
+      lon: _wrap(lons.reduce((a, b) => a + b) / markers.length),
+      lat: lat / markers.length,
+    );
   }
 
   @override
@@ -152,7 +173,7 @@ class MarkerCluster {
 }
 
 /// Groups the points at [offsets] on the screen, leaving out the null
-/// ones, into clusters of at least [minCount] points within [radius] of the
+/// ones, into clusters of at least [minPoints] points within [radius] of the
 /// first point of each cluster, the one with the lowest index.
 ///
 /// Returns the groups by the indices of their points, in ascending order,
@@ -161,7 +182,7 @@ class MarkerCluster {
 List<List<int>> clusterOffsets(
   List<Offset?> offsets, {
   required double radius,
-  required int minCount,
+  required int minPoints,
 }) {
   // A grid of cells as wide as the radius, so that the points within the
   // radius of a point are in its cell or the cells next to it.
@@ -190,7 +211,7 @@ List<List<int>> clusterOffsets(
         }
       }
     }
-    if (group.length < minCount) {
+    if (group.length < minPoints) {
       groups.add([index]);
       continue;
     }

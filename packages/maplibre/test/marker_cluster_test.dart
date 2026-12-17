@@ -8,8 +8,8 @@ void main() {
     List<List<int>> cluster(
       List<Offset?> offsets, {
       double radius = 10,
-      int minCount = 2,
-    }) => clusterOffsets(offsets, radius: radius, minCount: minCount);
+      int minPoints = 2,
+    }) => clusterOffsets(offsets, radius: radius, minPoints: minPoints);
 
     test('keeps points apart from each other on their own', () {
       expect(cluster(const [Offset.zero, Offset(20, 0), Offset(0, 20)]), [
@@ -52,13 +52,13 @@ void main() {
       ]);
     });
 
-    test('leaves points on their own below minCount', () {
+    test('leaves points on their own below minPoints', () {
       final offsets = [Offset.zero, const Offset(1, 0)];
-      expect(cluster(offsets, minCount: 3), [
+      expect(cluster(offsets, minPoints: 3), [
         [0],
         [1],
       ]);
-      expect(cluster([...offsets, const Offset(0, 1)], minCount: 3), [
+      expect(cluster([...offsets, const Offset(0, 1)], minPoints: 3), [
         [0, 1, 2],
       ]);
     });
@@ -72,7 +72,7 @@ void main() {
           Offset(8, 0),
           Offset(16, 0),
           Offset(17, 0),
-        ], minCount: 3),
+        ], minPoints: 3),
         [
           [0],
           [1, 2, 3],
@@ -138,6 +138,27 @@ void main() {
       expect(cluster, MarkerCluster(List.of(markers)));
       expect(cluster.hashCode, MarkerCluster(List.of(markers)).hashCode);
       expect(cluster, isNot(MarkerCluster(markers.sublist(1))));
+    });
+
+    test('spans the antimeridian between markers on both sides of it', () {
+      final cluster = MarkerCluster([
+        at(179.9, 1),
+        at(-179.9, -1),
+        at(179.5, 0),
+      ]);
+      expect(cluster.point.lon, closeTo(539.5 / 3, 1e-9));
+      expect(cluster.point.lat, closeTo(0, 1e-9));
+      final bounds = cluster.bounds;
+      expect(bounds.spansAntimeridian, isTrue);
+      expect(bounds.west, closeTo(179.5, 1e-9));
+      expect(bounds.east, closeTo(-179.9, 1e-9));
+      expect(bounds.width, closeTo(0.6, 1e-9));
+    });
+
+    test('wraps a center beyond the antimeridian', () {
+      final cluster = MarkerCluster([at(-179.9, 0), at(179.7, 0)]);
+      expect(cluster.point.lon, closeTo(179.9, 1e-9));
+      expect(cluster.bounds.spansAntimeridian, isTrue);
     });
   });
 }

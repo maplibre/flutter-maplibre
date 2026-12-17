@@ -44,7 +44,7 @@ class WidgetLayer extends StatelessWidget {
     final camera = CameraPosition.maybeOf(context);
     if (controller == null || camera == null) return const SizedBox.shrink();
 
-    final layer = LayoutBuilder(
+    return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
         // The map clips its children to its own size.
@@ -63,7 +63,6 @@ class WidgetLayer extends StatelessWidget {
         );
       },
     );
-    return layer;
   }
 
   /// The markers that show in [view], the part of the screen that the map
@@ -108,7 +107,7 @@ class WidgetLayer extends StatelessWidget {
               if (matrix == null) null else offsets[i * 4],
           ],
           radius: cluster.radius,
-          minCount: cluster.minCount,
+          minPoints: cluster.minPoints,
         ),
       _ => [
         for (var i = 0; i < markers.length; i++) [i],

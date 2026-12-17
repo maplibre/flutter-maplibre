@@ -227,9 +227,8 @@ cluster: LayerCluster(
 ```
 
 The map clusters the points in its [GeoJSON source](../sources/geojson.md),
-and draws the clusters with two more style layers on top of the layer,
-`<id>-cluster` for the circles and `<id>-cluster-count` for the labels.
-Markers in a [`WidgetLayer`](widgets.md#clusters) cluster as well.
+and draws the clusters with two more style layers on top of the layer (see
+[Ids](#ids)). Markers in a [`WidgetLayer`](widgets.md#clusters) cluster as well.
 
 See the
 [example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/layers_cluster_page.dart).
@@ -237,7 +236,8 @@ See the
 ## Ids
 
 Every annotation layer is a style layer with a GeoJSON source of the same id,
-and with `cluster`, the style layers `<id>-cluster` and `<id>-cluster-count`.
+and with `cluster`, the style layers `<id>-cluster` of the cluster circles
+and `<id>-cluster-count` of their labels.
 Set `id` to name them:
 
 ```dart

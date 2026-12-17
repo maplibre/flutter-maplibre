@@ -41,7 +41,7 @@ class LayerCluster {
     this.properties = const {},
     this.circleColor = const .literal(Color(0xFF1E88E5)),
     this.circleRadius = const .literal(18),
-    this.circleOpacity = const .literal(1),
+    this.opacity = const .literal(1),
     this.circleStrokeColor = const .literal(Color(0xFFFFFFFF)),
     this.circleStrokeWidth = const .literal(2),
     this.textField = const .raw(['get', 'point_count_abbreviated']),
@@ -55,6 +55,8 @@ class LayerCluster {
   });
 
   /// Radius of each cluster, in pixels of a 512 pixel tile. Defaults to 50.
+  ///
+  /// The `radius` of `WidgetLayerCluster` is in logical pixels instead.
   final int radius;
 
   /// The zoom level up to which points are clustered, or null for one below
@@ -74,9 +76,10 @@ class LayerCluster {
   /// The radius of the circle of a cluster, in pixels. Defaults to 18.
   final Expression<num> circleRadius;
 
-  /// The opacity of the circle of a cluster, on top of the alpha of
-  /// [circleColor] and [circleStrokeColor]. Defaults to 1.
-  final Expression<num> circleOpacity;
+  /// The opacity of the whole cluster: its circle, the outline and the
+  /// label, on top of the alpha of [circleColor], [circleStrokeColor] and
+  /// [textColor]. Defaults to 1.
+  final Expression<num> opacity;
 
   /// The color of the outline of the circle of a cluster. Defaults to white.
   final Expression<Color> circleStrokeColor;
@@ -144,10 +147,10 @@ class LayerCluster {
         filter: filter,
         color: circleColor,
         radius: circleRadius,
-        opacity: circleOpacity,
+        opacity: opacity,
         strokeColor: circleStrokeColor,
         strokeWidth: circleStrokeWidth,
-        strokeOpacity: circleOpacity,
+        strokeOpacity: opacity,
       ),
       SymbolStyleLayer(
         id: textId,
@@ -159,7 +162,7 @@ class LayerCluster {
         textFont: textFont,
         textSize: textSize,
         textColor: textColor,
-        textOpacity: circleOpacity,
+        textOpacity: opacity,
         textAllowOverlap: const .literal(true),
         textIgnorePlacement: const .literal(true),
       ),
@@ -173,7 +176,7 @@ class LayerCluster {
           source == other.source &&
           circleColor == other.circleColor &&
           circleRadius == other.circleRadius &&
-          circleOpacity == other.circleOpacity &&
+          opacity == other.opacity &&
           circleStrokeColor == other.circleStrokeColor &&
           circleStrokeWidth == other.circleStrokeWidth &&
           textField == other.textField &&
@@ -186,7 +189,7 @@ class LayerCluster {
     source,
     circleColor,
     circleRadius,
-    circleOpacity,
+    opacity,
     circleStrokeColor,
     circleStrokeWidth,
     textField,
