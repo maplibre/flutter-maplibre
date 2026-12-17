@@ -51,6 +51,10 @@ abstract interface class StyleBackend {
   /// Sets the [coordinates] of the image source [id].
   Future<void> setImageCoordinates(String id, LngLatQuad coordinates);
 
+  /// Replaces the image of the image source `source.id` with the one of
+  /// [source], which has the same coordinates.
+  Future<void> setImage(ImageSource source);
+
   /// Replaces the tile URLs of the raster, raster DEM or vector source [id].
   /// [specification] is its source JSON with the new [tiles].
   Future<void> setTiles(

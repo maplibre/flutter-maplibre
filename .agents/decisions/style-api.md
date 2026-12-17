@@ -104,6 +104,17 @@
   update per frame re-encodes the data in Dart, parses and indexes it on the
   UI thread (`geojsonSourceDataCreate` is synchronous) and re-tiles the
   source; a paint change does none of that.
+- **An image source changes its image with `updateImageUrl`,
+  `updateImageBytes` and `updateImageProvider`, one per `ImageSource`
+  constructor, and keeps its corners.** The cache holds the new source
+  before the call returns and goes back to the old one if the image fails;
+  native decodes on the UI isolate and hands premultiplied pixels to
+  `updateImageSource`, and a newer image wins over one still decoding. A
+  `ui.Image` variant was left out: a source would hold an object the app
+  disposes.
+- **`GeoJsonSource.synchronousTiling` is set with `setStyleSourceOptions`
+  right after the source is added, and is no style JSON.** A source read
+  back from a style has it off.
 - **`StyleController.setPlacementTransitions` mirrors the C API's
   `StyleTransitionOptions.enablePlacementTransitions`.** The map keeps the
   style's transition duration and delay, and fades over the style's

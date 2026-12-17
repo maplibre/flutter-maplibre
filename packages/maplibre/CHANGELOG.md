@@ -51,6 +51,11 @@
 
 ### Features
 
+- `style.sources.updateImageUrl`, `updateImageBytes` and
+  `updateImageProvider` replace the image of an image source
+  ([#662](https://github.com/maplibre/flutter-maplibre/issues/662)).
+- `GeoJsonSource` takes `filter`, `generateId`, `promoteId` and
+  `synchronousTiling`.
 - `MapOptions.elasticity`, `detents` and `notches` tune how gestures
   stretch past limits, stick to values such as north, and report
   `onCameraNotch` for haptic feedback.

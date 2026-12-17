@@ -19,6 +19,16 @@ void main() {
 
 const _point = Geographic(lon: 0, lat: 0);
 
+/// A PNG image of 4 by 4 pixels of [color].
+Future<Uint8List> _solidPng(Color color) async {
+  final recorder = ui.PictureRecorder();
+  ui.Canvas(recorder).drawColor(color, ui.BlendMode.src);
+  final image = await recorder.endRecording().toImage(4, 4);
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return png!.buffer.asUint8List();
+}
+
 GeoJsonData _pointData([Geographic point = _point]) => featureCollection([
   Feature(geometry: Point(point), id: 1, properties: const {'name': 'p'}),
 ]);
@@ -1089,6 +1099,70 @@ void runTests() {
         (map.style.sources['geo']! as GeoJsonSourceUrl).url,
         'https://example.invalid/a',
       );
+    });
+
+    testWidgets('replaces the image of an image source', (tester) async {
+      final map = await pumpMap(tester, options: offlineOptions(zoom: 8));
+      const quad = LngLatQuad(
+        bottomLeft: Geographic(lon: -1, lat: -1),
+        bottomRight: Geographic(lon: 1, lat: -1),
+        topLeft: Geographic(lon: -1, lat: 1),
+        topRight: Geographic(lon: 1, lat: 1),
+      );
+      await map.style.sources.add(
+        ImageSource.bytes(
+          id: 'image',
+          bytes: await _solidPng(const Color(0xffff0000)),
+          coordinates: quad,
+        ),
+      );
+      await map.style.layers.add(
+        RasterStyleLayer(
+          id: 'image',
+          sourceId: 'image',
+          fadeDuration: const .literal(0),
+        ),
+      );
+      await map.waitForColorAtCenter('red', 0);
+
+      final blue = await _solidPng(const Color(0xff0000ff));
+      await map.style.sources.updateImageBytes('image', blue);
+      expect((map.style.sources['image']! as ImageSourceBytes).bytes, blue);
+      expect((map.style.sources['image']! as ImageSource).coordinates, quad);
+      await map.waitForColorAtCenter('blue', 2);
+
+      await map.style.sources.updateImageProvider(
+        'image',
+        MemoryImage(await _solidPng(const Color(0xff00ff00))),
+      );
+      await map.waitForColorAtCenter('green', 1);
+    });
+
+    testWidgets('takes the filter and the ids of a GeoJSON source', (
+      tester,
+    ) async {
+      final map = await pumpMap(tester, options: offlineOptions(zoom: 8));
+      await map.style.sources.add(
+        GeoJsonSource.data(
+          id: 'points',
+          data: featureCollection([
+            const Feature(geometry: Point(_point), properties: {'name': 'a'}),
+            const Feature(geometry: Point(_point), properties: {'name': 'b'}),
+          ]),
+          filter: .equal(.get('name'), const .literal('a')),
+          promoteId: 'name',
+          synchronousTiling: true,
+        ),
+      );
+      await map.style.layers.add(
+        CircleStyleLayer(id: 'points', sourceId: 'points'),
+      );
+      final source = map.style.sources['points']! as GeoJsonSource;
+      expect(source.promoteId, 'name');
+      expect(source.synchronousTiling, isTrue);
+      await map.waitForFeatures(map.center, (found) => found.isNotEmpty);
+      final features = await map.controller.querySourceFeatures('points');
+      expect({for (final feature in features) feature.id}, {'a'});
     });
 
     testWidgets('updates tiles and keeps the layers of the source in place', (

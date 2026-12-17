@@ -199,6 +199,51 @@ final class StyleSources extends Iterable<Source> implements Listenable {
     await _backend.setImageCoordinates(id, coordinates);
   }
 
+  /// Replaces the image of the image source [id] with the image at [url].
+  Future<void> updateImageUrl(String id, String url) => _updateImage(
+    id,
+    (coordinates) => ImageSourceUrl(id: id, url: url, coordinates: coordinates),
+  );
+
+  /// Replaces the image of the image source [id] with the encoded image
+  /// [bytes], such as a PNG file.
+  ///
+  /// To show a widget on the map, capture it with
+  /// `RenderRepaintBoundary.toImage` and pass its PNG bytes. Each update
+  /// decodes and uploads the whole image, so this suits slow animations,
+  /// such as the frames of a weather radar, better than video.
+  Future<void> updateImageBytes(String id, Uint8List bytes) => _updateImage(
+    id,
+    (coordinates) =>
+        ImageSourceBytes(id: id, bytes: bytes, coordinates: coordinates),
+  );
+
+  /// Replaces the image of the image source [id] with [image].
+  Future<void> updateImageProvider(String id, ImageProvider image) =>
+      _updateImage(
+        id,
+        (coordinates) =>
+            ImageSourceProvider(id: id, image: image, coordinates: coordinates),
+      );
+
+  /// Replaces the image source [id] with the one that [create] makes at its
+  /// coordinates. The source keeps its image if the new one fails.
+  Future<void> _updateImage(
+    String id,
+    ImageSource Function(LngLatQuad coordinates) create,
+  ) async {
+    if (_detachedOrWarn()) return;
+    final old = _sourceOfType<ImageSource>(id);
+    final source = create(old.coordinates);
+    _sources[id] = source;
+    try {
+      await _backend.setImage(source);
+    } catch (_) {
+      if (identical(_sources[id], source)) _sources[id] = old;
+      rethrow;
+    }
+  }
+
   /// Replaces the tile URLs of the raster, raster DEM or vector source [id].
   ///
   /// A source that had a TileJSON URL uses [tiles] from now on. The layers
