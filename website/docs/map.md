@@ -487,3 +487,29 @@ frame that the map last showed.
 
 The call returns null while the map has no size, on web until the map is
 created, and on every other platform until it has painted.
+
+### Without a map on screen
+
+`MapSnapshotter.takeSnapshot()` renders a style to a PNG image without a
+`MapLibreMap`, for example for map thumbnails in a list or a map in a PDF:
+
+```dart
+final png = await MapSnapshotter.takeSnapshot(
+  style: .url(styleUrl),
+  size: const Size(300, 200),
+  camera: .bounds(routeBounds, margin: const EdgeInsets.all(16)),
+);
+```
+
+Each call renders on a map of its own that is never shown, once the style
+and every tile, glyph and image of the image have loaded, and releases that
+map again. The image is `size` multiplied by `pixelRatio`, which defaults to
+the device pixel ratio. `camera` takes the same updates as
+`MapOptions.initCamera`, so it can fit bounds, points or a geometry; without
+it, the image shows the camera of the style. Requests follow the
+[network settings](network.md), and the resources go to the cache that every
+map shares.
+
+The call throws a `MapSnapshotException` when the style or a resource of
+the image fails to load. To add sources or layers to the image, put them in
+the style JSON (`MapStyle.json`).

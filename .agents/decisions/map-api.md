@@ -219,3 +219,21 @@
   default implementation in `MapLibreMapState` would have wrapped every map
   in a repaint boundary, including the web maps that never draw one, so
   there is no default.
+- **`MapSnapshotter.takeSnapshot()` renders a style without a map on
+  screen: a static map (`MapMode.static`) of a runtime of its own on an
+  `offscreen` target, `requestStillImage`, then `readTexture`, encoded to
+  PNG like `takeSnapshot`; the map and runtime are released after each
+  call.** It is the same path on every platform, web included, and needs
+  no Flutter texture and no plugin code: the offscreen target is the one of
+  the CPU readback fallback, on the device that the maps on screen use
+  (Android's OpenGL ES device, the Vulkan device on Flutter's GPU on
+  Windows and Linux, the system's Metal device on iOS and macOS, the
+  library's own WebGL2 context on web). A static, one-shot call rather than
+  a snapshotter object that keeps its map: nothing to dispose, and
+  `requestStillImage` waits for every resource, which a kept map would
+  only save the cache lookups of. The runtime goes through
+  `createRuntime`/`useNetworkSettings` like a map's, so `MapLibreNetwork`
+  applies. Failures of the C API become a `MapSnapshotException`, so apps
+  catch no platform type. The readback is an unmodifiable view, which the
+  web renderers fail to decode without calling back, so the rows are
+  always copied into a buffer of their own first.

@@ -17,6 +17,14 @@ final GpuDeviceHandle _device = GpuDeviceHandle.create(
   options: GpuDeviceOptions(backend: RenderBackend.openGl),
 );
 
+/// The OpenGL ES device that every map renders with, for maps without a
+/// Flutter texture such as the ones of `MapSnapshotter`. Initializes the
+/// C library first.
+GpuDeviceHandle androidGpuDevice() {
+  AndroidPlugin.initialize();
+  return _device;
+}
+
 /// A sleeping map keeps presenting to the Surface, so this target neither
 /// releases nor restores it: a new window target on OpenGL ES gets a new
 /// renderer, which drops the label placement; see `android.md`.

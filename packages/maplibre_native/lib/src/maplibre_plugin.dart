@@ -1,7 +1,13 @@
 import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' show Size;
 
 import 'package:maplibre_native/src/android/android_plugin.dart';
+import 'package:maplibre_native/src/android/android_target.dart';
+import 'package:maplibre_native/src/database.dart';
+import 'package:maplibre_native/src/desktop/desktop_target.dart';
 import 'package:maplibre_native/src/expression_evaluator.dart' as expressions;
+import 'package:maplibre_native/src/map_snapshotter.dart' as snapshots;
 import 'package:maplibre_native/src/map_state.dart';
 import 'package:maplibre_native/src/offline_manager.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
@@ -72,6 +78,37 @@ class MapLibrePluginNative extends MapLibrePlatform {
       globalState: globalState,
       progress: progress,
       availableImages: availableImages,
+    );
+  }
+
+  @override
+  Future<Uint8List> takeMapSnapshot({
+    required MapStyle style,
+    required Size size,
+    required double pixelRatio,
+    required String textLanguage,
+    CameraUpdate? camera,
+  }) async {
+    if (!isPlatformSupported) {
+      throw UnsupportedError(
+        'maplibre_native does not render on ${Platform.operatingSystem}.',
+      );
+    }
+    return snapshots.takeMapSnapshot(
+      createRuntime: createRuntime,
+      // The device that the maps on screen render with: Android's OpenGL ES
+      // device and the Vulkan device on Flutter's GPU on Windows and Linux.
+      // iOS and macOS render on the system's Metal device.
+      device: Platform.isAndroid
+          ? androidGpuDevice()
+          : Platform.isWindows || Platform.isLinux
+          ? desktopGpuDevice
+          : null,
+      style: style,
+      size: size,
+      pixelRatio: pixelRatio,
+      textLanguage: textLanguage,
+      camera: camera,
     );
   }
 }
