@@ -12,6 +12,10 @@
   once the alignment is null again, so null means the app's focus. Permissions
   are left to `geolocator` or `permission_handler`; `maplibre_geolocator`
   adapts `geolocator` positions.
+- **`maplibre_geolocator` drops a heading of 0 at speed 0 on Windows.**
+  `geolocator_windows` reports a missing heading (the course, which a device
+  at rest has none of) as 0, so a resting PC would point the cone north. A
+  real course of exactly 0 comes with a speed.
 - **The user location is drawn with style layers, styled by a
   `UserLocationStyle` (user decision on #689: one `style` object in the
   Flutter convention, no choice of renderer).** Style layers draw in the

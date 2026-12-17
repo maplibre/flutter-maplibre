@@ -4,6 +4,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:maplibre/maplibre.dart'
     show Geographic, UserLocation, UserLocationLayer;
@@ -59,11 +60,18 @@ Stream<UserLocation> geolocatorUserLocations({
 extension PositionToUserLocation on Position {
   /// The [UserLocation] at this position. Negative headings and accuracies
   /// that are not positive, which platforms report when they measured none,
-  /// become null.
+  /// become null. So does a heading of 0 on Windows without a speed: there
+  /// the heading is the direction of travel, which a device at rest has
+  /// none of, and geolocator reports a missing one as 0.
   UserLocation toUserLocation() => UserLocation(
     position: Geographic(lon: longitude, lat: latitude),
     accuracy: accuracy > 0 ? accuracy : null,
-    heading: heading >= 0 ? heading % 360 : null,
+    heading: heading < 0 || _unmeasuredWindowsHeading ? null : heading % 360,
     timestamp: timestamp,
   );
+
+  bool get _unmeasuredWindowsHeading =>
+      defaultTargetPlatform == TargetPlatform.windows &&
+      heading == 0 &&
+      speed <= 0;
 }

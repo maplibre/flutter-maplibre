@@ -52,10 +52,7 @@ class LiveInstances {
       paths.add(
         [
           for (final element in path.elements ?? <RetainingObject>[])
-            '${element.value is InstanceRef ? (element.value! as InstanceRef).classRef?.name : element.value.runtimeType}'
-                '${element.parentField != null ? '.${element.parentField}' : ''}'
-                '${element.parentListIndex != null ? '[${element.parentListIndex}]' : ''}'
-                '${element.parentMapKey != null ? '{key}' : ''}',
+            _describe(element),
         ].join(' <- '),
       );
     }
@@ -64,4 +61,18 @@ class LiveInstances {
 
   /// Disconnects from the VM service.
   Future<void> dispose() => _service.dispose();
+}
+
+/// The class and the field, list index or map key of [element].
+String _describe(RetainingObject element) {
+  final value = element.value;
+  final name = value is InstanceRef ? value.classRef?.name : value.runtimeType;
+  final field = element.parentField;
+  final index = element.parentListIndex;
+  return [
+    '$name',
+    if (field != null) '.$field',
+    if (index != null) '[$index]',
+    if (element.parentMapKey != null) '{key}',
+  ].join();
 }

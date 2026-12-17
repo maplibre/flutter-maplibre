@@ -1,11 +1,16 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:maplibre/maplibre.dart' show Geographic, UserLocation;
 import 'package:maplibre_geolocator/maplibre_geolocator.dart';
 
-Position _position({double accuracy = 5, double heading = 90}) => Position(
+Position _position({
+  double accuracy = 5,
+  double heading = 90,
+  double speed = 1,
+}) => Position(
   longitude: 9.7,
   latitude: 47.5,
   timestamp: DateTime.utc(2026, 10, 23),
@@ -14,7 +19,7 @@ Position _position({double accuracy = 5, double heading = 90}) => Position(
   altitudeAccuracy: 3,
   heading: heading,
   headingAccuracy: 10,
-  speed: 1,
+  speed: speed,
   speedAccuracy: 1,
 );
 
@@ -82,6 +87,23 @@ void main() {
       final location = _position(accuracy: 0, heading: -1).toUserLocation();
       expect(location.accuracy, isNull);
       expect(location.heading, isNull);
+    });
+  });
+
+  group('toUserLocation', () {
+    tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    test('drops a heading of 0 at rest on Windows', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      expect(_position(heading: 0, speed: 0).toUserLocation().heading, isNull);
+      // Moving north.
+      expect(_position(heading: 0).toUserLocation().heading, 0);
+      expect(_position(heading: 45, speed: 0).toUserLocation().heading, 45);
+    });
+
+    test('keeps a heading of 0 at rest elsewhere', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      expect(_position(heading: 0, speed: 0).toUserLocation().heading, 0);
     });
   });
 }

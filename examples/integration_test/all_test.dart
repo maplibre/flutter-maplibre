@@ -8,6 +8,7 @@ import 'features_test.dart' as features;
 import 'gestures_test.dart' as gestures;
 import 'layers_test.dart' as layers;
 import 'map_test.dart' as map;
+import 'memory_test.dart' as memory;
 import 'mlt_test.dart' as mlt;
 import 'network_test.dart' as network;
 import 'offline_test.dart' as offline;
@@ -17,6 +18,7 @@ import 'style_state_test.dart' as style_state;
 import 'style_test.dart' as style;
 import 'ui_test.dart' as ui;
 import 'unsupported_test.dart' as unsupported;
+import 'user_location_test.dart' as user_location;
 
 /// Runs every integration test in one app launch, which is much faster on
 /// devices than one launch per file.
@@ -34,9 +36,11 @@ void main() {
   layers.runTests();
   gestures.runTests();
   ui.runTests();
+  user_location.runTests();
   offline.runTests();
   paused.runTests();
   background.runTests();
   unsupported.runTests();
   debugging.runTests();
+  memory.runTests();
 }

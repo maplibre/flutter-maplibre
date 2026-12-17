@@ -48,3 +48,9 @@
 - **Projection integration tests run at zoom 4.** At the minimum zoom of a
   wide desktop window the world is narrower than the window, and screen
   corners wrap to the neighbouring world copy.
+- **`memory_test.dart` counts live `MapLibreMapStateNative` instances
+  through the app's own VM service after disposing maps.** Leaks through
+  native callbacks (#706) show only in a running app's heap. The maps are
+  shown and disposed in a function of their own, since a variable of the
+  test body keeps the last map alive; the failure prints the retaining
+  paths. The web and release builds have no VM service and skip it.
