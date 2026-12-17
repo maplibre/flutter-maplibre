@@ -15,7 +15,7 @@ void main() {
 }
 
 /// A style with a background of [color], and a circle away from the center
-/// that a feature query finds while the map has its renderer.
+/// that a feature query finds, also while the map sleeps.
 MapStyle _style(String color) => MapStyle.json(
   jsonEncode({
     'version': 8,
@@ -64,17 +64,19 @@ Future<void> _whileHidden(
   }
 }
 
-/// Waits in real time, as Flutter draws no frame while the app is hidden,
-/// until a query of the layer [layerId] in the whole map finds nothing: the
-/// map released its renderer.
-Future<void> _waitForSleep(TestMap map, String layerId) async {
-  final deadline = DateTime.now().add(defaultTimeout);
-  while ((await map.controller.queryRenderedFeatures(
-    const .viewport(),
-    layerIds: [layerId],
-  )).isNotEmpty) {
+/// Waits until the map has given its render target back, in real time, as
+/// Flutter draws no frame while the app is hidden.
+///
+/// The state of the map is private to `maplibre_native`, so the test reads
+/// its `isAsleep` dynamically.
+Future<void> _waitForSleep(WidgetTester tester) async {
+  final state = tester.state(find.byType(MapLibreMap)) as dynamic;
+  final deadline = DateTime.now().add(const Duration(seconds: 5));
+  // The state class is private to maplibre_native.
+  // ignore: avoid_dynamic_calls
+  while (!(state.isAsleep as bool)) {
     if (DateTime.now().isAfter(deadline)) fail('The map never slept.');
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
   }
 }
 
@@ -118,13 +120,13 @@ void runTests() {
         options: MapOptions(style: _style('#ff0000')),
       );
       await map.waitForColorAtCenter('red', 0);
-      await _whileHidden(tester, () => _waitForSleep(map, 'marker'));
+      await _whileHidden(tester, () => _waitForSleep(tester));
       await map.setOptions(MapOptions(style: _style('#0000ff')));
       await map.waitForColorAtCenter('blue', 2);
     });
 
-    // Its texture holds no frame of the new session, which a paused map
-    // still on screen must show.
+    // Its texture holds no frame of the new ring, which a paused map still
+    // on screen must show.
     testWidgets('a paused map on screen shows the map when the app comes '
         'back, and stays paused', (tester) async {
       final frames = <MapEventRenderFrame>[];
@@ -138,7 +140,7 @@ void runTests() {
       await map.waitForEvent<MapEventRenderingChanged>(
         where: (event) => event.paused,
       );
-      await _whileHidden(tester, () => _waitForSleep(map, 'marker'));
+      await _whileHidden(tester, () => _waitForSleep(tester));
       final woken = frames.length;
       await map.waitForColorAtCenter('red', 0);
       expect(map.controller.isRenderingPaused, isTrue);
@@ -157,26 +159,29 @@ void runTests() {
       await map.waitForColorAtCenter('blue', 2);
     });
 
-    testWidgets('finds no features while the app is in the background', (
+    testWidgets('finds features while the app is in the background', (
       tester,
     ) async {
       final map = await pumpMap(tester, options: offlineOptions(zoom: 10));
       final clusterId = await addCluster(map);
       final controller = map.controller;
       await _whileHidden(tester, () async {
-        await _waitForSleep(map, 'clusters');
-        expect(await controller.querySourceFeatures('clustered'), isEmpty);
+        await _waitForSleep(tester);
         expect(
-          await controller.getClusterChildren('clustered', clusterId),
-          isEmpty,
+          await controller.queryRenderedFeatures(
+            const .viewport(),
+            layerIds: ['clusters'],
+          ),
+          isNotEmpty,
         );
+        expect(await controller.querySourceFeatures('clustered'), isNotEmpty);
         expect(
           await controller.getClusterLeaves('clustered', clusterId),
-          isEmpty,
+          hasLength(3),
         );
-        await expectLater(
-          controller.getClusterExpansionZoom('clustered', clusterId),
-          throwsStateError,
+        expect(
+          await controller.getClusterExpansionZoom('clustered', clusterId),
+          isNonNegative,
         );
       });
 
@@ -198,12 +203,9 @@ void runTests() {
     testWidgets('disposes a map while the app is in the background', (
       tester,
     ) async {
-      final map = await pumpMap(
-        tester,
-        options: MapOptions(style: _style('#ff0000')),
-      );
+      await pumpMap(tester, options: MapOptions(style: _style('#ff0000')));
       await _whileHidden(tester, () async {
-        await _waitForSleep(map, 'marker');
+        await _waitForSleep(tester);
         // Flutter draws no frame while the app is hidden, so the test forces
         // the one that removes the map.
         final removed = tester.pumpWidget(const SizedBox());
@@ -245,9 +247,9 @@ void runTests() {
       expect(map.controller.isRenderingPaused, isFalse);
     });
 
-    // The woken map's new session places every label again, see
-    // `ffi-gaps.md`. It shows them with the rest of the map: fading them in
-    // would show the labels vanish and come back.
+    // The woken map keeps its label placement, so it shows the labels with
+    // the rest of the map: fading them in would show the labels vanish and
+    // come back.
     testWidgets('shows its labels at once when the app comes back', (
       tester,
     ) async {
@@ -333,7 +335,7 @@ void runTests() {
       map.style.transition = const StyleTransition(
         duration: Duration(seconds: 5),
       );
-      await _whileHidden(tester, () => _waitForSleep(map, 'below'));
+      await _whileHidden(tester, () => _waitForSleep(tester));
       final events = map.events.length;
       final woken = await samplesUntil(isSquare);
       expect(
@@ -342,9 +344,8 @@ void runTests() {
         reason: 'centers: ${woken.map(kind).join()} $woken',
       );
 
-      // Placement transitions are on again from the woken map's first idle:
-      // the square fades out when a zoom hides it. The zoom loads no tile,
-      // whose symbols would show at once.
+      // Placement transitions stay on: the square fades out when a zoom
+      // hides it. The zoom loads no tile, whose symbols would show at once.
       await map.waitForEvent<MapEventIdle>(since: events);
       await map.controller.moveCamera(const CameraUpdate.position(zoom: 4));
       final hiding = await samplesUntil(isGrey);

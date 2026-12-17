@@ -48,3 +48,13 @@
 - **Projection integration tests run at zoom 4.** At the minimum zoom of a
   wide desktop window the world is narrower than the window, and screen
   corners wrap to the neighbouring world copy.
+- **`memory_test.dart` keeps weak references to the states of disposed
+  maps and forces full garbage collections until they are cleared.** Leaks
+  through native callbacks (#706) show only in a running app's heap. Weak
+  references and `reachabilityBarrier` work on every native platform and in
+  release; the app's VM service doesn't, as the tool's DDS takes it over
+  and runs on the host, out of a device's reach. The VM service only adds
+  the retaining paths to a failure, where it is reachable. The maps are
+  shown and disposed in a function of their own, since a variable of the
+  test body keeps the last map alive. The web can't force a collection and
+  skips it.

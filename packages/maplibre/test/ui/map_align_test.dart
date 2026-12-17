@@ -19,6 +19,7 @@ void main() {
     setUp(() {
       controller = MockMapController();
       when(controller.getCamera).thenReturn(camera);
+      when(() => controller.options).thenReturn(const MapOptions());
     });
 
     Future<void> pump(WidgetTester tester, List<Widget> children) async {

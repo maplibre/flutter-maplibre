@@ -76,13 +76,24 @@
   `MapOptions.paddingKeep` goes to mln-rs only with a padding change, as
   mln-rs reads it only then.
 - **View options that limit no camera (`centerClampedToGround`, `padding`,
-  `globePanMode`, `cameraProjection`) apply at once, also before the first
+  `northOrientation`, `globePanMode`, `cameraProjection`, `tiles`) apply at
+  once, also before the first
   style; the camera limits wait for it** (see `_takeViewChanges` in
   `map_state.dart`). They are per-map options with the mln-rs defaults,
   except that `CameraProjection.oblique()` draws heights straight up
   (0, -1) where the C default (0, 0) draws them flat. A non-finite height
   offset is logged and keeps the map's projection, as mln-rs rejects the
   whole `setOptions` call for it.
+- **`MapOptions.tiles` is one `TileLoading` class with the mln-rs tile
+  settings (`prefetchZoomDelta`, `lodZoomTolerance`, `lodZoomShift`) and
+  the create-time `cache` (`tileCacheEnabled`),** like the per-gesture
+  classes, so `MapOptions` doesn't grow a field per tuning knob. A unit test
+  compares its defaults with a new map's. On
+  `WidgetsBindingObserver.didHaveMemoryPressure` every map calls
+  `reduceMemoryUse`, so there is no public call for it. The map frame's
+  `frustumOffset` and `constrainMode` stay internal: mln-rs's frustum offset
+  only clips the drawing, which `MapOptions.padding` covers better, and the
+  constrain mode follows `maxBounds`.
 - **`CameraUpdate.lookAt` resolves to an ordinary camera in Dart, not to
   the C API's free camera.** It centers on the target at its altitude and
   takes the zoom, bearing and pitch from the Web Mercator offset to the eye

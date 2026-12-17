@@ -43,6 +43,32 @@ void main() {
       expect(const MapOptions().style, MapStyle.demo);
     });
 
+    test('north orientation and tile loading compare by value', () {
+      const options = MapOptions();
+      expect(options.northOrientation, NorthOrientation.up);
+      expect(options.tiles, const TileLoading());
+      expect(
+        const MapOptions(northOrientation: NorthOrientation.right),
+        isNot(options),
+      );
+      expect(
+        const MapOptions(tiles: TileLoading(lodZoomShift: -1)),
+        const MapOptions(tiles: TileLoading(lodZoomShift: -1)),
+      );
+      expect(
+        const MapOptions(tiles: TileLoading(lodZoomShift: -1)).hashCode,
+        const MapOptions(tiles: TileLoading(lodZoomShift: -1)).hashCode,
+      );
+      for (final tiles in const [
+        TileLoading(prefetchZoomDelta: 0),
+        TileLoading(lodZoomTolerance: 0),
+        TileLoading(lodZoomShift: 1),
+        TileLoading(cache: false),
+      ]) {
+        expect(MapOptions(tiles: tiles), isNot(options));
+      }
+    });
+
     test('camera view options compare by value', () {
       const options = MapOptions();
       expect(options.paddingKeep, PaddingKeep.center);

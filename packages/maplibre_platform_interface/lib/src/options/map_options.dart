@@ -10,6 +10,7 @@ part 'camera_momentum.dart';
 part 'camera_view.dart';
 part 'map_gestures.dart';
 part 'map_movements.dart';
+part 'tile_loading.dart';
 
 /// The [MapOptions] class is used to set default values for the [MapLibreMap]
 /// widget.
@@ -30,6 +31,7 @@ class MapOptions {
     this.centerClampedToGround = true,
     this.padding = EdgeInsets.zero,
     this.paddingKeep = PaddingKeep.center,
+    this.northOrientation = NorthOrientation.up,
     this.globePanMode = GlobePanMode.turntable,
     this.cameraProjection = const CameraProjection.perspective(),
     this.momentum = const CameraMomentum(),
@@ -38,6 +40,7 @@ class MapOptions {
     this.notches = const CameraNotches(),
     this.movements = const MapMovements(),
     this.gestures = const MapGestures(),
+    this.tiles = const TileLoading(),
     this.localIdeographs = true,
     this.textLanguage,
     this.globalState = const {},
@@ -129,6 +132,12 @@ class MapOptions {
   /// [CameraPosition.focus]. Defaults to [PaddingKeep.center].
   final PaddingKeep paddingKeep;
 
+  /// Where north points on the screen at a bearing of 0, for example to
+  /// the right on a display that is mounted on its side. The whole map
+  /// turns, the bearing and the gestures included, so a bearing of 0 keeps
+  /// north at this side. Defaults to [NorthOrientation.up].
+  final NorthOrientation northOrientation;
+
   /// How pan, fling and anchored zoom gestures turn a globe. Defaults to
   /// [GlobePanMode.turntable], which keeps the bearing.
   final GlobePanMode globePanMode;
@@ -161,6 +170,10 @@ class MapOptions {
 
   /// The gestures that move the camera.
   final MapGestures gestures;
+
+  /// Which tiles the map loads and keeps in memory. Defaults to the
+  /// settings of the map engine.
+  final TileLoading tiles;
 
   /// Whether the device's fonts draw CJK ideographs, kana and Hangul
   /// instead of the style's glyphs. The map then downloads only the glyph
@@ -218,6 +231,7 @@ class MapOptions {
           centerClampedToGround == other.centerClampedToGround &&
           padding == other.padding &&
           paddingKeep == other.paddingKeep &&
+          northOrientation == other.northOrientation &&
           globePanMode == other.globePanMode &&
           cameraProjection == other.cameraProjection &&
           momentum == other.momentum &&
@@ -226,6 +240,7 @@ class MapOptions {
           notches == other.notches &&
           movements == other.movements &&
           gestures == other.gestures &&
+          tiles == other.tiles &&
           localIdeographs == other.localIdeographs &&
           textLanguage == other.textLanguage &&
           jsonEquals(globalState, other.globalState);
@@ -243,6 +258,7 @@ class MapOptions {
     centerClampedToGround,
     padding,
     paddingKeep,
+    northOrientation,
     globePanMode,
     cameraProjection,
     momentum,
@@ -251,6 +267,7 @@ class MapOptions {
     notches,
     movements,
     gestures,
+    tiles,
     localIdeographs,
     textLanguage,
     jsonHash(globalState),

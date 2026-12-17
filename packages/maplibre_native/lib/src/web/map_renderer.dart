@@ -108,12 +108,14 @@ final class MapRenderer {
   void Function(RenderFrameResult frame)? onFrameShown;
 
   /// Creates a renderer of [extent] whose map queues the events of
-  /// [eventMask]. [setUp] submits the map's first commands, such as its
+  /// [eventMask], and keeps tiles that leave the view in memory if
+  /// [tileCache]. [setUp] submits the map's first commands, such as its
   /// camera and style, before the map renders its first frame.
   static Future<MapRenderer> create({
     required LogicalExtent extent,
     required bool localIdeographs,
     String textLanguage = '',
+    bool tileCache = true,
     RuntimeEventFlag? eventMask,
     Future<void> Function(MapHandle map)? setUp,
     void Function(RuntimeEvent event)? onEvent,
@@ -152,6 +154,7 @@ final class MapRenderer {
           eventMask: eventMask,
           localIdeographsEnabled: localIdeographs,
           textLanguage: textLanguage,
+          tileCacheEnabled: tileCache,
         ),
       );
       await Future.wait([map.ready, ?setUp?.call(map)]);
@@ -267,6 +270,9 @@ final class MapRenderer {
   /// The browser stops the page's animation frames while it is hidden, so
   /// the map needs no sleep of its own.
   void setAsleep({required bool asleep}) {}
+
+  /// Whether the renderer settled asleep, which it never does on web.
+  bool get asleep => false;
 
   /// Switches label placement transitions on or off, a setting of the map
   /// that styles leave as it is.
