@@ -20,6 +20,7 @@ final mln.RuntimeEventFlag _baseEventMask =
     mln.RuntimeEventFlag.mapCameraWillChange |
     mln.RuntimeEventFlag.mapCameraIsChanging |
     mln.RuntimeEventFlag.mapCameraDidChange |
+    mln.RuntimeEventFlag.mapCameraMotionChanged |
     mln.RuntimeEventFlag.mapStyleLoaded |
     mln.RuntimeEventFlag.mapIdle |
     mln.RuntimeEventFlag.mapSourceChanged |
@@ -398,6 +399,17 @@ extension GlobePanModeExt on GlobePanMode {
   mln.GlobePanMode toMln() => switch (this) {
     GlobePanMode.turntable => mln.GlobePanMode.turntable,
     GlobePanMode.trackball => mln.GlobePanMode.trackball,
+  };
+}
+
+/// Extension methods for the [NorthOrientation] enum.
+extension NorthOrientationExt on NorthOrientation {
+  /// This north orientation in the C API.
+  mln.NorthOrientation toMln() => switch (this) {
+    NorthOrientation.up => mln.NorthOrientation.up,
+    NorthOrientation.right => mln.NorthOrientation.right,
+    NorthOrientation.down => mln.NorthOrientation.down,
+    NorthOrientation.left => mln.NorthOrientation.left,
   };
 }
 

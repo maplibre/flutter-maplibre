@@ -6,17 +6,6 @@
   the move. Hit testing of annotation layers therefore ranks hits by the
   index in `style.layers`, and the integration test checks the order by
   color.
-- A newly attached target can't take over the symbol placement of the
-  one before it: MapLibre Native keeps placement in the renderer, and the C
-  API has no way to hand it over or to place the first labels without a
-  fade. So a map that wakes from sleep (see `architecture.md`) places every
-  label as if its tile had just loaded and, with placement transitions on,
-  fades the labels in after the rest of the map. The renderer turns
-  placement transitions off (`MapOptions.enablePlacementTransitions`, a host
-  setting apart from the style's `transition`) before the map goes to
-  sleep, and on again at the woken map's first idle, unless
-  `setPlacementTransitions` turned them off meanwhile. Remove this once a
-  new target can keep the placement or place without fading.
 - MapLibre Native moves to the style's camera on load only while no camera
   change happened, and `MapHandle.setOptions` with bounds counts as one (it
   passes bounds even for `unbounded`). The C API has no getter for the style's camera.
@@ -82,3 +71,8 @@
   source that a style change keeps (same id and data) ask again for the
   images of the replaced style, as requests of the new one, so native
   resolves and reports those for the new style.
+- On OpenGL ES, `MapHandle.setTarget` with another window gives the map a
+  new renderer (the GL backend of mln-rs can't move to a new surface), which
+  drops the label placement, so labels fade in again. A sleeping Android map
+  therefore keeps its Surface instead of releasing it, and a Surface that
+  Flutter replaces (a resize, a memory trim) still costs the placement.

@@ -17,6 +17,9 @@ final GpuDeviceHandle _device = GpuDeviceHandle.create(
   options: GpuDeviceOptions(backend: RenderBackend.openGl),
 );
 
+/// A sleeping map keeps presenting to the Surface, so this target neither
+/// releases nor restores it: a new window target on OpenGL ES gets a new
+/// renderer, which drops the label placement; see `android.md`.
 final class _SurfaceTarget extends FrameTarget {
   _SurfaceTarget(LogicalExtent extent) {
     final (width, height) = physicalSize(extent);
@@ -30,8 +33,7 @@ final class _SurfaceTarget extends FrameTarget {
 
   late final SurfaceTexture _texture;
 
-  /// The map while the target is attached to it, or null while the map
-  /// sleeps.
+  /// The map while the target is attached to it, or null once it detached.
   MapHandle? _map;
 
   /// Whether the Surface accepts frames: false from [_onSurfaceCleanup] until
@@ -116,8 +118,8 @@ final class _SurfaceTarget extends FrameTarget {
   }
 
   /// The Surface is back, maybe as a new one: the map presents to it and
-  /// rendering resumes. While detached, as while the map sleeps, the next
-  /// [attach] takes the current Surface.
+  /// rendering resumes. While the map is detached, the next [attach] takes
+  /// the current Surface.
   void _onSurfaceAvailable() {
     final host = this.host;
     if (host == null || host.disposed) return;

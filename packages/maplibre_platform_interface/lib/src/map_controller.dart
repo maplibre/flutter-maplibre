@@ -142,8 +142,7 @@ abstract interface class MapController {
   /// A feature can appear more than once, for example if it crosses tile
   /// boundaries or more than one layer draws it.
   ///
-  /// Returns an empty list if the map has been disposed, and while the app
-  /// is in the background, except on web.
+  /// Returns an empty list if the map has been disposed.
   Future<List<RenderedFeature>> queryRenderedFeatures(
     QueryGeometry geometry, {
     List<String>? layerIds,
@@ -161,8 +160,7 @@ abstract interface class MapController {
   /// A feature can appear more than once, for example if it crosses tile
   /// boundaries.
   ///
-  /// Returns an empty list if the map has been disposed, and while the app
-  /// is in the background, except on web.
+  /// Returns an empty list if the map has been disposed.
   Future<List<SourceFeature>> querySourceFeatures(
     String sourceId, {
     String? sourceLayer,
@@ -175,15 +173,13 @@ abstract interface class MapController {
   /// [clusterId] is the `cluster_id` property of a cluster feature, see
   /// [GeoJsonCluster].
   ///
-  /// Throws a [StateError] if the map has been disposed, and while the app
-  /// is in the background, except on web.
+  /// Throws a [StateError] if the map has been disposed.
   Future<double> getClusterExpansionZoom(String sourceId, int clusterId);
 
   /// The clusters and points one zoom level below the cluster [clusterId] of
   /// the GeoJSON source [sourceId].
   ///
-  /// Returns an empty list if the map has been disposed, and while the app
-  /// is in the background, except on web.
+  /// Returns an empty list if the map has been disposed.
   Future<List<SourceFeature>> getClusterChildren(
     String sourceId,
     int clusterId,
@@ -192,8 +188,7 @@ abstract interface class MapController {
   /// The points of the cluster [clusterId] of the GeoJSON source [sourceId],
   /// [limit] of them after skipping [offset].
   ///
-  /// Returns an empty list if the map has been disposed, and while the app
-  /// is in the background, except on web.
+  /// Returns an empty list if the map has been disposed.
   Future<List<SourceFeature>> getClusterLeaves(
     String sourceId,
     int clusterId, {
