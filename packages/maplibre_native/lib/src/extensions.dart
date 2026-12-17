@@ -808,7 +808,19 @@ extension MapGesturesExt on MapGestures {
   /// zooming: the map zooms itself, after asking `onDoubleClick`, and only
   /// for double taps of the primary button. The scroll wheel and the
   /// keyboard are the detector's own.
+  ///
+  /// mln-rs rejects the whole options for a negative double tap interval or
+  /// a long press that isn't positive, which the const [GestureMetrics]
+  /// can't assert, so they are asserted here and clamped in release builds.
   mln.GestureOptions toMln(MapMovements movements) {
+    assert(
+      !metrics.doubleTapInterval.isNegative,
+      'GestureMetrics.doubleTapInterval must not be negative',
+    );
+    assert(
+      metrics.longPressDuration > Duration.zero,
+      'GestureMetrics.longPressDuration must be positive',
+    );
     final pinch = this.pinch;
     final secondaryDrag = this.secondaryDrag;
     final twoFingerDrag = this.twoFingerDrag;
@@ -861,8 +873,14 @@ extension MapGesturesExt on MapGestures {
         touchSlop: metrics.touchSlop,
         pointerSlop: metrics.mouseSlop,
         doubleTapSlop: metrics.doubleTapSlop,
-        doubleTapIntervalMs: metrics.doubleTapInterval.inMicroseconds / 1000,
-        longPressMs: metrics.longPressDuration.inMicroseconds / 1000,
+        doubleTapIntervalMs: math.max(
+          0,
+          metrics.doubleTapInterval.inMicroseconds / 1000,
+        ),
+        longPressMs: math.max(
+          1,
+          metrics.longPressDuration.inMicroseconds / 1000,
+        ),
         pinchZoomThreshold: pinch?.zoomThreshold,
         pinchRotateThreshold: pinch?.rotateThreshold,
         pinchPitchSlop: twoFingerDrag?.slop,

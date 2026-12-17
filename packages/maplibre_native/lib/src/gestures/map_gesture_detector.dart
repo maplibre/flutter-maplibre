@@ -346,17 +346,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
                         },
                         child: Builder(
                           builder: (context) {
-                            final text = switch (hint) {
-                              CooperativeHint.touch => cooperative.touchHint,
-                              CooperativeHint.scrollWheel =>
-                                cooperative.scrollWheelHint ??
-                                    switch (defaultTargetPlatform) {
-                                      TargetPlatform.macOS ||
-                                      TargetPlatform.iOS =>
-                                        'Use ⌘ + scroll to zoom the map',
-                                      _ => 'Use Ctrl + scroll to zoom the map',
-                                    },
-                            };
+                            final text = cooperative.textOf(hint);
                             return cooperative.hintBuilder?.call(
                                   context,
                                   hint,
@@ -857,16 +847,27 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     final rotation = event.rotation - _panZoomRotation;
     _panZoomScale = event.scale;
     _panZoomRotation = event.rotation;
-    final zoom = movements.zoom && scale > 0 && scale.isFinite
+    var zoom = movements.zoom && scale > 0 && scale.isFinite
         ? log(scale) / ln2
         : 0.0;
+    // A cooperative map only zooms by a pinch. Its two-finger scroll zooms
+    // by the vertical pan while Ctrl or Cmd is held, as a wheel does and as
+    // a trackpad scroll does in MapLibre GL JS, whose trackpad scrolls are
+    // wheel events.
+    final cooperative = _gestures.cooperative != null;
+    final keyPressed = cooperative && _zoomKeyPressed;
+    final blocked = cooperative && !keyPressed;
     // A clockwise twist is a positive rotation in Flutter and turns the
     // map's content with the fingers.
-    // A cooperative map only zooms by a pinch, unless Ctrl or Cmd is held,
-    // as with a wheel.
-    final blocked = _gestures.cooperative != null && !_zoomKeyPressed;
     final bearing = movements.rotate && !blocked ? -rotation * 180 / pi : 0.0;
-    final pan = movements.pan && !blocked ? event.localPanDelta : Offset.zero;
+    final pan = movements.pan && !cooperative
+        ? event.localPanDelta
+        : Offset.zero;
+    final scrollWheel = _gestures.scrollWheel;
+    if (keyPressed && scrollWheel != null && movements.zoom) {
+      // Fingers that move up scroll the page down, which zooms out.
+      zoom += event.localPanDelta.dy * scrollWheel.zoomPerPixel;
+    }
     if (blocked && zoom == 0 && event.localPanDelta != Offset.zero) {
       _showHint(CooperativeHint.scrollWheel);
     }

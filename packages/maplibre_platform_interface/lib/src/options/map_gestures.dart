@@ -203,8 +203,14 @@ class PinchGesture {
     this.rotateDuringZoom = true,
     this.zoomAnchor = GestureAnchor.focalPoint,
     this.rotateAnchor = GestureAnchor.focalPoint,
-  }) : assert(zoomThreshold >= 0, 'zoomThreshold must not be negative'),
-       assert(rotateThreshold >= 0, 'rotateThreshold must not be negative');
+  }) : assert(
+         zoomThreshold >= 0 && zoomThreshold < double.infinity,
+         'zoomThreshold must be finite and not negative',
+       ),
+       assert(
+         rotateThreshold >= 0 && rotateThreshold < double.infinity,
+         'rotateThreshold must be finite and not negative',
+       );
 
   /// Zoom levels that the fingers spread or close before the pinch zooms
   /// the map, so that a pinch that only pans or turns doesn't zoom by
@@ -399,7 +405,10 @@ class SecondaryDragGesture {
 class TwoFingerDragGesture {
   /// Creates a two-finger tilt with the defaults of mln-rs.
   const TwoFingerDragGesture({this.pitchPerPixel = -0.5, this.slop = 2})
-    : assert(slop >= 0, 'slop must not be negative');
+    : assert(
+        slop >= 0 && slop < double.infinity,
+        'slop must be finite and not negative',
+      );
 
   /// Degrees of pitch per logical pixel that the fingers drag down;
   /// negative tilts up as the fingers move up. -0.5 by default.
@@ -502,8 +511,8 @@ enum CooperativeHint {
   /// A one-finger drag scrolled past the map: two fingers move it.
   touch,
 
-  /// A scroll wheel scrolled past the map: Ctrl or Cmd with the wheel
-  /// zooms it.
+  /// A scroll wheel or a trackpad scrolled past the map: Ctrl or Cmd with
+  /// the wheel or the trackpad zooms it.
   scrollWheel,
 }
 
@@ -513,8 +522,9 @@ enum CooperativeHint {
 ///
 /// A one-finger drag doesn't pan the map, so a scroll view around the map
 /// takes it; two fingers pan, zoom, turn and tilt the map. A scroll wheel
-/// zooms the map only while Ctrl or Cmd is held, and a trackpad only
-/// zooms by pinching. Mouse drags, taps and the keyboard work as without
+/// zooms the map only while Ctrl or Cmd is held. A trackpad zooms the map
+/// by pinching, and its two-finger scroll zooms the map like a wheel while
+/// Ctrl or Cmd is held. Mouse drags, taps and the keyboard work as without
 /// it. While the map lets a gesture pass, it shows a hint over itself that
 /// fades out once the gesture stops.
 ///
@@ -542,14 +552,20 @@ class CooperativeGesture {
   /// The text of the hint after a one-finger drag.
   final String touchHint;
 
-  /// The text of the hint after a scroll wheel turn without Ctrl or Cmd.
-  /// By default "Use ⌘ + scroll to zoom the map" on macOS and iOS and "Use
-  /// Ctrl + scroll to zoom the map" elsewhere.
+  /// The text of the hint after a scroll wheel turn or a trackpad scroll
+  /// without Ctrl or Cmd. By default "Use ⌘ + scroll to zoom the map" on
+  /// macOS and iOS and "Use Ctrl + scroll to zoom the map" elsewhere, see
+  /// [textOf].
   final String? scrollWheelHint;
 
   /// Builds the hint instead of the default dark overlay with the text,
-  /// given which [CooperativeHint] it is and its text. The map fades it in
-  /// and out, fills itself with it and lets pointers through it.
+  /// given which [CooperativeHint] it is and its text ([textOf]). The map
+  /// fades it in and out, fills itself with it and lets pointers through
+  /// it.
+  ///
+  /// The map calls the builder it has on each build. It isn't part of `==`,
+  /// so that a closure written in `build` doesn't count as a change of the
+  /// map's options.
   final Widget Function(
     BuildContext context,
     CooperativeHint hint,
@@ -561,18 +577,29 @@ class CooperativeGesture {
   /// fades out. 1.5 s by default.
   final Duration hintDuration;
 
+  /// The text of [hint] on the current platform.
+  String textOf(CooperativeHint hint) => switch (hint) {
+    CooperativeHint.touch => touchHint,
+    CooperativeHint.scrollWheel =>
+      scrollWheelHint ??
+          switch (defaultTargetPlatform) {
+            TargetPlatform.macOS ||
+            TargetPlatform.iOS => 'Use ⌘ + scroll to zoom the map',
+            _ => 'Use Ctrl + scroll to zoom the map',
+          },
+  };
+
+  /// Whether these and [other] are the same, apart from [hintBuilder].
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CooperativeGesture &&
           touchHint == other.touchHint &&
           scrollWheelHint == other.scrollWheelHint &&
-          hintBuilder == other.hintBuilder &&
           hintDuration == other.hintDuration;
 
   @override
-  int get hashCode =>
-      Object.hash(touchHint, scrollWheelHint, hintBuilder, hintDuration);
+  int get hashCode => Object.hash(touchHint, scrollWheelHint, hintDuration);
 
   @override
   String toString() =>
@@ -597,9 +624,18 @@ class GestureMetrics {
     this.doubleTapSlop = 40,
     this.doubleTapInterval = const Duration(milliseconds: 300),
     this.longPressDuration = const Duration(milliseconds: 500),
-  }) : assert(touchSlop >= 0, 'touchSlop must not be negative'),
-       assert(mouseSlop >= 0, 'mouseSlop must not be negative'),
-       assert(doubleTapSlop >= 0, 'doubleTapSlop must not be negative');
+  }) : assert(
+         touchSlop >= 0 && touchSlop < double.infinity,
+         'touchSlop must be finite and not negative',
+       ),
+       assert(
+         mouseSlop >= 0 && mouseSlop < double.infinity,
+         'mouseSlop must be finite and not negative',
+       ),
+       assert(
+         doubleTapSlop >= 0 && doubleTapSlop < double.infinity,
+         'doubleTapSlop must be finite and not negative',
+       );
 
   /// Logical pixels that a finger or a pen may move before its press is a
   /// drag or a two-finger gesture rather than a tap. 8 by default.
@@ -617,11 +653,11 @@ class GestureMetrics {
 
   /// The longest time between the two taps of a double tap, or between
   /// the fingers of a two-finger tap. It is also how long a click waits
-  /// while a double tap means something. 300 ms by default.
+  /// while a double tap means something. Not negative; 300 ms by default.
   final Duration doubleTapInterval;
 
-  /// How long a press stays still before it is a long click. 500 ms by
-  /// default.
+  /// How long a press stays still before it is a long click. Positive;
+  /// 500 ms by default.
   final Duration longPressDuration;
 
   @override

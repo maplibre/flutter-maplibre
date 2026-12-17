@@ -245,14 +245,27 @@
   page if the finger moves 18 px before the feature query answers. A wheel
   without Ctrl or Cmd doesn't register with `pointerSignalResolver`, so the
   scroll view scrolls; Ctrl + wheel on web arrives as a scale signal and
-  zooms. A trackpad's pan and twist are dropped without Ctrl or Cmd, its
-  pinch zooms. Mouse drags, taps and keys are unchanged, as in GL JS. The
+  zooms. A trackpad's pinch zooms; its pan and twist are dropped without
+  Ctrl or Cmd, and with Ctrl or Cmd its vertical pan zooms by
+  `ScrollWheelGesture.zoomPerPixel` and it doesn't pan, because GL JS gets
+  a macOS trackpad scroll as wheel events and the hint promises that Cmd +
+  scroll zooms. Mouse drags, taps and keys are unchanged, as in GL JS. The
   hint is a plain widget (no Material): white text on a dark veil, with
-  English texts that the app replaces, or a `hintBuilder`; it shows once a
-  lone touch drags past `touchSlop` without the recognizer driving the
-  camera (or once a deferred drag is decided to pass) and with each
-  blocked wheel step, fades out `hintDuration` after the last one, and
-  hides when a second finger goes down.
+  English texts that the app replaces (`CooperativeGesture.textOf` keeps
+  the defaults), or a `hintBuilder`. **The `hintBuilder` is not part of
+  `CooperativeGesture.==`**, because a closure written in `build` is new on
+  each rebuild and would count as an options change that calls the native
+  `setOptions` again; the detector reads the builder it has on each build.
+  It stays in the options rather than on `MapLibreMap`, next to the texts
+  it replaces, so that the whole cooperative mode is one option.
+  `GestureMetrics` can't assert its `Duration`s in its const constructor,
+  so `toMln` asserts a positive `longPressDuration` and a
+  `doubleTapInterval` that isn't negative, which mln-rs otherwise rejects
+  with the whole options, and clamps them in release builds. The hint
+  shows once a lone touch drags past `touchSlop` without the recognizer
+  driving the camera (or once a deferred drag is decided to pass) and with
+  each blocked wheel step, fades out `hintDuration` after the last one,
+  and hides when a second finger goes down.
 - **A mouse over a map that a drag pans shows `SystemMouseCursors.grab`,
   and `grabbing` while its primary button is down without Shift or Ctrl,
   as GL JS (#601).** The cursor is on the `MouseRegion` inside the

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -747,6 +748,105 @@ void main() {
       );
       await tester.pumpAndSettle(const Duration(seconds: 2));
     });
+
+    testWidgets('a new hint builder shows without new options', (tester) async {
+      Future<void> pump(String label) => pumpMap(
+        tester,
+        gestures: MapGestures(
+          cooperative: CooperativeGesture(
+            hintBuilder: (context, hint, text) => Text('$label: $text'),
+          ),
+        ),
+      );
+      await pump('first');
+      await pump('second');
+      await tester.sendEventToBinding(
+        const PointerScrollEvent(position: _center, scrollDelta: Offset(0, 90)),
+      );
+      await tester.pump();
+      expect(
+        find.text('second: Use Ctrl + scroll to zoom the map'),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+    });
+
+    testWidgets('a trackpad scroll shows the hint, Cmd + scroll zooms', (
+      tester,
+    ) async {
+      await pumpMap(tester, gestures: cooperative);
+      final pad = TestPointer(1, PointerDeviceKind.trackpad);
+      Future<void> scroll() async {
+        await tester.sendEventToBinding(pad.panZoomStart(_center));
+        for (var i = 1; i <= 5; i++) {
+          await tester.sendEventToBinding(
+            pad.panZoomUpdate(_center, pan: Offset(0, -10.0 * i)),
+          );
+        }
+        await tester.sendEventToBinding(pad.panZoomEnd());
+      }
+
+      await scroll();
+      await tester.pump();
+      expect(target.of<mln.GestureInputDelta>(), isEmpty);
+      expect(find.text('Use Ctrl + scroll to zoom the map'), findsOneWidget);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+      await scroll();
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+      final deltas = target
+          .of<mln.GestureInputDelta>()
+          .map((input) => input.value)
+          .toList();
+      expect(deltas, hasLength(5));
+      for (final delta in deltas) {
+        expect(delta.pan, Offset.zero.toMln());
+        // Fingers that move up zoom out, as a wheel that scrolls down.
+        expect(delta.zoom, closeTo(-10 / 450, 1e-9));
+      }
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+    });
+  });
+
+  test('the hint texts', () {
+    const gesture = CooperativeGesture(scrollWheelHint: 'Zoom');
+    expect(
+      gesture.textOf(CooperativeHint.touch),
+      'Use two fingers to move the map',
+    );
+    expect(gesture.textOf(CooperativeHint.scrollWheel), 'Zoom');
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    expect(
+      const CooperativeGesture().textOf(CooperativeHint.scrollWheel),
+      'Use ⌘ + scroll to zoom the map',
+    );
+  });
+
+  test('the hint builder is not part of the options value', () {
+    Widget a(BuildContext context, CooperativeHint hint, String text) =>
+        const SizedBox();
+    Widget b(BuildContext context, CooperativeHint hint, String text) =>
+        const SizedBox();
+    expect(
+      MapGestures(cooperative: CooperativeGesture(hintBuilder: a)),
+      MapGestures(cooperative: CooperativeGesture(hintBuilder: b)),
+    );
+  });
+
+  test('metrics that the recognizer rejects are asserted', () {
+    expect(
+      () => const MapGestures(
+        metrics: GestureMetrics(longPressDuration: Duration.zero),
+      ).toMln(const MapMovements()),
+      throwsAssertionError,
+    );
+    expect(
+      () => const MapGestures(
+        metrics: GestureMetrics(doubleTapInterval: Duration(milliseconds: -5)),
+      ).toMln(const MapMovements()),
+      throwsAssertionError,
+    );
   });
 
   test('wheel pixels scale by the pixel ratio on the web but on macOS', () {
