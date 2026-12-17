@@ -96,11 +96,18 @@ void runTests() {
 
       // The camera no longer follows a new location, once the drag's glide
       // ended.
-      await map.pumpUntil(
-        () => !map.controller.isCameraMoving,
-        reason: () => 'the glide never ended',
-      );
-      final dragged = map.controller.camera!.center;
+      // The glide has ended once the camera stayed put for half a second.
+      var dragged = map.controller.camera!.center;
+      var still = DateTime.now();
+      await map.pumpUntil(() {
+        final center = map.controller.camera!.center;
+        if (center != dragged) {
+          dragged = center;
+          still = DateTime.now();
+        }
+        return DateTime.now().difference(still) >
+            const Duration(milliseconds: 500);
+      }, reason: () => 'the glide never ended');
       expect(dragged.lon, greaterThan(0.5));
       locations.add(const UserLocation(position: Geographic(lon: -5, lat: 2)));
       // Frames for longer than the tracking animation would take.
