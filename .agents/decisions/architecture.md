@@ -28,7 +28,7 @@
   another context in its own frame, so the browser composites the two
   canvases; Flutter hit-tests every pointer.
 - **The C API comes from the `maplibre_native_ffi` package on pub.dev
-  (0.202612.4, on the mln-rs engine), whose build hook downloads the prebuilt
+  (0.202612.5, on the mln-rs engine), whose build hook downloads the prebuilt
   C library of its release, checked against digests pinned in the package.**
   No submodule and no local C build are needed; `local_build` (see
   `build-ci.md`) points the hook at one when the C library changes.

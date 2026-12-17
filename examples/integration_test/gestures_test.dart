@@ -187,6 +187,38 @@ void runTests() {
       );
     });
 
+    testWidgets('a drag held still before release ends its move', (
+      tester,
+    ) async {
+      final map = await pumpMap(tester, options: _options());
+      final since = map.events.length;
+      final gesture = await tester.startGesture(map.toGlobal(map.center));
+      for (var i = 1; i <= 3; i++) {
+        await gesture.moveBy(
+          const Offset(-40, 0),
+          timeStamp: Duration(milliseconds: 16 * i),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      // Held still, so that the release doesn't glide and no camera change
+      // follows it: only the map's motion event ends the move.
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await tester.pump();
+      await gesture.up(timeStamp: const Duration(milliseconds: 400));
+      final end = await map.waitForEvent<MapEventCameraMoveEnd>(since: since);
+      expect(end.reason, CameraChangeReason.gesture);
+      expect(map.controller.isCameraMoving, isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await tester.pump();
+      final events = map.events.skip(since);
+      expect(events.whereType<MapEventCameraMoveStart>().map((e) => e.reason), [
+        CameraChangeReason.gesture,
+      ]);
+      expect(events.whereType<MapEventCameraMoveEnd>().map((e) => e.reason), [
+        CameraChangeReason.gesture,
+      ]);
+    });
+
     testWidgets('pinch zoom and rotation continue after release', (
       tester,
     ) async {

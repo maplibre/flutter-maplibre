@@ -158,9 +158,11 @@
   presses and single taps. A gesture's move starts when the result reports
   `pointerGestureActive`, or with a trackpad's first continuous delta, and
   ends once no gesture, glide or ease runs: with the first camera change
-  after which the map's snapshot reports neither `gestureInProgress` (which
-  lasts through the glide and snap) nor a transition, or, when no change
-  follows, once a 250 ms check finds both over. A camera change that isn't
+  whose event reports neither `gestureInProgress` (which lasts through the
+  glide and snap) nor a transition, or with the camera motion event that
+  reports both over, which also comes when a gesture ends without moving
+  the camera. Both come with the event, not from the map's snapshot, which
+  can be newer than the event. A camera change that isn't
   part of the gesture (a discrete step, `moveCamera`, `animateCamera`) ends
   the glide's move at once, and `moveCamera` and `animateCamera` cancel the
   eases of discrete deltas (`GestureInput.deltaCancel`).
