@@ -147,7 +147,13 @@
   drag that starts on it while it can pan, as in GL JS; a scroll view
   around the map only wins the drags that the map can't do, or every drag
   with a `touchSlop` above 18 px. A pointer that the arena gives to another
-  member goes to the recognizer as a cancel. Scroll wheels and trackpad
+  member goes to the recognizer as a cancel. The release of a pointer
+  whose arena is still open waits for the arena's sweep and goes to the
+  recognizer only if the map wins, because the pointer router hands the
+  release to the members before the sweep: otherwise a tap on a widget
+  that shares its pointers with the map (a `WidgetLayer` cluster) would
+  also be a tap of the map. A map alone in its arena wins it right after
+  the pointer goes down, so its taps don't wait. Scroll wheels and trackpad
   scale signals go through `pointerSignalResolver`, so a scroll view
   around the map doesn't scroll with them.
   Flutter hit-tests every pointer, so widgets over the map keep theirs.
