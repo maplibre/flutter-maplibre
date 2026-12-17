@@ -111,15 +111,25 @@ shows. See [User Location](user-location.md#tracking) for an example.
 
 Set `onGlobePressed`, `onTerrainPressed` or `onFullscreenPressed` to show a
 toggle for a globe, the terrain or fullscreen, and `globe`, `terrain` or
-`fullscreen` to its state. The app keeps the state and changes the map:
+`fullscreen` to its state; a toggle that is on swaps its colors. The app
+keeps the state and changes the map. `terrain` defaults to whether the style
+has a terrain.
 
 ```dart
-MapControlButtons(
-  globe: _globe,
-  onGlobePressed: () {
-    setState(() => _globe = !_globe);
-    style.setProjection(.literal(_globe ? .globe : .mercator));
-  },
+StyleController? _style;
+bool _globe = false;
+
+MapLibreMap(
+  onStyleLoaded: (style) => _style = style,
+  children: [
+    MapControlButtons(
+      globe: _globe,
+      onGlobePressed: () {
+        setState(() => _globe = !_globe);
+        _style?.setProjection(.literal(_globe ? .globe : .mercator));
+      },
+    ),
+  ],
 )
 ```
 
@@ -161,7 +171,7 @@ A tap on another feature closes the open popup and then reaches the layer,
 so the code above moves the popup to the tapped feature. `anchor` sets the
 point of the popup that lies on its location, by default the middle of its
 bottom edge, and `offset` moves it, for example above a marker icon. The
-popup takes the taps on its content, so its buttons work, and hides while
+popup takes the taps on its whole box, so its buttons work, and hides while
 its location lies on the far side of a globe.
 
 <a href="../../demo/#/popup">Try it in the demo.</a>

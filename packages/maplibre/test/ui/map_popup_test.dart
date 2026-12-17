@@ -65,6 +65,32 @@ void main() {
       expect(tester.getRect(find.byKey(key)).topLeft, const Offset(215, 286));
     });
 
+    testWidgets('takes the pointers on its whole box', (tester) async {
+      await pump(
+        tester,
+        const MapPopup(
+          point: Geographic(lon: 10, lat: 20),
+          child: Padding(
+            key: key,
+            padding: EdgeInsets.all(20),
+            child: Text('Hi'),
+          ),
+        ),
+      );
+      final box = tester.getRect(find.byKey(key));
+      // The padding draws nothing, but a tap there must not reach the map.
+      final result = tester.hitTestOnBinding(box.topLeft + const Offset(2, 2));
+      final popupBox = tester.renderObject(
+        find
+            .ancestor(of: find.byKey(key), matching: find.byType(Listener))
+            .first,
+      );
+      expect(
+        result.path.any((entry) => identical(entry.target, popupBox)),
+        isTrue,
+      );
+    });
+
     testWidgets('hides on the far side of a globe', (tester) async {
       await pump(tester, popup(), mirrored: true);
       expect(find.byKey(key), findsNothing);

@@ -46,8 +46,12 @@
   It hides on the far side of a globe like `WidgetLayer`
   (`visibleScreenLocation`). The globe, terrain and fullscreen buttons of
   `MapControlButtons` are callbacks with a state flag, like the tracking
-  button: the style has no projection getter, the terrain needs the app's
-  DEM source, and fullscreen means a route or layout of the app.
+  button: the app keeps the state of every toggle, since the style has no
+  projection getter and fullscreen means a route or layout of the app; only
+  `terrain` falls back to `StyleController.terrain`. A toggle that is on
+  swaps its colors and keeps its icon, as the gl-js controls do; the
+  fullscreen icon also shows what a press does. The popup's whole box takes
+  the pointers, so a tap on its padding never dismisses it.
 - **`MapLibreInheritedModel` has aspects.** `MapController.of` and
   `MapOptions.of` rebuild on a new controller, options or style, or when
   rendering pauses or resumes; `CameraPosition.of` on every camera change;

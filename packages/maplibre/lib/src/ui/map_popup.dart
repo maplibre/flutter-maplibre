@@ -29,8 +29,9 @@ import 'package:maplibre/src/widget_layer.dart';
 /// ```
 ///
 /// The popup follows its location as the camera moves, and hides while the
-/// location lies on the far side of a globe. It takes the pointers on
-/// [child], so its buttons work, and lets the others through to the map.
+/// location lies on the far side of a globe. It takes the pointers on the
+/// whole box of [child], so its buttons work, and lets the others through
+/// to the map.
 ///
 /// {@category UI}
 @immutable
@@ -80,7 +81,9 @@ class MapPopup extends StatelessWidget {
               top: location.dy + offset.dy,
               child: FractionalTranslation(
                 translation: Offset(-(anchor.x + 1) / 2, -(anchor.y + 1) / 2),
-                child: child,
+                // The whole box takes the pointers, also where the content
+                // draws nothing, such as its padding.
+                child: Listener(behavior: HitTestBehavior.opaque, child: child),
               ),
             ),
         ],

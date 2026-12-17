@@ -5,7 +5,8 @@ import 'package:maplibre/src/ui/map_button.dart';
 /// Display a zoom-in and zoom-out button to the [MapLibreMap] by using it in
 /// [MapLibreMap.children], and optional buttons for the user location, a
 /// globe, the terrain and fullscreen. The app keeps the state of each
-/// optional button and changes the map when it is pressed.
+/// optional button and changes the map when it is pressed; a toggle that is
+/// on swaps its colors.
 ///
 /// This widget is purposefully kept simple. If you need to change the design
 /// or behavior of the zoom buttons a lot, prefer to copy this class into your
@@ -26,7 +27,7 @@ class MapControlButtons extends StatelessWidget {
     this.onFullscreenPressed,
     this.globe = false,
     this.onGlobePressed,
-    this.terrain = false,
+    this.terrain,
     this.onTerrainPressed,
     this.backgroundColor = MapButton.defaultBackgroundColor,
     this.iconColor = MapButton.defaultIconColor,
@@ -47,7 +48,8 @@ class MapControlButtons extends StatelessWidget {
   /// when this is set.
   final VoidCallback? onTrackingPressed;
 
-  /// Whether the map fills the screen, which the fullscreen button shows.
+  /// Whether the map fills the screen, which the fullscreen button shows as
+  /// its on state.
   final bool fullscreen;
 
   /// Called when the fullscreen button is pressed, usually to show the map
@@ -55,7 +57,8 @@ class MapControlButtons extends StatelessWidget {
   /// with only the map. The button shows only when this is set.
   final VoidCallback? onFullscreenPressed;
 
-  /// Whether the map shows a globe, which the projection button shows.
+  /// Whether the map shows a globe, which the globe button shows as its on
+  /// state.
   final bool globe;
 
   /// Called when the projection button is pressed, usually to switch
@@ -64,8 +67,9 @@ class MapControlButtons extends StatelessWidget {
   final VoidCallback? onGlobePressed;
 
   /// Whether the map shows the heights of its terrain, which the terrain
-  /// button shows.
-  final bool terrain;
+  /// button shows as its on state. Defaults to whether the style has a
+  /// terrain.
+  final bool? terrain;
 
   /// Called when the terrain button is pressed, usually to set or remove
   /// the terrain with `StyleController.setTerrain`. The button shows only
@@ -131,26 +135,31 @@ class MapControlButtons extends StatelessWidget {
             MapButton(
               backgroundColor: backgroundColor,
               iconColor: iconColor,
-              icon: globe ? MapButtonIcon.flatMap : MapButtonIcon.globe,
-              label: globe ? 'Show a flat map' : 'Show a globe',
+              icon: MapButtonIcon.globe,
+              active: globe,
+              label: 'Globe',
               onPressed: onPressed,
             ),
           if (onTerrainPressed case final VoidCallback onPressed)
             MapButton(
               backgroundColor: backgroundColor,
               iconColor: iconColor,
-              icon: terrain ? MapButtonIcon.terrain : MapButtonIcon.terrainOff,
-              label: terrain ? 'Flatten the terrain' : 'Show the terrain',
+              icon: MapButtonIcon.terrain,
+              active:
+                  terrain ?? StyleController.maybeOf(context)?.terrain != null,
+              label: 'Terrain',
               onPressed: onPressed,
             ),
           if (onFullscreenPressed case final VoidCallback onPressed)
             MapButton(
               backgroundColor: backgroundColor,
               iconColor: iconColor,
+              // The icon shows what a press does, as in most apps.
               icon: fullscreen
                   ? MapButtonIcon.fullscreenExit
                   : MapButtonIcon.fullscreen,
-              label: fullscreen ? 'Leave fullscreen' : 'Fullscreen',
+              active: fullscreen,
+              label: 'Fullscreen',
               onPressed: onPressed,
             ),
         ],

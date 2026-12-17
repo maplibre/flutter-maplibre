@@ -54,30 +54,14 @@ class WidgetLayer extends StatelessWidget {
     CameraPosition camera,
     Rect? view,
   ) {
-    // Each marker's location, and steps east and north of it, which show
-    // how the map draws the ground there: its bearing, pitch and roll, and
-    // the curve of a globe. At a pole, where east has no length, the steps
-    // start a little off it.
-    final step = _stepPixels * 360 / (512 * pow(2, camera.zoom));
-    final points = <Geographic>[
-      for (final marker in markers) ...[
-        marker.point,
-        ..._steps(marker.point, step),
-      ],
-    ];
-    final offsets = controller.toScreenLocations(points);
+    final grounds = _groundsAt(controller, camera, [
+      for (final marker in markers) marker.point,
+    ]);
 
     final children = <Widget>[];
     for (final (i, m) in markers.indexed) {
-      final offset = offsets[i * 4];
-      final base = offsets[i * 4 + 1];
-      final lat = _stepLatitude(m.point.lat);
-      final matrix = _markerMatrix(
-        (offsets[i * 4 + 2] - base) * _eastStep(m.point.lon, step).sign,
-        (offsets[i * 4 + 3] - base) * _northStep(lat, step).sign,
-        flat: m.flat,
-        rotate: m.rotate,
-      );
+      final (offset, east, north) = grounds[i];
+      final matrix = _markerMatrix(east, north, flat: m.flat, rotate: m.rotate);
       // A marker on the far side of a globe, or behind the camera, hides.
       if (matrix == null) continue;
       if (view != null && !view.overlaps(_markerBounds(m, offset, matrix))) {
@@ -149,12 +133,38 @@ double _northStep(double lat, double east) {
   return lat + step > 89 ? -step : step;
 }
 
-/// Whether the ground faces the camera where [east] and [north] are the
-/// screen offsets of equally long steps east and north. The far side of a
-/// globe shows mirrored: its east is left of north. So does the ground
-/// behind the camera, which a perspective turns over.
-bool _facesCamera(Offset east, Offset north) =>
-    east.dx * north.dy - east.dy * north.dx < 0;
+/// Where each of [points] shows on the screen, with the screen offsets of
+/// equally long steps east and north of it, which show how the map draws
+/// the ground there: its bearing, pitch and roll, and the curve of a globe.
+/// At a pole, where east has no length, the steps start a little off it.
+/// All points take one call of [MapController.toScreenLocations].
+List<(Offset location, Offset east, Offset north)> _groundsAt(
+  MapController controller,
+  CameraPosition camera,
+  List<Geographic> points,
+) {
+  final step = _stepPixels * 360 / (512 * pow(2, camera.zoom));
+  final offsets = controller.toScreenLocations([
+    for (final point in points) ...[point, ..._steps(point, step)],
+  ]);
+  return [
+    for (final (i, point) in points.indexed)
+      (
+        offsets[i * 4],
+        (offsets[i * 4 + 2] - offsets[i * 4 + 1]) *
+            _eastStep(point.lon, step).sign,
+        (offsets[i * 4 + 3] - offsets[i * 4 + 1]) *
+            _northStep(_stepLatitude(point.lat), step).sign,
+      ),
+  ];
+}
+
+/// The determinant of the ground's matrix of the steps [east] and [north],
+/// negative where the ground faces the camera. The far side of a globe
+/// shows mirrored: its east is left of north. So does the ground behind the
+/// camera, which a perspective turns over.
+double _determinant(Offset east, Offset north) =>
+    east.dx * north.dy - east.dy * north.dx;
 
 /// Where [point] shows on the map, or null if it lies on the far side of a
 /// globe or behind the camera.
@@ -163,13 +173,10 @@ Offset? visibleScreenLocation(
   CameraPosition camera,
   Geographic point,
 ) {
-  final step = _stepPixels * 360 / (512 * pow(2, camera.zoom));
-  final offsets = controller.toScreenLocations([point, ..._steps(point, step)]);
-  final base = offsets[1];
-  final east = (offsets[2] - base) * _eastStep(point.lon, step).sign;
-  final north =
-      (offsets[3] - base) * _northStep(_stepLatitude(point.lat), step).sign;
-  return _facesCamera(east, north) ? offsets[0] : null;
+  final (location, east, north) = _groundsAt(controller, camera, [
+    point,
+  ]).single;
+  return _determinant(east, north) < 0 ? location : null;
 }
 
 /// The transform of a marker at a location where [east] and [north] are the
@@ -184,8 +191,8 @@ Matrix4? _markerMatrix(
   required bool flat,
   required bool rotate,
 }) {
-  if (!_facesCamera(east, north)) return null;
-  final det = east.dx * north.dy - east.dy * north.dx;
+  final det = _determinant(east, north);
+  if (!(det < 0)) return null;
   if (!flat) {
     if (!rotate) return Matrix4.identity();
     return Matrix4.rotationZ(atan2(north.dx, -north.dy));

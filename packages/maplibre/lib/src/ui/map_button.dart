@@ -15,6 +15,7 @@ class MapButton extends StatelessWidget {
     this.iconSize = 24,
     this.backgroundColor = defaultBackgroundColor,
     this.iconColor = defaultIconColor,
+    this.active = false,
     super.key,
   });
 
@@ -39,6 +40,10 @@ class MapButton extends StatelessWidget {
   /// The color of the icon.
   final Color iconColor;
 
+  /// Whether the button shows a state that is on, such as a globe: it then
+  /// swaps its background and icon colors.
+  final bool active;
+
   /// The default background color of the map controls.
   static const defaultBackgroundColor = Color(0xFFFFFFFF);
 
@@ -47,15 +52,18 @@ class MapButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final background = active ? iconColor : backgroundColor;
+    final foreground = active ? backgroundColor : iconColor;
     return MapTapTarget(
       label: label,
       onPressed: onPressed,
+      toggled: active,
       child: Container(
         width: size,
         height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: backgroundColor,
+          color: background,
           shape: BoxShape.circle,
           boxShadow: const [
             BoxShadow(
@@ -69,8 +77,8 @@ class MapButton extends StatelessWidget {
           size: Size.square(iconSize),
           painter: MapButtonIconPainter(
             icon,
-            color: iconColor,
-            backgroundColor: backgroundColor,
+            color: foreground,
+            backgroundColor: background,
           ),
         ),
       ),
@@ -86,8 +94,12 @@ class MapTapTarget extends StatelessWidget {
     required this.label,
     required this.onPressed,
     required this.child,
+    this.toggled,
     super.key,
   });
+
+  /// Whether a toggle button is on, or null for a plain button.
+  final bool? toggled;
 
   /// The semantic label of the button.
   final String label;
@@ -102,6 +114,7 @@ class MapTapTarget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
+      toggled: toggled,
       label: label,
       onTap: onPressed,
       excludeSemantics: true,
@@ -154,13 +167,7 @@ enum MapButtonIcon {
   /// A globe with a meridian and the equator.
   globe,
 
-  /// A flat map, folded in three.
-  flatMap,
-
-  /// An outlined mountain: the terrain is flat.
-  terrainOff,
-
-  /// A filled mountain: the terrain shows its heights.
+  /// Mountains.
   terrain,
 }
 
@@ -266,30 +273,7 @@ class MapButtonIconPainter extends CustomPainter {
             stroke,
           )
           ..drawLine(c.translate(-s * .42, 0), c.translate(s * .42, 0), stroke);
-      case MapButtonIcon.flatMap:
-        final fold = Path()
-          ..moveTo(c.dx - s * .42, c.dy - s * .3)
-          ..lineTo(c.dx - s * .14, c.dy - s * .4)
-          ..lineTo(c.dx + s * .14, c.dy - s * .3)
-          ..lineTo(c.dx + s * .42, c.dy - s * .4)
-          ..lineTo(c.dx + s * .42, c.dy + s * .3)
-          ..lineTo(c.dx + s * .14, c.dy + s * .4)
-          ..lineTo(c.dx - s * .14, c.dy + s * .3)
-          ..lineTo(c.dx - s * .42, c.dy + s * .4)
-          ..close();
-        canvas
-          ..drawPath(fold, stroke..strokeJoin = StrokeJoin.round)
-          ..drawLine(
-            c.translate(-s * .14, -s * .4),
-            c.translate(-s * .14, s * .3),
-            stroke,
-          )
-          ..drawLine(
-            c.translate(s * .14, -s * .3),
-            c.translate(s * .14, s * .4),
-            stroke,
-          );
-      case MapButtonIcon.terrain || MapButtonIcon.terrainOff:
+      case MapButtonIcon.terrain:
         final mountains = Path()
           ..moveTo(c.dx - s * .45, c.dy + s * .3)
           ..lineTo(c.dx - s * .12, c.dy - s * .3)
@@ -297,12 +281,7 @@ class MapButtonIconPainter extends CustomPainter {
           ..lineTo(c.dx + s * .2, c.dy - s * .12)
           ..lineTo(c.dx + s * .45, c.dy + s * .3)
           ..close();
-        canvas.drawPath(
-          mountains,
-          icon == MapButtonIcon.terrain
-              ? fill
-              : (stroke..strokeJoin = StrokeJoin.round),
-        );
+        canvas.drawPath(mountains, fill);
     }
   }
 
