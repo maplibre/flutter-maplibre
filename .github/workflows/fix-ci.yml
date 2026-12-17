@@ -3,6 +3,10 @@ name: Fix CI
 on:
   workflow_dispatch:
 
+# The job pushes its fixes to the branch.
+permissions:
+  contents: write
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true

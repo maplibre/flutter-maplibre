@@ -20,6 +20,7 @@ final mln.RuntimeEventFlag _baseEventMask =
     mln.RuntimeEventFlag.mapCameraWillChange |
     mln.RuntimeEventFlag.mapCameraIsChanging |
     mln.RuntimeEventFlag.mapCameraDidChange |
+    mln.RuntimeEventFlag.mapCameraMotionChanged |
     mln.RuntimeEventFlag.mapStyleLoaded |
     mln.RuntimeEventFlag.mapIdle |
     mln.RuntimeEventFlag.mapSourceChanged |

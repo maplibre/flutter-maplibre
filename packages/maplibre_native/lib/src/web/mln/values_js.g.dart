@@ -3227,6 +3227,8 @@ JSObject encodeRuntimeEventCameraChange(RuntimeEventCameraChange v) => _object({
   'mode': v.mode.rawValue.toJS,
   'source': v.source.rawValue.toJS,
   'parts': v.parts.rawValue.toJS,
+  'gestureInProgress': v.gestureInProgress.toJS,
+  'transitionInProgress': v.transitionInProgress.toJS,
 });
 
 RuntimeEventCameraChange decodeRuntimeEventCameraChange(JSAny? a) {
@@ -3241,6 +3243,29 @@ RuntimeEventCameraChange decodeRuntimeEventCameraChange(JSAny? a) {
     parts: o.has('parts')
         ? CameraChangePartFlag.fromRawValue(_int(o['parts']))
         : CameraChangePartFlag.none,
+    gestureInProgress: o.has('gestureInProgress')
+        ? (o['gestureInProgress'] as JSBoolean).toDart
+        : false,
+    transitionInProgress: o.has('transitionInProgress')
+        ? (o['transitionInProgress'] as JSBoolean).toDart
+        : false,
+  );
+}
+
+JSObject encodeRuntimeEventCameraMotion(RuntimeEventCameraMotion v) => _object({
+  'gestureInProgress': v.gestureInProgress.toJS,
+  'transitionInProgress': v.transitionInProgress.toJS,
+});
+
+RuntimeEventCameraMotion decodeRuntimeEventCameraMotion(JSAny? a) {
+  final o = a! as JSObject;
+  return RuntimeEventCameraMotion(
+    gestureInProgress: o.has('gestureInProgress')
+        ? (o['gestureInProgress'] as JSBoolean).toDart
+        : false,
+    transitionInProgress: o.has('transitionInProgress')
+        ? (o['transitionInProgress'] as JSBoolean).toDart
+        : false,
   );
 }
 
@@ -3995,6 +4020,7 @@ VulkanContextDescriptor decodeVulkanContextDescriptor(JSAny? a) {
 JSObject encodeVulkanDeviceDescriptor(VulkanDeviceDescriptor v) => _object({
   'context': encodeVulkanContextDescriptor(v.context),
   'enabledExtensions': [for (final e in v.enabledExtensions) e.toJS].toJS,
+  'enabledFeatures': v.enabledFeatures.address.toJS,
 });
 
 VulkanDeviceDescriptor decodeVulkanDeviceDescriptor(JSAny? a) {
@@ -4007,6 +4033,9 @@ VulkanDeviceDescriptor decodeVulkanDeviceDescriptor(JSAny? a) {
               (e as JSString).toDart,
           ]
         : const [],
+    enabledFeatures: o.has('enabledFeatures')
+        ? NativePointer(_int(o['enabledFeatures']))
+        : NativePointer.nullPointer,
   );
 }
 
@@ -4951,6 +4980,10 @@ JSObject encodeRuntimeEventPayload(RuntimeEventPayload v) => switch (v) {
     'cameraNotch',
     encodeRuntimeEventCameraNotch(value),
   ),
+  RuntimeEventPayloadCameraMotion(:final value) => _union(
+    'cameraMotion',
+    encodeRuntimeEventCameraMotion(value),
+  ),
   RuntimeEventPayloadNone() => _union('none', null),
   RuntimeEventPayloadUnknown() => _union('unknown', null),
 };
@@ -4987,6 +5020,9 @@ RuntimeEventPayload decodeRuntimeEventPayload(JSAny? a) {
     'sprite' => RuntimeEventPayloadSprite(decodeRuntimeEventSprite(o['value'])),
     'cameraNotch' => RuntimeEventPayloadCameraNotch(
       decodeRuntimeEventCameraNotch(o['value']),
+    ),
+    'cameraMotion' => RuntimeEventPayloadCameraMotion(
+      decodeRuntimeEventCameraMotion(o['value']),
     ),
     'none' => const RuntimeEventPayloadNone(),
     'unknown' => RuntimeEventPayloadUnknown(0, Uint8List(0)),
