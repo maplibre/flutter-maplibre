@@ -460,7 +460,7 @@ void main() {
       final read = sources['i']! as ImageSourceBytes;
       expect(read.bytes, bytes);
       expect(read.coordinates, quad);
-      expect(backend.calls.last, 'setImage i');
+      expect(backend.calls.last, 'setImageSourceImage i');
 
       await sources.updateImageUrl('i', 'https://j');
       expect((sources['i']! as ImageSourceUrl).url, 'https://j');

@@ -37,7 +37,12 @@ sealed class GeoJsonSource extends Source {
       final filter => decodeExpression(filter, decodeBool),
     };
     final generateId = json['generateId'] as bool? ?? false;
-    final promoteId = json['promoteId'] as String?;
+    // The spec's object form names a property per source layer, which a
+    // GeoJSON source doesn't have, so only the string form is read.
+    final promoteId = switch (json['promoteId']) {
+      final String id => id,
+      _ => null,
+    };
     return switch (json['data']) {
       final String url => GeoJsonSourceUrl(
         id: id,

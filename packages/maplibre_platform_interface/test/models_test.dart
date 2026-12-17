@@ -1129,6 +1129,15 @@ void main() {
       );
     });
 
+    test('reads no promoteId of the object form', () {
+      final read = Source.fromJson('g', {
+        'type': 'geojson',
+        'data': 'https://g',
+        'promoteId': {'layer': 'name'},
+      }) as GeoJsonSource;
+      expect(read.promoteId, isNull);
+    });
+
     test('reads back the filter and the ids, but not the tiling', () {
       final source = GeoJsonSource.url(
         id: 'g',

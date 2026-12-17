@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -19,11 +20,26 @@ void main() {
 
 const _point = Geographic(lon: 0, lat: 0);
 
-/// A PNG image of 4 by 4 pixels of [color].
-Future<Uint8List> _solidPng(Color color) async {
+/// A URL of the PNG [bytes]: a data URL on web, elsewhere one of a local
+/// server, as the other platforms load no data URLs.
+Future<String> _imageUrl(WidgetTester tester, Uint8List bytes) async {
+  if (kIsWeb) return Uri.dataFromBytes(bytes, mimeType: 'image/png').toString();
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  addTearDown(() => server.close(force: true));
+  server.listen((request) async {
+    request.response
+      ..headers.contentType = ContentType('image', 'png')
+      ..add(bytes);
+    await request.response.close();
+  });
+  return 'http://127.0.0.1:${server.port}/image.png';
+}
+
+/// A square PNG image of [size] pixels of [color].
+Future<Uint8List> _solidPng(Color color, [int size = 4]) async {
   final recorder = ui.PictureRecorder();
   ui.Canvas(recorder).drawColor(color, ui.BlendMode.src);
-  final image = await recorder.endRecording().toImage(4, 4);
+  final image = await recorder.endRecording().toImage(size, size);
   final png = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
   return png!.buffer.asUint8List();
@@ -1136,6 +1152,71 @@ void runTests() {
         MemoryImage(await _solidPng(const Color(0xff00ff00))),
       );
       await map.waitForColorAtCenter('green', 1);
+    });
+
+    testWidgets('replaces the image with a URL, and a newer image wins', (
+      tester,
+    ) async {
+      final map = await pumpMap(tester, options: offlineOptions(zoom: 8));
+      const quad = LngLatQuad(
+        bottomLeft: Geographic(lon: -1, lat: -1),
+        bottomRight: Geographic(lon: 1, lat: -1),
+        topLeft: Geographic(lon: -1, lat: 1),
+        topRight: Geographic(lon: 1, lat: 1),
+      );
+      await map.style.sources.add(
+        ImageSource.bytes(
+          id: 'image',
+          bytes: await _solidPng(const Color(0xffff0000)),
+          coordinates: quad,
+        ),
+      );
+      await map.style.layers.add(
+        RasterStyleLayer(
+          id: 'image',
+          sourceId: 'image',
+          fadeDuration: const .literal(0),
+        ),
+      );
+      await map.waitForColorAtCenter('red', 0);
+
+      // A large image still decoding loses to the URL that follows it.
+      final green = await _imageUrl(
+        tester,
+        await _solidPng(const Color(0xff00ff00)),
+      );
+      final slow = map.style.sources.updateImageBytes(
+        'image',
+        await _solidPng(const Color(0xff0000ff), 1024),
+      );
+      final fast = map.style.sources.updateImageUrl('image', green);
+      await Future.wait([slow, fast]);
+      expect((map.style.sources['image']! as ImageSourceUrl).url, green);
+      await map.waitForColorAtCenter('green', 1);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await map.waitForColorAtCenter('green', 1);
+    });
+
+    testWidgets('numbers the features of a GeoJSON source', (tester) async {
+      final map = await pumpMap(tester, options: offlineOptions(zoom: 8));
+      await map.style.sources.add(
+        GeoJsonSource.data(
+          id: 'points',
+          data: featureCollection([
+            const Feature(geometry: Point(_point), properties: {'name': 'a'}),
+            const Feature(geometry: Point(_point), properties: {'name': 'b'}),
+          ]),
+          generateId: true,
+        ),
+      );
+      await map.style.layers.add(
+        CircleStyleLayer(id: 'points', sourceId: 'points'),
+      );
+      await map.waitForFeatures(map.center, (found) => found.isNotEmpty);
+      final features = await map.controller.querySourceFeatures('points');
+      expect({for (final feature in features) feature.id}, {0, 1});
     });
 
     testWidgets('takes the filter and the ids of a GeoJSON source', (

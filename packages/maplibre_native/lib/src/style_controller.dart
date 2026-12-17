@@ -113,10 +113,19 @@ class StyleControllerNative extends StyleController
     }
     await _map.addStyleSourceJson(source.id, json);
     if (source case GeoJsonSource(synchronousTiling: true)) {
-      await _map.setStyleSourceOptions(
-        source.id,
-        const mln.StyleSourceOptions(synchronousTiling: true),
-      );
+      try {
+        await _map.setStyleSourceOptions(
+          source.id,
+          const mln.StyleSourceOptions(synchronousTiling: true),
+        );
+      } catch (_) {
+        // The collection takes the source out again, so the map must too.
+        _send(
+          _map.removeStyleSource(source.id),
+          'Removing the GeoJSON source "${source.id}"',
+        );
+        rethrow;
+      }
     }
     // Sources with inline tiles know their attribution now; a TileJSON source
     // reports it with a source change once its TileJSON loads.
@@ -146,7 +155,7 @@ class StyleControllerNative extends StyleController
   }
 
   @override
-  Future<void> setImage(ImageSource source) async {
+  Future<void> setImageSourceImage(ImageSource source) async {
     if (source case ImageSourceUrl(:final url)) {
       await _map.updateImageSource(source.id, mln.ImageSourceOptions(url: url));
       return;

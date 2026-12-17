@@ -200,6 +200,10 @@ final class StyleSources extends Iterable<Source> implements Listenable {
   }
 
   /// Replaces the image of the image source [id] with the image at [url].
+  ///
+  /// Completes once the map takes the URL, before it loads the image, so a
+  /// URL that fails to load doesn't throw: the map keeps the image it had,
+  /// and the source here keeps [url].
   Future<void> updateImageUrl(String id, String url) => _updateImage(
     id,
     (coordinates) => ImageSourceUrl(id: id, url: url, coordinates: coordinates),
@@ -227,7 +231,8 @@ final class StyleSources extends Iterable<Source> implements Listenable {
       );
 
   /// Replaces the image source [id] with the one that [create] makes at its
-  /// coordinates. The source keeps its image if the new one fails.
+  /// coordinates. The source keeps its image if the new one fails to
+  /// decode; a URL fails later, on the map.
   Future<void> _updateImage(
     String id,
     ImageSource Function(LngLatQuad coordinates) create,
@@ -237,7 +242,7 @@ final class StyleSources extends Iterable<Source> implements Listenable {
     final source = create(old.coordinates);
     _sources[id] = source;
     try {
-      await _backend.setImage(source);
+      await _backend.setImageSourceImage(source);
     } catch (_) {
       if (identical(_sources[id], source)) _sources[id] = old;
       rethrow;
