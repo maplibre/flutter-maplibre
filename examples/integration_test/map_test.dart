@@ -231,13 +231,15 @@ void runTests() {
     });
 
     testWidgets('keeps rendering after a low-memory warning', (tester) async {
-      final messages = <MapLogMessage>[];
-      MapLibreLog.onMessage = messages.add;
-      addTearDown(() => MapLibreLog.onMessage = null);
       // A disposed map must ignore the warning too.
       await pumpMap(tester);
       await tester.pumpWidget(const SizedBox());
       final map = await pumpMap(tester);
+      // Only what the warning causes: tearing down a map's GL surface on
+      // Android logs errors of its own.
+      final messages = <MapLogMessage>[];
+      MapLibreLog.onMessage = messages.add;
+      addTearDown(() => MapLibreLog.onMessage = null);
       tester.binding.handleMemoryPressure();
       await map.setOptions(
         const MapOptions(
