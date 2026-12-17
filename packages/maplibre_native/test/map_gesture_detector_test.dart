@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,6 +62,7 @@ void main() {
     FutureOr<void> Function(MapEventDragStart event)? onDragStart,
     bool drags = false,
     Widget Function(Widget map)? around,
+    Widget child = const SizedBox.expand(),
   }) {
     final map = MapGestureDetector(
       target: target,
@@ -76,7 +78,7 @@ void main() {
         onDrag: drags || onDragStart != null ? events.add : null,
         onDragEnd: drags || onDragStart != null ? events.add : null,
       ),
-      child: const SizedBox.expand(),
+      child: child,
     );
     return tester.pumpWidget(
       Directionality(
@@ -216,6 +218,29 @@ void main() {
     expect(off.tapDrag.enabled, isFalse);
     expect(off.twoFingerTap.enabled, isFalse);
     expect(off.boxZoom.enabled, isFalse);
+
+    final metrics = mln
+        .gestureResolveOptions(
+          options: const MapGestures(
+            pinch: PinchGesture(zoomThreshold: 0.5),
+            twoFingerDrag: TwoFingerDragGesture(slop: 6),
+            metrics: GestureMetrics(
+              touchSlop: 12,
+              mouseSlop: 5,
+              doubleTapSlop: 30,
+              doubleTapInterval: Duration(milliseconds: 250),
+              longPressDuration: Duration(milliseconds: 800),
+            ),
+          ).toMln(const MapMovements()),
+        )
+        .metrics;
+    expect(metrics.touchSlop, 12);
+    expect(metrics.pointerSlop, 5);
+    expect(metrics.doubleTapSlop, 30);
+    expect(metrics.doubleTapIntervalMs, 250);
+    expect(metrics.longPressMs, 800);
+    expect(metrics.pinchZoomThreshold, 0.5);
+    expect(metrics.pinchPitchSlop, 6);
   });
 
   test('the standard gestures are the defaults of the recognizer', () {
@@ -529,6 +554,200 @@ void main() {
       }
     });
   }
+
+  group('cursor', () {
+    MouseCursor cursor() =>
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1)!;
+
+    Future<TestGesture> hover(WidgetTester tester) async {
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: _center);
+      addTearDown(mouse.removePointer);
+      await tester.pump();
+      return mouse;
+    }
+
+    testWidgets('a map that pans shows grab, and grabbing while pressed', (
+      tester,
+    ) async {
+      await pumpMap(tester);
+      final mouse = await hover(tester);
+      expect(cursor(), SystemMouseCursors.grab);
+      await mouse.down(_center);
+      await tester.pump();
+      expect(cursor(), SystemMouseCursors.grabbing);
+      await mouse.up();
+      await tester.pump();
+      expect(cursor(), SystemMouseCursors.grab);
+    });
+
+    testWidgets('a map that cannot pan keeps the default cursor', (
+      tester,
+    ) async {
+      await pumpMap(tester, movements: const MapMovements(pan: false));
+      final mouse = await hover(tester);
+      expect(cursor(), SystemMouseCursors.basic);
+      await mouse.down(_center);
+      await tester.pump();
+      expect(cursor(), SystemMouseCursors.basic);
+      await mouse.up();
+    });
+
+    testWidgets('a feature drag shows grabbing on a map that cannot pan', (
+      tester,
+    ) async {
+      target.respond = (input) => mln.GestureResult(
+        events: [
+          if (input is mln.GestureInputPointerMove)
+            mln.GestureEvent.dragPending(
+              mln.GestureDragPending(
+                id: input.value.id,
+                origin: _center.toMln(),
+              ),
+            ),
+        ],
+      );
+      await pumpMap(
+        tester,
+        movements: const MapMovements(pan: false),
+        onDragStart: (event) => event.preventDefault(),
+      );
+      final mouse = await hover(tester);
+      await mouse.down(_center);
+      await mouse.moveBy(const Offset(10, 0));
+      await tester.pump();
+      expect(cursor(), SystemMouseCursors.grabbing);
+      await mouse.up();
+      await tester.pump();
+      expect(cursor(), SystemMouseCursors.basic);
+    });
+
+    testWidgets('the cursor of a widget on the map wins', (tester) async {
+      await pumpMap(
+        tester,
+        child: const MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: SizedBox.expand(),
+        ),
+      );
+      await hover(tester);
+      expect(cursor(), SystemMouseCursors.click);
+    });
+  });
+
+  group('cooperative', () {
+    const cooperative = MapGestures(cooperative: CooperativeGesture());
+
+    Widget inList(Widget map) => ListView(
+      children: [
+        SizedBox(height: 600, child: map),
+        const SizedBox(height: 600),
+      ],
+    );
+
+    double scrolled(WidgetTester tester) =>
+        tester.state<ScrollableState>(find.byType(Scrollable)).position.pixels;
+
+    testWidgets('a lone touch does not pan, a second one pinches', (
+      tester,
+    ) async {
+      await pumpMap(tester, gestures: cooperative);
+      final first = await tester.startGesture(_center);
+      expect(lastDown().dragAction, mln.GestureDragAction.none);
+      expect(
+        lastDown().flags & mln.GesturePointerFlag.allowPinch,
+        mln.GesturePointerFlag.allowPinch,
+      );
+      final second = await tester.startGesture(_center + const Offset(50, 0));
+      expect(lastDown().dragAction, mln.GestureDragAction.pan);
+      await first.up();
+      await second.up();
+      // A mouse drags as always.
+      final mouse = await tester.startGesture(
+        _center,
+        kind: PointerDeviceKind.mouse,
+      );
+      expect(lastDown().dragAction, mln.GestureDragAction.pan);
+      await mouse.up();
+    });
+
+    testWidgets('a one-finger drag scrolls the page and shows the hint', (
+      tester,
+    ) async {
+      await pumpMap(tester, gestures: cooperative, around: inList);
+      await tester.timedDragFrom(
+        _center,
+        const Offset(0, -200),
+        const Duration(milliseconds: 300),
+      );
+      await tester.pump();
+      expect(scrolled(tester), greaterThan(0));
+      expect(find.text('Use two fingers to move the map'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.text('Use two fingers to move the map'), findsNothing);
+    });
+
+    testWidgets('a second finger hides the hint', (tester) async {
+      await pumpMap(tester, gestures: cooperative);
+      final first = await tester.startGesture(_center);
+      await first.moveBy(const Offset(0, -20));
+      await tester.pump();
+      expect(find.text('Use two fingers to move the map'), findsOneWidget);
+      final second = await tester.startGesture(_center + const Offset(50, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Use two fingers to move the map'), findsNothing);
+      await first.up();
+      await second.up();
+    });
+
+    testWidgets('a plain wheel scrolls the page, Ctrl + wheel zooms', (
+      tester,
+    ) async {
+      await pumpMap(tester, gestures: cooperative, around: inList);
+      await tester.sendEventToBinding(
+        const PointerScrollEvent(position: _center, scrollDelta: Offset(0, 90)),
+      );
+      await tester.pump();
+      expect(target.of<mln.GestureInputDelta>(), isEmpty);
+      expect(scrolled(tester), 90);
+      expect(find.text('Use Ctrl + scroll to zoom the map'), findsOneWidget);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendEventToBinding(
+        const PointerScrollEvent(
+          position: Offset(400, 200),
+          scrollDelta: Offset(0, -90),
+        ),
+      );
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+      expect(target.of<mln.GestureInputDelta>(), hasLength(1));
+      expect(scrolled(tester), 90);
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+    });
+
+    testWidgets('the hint takes its text and builder', (tester) async {
+      await pumpMap(
+        tester,
+        gestures: MapGestures(
+          cooperative: CooperativeGesture(
+            scrollWheelHint: 'Zoom with Ctrl',
+            hintBuilder: (context, hint, text) => Text('$hint: $text'),
+          ),
+        ),
+      );
+      await tester.sendEventToBinding(
+        const PointerScrollEvent(position: _center, scrollDelta: Offset(0, 90)),
+      );
+      await tester.pump();
+      expect(
+        find.text('${CooperativeHint.scrollWheel}: Zoom with Ctrl'),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+    });
+  });
 
   test('wheel pixels scale by the pixel ratio on the web but on macOS', () {
     expect(

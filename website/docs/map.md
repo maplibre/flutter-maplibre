@@ -283,7 +283,30 @@ gave it the focus.
 A pinch rotates the map only once its fingers travel more than
 `PinchGesture.rotateThreshold` logical pixels along their circle, 25 by
 default, so that zooming and panning with two fingers doesn't turn the map
-by accident. Set it to 0 to rotate right away.
+by accident. Set it to 0 to rotate right away. Likewise it zooms only once
+the fingers spread or close by `PinchGesture.zoomThreshold` zoom levels.
+
+`MapGestures.metrics` takes the `GestureMetrics` that tell gestures apart:
+how far a finger (`touchSlop`) or a mouse (`mouseSlop`, the click
+tolerance) may move before a press is a drag, how far apart and how quickly
+two taps are a double tap (`doubleTapSlop`, `doubleTapInterval`), and how
+long a press lasts before it is a long click (`longPressDuration`).
+
+```dart
+MapOptions(
+  gestures: MapGestures(
+    // A click may wander 10 pixels, and a long click takes a second.
+    metrics: GestureMetrics(
+      mouseSlop: 10,
+      longPressDuration: Duration(seconds: 1),
+    ),
+  ),
+)
+```
+
+A mouse over a map that a drag pans shows the grab cursor, and the grabbing
+cursor while its button is down or it drags a feature of an annotation
+layer. Widgets in `MapLibreMap.children` keep their own cursors.
 
 After a drag, pinch or turn is released, the camera glides on along each
 axis by the `MapOptions.momentum`: friction slows it down like a puck on
@@ -344,6 +367,27 @@ A map inside a scroll view takes every drag that starts on it while it can
 pan; the scroll view only gets the drags that the map can't do, such as all
 of them with `MapMovements(pan: false)`. A scroll wheel over the map zooms
 the map and doesn't scroll the view.
+
+To keep a map from trapping the scrolling of a page, such as a store
+locator in an article, turn on `MapGestures.cooperative`: a one-finger drag
+and a plain scroll wheel turn scroll the page, two fingers move the map,
+and the wheel zooms it while Ctrl or Cmd is held. Mouse drags, taps and the
+keyboard work as before. While the map lets a gesture pass, it shows a hint
+over itself that fades out. `CooperativeGesture` takes the hint's texts,
+English by default, or a `hintBuilder` for a hint of your own. A drag that
+`onDragStart` prevents, such as the drag of a draggable annotation, stays
+with the map.
+
+```dart
+MapOptions(
+  gestures: MapGestures(
+    cooperative: CooperativeGesture(
+      touchHint: 'Zwei Finger bewegen die Karte',
+      scrollWheelHint: 'Strg + Scrollen zoomt die Karte',
+    ),
+  ),
+)
+```
 
 ```dart
 MapOptions(

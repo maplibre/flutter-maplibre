@@ -802,8 +802,8 @@ extension GestureAnchorExt on GestureAnchor {
 /// Extension methods for [MapGestures].
 extension MapGesturesExt on MapGestures {
   /// The options of the map's gesture recognizer for these gestures and
-  /// [movements]. The slops and the eases of discrete steps keep the
-  /// recognizer's defaults, and the glide after a release is a map option,
+  /// [movements]. The eases of discrete steps keep the recognizer's
+  /// defaults, and the glide after a release is a map option,
   /// [MapOptions.momentum]. The recognizer reports double taps without
   /// zooming: the map zooms itself, after asking `onDoubleClick`, and only
   /// for double taps of the primary button. The scroll wheel and the
@@ -857,7 +857,16 @@ extension MapGesturesExt on MapGestures {
               : boxZoom.duration.inMicroseconds / 1000,
         ),
       ),
-      metrics: mln.GestureMetrics(pinchRotateThreshold: pinch?.rotateThreshold),
+      metrics: mln.GestureMetrics(
+        touchSlop: metrics.touchSlop,
+        pointerSlop: metrics.mouseSlop,
+        doubleTapSlop: metrics.doubleTapSlop,
+        doubleTapIntervalMs: metrics.doubleTapInterval.inMicroseconds / 1000,
+        longPressMs: metrics.longPressDuration.inMicroseconds / 1000,
+        pinchZoomThreshold: pinch?.zoomThreshold,
+        pinchRotateThreshold: pinch?.rotateThreshold,
+        pinchPitchSlop: twoFingerDrag?.slop,
+      ),
     );
   }
 }

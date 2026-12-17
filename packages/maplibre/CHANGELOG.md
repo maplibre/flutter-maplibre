@@ -51,6 +51,16 @@
 
 ### Features
 
+- `MapGestures.cooperative` (`CooperativeGesture`) leaves one-finger drags
+  and plain scroll wheel turns to the page around the map, with a hint
+  over the map ([#653](https://github.com/maplibre/flutter-maplibre/issues/653)).
+- `MapGestures.metrics` (`GestureMetrics`), `PinchGesture.zoomThreshold`
+  and `TwoFingerDragGesture.slop` tune the slops, the double tap and long
+  press timing and the pinch thresholds
+  ([#653](https://github.com/maplibre/flutter-maplibre/issues/653)).
+- A mouse over a map shows the grab cursor, and grabbing while it drags
+  ([#601](https://github.com/maplibre/flutter-maplibre/issues/601)).
+
 - `Expression.evaluate` computes an expression for a zoom level, a feature
   and its state without a map, such as for a legend
   ([#666](https://github.com/maplibre/flutter-maplibre/issues/666)).
