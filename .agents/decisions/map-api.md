@@ -234,6 +234,18 @@
   only save the cache lookups of. The runtime goes through
   `createRuntime`/`useNetworkSettings` like a map's, so `MapLibreNetwork`
   applies. Failures of the C API become a `MapSnapshotException`, so apps
-  catch no platform type. The readback is an unmodifiable view, which the
+  catch no platform type; so do style JSON that fails to parse and a
+  missing asset, which fail the style as a URL that fails to load does,
+  so one exception type covers a style that can't be used. Resources other
+  than the style that fail (tiles, glyphs, sprites) are left out of the
+  image, as on a map on screen. **A `timeout` (30 s by default) bounds the
+  wait for `requestStillImage`:** a request that never answers would
+  otherwise keep the future, the map and the runtime alive forever, and a
+  `.timeout()` of the app can't release them; releasing the map cancels the
+  still image. The device comes from `mapGpuDevice()` of
+  `map_renderer.dart`, the one the platform's frame targets use, and on web
+  the runtime from `createWebRuntime()`, the one of the renderer. The hook
+  takes the resolved `Locale` (the platform's by default, as there is no
+  `BuildContext`), which `LocaleExt.toMln()` converts as for a map. The readback is an unmodifiable view, which the
   web renderers fail to decode without calling back, so the rows are
   always copied into a buffer of their own first.

@@ -9,8 +9,7 @@ import 'package:maplibre_native_ffi/maplibre_native_ffi.dart';
 /// lives as long as the process, or why there is none.
 final (GpuDeviceHandle?, String?) _gpuDevice = _createGpuDevice();
 
-/// The Vulkan device on Flutter's GPU that every map renders with, for maps
-/// without a Flutter texture such as the ones of `MapSnapshotter`, or null
+/// The Vulkan device on Flutter's GPU that every map renders with, or null
 /// where Flutter's GPU has none, so the C library picks a device.
 GpuDeviceHandle? get desktopGpuDevice => _gpuDevice.$1;
 
@@ -170,7 +169,7 @@ final class _PixelBufferTarget extends FrameTarget {
           OffscreenTarget(logicalSize: logicalSize(extent)),
         ),
         attachOptions(frameWake),
-        device: _gpuDevice.$1,
+        device: desktopGpuDevice,
       );
 
   @override

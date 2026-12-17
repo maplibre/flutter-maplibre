@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show FlutterError;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
@@ -17,26 +18,18 @@ import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 /// The map draws once every resource of the image has loaded
 /// (`requestStillImage`), the image is read back to memory
 /// (`readTexture`), and the map and runtime are released again, also when
-/// the image fails.
+/// the image fails or takes longer than [timeout].
 Future<Uint8List> takeMapSnapshot({
   required Future<mln.RuntimeHandle> Function() createRuntime,
   required MapStyle style,
   required ui.Size size,
   required double pixelRatio,
-  required String textLanguage,
+  required ui.Locale textLanguage,
+  required Duration timeout,
   CameraUpdate? camera,
   mln.GpuDeviceHandle? device,
 }) async {
-  final document = switch (style) {
-    MapStyleJson(:final json) => mln.JsonDocument.text(jsonDecode(json)),
-    MapStyleUrl(:final url) => mln.JsonDocument.url(url),
-    MapStyleFile(:final path) => mln.JsonDocument.url(
-      Uri.file(path).toString(),
-    ),
-    MapStyleAsset(:final asset) => mln.JsonDocument.text(
-      jsonDecode(await rootBundle.loadString(asset)),
-    ),
-  };
+  final document = await _styleDocument(style);
   // The C API sizes maps in whole logical pixels.
   final width = math.max(1, size.width.round());
   final height = math.max(1, size.height.round());
@@ -54,7 +47,7 @@ Future<Uint8List> takeMapSnapshot({
         ),
         mapMode: mln.MapMode.static,
         eventMask: mln.RuntimeEventFlag.none,
-        textLanguage: textLanguage,
+        textLanguage: textLanguage.toMln(),
         // The map renders one image, so tiles that leave the view are
         // never drawn again.
         tileCacheEnabled: false,
@@ -76,7 +69,13 @@ Future<Uint8List> takeMapSnapshot({
     attached = true;
     // A style that fails to load fails the image.
     map.setStyle(document).ignore();
-    await map.requestStillImage();
+    // Releasing the map below cancels a still image that never finishes.
+    await map.requestStillImage().timeout(
+      timeout,
+      onTimeout: () => throw MapSnapshotException(
+        'The image did not finish within $timeout.',
+      ),
+    );
     final image = await map.readTexture();
     return await _encodePng(image);
   } on mln.MaplibreException catch (error, stackTrace) {
@@ -96,6 +95,36 @@ Future<Uint8List> takeMapSnapshot({
     } finally {
       await runtime.release();
     }
+  }
+}
+
+/// The style document of [style]. JSON that fails to parse and an asset
+/// that fails to load fail the image, as a style URL that fails to load
+/// does.
+Future<mln.JsonDocument> _styleDocument(MapStyle style) async {
+  try {
+    return switch (style) {
+      MapStyleJson(:final json) => mln.JsonDocument.text(jsonDecode(json)),
+      MapStyleUrl(:final url) => mln.JsonDocument.url(url),
+      MapStyleFile(:final path) => mln.JsonDocument.url(
+        Uri.file(path).toString(),
+      ),
+      MapStyleAsset(:final asset) => mln.JsonDocument.text(
+        jsonDecode(await rootBundle.loadString(asset)),
+      ),
+    };
+  } on FormatException catch (error, stackTrace) {
+    Error.throwWithStackTrace(
+      MapSnapshotException('The style is not valid JSON: ${error.message}'),
+      stackTrace,
+    );
+    // `rootBundle` reports a missing asset with a FlutterError.
+    // ignore: avoid_catching_errors
+  } on FlutterError catch (error, stackTrace) {
+    Error.throwWithStackTrace(
+      MapSnapshotException('The style failed to load: ${error.message}'),
+      stackTrace,
+    );
   }
 }
 

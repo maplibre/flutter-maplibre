@@ -64,7 +64,8 @@ void main() {
       style: const MapStyle.json(_style),
       size: const ui.Size(64, 48),
       pixelRatio: 2,
-      textLanguage: '',
+      textLanguage: const ui.Locale('und'),
+      timeout: const Duration(seconds: 30),
       camera: const CameraUpdate.position(
         center: Geographic(lon: 0, lat: 0),
         zoom: 3,
@@ -83,7 +84,8 @@ void main() {
       style: const MapStyle.json(_style),
       size: const ui.Size(40, 20),
       pixelRatio: 1.5,
-      textLanguage: '',
+      textLanguage: const ui.Locale('und'),
+      timeout: const Duration(seconds: 30),
       // The prime meridian a quarter of the way from the west edge.
       camera: const CameraUpdate.bounds(
         GeoBox(west: -1, south: -0.1, east: 3, north: 0.1),
@@ -103,9 +105,85 @@ void main() {
         style: const MapStyle.url('http://127.0.0.1:9/style.json'),
         size: const ui.Size(16, 16),
         pixelRatio: 1,
-        textLanguage: '',
+        textLanguage: const ui.Locale('und'),
+        timeout: const Duration(seconds: 30),
       ),
       throwsA(isA<MapSnapshotException>()),
     );
+  });
+
+  /// Takes a small snapshot of [style] that gives up after [timeout].
+  Future<Uint8List> snapshot(
+    MapStyle style, {
+    Duration timeout = const Duration(seconds: 30),
+  }) => takeMapSnapshot(
+    createRuntime: createRuntime,
+    style: style,
+    size: const ui.Size(8, 8),
+    pixelRatio: 1,
+    textLanguage: const ui.Locale('und'),
+    timeout: timeout,
+  );
+
+  test('invalid JSON and a missing asset fail the snapshot', () async {
+    await expectLater(
+      snapshot(const MapStyle.json('not json')),
+      throwsA(isA<MapSnapshotException>()),
+    );
+    await expectLater(
+      snapshot(const MapStyle.asset('assets/missing.json')),
+      throwsA(isA<MapSnapshotException>()),
+    );
+  });
+
+  test('leaves out tiles that fail to load', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(server.close);
+    server.listen(
+      (request) => request.response
+        ..statusCode = HttpStatus.notFound
+        ..close(),
+    );
+    final png = await snapshot(
+      MapStyle.json('''
+{
+  "version": 8,
+  "sources": {
+    "tiles": {
+      "type": "raster",
+      "tiles": ["http://127.0.0.1:${server.port}/{z}/{x}/{y}.png"]
+    }
+  },
+  "layers": [
+    {"id": "background", "type": "background", "paint": {"background-color": "#ff0000"}},
+    {"id": "tiles", "type": "raster", "source": "tiles"}
+  ]
+}
+'''),
+    );
+    final (width, _, pixels) = await decode(png);
+    expect(pixel(pixels, width, 4, 4), 0xff0000ff);
+  });
+
+  test('gives up on a request that never answers after the timeout', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    // Accepts every request and never answers.
+    final pending = <HttpRequest>[];
+    server.listen(pending.add);
+    addTearDown(() async {
+      for (final request in pending) {
+        await request.response.close();
+      }
+      await server.close(force: true);
+    });
+    final stopwatch = Stopwatch()..start();
+    await expectLater(
+      snapshot(
+        MapStyle.url('http://127.0.0.1:${server.port}/style.json'),
+        timeout: const Duration(seconds: 1),
+      ),
+      throwsA(isA<MapSnapshotException>()),
+    );
+    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 10)));
   });
 }

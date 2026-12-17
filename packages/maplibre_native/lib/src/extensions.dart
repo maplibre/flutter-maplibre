@@ -29,6 +29,13 @@ final mln.RuntimeEventFlag _baseEventMask =
     mln.RuntimeEventFlag.mapGlyphsError |
     mln.RuntimeEventFlag.mapSpriteError;
 
+/// Extension methods for [Locale].
+extension LocaleExt on Locale {
+  /// The BCP 47 tag of this locale for the `textLanguage` of a map, or an
+  /// empty string for `und`, which keeps the style's own label forms.
+  String toMln() => languageCode == 'und' ? '' : toLanguageTag();
+}
+
 /// Extension methods for [mln.LogSeverity].
 extension MlnLogSeverityExt on mln.LogSeverity {
   /// The [MapLogSeverity] of this severity.

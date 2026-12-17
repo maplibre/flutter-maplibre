@@ -510,6 +510,15 @@ it, the image shows the camera of the style. Requests follow the
 [network settings](network.md), and the resources go to the cache that every
 map shares.
 
-The call throws a `MapSnapshotException` when the style or a resource of
-the image fails to load. To add sources or layers to the image, put them in
-the style JSON (`MapStyle.json`).
+Labels use the forms of `textLanguage`, by default those of the platform's
+locale: unlike a map, the snapshotter has no `BuildContext` to read the
+app's `Localizations` locale from, so pass it to follow the app.
+
+The image waits for every resource it needs, at most `timeout` (30 seconds
+by default). The call throws a `MapSnapshotException` when the style fails
+to load (also for invalid JSON or a missing asset), when the image fails to
+render, for example when it is larger than the GPU's textures allow (4096
+pixels on some older Android devices), or when it doesn't finish within
+`timeout`. Tiles, glyphs and images that fail to load are left out of the
+image. To add sources or layers to the image, put them in the style JSON
+(`MapStyle.json`).

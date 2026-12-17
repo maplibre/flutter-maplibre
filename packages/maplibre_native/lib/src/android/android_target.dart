@@ -17,9 +17,8 @@ final GpuDeviceHandle _device = GpuDeviceHandle.create(
   options: GpuDeviceOptions(backend: RenderBackend.openGl),
 );
 
-/// The OpenGL ES device that every map renders with, for maps without a
-/// Flutter texture such as the ones of `MapSnapshotter`. Initializes the
-/// C library first.
+/// The OpenGL ES device that every map renders with. Initializes the C
+/// library first.
 GpuDeviceHandle androidGpuDevice() {
   AndroidPlugin.initialize();
   return _device;
@@ -62,7 +61,7 @@ final class _SurfaceTarget extends FrameTarget {
       (window) => map.attachTarget(
         _windowTarget(extent, window),
         attachOptions(frameWake),
-        device: _device,
+        device: androidGpuDevice(),
       ),
     );
   }

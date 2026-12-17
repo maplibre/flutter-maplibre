@@ -241,7 +241,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
         options.textLanguage ??
         Localizations.maybeLocaleOf(context) ??
         WidgetsBinding.instance.platformDispatcher.locale;
-    return locale.languageCode == 'und' ? '' : locale.toLanguageTag();
+    return locale.toMln();
   }
 
   Future<void> _create(

@@ -1,4 +1,4 @@
-import 'dart:ui' show Size;
+import 'dart:ui' show Locale, Size;
 
 import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
@@ -67,14 +67,15 @@ abstract class MapLibrePlatform extends PlatformInterface {
   );
 
   /// Renders [style] at [size] (logical pixels), [pixelRatio] and [camera]
-  /// to a PNG image, with labels in the BCP 47 [textLanguage] (empty for
-  /// the style's own), see [MapSnapshotter.takeSnapshot]. The arguments are
-  /// checked already.
+  /// to a PNG image, with labels in [textLanguage], giving up after
+  /// [timeout], see [MapSnapshotter.takeSnapshot]. The arguments are
+  /// checked and the defaults resolved already.
   Future<Uint8List> takeMapSnapshot({
     required MapStyle style,
     required Size size,
     required double pixelRatio,
-    required String textLanguage,
+    required Locale textLanguage,
+    required Duration timeout,
     CameraUpdate? camera,
   }) => throw UnsupportedError(
     'Map snapshots are not supported on this platform.',
