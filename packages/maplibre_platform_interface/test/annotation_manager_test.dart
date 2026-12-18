@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -60,6 +61,26 @@ class _FakeStyle implements StyleController {
   }) async => images.add('add $id');
 
   @override
+  Future<void> addImageFromAssets({
+    required String id,
+    required String asset,
+    double pixelRatio = 1,
+    StyleImageOptions options = const StyleImageOptions(),
+  }) async {
+    if (imageGate case final gate?) await gate.future;
+    images.add('add $id from $asset at $pixelRatio');
+  }
+
+  @override
+  Future<void> addImageFromUiImage({
+    required String id,
+    required ui.Image image,
+    double pixelRatio = 1,
+    StyleImageOptions options = const StyleImageOptions(),
+  }) async =>
+      images.add('add $id of ${image.width}x${image.height} at $pixelRatio');
+
+  @override
   Future<void> removeImage(String id) async => images.add('remove $id');
 
   @override
@@ -71,19 +92,25 @@ class _TestLayer extends Layer<Feature<Point>> {
     required super.list,
     super.id,
     super.anchor,
+    super.draggable,
     this.radius = 1,
     this.type = 'circle',
     this.sourceLayerId,
     this.testIcon,
+    this.testCluster,
   });
 
   final num radius;
   final String type;
   final String? sourceLayerId;
   final MarkerIcon? testIcon;
+  final LayerCluster? testCluster;
 
   @override
   MarkerIcon? get icon => testIcon;
+
+  @override
+  LayerCluster? get cluster => testCluster;
 
   @override
   StyleLayer createStyleLayer({required String id, required String sourceId}) =>
@@ -702,6 +729,98 @@ void main() {
       });
     });
 
+    group('drags', () {
+      const moved = Feature<Point>(geometry: Point(Geographic(lon: 5, lat: 5)));
+
+      _TestLayer layer(List<Feature<Point>> list, {bool draggable = true}) =>
+          _TestLayer(list: list, id: 'a', draggable: draggable);
+
+      Object? filterOf(String id) => layers[id]!.toJson()['filter'];
+
+      /// Starts a drag of the first feature of the layer `a`, and returns
+      /// the manager.
+      Future<AnnotationManager> dragging() async {
+        final manager = attached([
+          layer([point, other]),
+        ]);
+        await pumpEventQueue();
+        manager.startDrag(manager.entries.single, 0);
+        await pumpEventQueue();
+        expect(ids(), ['a', 'maplibre-drag-layer']);
+        expect(filterOf('a'), isNotNull);
+        return manager;
+      }
+
+      test('end when the layer is no longer draggable', () async {
+        final manager = await dragging();
+        manager.update([
+          layer([point, other], draggable: false),
+        ]);
+        await pumpEventQueue();
+        expect(ids(), ['a']);
+        expect(sourceIds(), isNot(contains('maplibre-drag-source')));
+        expect(filterOf('a'), isNull);
+      });
+
+      test('end when the layer leaves the list', () async {
+        final manager = await dragging();
+        manager.update(const []);
+        await pumpEventQueue();
+        expect(ids(), isEmpty);
+        expect(sourceIds(), isEmpty);
+      });
+
+      test('end when the layer changes its type', () async {
+        final manager = await dragging();
+        manager.update(const [
+          _HeatmapLayer(list: [point, other]),
+        ]);
+        await pumpEventQueue();
+        expect(ids(), isNot(contains('maplibre-drag-layer')));
+      });
+
+      test('keep going when the dragged feature stays', () async {
+        final manager = await dragging();
+        manager.update([
+          layer([point, other, other]),
+        ]);
+        await pumpEventQueue();
+        expect(ids(), ['a', 'maplibre-drag-layer']);
+        expect(filterOf('a'), isNotNull);
+      });
+
+      testWidgets('show a saved drop in the overlay until the source has it', (
+        tester,
+      ) async {
+        late AnnotationManager manager;
+        await tester.runAsync(() async => manager = await dragging());
+        manager.endDrag();
+        // The app saves the feature at its new place in the same frame.
+        manager.update([
+          layer([moved, other]),
+        ]);
+        await tester.pump();
+        expect(ids(), ['a', 'maplibre-drag-layer']);
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(ids(), ['a', 'maplibre-drag-layer']);
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(ids(), ['a']);
+        expect(filterOf('a'), isNull);
+      });
+
+      testWidgets('show an unsaved drop back in its layer after a frame', (
+        tester,
+      ) async {
+        late AnnotationManager manager;
+        await tester.runAsync(() async => manager = await dragging());
+        manager.endDrag();
+        expect(ids(), ['a', 'maplibre-drag-layer']);
+        await tester.pump();
+        expect(ids(), ['a']);
+        expect(filterOf('a'), isNull);
+      });
+    });
+
     group('icons', () {
       const pin = MarkerIcon.iconData(IconData(0xe55f), size: 24);
       const flag = MarkerIcon.iconData(IconData(0xe153));
@@ -812,6 +931,88 @@ void main() {
         expect(imageOf('a'), 'sprite-pin');
       });
 
+      test('of every kind of image reach the style', () async {
+        attached([
+          const _TestLayer(
+            list: list,
+            id: 'a',
+            type: 'symbol',
+            testIcon: .asset('pin.png', pixelRatio: 2),
+          ),
+          _TestLayer(
+            list: list,
+            id: 'b',
+            type: 'symbol',
+            testIcon: MarkerIcon.bytes(Uint8List.fromList([1, 2, 3])),
+          ),
+          _TestLayer(
+            list: list,
+            id: 'c',
+            type: 'symbol',
+            testIcon: MarkerIcon.expression(Expression.get('icon').asString()),
+          ),
+        ]);
+        await pumpEventQueue();
+        expect(images, [
+          'add maplibre-icon-1 from pin.png at 2.0',
+          'add maplibre-icon-2',
+        ]);
+        expect(imageOf('a'), 'maplibre-icon-1');
+        expect(imageOf('b'), 'maplibre-icon-2');
+        // An expression picks images of the style, which need no adding.
+        expect((layers['c']! as SymbolStyleLayer).iconImage?.toJson(), [
+          'string',
+          ['get', 'icon'],
+        ]);
+      });
+
+      testWidgets('of an image provider reach the style at its scale', (
+        tester,
+      ) async {
+        // The image decodes outside the fake time of the test.
+        await tester.runAsync(() async {
+          final png = await _png(4, 2);
+          attached([
+            _TestLayer(
+              list: list,
+              id: 'a',
+              type: 'symbol',
+              testIcon: MarkerIcon.provider(MemoryImage(png, scale: 2)),
+            ),
+          ]);
+          for (var i = 0; i < 100 && images.isEmpty; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+          }
+        });
+        expect(images, ['add maplibre-icon-1 of 4x2 at 2.0']);
+        expect(imageOf('a'), 'maplibre-icon-1');
+      });
+
+      test('that failed are not waited for again', () async {
+        final errors = <FlutterErrorDetails>[];
+        final onError = FlutterError.onError;
+        FlutterError.onError = errors.add;
+        addTearDown(() => FlutterError.onError = onError);
+        final gate = style.imageGate = Completer();
+        final manager = attached(const [
+          _TestLayer(list: list, id: 'a', type: 'symbol', testIcon: pin),
+        ]);
+        gate.completeError(StateError('no image'));
+        await pumpEventQueue();
+        expect(errors, hasLength(1));
+        style.imageGate = null;
+        // Another layer with the failed icon shows it at once, as there is
+        // nothing to wait for.
+        manager.update(const [
+          _TestLayer(list: list, id: 'a', type: 'symbol', testIcon: pin),
+          _TestLayer(list: list, id: 'b', type: 'symbol', testIcon: pin),
+        ]);
+        expect(imageOf('b'), 'maplibre-icon-1');
+        await pumpEventQueue();
+        expect(errors, hasLength(1));
+        expect(images, isEmpty);
+      });
+
       test('compare bytes by content', () {
         expect(
           MarkerIcon.bytes(Uint8List.fromList([1, 2, 3])),
@@ -823,5 +1024,155 @@ void main() {
         );
       });
     });
+
+    group('clusters', () {
+      const cluster = LayerCluster(radius: 40, maxZoom: 12);
+
+      GeoJsonCluster? sourceCluster(String id) =>
+          (sources[id]! as GeoJsonSource).cluster;
+
+      test('cluster the source and draw circles and labels above', () {
+        attached(const [
+          _TestLayer(list: list, id: 'a', testCluster: cluster),
+          _TestLayer(list: list, id: 'b'),
+        ]);
+        expect(ids(), ['a', 'a-cluster', 'a-cluster-count', 'b']);
+        expect(
+          sourceCluster('a'),
+          const GeoJsonCluster(radius: 40, maxZoom: 12),
+        );
+        expect(sourceCluster('b'), isNull);
+        // The layer shows the points that are in no cluster.
+        expect(layers['a']!.filter!.toJson(), [
+          '!',
+          ['has', 'point_count'],
+        ]);
+        final circles = layers['a-cluster']! as CircleStyleLayer;
+        expect(circles.sourceId, 'a');
+        expect(circles.filter!.toJson(), ['has', 'point_count']);
+        final labels = layers['a-cluster-count']! as SymbolStyleLayer;
+        expect(labels.sourceId, 'a');
+        expect(labels.textField.toJson(), ['get', 'point_count_abbreviated']);
+      });
+
+      test('own the style layers of the clusters', () {
+        final manager = attached(const [
+          _TestLayer(list: list, id: 'a', testCluster: cluster),
+        ]);
+        expect(manager.ownsLayer('a-cluster'), isTrue);
+        expect(manager.ownsLayer('a-cluster-count'), isTrue);
+        expect(manager.clusterEntryOf('a-cluster-count'), same(manager['a']));
+        expect(manager.clusterEntryOf('a'), isNull);
+        expect(() => layers.remove('a-cluster'), throwsStateError);
+      });
+
+      test('restyle the clusters in place', () {
+        final manager = attached(const [
+          _TestLayer(list: list, id: 'a', testCluster: cluster),
+        ]);
+        backend.calls.clear();
+        manager.update(const [
+          _TestLayer(
+            list: list,
+            id: 'a',
+            testCluster: LayerCluster(
+              radius: 40,
+              maxZoom: 12,
+              circleRadius: .literal(30),
+            ),
+          ),
+        ]);
+        expect(backend.calls, ['setPaint a-cluster circle-radius 30']);
+      });
+
+      test('replace the source when the cluster options change', () {
+        final manager = attached(const [
+          _TestLayer(list: list, id: 'a', testCluster: cluster),
+        ]);
+        backend.calls.clear();
+        manager.update(const [
+          _TestLayer(
+            list: list,
+            id: 'a',
+            testCluster: LayerCluster(radius: 60),
+          ),
+        ]);
+        expect(backend.calls, [
+          'removeLayer a-cluster-count',
+          'removeLayer a-cluster',
+          'removeLayer a',
+          'removeSource a',
+          'addSource a',
+          'addLayer a-cluster-count below null',
+          'addLayer a-cluster below a-cluster-count',
+          'addLayer a below a-cluster',
+        ]);
+        expect(sourceCluster('a')!.radius, 60);
+
+        // Off again.
+        backend.calls.clear();
+        manager.update(const [_TestLayer(list: list, id: 'a')]);
+        expect(ids(), ['a']);
+        expect(sourceCluster('a'), isNull);
+        expect(layers['a']!.filter, isNull);
+      });
+
+      test('remove the style layers of the clusters with the layer', () {
+        final manager = attached(const [
+          _TestLayer(list: list, id: 'a', testCluster: cluster),
+        ]);
+        manager.update(const []);
+        expect(ids(), isEmpty);
+        expect(sourceIds(), isEmpty);
+      });
+
+      test('come back with another style', () {
+        final manager = attached(const [
+          _TestLayer(list: list, id: 'a', testCluster: cluster),
+        ]);
+        manager.detach();
+        layers.dispose();
+        sources.dispose();
+        manager.attach(style);
+        expect(ids(), ['a', 'a-cluster', 'a-cluster-count']);
+      });
+
+      test('reject an id whose cluster layers the style has', () async {
+        await layers.add(BackgroundStyleLayer(id: 'a-cluster'));
+        final manager = attached(const []);
+        expect(
+          () => manager.update(const [
+            _TestLayer(list: list, id: 'a', testCluster: cluster),
+          ]),
+          throwsArgumentError,
+        );
+      });
+
+      test('keep below an anchor as one group', () async {
+        await layers.add(BackgroundStyleLayer(id: 'labels'));
+        attached(const [
+          _TestLayer(
+            list: list,
+            id: 'a',
+            anchor: .below('labels'),
+            testCluster: cluster,
+          ),
+          _TestLayer(list: list, id: 'b', anchor: .below('labels')),
+        ]);
+        expect(ids(), ['a', 'a-cluster', 'a-cluster-count', 'b', 'labels']);
+      });
+    });
   });
+}
+
+Future<Uint8List> _png(int width, int height) async {
+  final recorder = ui.PictureRecorder();
+  ui.Canvas(recorder).drawRect(
+    ui.Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+    ui.Paint()..color = const ui.Color(0xFFFF0000),
+  );
+  final image = await recorder.endRecording().toImage(width, height);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return data!.buffer.asUint8List();
 }
