@@ -283,7 +283,30 @@ gave it the focus.
 A pinch rotates the map only once its fingers travel more than
 `PinchGesture.rotateThreshold` logical pixels along their circle, 25 by
 default, so that zooming and panning with two fingers doesn't turn the map
-by accident. Set it to 0 to rotate right away.
+by accident. Set it to 0 to rotate right away. Likewise it zooms only once
+the fingers spread or close by `PinchGesture.zoomThreshold` zoom levels.
+
+`MapGestures.metrics` takes the `GestureMetrics` that tell gestures apart:
+how far a finger (`touchSlop`) or a mouse (`mouseSlop`, the click
+tolerance) may move before a press is a drag, how far apart and how quickly
+two taps are a double tap (`doubleTapSlop`, `doubleTapInterval`), and how
+long a press lasts before it is a long click (`longPressDuration`).
+
+```dart
+MapOptions(
+  gestures: MapGestures(
+    // A click may wander 10 pixels, and a long click takes a second.
+    metrics: GestureMetrics(
+      mouseSlop: 10,
+      longPressDuration: Duration(seconds: 1),
+    ),
+  ),
+)
+```
+
+A mouse over a map that a drag pans shows the grab cursor, and the grabbing
+cursor while its button is down or it drags a feature of an annotation
+layer. Widgets in `MapLibreMap.children` keep their own cursors.
 
 After a drag, pinch or turn is released, the camera glides on along each
 axis by the `MapOptions.momentum`: friction slows it down like a puck on
@@ -340,11 +363,6 @@ MapLibreMap(
 )
 ```
 
-A map inside a scroll view takes every drag that starts on it while it can
-pan; the scroll view only gets the drags that the map can't do, such as all
-of them with `MapMovements(pan: false)`. A scroll wheel over the map zooms
-the map and doesn't scroll the view.
-
 ```dart
 MapOptions(
   // No tilting and no rotating.
@@ -361,6 +379,35 @@ MapOptions(
 MapOptions(
   movements: MapMovements.none(pan: true),
   gestures: MapGestures.none(drag: DragGesture()),
+)
+```
+
+A map inside a scroll view takes every drag that starts on it while it can
+pan; the scroll view only gets the drags that the map can't do, such as all
+of them with `MapMovements(pan: false)`. A scroll wheel over the map zooms
+the map and doesn't scroll the view.
+
+To keep a map from trapping the scrolling of a page, such as a store
+locator in an article, turn on `MapGestures.cooperative`: a one-finger drag,
+a plain scroll wheel turn and a plain two-finger trackpad scroll go to the
+page, two fingers on a touch screen move the map, a trackpad pinch zooms
+it, and the wheel or the trackpad scroll zooms it while Ctrl or Cmd is
+held. Mouse drags, taps and the keyboard work
+as before. While the map lets a gesture pass, it shows a hint over itself
+that fades out. `CooperativeGesture` takes the hint's texts, English by
+default, or a `hintBuilder` for a hint of your own. A drag that
+`onDragStart` prevents right away stays with the map. The drag of a
+draggable annotation first looks up the feature under the finger, so a
+quick one-finger drag of an annotation may scroll the page instead.
+
+```dart
+MapOptions(
+  gestures: MapGestures(
+    cooperative: CooperativeGesture(
+      touchHint: 'Zwei Finger bewegen die Karte',
+      scrollWheelHint: 'Strg + Scrollen zoomt die Karte',
+    ),
+  ),
 )
 ```
 

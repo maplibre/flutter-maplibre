@@ -51,6 +51,15 @@
 
 ### Features
 
+- `MapGestures.cooperative` (`CooperativeGesture`) leaves one-finger drags
+  and plain scroll wheel turns to the page around the map, with a hint
+  over the map ([#653](https://github.com/maplibre/flutter-maplibre/issues/653)).
+- `MapGestures.metrics` (`GestureMetrics`), `PinchGesture.zoomThreshold`
+  and `TwoFingerDragGesture.slop` tune the slops, the double tap and long
+  press timing and the pinch thresholds
+  ([#653](https://github.com/maplibre/flutter-maplibre/issues/653)).
+- A mouse over a map shows the grab cursor, and grabbing while it drags
+  ([#601](https://github.com/maplibre/flutter-maplibre/issues/601)).
 - `MarkerLayer.cluster` and `CircleLayer.cluster` (`LayerCluster`) group
   close points into clusters drawn as circles with their count, and
   `WidgetLayer.cluster` (`WidgetLayerCluster`, `MarkerCluster`) groups close
