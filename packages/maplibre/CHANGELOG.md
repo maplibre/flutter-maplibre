@@ -51,6 +51,10 @@
 
 ### Features
 
+- `MapLibreNetwork.resourceProvider` serves the styles, tiles, glyphs,
+  sprites and other resources of maps from Dart, by URL prefix, also on
+  custom schemes such as `app://`
+  ([#610](https://github.com/maplibre/flutter-maplibre/issues/610)).
 - `MarkerLayer.cluster` and `CircleLayer.cluster` (`LayerCluster`) group
   close points into clusters drawn as circles with their count, and
   `WidgetLayer.cluster` (`WidgetLayerCluster`, `MarkerCluster`) groups close

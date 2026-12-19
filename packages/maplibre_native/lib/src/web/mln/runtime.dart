@@ -160,8 +160,36 @@ final class TileRequestHandle {}
 /// A registry of plugin sources; not used on the web.
 final class RegistryHandle {}
 
-/// A resource request; not used on the web.
-final class ResourceRequestHandle {}
+/// A request that a resource provider answers.
+final class ResourceRequestHandle {
+  /// Wraps the JS handle of a request.
+  ResourceRequestHandle.fromJs(this.js);
+
+  /// The JS handle.
+  final JSObject js;
+
+  /// Whether the request is answered or disposed of.
+  bool get isClosed => (js['isClosed']! as JSBoolean).toDart;
+
+  /// Answers the request.
+  void complete(ResourceResponse response) =>
+      _call(js, 'complete', [encodeResourceResponse(response)]);
+
+  /// Whether the library cancelled the request.
+  bool isCancelled() => (_call(js, 'isCancelled', [])! as JSBoolean).toDart;
+
+  /// Calls [handler] when the library cancels the request, or returns true
+  /// without calling it if the library cancelled it already.
+  bool setCancelCallback(ResourceRequestCancelHandler handler) =>
+      (_call(js, 'setCancelCallback', [
+                encodeResourceRequestCancelHandler(handler),
+              ])!
+              as JSBoolean)
+          .toDart;
+
+  /// Disposes of the request, which fails it without an answer.
+  void dispose() => _call(js, 'dispose', []);
+}
 
 /// A request that a resource transform answers with the changes to make.
 final class ResourceTransformRequestHandle {

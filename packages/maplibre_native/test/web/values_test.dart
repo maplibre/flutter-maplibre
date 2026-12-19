@@ -26,4 +26,43 @@ void main() {
     expect(_kind(encodeBearingLimit(below)), 'lockedBelow');
     expect(decodeBearingLimit(encodeBearingLimit(below)), below);
   });
+
+  test('a resource provider hands its requests to the Dart callback', () {
+    final requests = <ResourceRequestInfo>[];
+    final provider = encodeResourceProvider(
+      ResourceProvider(
+        routes: const [
+          ResourceRoute(kinds: ResourceKindFlag.tile, urlPrefix: 'app://'),
+        ],
+        callback: (request, handle) => requests.add(request),
+      ),
+    );
+    final routes = (provider['routes']! as JSArray<JSObject>).toDart;
+    expect((routes.single['urlPrefix']! as JSString).toDart, 'app://');
+    (provider['callback']! as JSFunction).callAsFunction(
+      null,
+      encodeResourceRequestInfo(
+        ResourceRequestInfo(
+          requestedUrl: 'app://tiles/1/2/3.pbf',
+          kind: ResourceKind.tile,
+          usage: ResourceUsage.offline,
+          range: const ResourceRange(end: 16383),
+        ),
+      ),
+      JSObject(),
+    );
+    expect(requests.single.requestedUrl, 'app://tiles/1/2/3.pbf');
+    expect(requests.single.kind, ResourceKind.tile);
+    expect(requests.single.usage, ResourceUsage.offline);
+    expect(requests.single.range, const ResourceRange(end: 16383));
+  });
+
+  test('a cancel handler calls the Dart callback', () {
+    var cancelled = 0;
+    final handler = encodeResourceRequestCancelHandler(
+      ResourceRequestCancelHandler(callback: () => cancelled++),
+    );
+    (handler['callback']! as JSFunction).callAsFunction();
+    expect(cancelled, 1);
+  });
 }

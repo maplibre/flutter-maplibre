@@ -125,7 +125,8 @@ for name, (head, base, body) in blocks.items():
 
 callbacks = {'CameraTransitionEndCallback', 'WakeCallback',
              'RuntimeEventCallback', 'LogCallback',
-             'ResourceTransformCallback'}
+             'ResourceTransformCallback', 'ResourceProviderCallback',
+             'ResourceRequestCancelCallback'}
 
 
 def enc(t, e, cls, field):
