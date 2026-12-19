@@ -20,6 +20,7 @@ import 'package:maplibre_example/offline_page.dart';
 import 'package:maplibre_example/parameters_page.dart';
 import 'package:maplibre_example/paused_rendering_page.dart';
 import 'package:maplibre_example/pmtiles_page.dart';
+import 'package:maplibre_example/popup_page.dart';
 import 'package:maplibre_example/style_images_page.dart';
 import 'package:maplibre_example/style_layers_circle_page.dart';
 import 'package:maplibre_example/style_layers_fill_extrusion_page.dart';
@@ -180,6 +181,11 @@ class MenuPage extends StatelessWidget {
                           label: 'Markers',
                           iconData: Icons.location_on,
                           location: LayersMarkerPage.location,
+                        ),
+                        ItemCard(
+                          label: 'Popups and Controls',
+                          iconData: Icons.chat_bubble,
+                          location: PopupPage.location,
                         ),
                         ItemCard(
                           label: 'Clusters',

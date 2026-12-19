@@ -38,6 +38,20 @@
   their changes show one frame late. A controller-based `on<T>()` and plugin
   objects were rejected as imperative; slots by kind (`controls:`,
   `plugins:`) because one plugin can have layers, events and UI.
+- **`MapPopup` is a declarative widget in `children` that the app adds and
+  removes; `onDismiss` reports a tap on the map outside it.** It is a
+  `MapPlugin` whose `onClick` is the dismissal, so the tap on a feature
+  that opens another popup dismisses the old one first and then reaches
+  the layer, without a tap-outside region that would also fire for drags.
+  It hides on the far side of a globe like `WidgetLayer`
+  (`visibleScreenLocation`). The globe, terrain and fullscreen buttons of
+  `MapControlButtons` are callbacks with a state flag, like the tracking
+  button: the app keeps the state of every toggle, since the style has no
+  projection getter and fullscreen means a route or layout of the app; only
+  `terrain` falls back to `StyleController.terrain`. A toggle that is on
+  swaps its colors and keeps its icon, as the gl-js controls do; the
+  fullscreen icon also shows what a press does. The popup's whole box takes
+  the pointers, so a tap on its padding never dismisses it.
 - **`MapLibreInheritedModel` has aspects.** `MapController.of` and
   `MapOptions.of` rebuild on a new controller, options or style, or when
   rendering pauses or resumes; `CameraPosition.of` on every camera change;

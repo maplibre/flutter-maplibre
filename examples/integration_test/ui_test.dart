@@ -53,6 +53,86 @@ void runTests() {
       await expectOnPoint();
     });
 
+    testWidgets('MapPopup shows at its point and closes on a tap elsewhere', (
+      tester,
+    ) async {
+      const points = [
+        Geographic(lon: 0, lat: 0),
+        Geographic(lon: 0.02, lat: 0),
+      ];
+      const key = Key('popup');
+      int? selected = 0;
+      var pressed = 0;
+      final map = await pumpMap(
+        tester,
+        options: offlineOptions(zoom: 10),
+        children: [
+          StatefulBuilder(
+            builder: (context, setState) => MapPlugin(
+              layers: [
+                CircleLayer(
+                  points: [for (final p in points) Feature(geometry: Point(p))],
+                  radius: const .literal(10),
+                  onClick: (event) => setState(() => selected = event.index),
+                ),
+              ],
+              child: selected == null
+                  ? null
+                  : MapPopup(
+                      point: points[selected!],
+                      offset: const Offset(0, -12),
+                      onDismiss: () => setState(() => selected = null),
+                      child: GestureDetector(
+                        onTap: () => pressed++,
+                        child: Container(
+                          key: key,
+                          width: 80,
+                          height: 40,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+            ),
+          ),
+        ],
+      );
+      await map.waitForFeatures(map.center, (features) => features.isNotEmpty);
+      await tester.pump();
+      Offset screenOf(Geographic point) =>
+          map.toGlobal(map.controller.toScreenLocation(point));
+      final popup = tester.getRect(find.byKey(key));
+      final location = screenOf(points[0]);
+      expect(popup.bottomCenter.dx, closeTo(location.dx, 1));
+      expect(popup.bottom, closeTo(location.dy - 12, 1));
+
+      // A tap on the popup reaches its content, not the map.
+      await tester.tapAt(popup.center);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(pressed, 1);
+      expect(find.byKey(key), findsOneWidget);
+
+      // A tap on another feature moves the popup there.
+      await tester.tapAt(screenOf(points[1]));
+      await map.pumpUntil(
+        () => selected == 1,
+        reason: () => 'the popup never moved, selected: $selected',
+      );
+      await tester.pump();
+      expect(
+        tester.getRect(find.byKey(key)).bottomCenter.dx,
+        closeTo(screenOf(points[1]).dx, 1),
+      );
+
+      // A tap on the map elsewhere closes it.
+      await tester.tapAt(map.toGlobal(map.center + const Offset(0, 150)));
+      await map.pumpUntil(
+        () => selected == null,
+        reason: () => 'the popup never closed',
+      );
+      await tester.pump();
+      expect(find.byKey(key), findsNothing);
+    });
+
     testWidgets('WidgetLayer follows a new padding', (tester) async {
       const point = Geographic(lon: 2, lat: 1);
       const key = Key('marker');
