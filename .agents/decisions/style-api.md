@@ -169,3 +169,40 @@
   `StyleTransitionOptions` with `enablePlacementTransitions` null, which
   keeps what `setPlacementTransitions` set. `setPlacementTransitions` stays a method of its
   own, as folding it in would break the 0.4 API.
+- **Source types served from Dart are registered once, globally, on a
+  static `MapLibreRegistry` that every runtime gets, built lazily before
+  the first map or `OfflineManager` and closed after that.** mln-rs
+  registers source types on an immutable registry that a runtime takes at
+  creation, and a registration lives for the process, so a static registry
+  matches the engine (as in maplibre-compose) and per-map registries would
+  only add runtimes that can't share a cache of source types. Adding a type
+  later throws a `StateError` instead of silently missing the running maps.
+  Without source types the runtimes use the default registry. The
+  registrations hold callbacks of the UI isolate's delivery queue, so a hot
+  restart, a new isolate with fresh statics, builds a new registry; the old
+  one is unused. The names follow mln-rs: `SourceType` (`.geometry`,
+  `.raster`, `.rasterDem`, its `PluginSourceTypeOptions`), `PluginSource`
+  for a source of such a type, `TileRequest` and `TileResponse` (its
+  `PluginTileResponse`, with `.image` for `encodedImage`), and
+  `StyleSources.invalidateTiles` with a `SourceTileSelection`
+  (`MapHandle.invalidateSourceTiles`). A `PluginSource` keeps the rest of
+  its source JSON in `options`, which each `TileRequest` carries, so one
+  type serves sources with different settings. `addSourceType` checks
+  what mln-rs rejects (zooms, `int` like the source JSON, from 0 to 32 with
+  the minimum not above the maximum; `tileSize` a power of two from 1 to
+  8192) with an `ArgumentError`, so the mistake shows at the call in
+  `main` and not at every map; a registry build that fails anyway throws
+  the same error at every later map without building again.
+  `PlatformSourceTypes.loadTile` checks in Dart that the answer fits the
+  kind, for a clear error; the failure goes to the map as a tile error,
+  which the map logs. `TileRequest.isCancelled` is only a hint and a
+  cancelled request is still answered, because a cancel names no map
+  ([ffi-gaps.md](ffi-gaps.md)); a map ignores an answer to a request it
+  cancelled.
+- **What only platforms need of the registry (`build`, `isBuilt`, the
+  source types, `loadTile`, marking a request cancelled) is on
+  `PlatformSourceTypes`, which `maplibre` doesn't export, so the app API
+  is `MapLibreRegistry.addSourceType` alone.** `@internal` would warn in
+  `maplibre_native`, a different package, and the class shares the
+  private state of `MapLibreRegistry` and `TileRequest` as parts of the
+  source library.

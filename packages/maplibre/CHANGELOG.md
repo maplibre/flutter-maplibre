@@ -51,6 +51,11 @@
 
 ### Features
 
+- `MapLibreRegistry.addSourceType` adds source types whose tiles Dart
+  serves per tile as GeoJSON, MVT, MLT or images, shown through a
+  `PluginSource`, and `style.sources.invalidateTiles` makes such a source
+  load its tiles again
+  ([#655](https://github.com/maplibre/flutter-maplibre/issues/655)).
 - `MarkerLayer.cluster` and `CircleLayer.cluster` (`LayerCluster`) group
   close points into clusters drawn as circles with their count, and
   `WidgetLayer.cluster` (`WidgetLayerCluster`, `MarkerCluster`) groups close
