@@ -72,15 +72,26 @@ class WidgetLayer extends StatelessWidget {
     CameraPosition camera,
     Rect? view,
   ) {
-    final grounds = _groundsAt(controller, camera, [
-      for (final marker in markers) marker.point,
-    ]);
-    final locations = [for (final (location, _, _) in grounds) location];
+    // Each marker's location, and steps east and north of it, which show
+    // how the map draws the ground there: its bearing, pitch and roll, and
+    // the curve of a globe. At a pole, where east has no length, the steps
+    // start a little off it.
+    final step = _stepPixels * 360 / (512 * pow(2, camera.zoom));
+    final points = <Geographic>[
+      for (final marker in markers) ...[
+        marker.point,
+        ..._steps(marker.point, step),
+      ],
+    ];
+    final offsets = controller.toScreenLocations(points);
+
     final matrices = <Matrix4?>[
       for (final (i, m) in markers.indexed)
         _markerMatrix(
-          grounds[i].$2,
-          grounds[i].$3,
+          (offsets[i * 4 + 2] - offsets[i * 4 + 1]) *
+              _eastStep(m.point.lon, step).sign,
+          (offsets[i * 4 + 3] - offsets[i * 4 + 1]) *
+              _northStep(_stepLatitude(m.point.lat), step).sign,
           flat: m.flat,
           rotate: m.rotate,
         ),
@@ -93,7 +104,7 @@ class WidgetLayer extends StatelessWidget {
         clusterOffsets(
           [
             for (final (i, matrix) in matrices.indexed)
-              if (matrix == null) null else locations[i],
+              if (matrix == null) null else offsets[i * 4],
           ],
           radius: cluster.radius,
           minPoints: cluster.minPoints,
@@ -107,13 +118,13 @@ class WidgetLayer extends StatelessWidget {
     final clusters = <Widget>[];
     for (final group in groups) {
       if (group.length > 1) {
-        final widget = _cluster(controller, camera, view, locations, group);
+        final widget = _cluster(controller, camera, view, offsets, group);
         if (widget != null) clusters.add(widget);
         continue;
       }
       final i = group.single;
       final m = markers[i];
-      final offset = locations[i];
+      final offset = offsets[i * 4];
       final matrix = matrices[i];
       // A marker on the far side of a globe, or behind the camera, hides.
       if (matrix == null) continue;
@@ -140,19 +151,19 @@ class WidgetLayer extends StatelessWidget {
   }
 
   /// The widget of the cluster of the markers at [group], indices into
-  /// [markers] whose screen locations are in [locations], or null
+  /// [markers] whose screen locations are every fourth of [offsets], or null
   /// if it lies outside of [view].
   Widget? _cluster(
     MapController controller,
     CameraPosition camera,
     Rect? view,
-    List<Offset> locations,
+    List<Offset> offsets,
     List<int> group,
   ) {
     final options = cluster!;
     var center = Offset.zero;
     for (final i in group) {
-      center += locations[i];
+      center += offsets[i * 4];
     }
     center /= group.length.toDouble();
     final rect = Rect.fromCenter(
@@ -247,52 +258,6 @@ double _northStep(double lat, double east) {
   return lat + step > 89 ? -step : step;
 }
 
-/// Where each of [points] shows on the screen, with the screen offsets of
-/// equally long steps east and north of it, which show how the map draws
-/// the ground there: its bearing, pitch and roll, and the curve of a globe.
-/// At a pole, where east has no length, the steps start a little off it.
-/// All points take one call of [MapController.toScreenLocations].
-List<(Offset location, Offset east, Offset north)> _groundsAt(
-  MapController controller,
-  CameraPosition camera,
-  List<Geographic> points,
-) {
-  final step = _stepPixels * 360 / (512 * pow(2, camera.zoom));
-  final offsets = controller.toScreenLocations([
-    for (final point in points) ...[point, ..._steps(point, step)],
-  ]);
-  return [
-    for (final (i, point) in points.indexed)
-      (
-        offsets[i * 4],
-        (offsets[i * 4 + 2] - offsets[i * 4 + 1]) *
-            _eastStep(point.lon, step).sign,
-        (offsets[i * 4 + 3] - offsets[i * 4 + 1]) *
-            _northStep(_stepLatitude(point.lat), step).sign,
-      ),
-  ];
-}
-
-/// The determinant of the ground's matrix of the steps [east] and [north],
-/// negative where the ground faces the camera. The far side of a globe
-/// shows mirrored: its east is left of north. So does the ground behind the
-/// camera, which a perspective turns over.
-double _determinant(Offset east, Offset north) =>
-    east.dx * north.dy - east.dy * north.dx;
-
-/// Where [point] shows on the map, or null if it lies on the far side of a
-/// globe or behind the camera.
-Offset? visibleScreenLocation(
-  MapController controller,
-  CameraPosition camera,
-  Geographic point,
-) {
-  final (location, east, north) = _groundsAt(controller, camera, [
-    point,
-  ]).single;
-  return _determinant(east, north) < 0 ? location : null;
-}
-
 /// The transform of a marker at a location where [east] and [north] are the
 /// screen offsets of equally long steps east and north, or null if the
 /// location is on the far side of a globe or behind the camera. A [flat]
@@ -305,7 +270,9 @@ Matrix4? _markerMatrix(
   required bool flat,
   required bool rotate,
 }) {
-  final det = _determinant(east, north);
+  // The far side of a globe shows mirrored: its east is left of north. So
+  // does the ground behind the camera, which a perspective turns over.
+  final det = east.dx * north.dy - east.dy * north.dx;
   if (!(det < 0)) return null;
   if (!flat) {
     if (!rotate) return Matrix4.identity();

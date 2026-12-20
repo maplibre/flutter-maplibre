@@ -2,6 +2,7 @@ import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_example/animated_markers_page.dart';
 import 'package:maplibre_example/animation_page.dart';
 import 'package:maplibre_example/controller_page.dart';
+import 'package:maplibre_example/controls_page.dart';
 import 'package:maplibre_example/debugging_page.dart';
 import 'package:maplibre_example/events_page.dart';
 import 'package:maplibre_example/features_query_page.dart';
@@ -95,6 +96,11 @@ class MenuPage extends StatelessWidget {
                           location: ParametersPage.location,
                         ),
                         const ItemCard(
+                          label: 'Map Controls',
+                          iconData: Icons.tune,
+                          location: ControlsPage.location,
+                        ),
+                        const ItemCard(
                           label: 'Gestures',
                           iconData: Icons.back_hand,
                           location: GesturesPage.location,
@@ -183,7 +189,7 @@ class MenuPage extends StatelessWidget {
                           location: LayersMarkerPage.location,
                         ),
                         ItemCard(
-                          label: 'Popups and Controls',
+                          label: 'Popups',
                           iconData: Icons.chat_bubble,
                           location: PopupPage.location,
                         ),

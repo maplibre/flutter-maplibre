@@ -1,6 +1,7 @@
 import 'package:maplibre_example/animated_markers_page.dart';
 import 'package:maplibre_example/animation_page.dart';
 import 'package:maplibre_example/controller_page.dart';
+import 'package:maplibre_example/controls_page.dart';
 import 'package:maplibre_example/debugging_page.dart';
 import 'package:maplibre_example/events_page.dart';
 import 'package:maplibre_example/features_query_page.dart';
@@ -73,6 +74,7 @@ class MyApp extends StatelessWidget {
         EventsPage.location: (context) => const EventsPage(),
         StyledMapPage.location: (context) => const StyledMapPage(),
         PopupPage.location: (context) => const PopupPage(),
+        ControlsPage.location: (context) => const ControlsPage(),
         UserLocationPage.location: (context) => const UserLocationPage(),
         PausedRenderingPage.location: (context) => const PausedRenderingPage(),
         DebuggingPage.location: (context) => const DebuggingPage(),

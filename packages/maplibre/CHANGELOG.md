@@ -51,9 +51,7 @@
 
 ### Features
 
-- `MapPopup` shows a widget at a location of the map and reports taps
-  outside of it, and `MapControlButtons` can show globe, terrain and
-  fullscreen toggles
+- `MapControlButtons` can show globe, terrain and fullscreen toggles
   ([#664](https://github.com/maplibre/flutter-maplibre/issues/664)).
 - `MarkerLayer.cluster` and `CircleLayer.cluster` (`LayerCluster`) group
   close points into clusters drawn as circles with their count, and

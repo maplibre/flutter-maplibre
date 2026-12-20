@@ -1,6 +1,6 @@
 ---
 icon: lucide/gamepad-directional
-description: 'The compass, scale bar, attribution, control buttons and popups, and how to place them on the map.'
+description: 'The compass, scale bar, attribution, control buttons, and how to place them on the map.'
 ---
 
 # User Interface
@@ -135,43 +135,4 @@ MapLibreMap(
 
 ![Zoom Control Buttons](../assets/images/ui/zoom-buttons.jpg)
 
-## Map Popup
-
-`MapPopup` shows a widget at a location of the map, which it follows as the
-camera moves. Add it to open it, usually when the user taps a feature, and
-remove it to close it. `onDismiss` reports a tap on the map outside of the
-popup:
-
-```dart
-int? _selected;
-
-@override
-Widget build(BuildContext context) {
-  return MapLibreMap(
-    layers: [
-      MarkerLayer(
-        points: [for (final place in places) Feature(geometry: Point(place))],
-        onClick: (event) => setState(() => _selected = event.index),
-      ),
-    ],
-    children: [
-      if (_selected case final selected?)
-        MapPopup(
-          point: places[selected],
-          offset: const Offset(0, -48),
-          onDismiss: () => setState(() => _selected = null),
-          child: const Card(child: Text('Hello')),
-        ),
-    ],
-  );
-}
-```
-
-A tap on another feature closes the open popup and then reaches the layer,
-so the code above moves the popup to the tapped feature. `anchor` sets the
-point of the popup that lies on its location, by default the middle of its
-bottom edge, and `offset` moves it, for example above a marker icon. The
-popup takes the taps on its whole box, so its buttons work, and hides while
-its location lies on the far side of a globe.
-
-<a href="../../demo/#/popup">Try it in the demo.</a>
+<a href="../../demo/#/controls">Try the toggles in the demo.</a>

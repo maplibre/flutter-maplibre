@@ -53,7 +53,7 @@ void runTests() {
       await expectOnPoint();
     });
 
-    testWidgets('MapPopup shows at its point and closes on a tap elsewhere', (
+    testWidgets('a popup in a WidgetLayer moves and closes with map taps', (
       tester,
     ) async {
       const points = [
@@ -68,7 +68,10 @@ void runTests() {
         options: offlineOptions(zoom: 10),
         children: [
           StatefulBuilder(
+            // The popup of the docs: a marker that takes pointers, closed by
+            // the map's onClick, which comes before the layer's.
             builder: (context, setState) => MapPlugin(
+              onClick: (_) => setState(() => selected = null),
               layers: [
                 CircleLayer(
                   points: [for (final p in points) Feature(geometry: Point(p))],
@@ -76,22 +79,24 @@ void runTests() {
                   onClick: (event) => setState(() => selected = event.index),
                 ),
               ],
-              child: selected == null
-                  ? null
-                  : MapPopup(
-                      point: points[selected!],
-                      offset: const Offset(0, -12),
-                      onDismiss: () => setState(() => selected = null),
-                      child: GestureDetector(
-                        onTap: () => pressed++,
-                        child: Container(
-                          key: key,
-                          width: 80,
-                          height: 40,
-                          color: Colors.white,
+              child: WidgetLayer(
+                allowInteraction: true,
+                markers: [
+                  if (selected case final index?)
+                    Marker(
+                      point: points[index],
+                      size: const Size(80, 52),
+                      alignment: Alignment.bottomCenter,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: GestureDetector(
+                          onTap: () => pressed++,
+                          child: Container(key: key, color: Colors.white),
                         ),
                       ),
                     ),
+                ],
+              ),
             ),
           ),
         ],
