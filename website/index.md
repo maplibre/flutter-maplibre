@@ -153,19 +153,18 @@ Every example runs in the <a href="demo/">live demo</a>, and its code is in the
 
 <div class="ml-platforms" markdown>
 
-| Platform | Package           | Rendering                              |
-|----------|-------------------|----------------------------------------|
-| Android  | `maplibre_native` | OpenGL ES 3.0 (default) or Vulkan      |
-| iOS      | `maplibre_native` | Metal                                  |
-| macOS    | `maplibre_native` | Metal                                  |
-| Windows  | `maplibre_native` | Vulkan, shared with Flutter via D3D11  |
-| Linux    | `maplibre_native` | Vulkan, shared with Flutter via OpenGL |
-| Web      | `maplibre_native` | WebGL 2 (mln-rs in WebAssembly)        |
+| Platform | Rendering                              |
+|----------|----------------------------------------|
+| Android  | OpenGL ES 3.0                          |
+| iOS      | Metal                                  |
+| macOS    | Metal                                  |
+| Windows  | Vulkan, shared with Flutter via D3D11  |
+| Linux    | Vulkan, shared with Flutter via OpenGL |
+| Web      | WebGL 2, mln-rs in WebAssembly         |
 
 </div>
 
-You only add `maplibre` to your app; it picks the implementation for each
-platform. See [Features](features/index.md) for what each platform supports.
+See [Features](features/index.md) for what each platform supports.
 
 ## Contributing { .ml-section-title }
 

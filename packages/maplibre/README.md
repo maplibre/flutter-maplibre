@@ -79,21 +79,14 @@ for the steps each platform needs.
 
 ## Platforms
 
-| Platform | Package           | Rendering                              |
-|----------|-------------------|----------------------------------------|
-| Android  | `maplibre_native` | OpenGL ES 3.0                          |
-| iOS      | `maplibre_native` | Metal                                  |
-| macOS    | `maplibre_native` | Metal                                  |
-| Windows  | `maplibre_native` | Vulkan, shared with Flutter via D3D11  |
-| Linux    | `maplibre_native` | Vulkan, shared with Flutter via OpenGL |
-| Web      | `maplibre_native` | WebGL 2 (mln-rs in WebAssembly)        |
-
-`maplibre_native` renders with [mln-rs](https://github.com/maplibre/mln-rs)
-through the [maplibre-native-ffi C API](https://github.com/maplibre/maplibre-native-ffi)
-through the [maplibre_native_ffi](https://pub.dev/packages/maplibre_native_ffi)
-binding, and on web the same engine built for WebAssembly, through the
-browser build of maplibre-native-ffi. You only add `maplibre` to your
-app.
+| Platform | Rendering                              |
+|----------|----------------------------------------|
+| Android  | OpenGL ES 3.0                          |
+| iOS      | Metal                                  |
+| macOS    | Metal                                  |
+| Windows  | Vulkan, shared with Flutter via D3D11  |
+| Linux    | Vulkan, shared with Flutter via OpenGL |
+| Web      | WebGL 2, mln-rs in WebAssembly         |
 
 ## 👀 Preview Images
 
@@ -162,13 +155,14 @@ app.
 
 There are two Flutter packages for MapLibre. They take different approaches:
 
-|                 | `maplibre` (this package)                                   | `maplibre_gl`                                                   |
-|-----------------|-------------------------------------------------------------|-----------------------------------------------------------------|
-| Principle       | What can be done in Dart is done in Dart                    | What the MapLibre SDKs can do is done by the SDKs               |
-| Platforms       | Android, iOS, macOS, Windows, Linux, web                    | Android, iOS, web                                               |
-| Interop         | FFI, JS interop on web                                      | Platform channels, JS interop on web                            |
-| Map in Flutter  | `Texture`, HTML element on web                              | Platform view, HTML element on web                              |
-| API             | Declarative annotations and an imperative controller, synchronous where possible | Imperative controller, asynchronous                             |
+|                 | `maplibre` (this package)                                                         | `maplibre_gl`                                                                    |
+|-----------------|-----------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| Principle       | A modern Dart API, made to fit into Flutter                                       | An API modeled on the MapLibre Android and iOS SDKs, with an annotation manager  |
+| Core            | [mln-rs](https://github.com/maplibre/mln-rs), with a Rust core, on every platform | MapLibre Native Android and iOS (C++), MapLibre GL JS on web                     |
+| Platforms       | Android, iOS, macOS, Windows, Linux, web                                          | Android, iOS, web                                                                |
+| Interop         | FFI, JS interop on web                                                            | Platform channels, JS interop on web                                             |
+| Map in Flutter  | `Texture`, HTML element on web                                                    | Platform view, HTML element on web                                               |
+| API             | Declarative annotations and an imperative controller, synchronous where possible | Imperative controller, asynchronous                                              |
 
 The
 [comparison](https://maplibre.org/flutter-maplibre/compare/) covers other map
