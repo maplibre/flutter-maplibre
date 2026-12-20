@@ -179,8 +179,6 @@ Contributions of any kind are welcome:
   or [request features](https://github.com/maplibre/flutter-maplibre/issues/new?labels=feature&template=2-feature.yml).
 - Chat with us in `#flutter-maplibre` on the [OpenStreetMap US Slack](https://slack.openstreetmap.us).
 - Improve the code or the docs, see [Local development](docs/contributing/development.md).
-- Sponsor MapLibre on [GitHub Sponsors](https://github.com/sponsors/maplibre)
-  or [Open Collective](https://opencollective.com/maplibre).
 
 [![List of contributors](https://contrib.rocks/image?repo=maplibre/flutter-maplibre)](https://github.com/maplibre/flutter-maplibre/graphs/contributors)
 

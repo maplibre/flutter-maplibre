@@ -193,8 +193,6 @@ development:
   or [post your idea as discussion](https://github.com/maplibre/flutter-maplibre/discussions/categories/ideas).
 - 💬 Use the [invite link](https://slack.openstreetmap.us) to chat with us on Slack in the `#flutter-maplibre` channel.
 - 📖 Enhance the package documentation.
-- 💝 Sponsor MapLibre on [GitHub Sponsors](https://github.com/sponsors/maplibre)
-  or [Open Collective](https://opencollective.com/maplibre).
 
 ## 😎 A huge thanks to all contributors!
 
