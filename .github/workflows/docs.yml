@@ -19,9 +19,11 @@ jobs:
     name: Build website and demo
     runs-on: ubuntu-latest
     env:
-      # Pull requests only validate the website; main also builds the demo
-      # and deploys both to GitHub Pages.
+      # Main deploys the website and the demo to GitHub Pages. Pull requests
+      # upload them as an artifact that preview.yml deploys to Cloudflare
+      # Pages.
       DEPLOY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+      PREVIEW: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -34,16 +36,29 @@ jobs:
         if: env.DEPLOY == 'true'
         id: pages
       - uses: subosito/flutter-action@v2
-        if: env.DEPLOY == 'true'
+        if: env.DEPLOY == 'true' || env.PREVIEW == 'true'
         with: { cache: true }
       - name: Build demo
-        if: env.DEPLOY == 'true'
+        if: env.DEPLOY == 'true' || env.PREVIEW == 'true'
         working-directory: examples
+        # A preview serves the site from the root of its own host.
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
         run: |
           dart pub get
-          flutter build web --wasm \
-            --base-href "${{ steps.pages.outputs.base_path }}/demo/" \
+          flutter build web --wasm --base-href "$BASE_PATH/demo/" \
             -o ../site/demo
+      - name: Record the pull request number
+        if: env.PREVIEW == 'true'
+        run: echo "${{ github.event.number }}" > site/.pr-number
+      - uses: actions/upload-artifact@v7
+        if: env.PREVIEW == 'true'
+        with:
+          name: preview
+          path: site
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
       - uses: actions/upload-pages-artifact@v5
         if: env.DEPLOY == 'true'
         with:

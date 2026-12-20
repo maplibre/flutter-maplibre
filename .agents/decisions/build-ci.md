@@ -39,3 +39,13 @@
   `GITHUB_TOKEN` can write to the repository, and CodeQL flags workflows
   without the block. Each scope beyond `contents: read` gets a comment
   saying why.
+- **Pull requests get a preview of the website and demo on Cloudflare Pages
+  (`pr-<N>.flutter-maplibre.pages.dev`), deployed by `preview.yml` with
+  Direct Upload.** `docs.yml` builds the site for the pull request and
+  uploads it as an artifact; `preview.yml` runs from main on
+  `workflow_run`, so forks get previews too, and only uploads the built
+  files, never running pull request code next to the Cloudflare token of
+  the `cloudflare-pages` environment. It checks that the pull request number
+  from the artifact names a pull request at the built commit. The Cloudflare
+  Git integration isn't used: it needs the Cloudflare GitHub app on the
+  organization and skips forks. The site itself stays on GitHub Pages.
