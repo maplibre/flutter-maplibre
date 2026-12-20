@@ -92,9 +92,7 @@ void main() {
     await idle.future.timeout(const Duration(seconds: 20));
     final features = await renderer.queryRenderedFeatures(
       const mln.RenderedQueryGeometry.box(
-        mln.ScreenBox(
-          max: mln.ScreenPoint(x: 128, y: 64),
-        ),
+        mln.ScreenBox(max: mln.ScreenPoint(x: 128, y: 64)),
       ),
     );
     return features.isNotEmpty;
