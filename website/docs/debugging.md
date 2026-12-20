@@ -51,4 +51,4 @@ if (const DebugOverlaysPlugin().isAvailable) {
 
 `tileDebugColor()` gives every tile a color of its own, for example as the
 color of a fill layer, to see which tile drew a feature. The package is not
-on pub.dev yet; depend on it from the repository.
+published yet, and needs a `maplibre` version newer than the one on pub.dev.

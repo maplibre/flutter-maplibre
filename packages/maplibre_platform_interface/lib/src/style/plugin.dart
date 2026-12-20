@@ -60,11 +60,14 @@ abstract class MapLibrePlugin {
   /// are an [UnknownStyleLayer].
   Map<String, PluginLayerFactory> get layerTypes => const {};
 
-  /// Whether the app contains the plugin on this platform, so that its
-  /// layer types, expressions and projections can work.
+  /// Whether the app contains the plugin on this platform and it loaded, so
+  /// that its layer types, expressions and projections work.
   ///
-  /// A plugin that is available can still fail to load, for example when it
-  /// was built for another version of the engine. The map logs that to
-  /// [MapLibreLog] and runs without the plugin.
-  bool get isAvailable => entryPoint != null;
+  /// The plugin loads when the first map starts. If it fails to load, for
+  /// example because it was built for another version of the engine, the
+  /// map logs that to [MapLibreLog], runs without the plugin, and this turns
+  /// false. Before the first map starts, it only tells whether the app
+  /// contains the plugin.
+  bool get isAvailable =>
+      entryPoint != null && !PlatformRegistry.hasFailed(this);
 }

@@ -21,7 +21,11 @@ if (const DebugOverlaysPlugin().isAvailable) {
 
 The build hook builds the plugin from the Rust crate in `rust/` when the app
 builds, which needs [rustup](https://rustup.rs) on the computer that builds
-the app. Without rustup, the app builds without the plugin and
-`DebugOverlaysPlugin.isAvailable` is false. The plugin is not available on
-web. See [Plugins](https://maplibre.org/flutter-maplibre/docs/plugins/) and
+the app. The first build downloads the Rust version and targets that
+`rust/rust-toolchain.toml` names and the mln-rs sources, and takes a few
+minutes; later builds reuse them. Without rustup, or if the Rust build
+fails, the app builds without the plugin and
+`DebugOverlaysPlugin.isAvailable` is false. Flutter shows no message for
+this, so check `isAvailable`. After installing rustup, run `flutter clean`
+once so that the hook runs again. The plugin is not available on web. See [Plugins](https://maplibre.org/flutter-maplibre/docs/plugins/) and
 [Debugging](https://maplibre.org/flutter-maplibre/docs/debugging/#debug-overlays).

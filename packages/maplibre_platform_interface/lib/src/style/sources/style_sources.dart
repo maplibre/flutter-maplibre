@@ -138,7 +138,7 @@ final class StyleSources extends Iterable<Source> implements Listenable {
     if (!_sources.containsKey(id)) return;
     final users = [
       for (final layer in _layers?.call() ?? const <StyleLayer>[])
-        if (_sourceIdOf(layer) == id) layer.id,
+        if (styleLayerSource(layer).$1 == id) layer.id,
     ];
     if (users.isNotEmpty) {
       throw StateError(
@@ -510,12 +510,6 @@ final class StyleSources extends Iterable<Source> implements Listenable {
       source == null ? 'The style has no such source' : 'Not a $T',
     );
   }
-
-  static String? _sourceIdOf(StyleLayer layer) => switch (layer) {
-    StyleLayerWithSource(:final sourceId) => sourceId,
-    UnknownStyleLayer(:final sourceId) => sourceId,
-    _ => null,
-  };
 
   static bool _isTileSource(Source source) =>
       source is RasterSource ||

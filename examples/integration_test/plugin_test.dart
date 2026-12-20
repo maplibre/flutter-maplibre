@@ -14,6 +14,10 @@ void main() {
   runTests();
 }
 
+/// Whether the plugin must be in the app, so that a broken plugin build fails
+/// the test instead of skipping it. CI sets it on every native platform.
+const _requirePlugins = bool.fromEnvironment('REQUIRE_PLUGINS');
+
 /// Whether [runTests] added the plugin and the source type.
 var _added = false;
 
@@ -34,8 +38,13 @@ void runTests() {
   group('Plugins', () {
     testWidgets(
       'draw the layer types of a plugin',
-      skip: !const DebugOverlaysPlugin().isAvailable,
+      skip: !_requirePlugins && !const DebugOverlaysPlugin().isAvailable,
       (tester) async {
+        expect(
+          const DebugOverlaysPlugin().isAvailable,
+          isTrue,
+          reason: 'The plugin was not built, see the build hook output',
+        );
         final map = await pumpMap(
           tester,
           options: MapOptions(

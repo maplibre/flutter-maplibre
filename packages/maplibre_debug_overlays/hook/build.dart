@@ -14,7 +14,10 @@ void main(List<String> args) async {
   await build(args, (input, output) async {
     if (!input.config.buildCodeAssets) return;
     // Build again when the crate changes. Installing rustup later needs a
-    // `flutter clean` to take effect.
+    // `flutter clean` to take effect. Flutter shows what a hook writes only
+    // when the hook fails, so the messages below land in the hook's
+    // `stderr.txt` under `.dart_tool`, and the README tells developers what
+    // they would say.
     output.dependencies.addAll([
       input.packageRoot.resolve('rust/Cargo.toml'),
       input.packageRoot.resolve('rust/Cargo.lock'),

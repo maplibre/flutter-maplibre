@@ -35,10 +35,11 @@ if (const DebugOverlaysPlugin().isAvailable) {
 ```
 
 `isAvailable` is false where the app doesn't contain the plugin, such as on
-web or when its package couldn't build it. A plugin that fails to load,
-for example one built for another version of the engine, is logged to
-[`MapLibreLog`](debugging.md) and the maps run without it. Without the
-plugin, the map can't show its layers, so check `isAvailable` first.
+web or when its package couldn't build it. The plugin loads when the first
+map starts. One that fails to load, for example one built for another
+version of the engine, is logged to [`MapLibreLog`](debugging.md), the maps
+run without it, and `isAvailable` turns false. Without the plugin, the map
+can't show its layers, so check `isAvailable` first.
 
 | Package                                    | What it adds                                                                    |
 |--------------------------------------------|---------------------------------------------------------------------------------|
@@ -50,19 +51,25 @@ A plugin package holds a Rust crate and builds it in the app's build with a
 [Dart build hook](https://dart.dev/tools/hooks). The app's developer needs
 [rustup](https://rustup.rs); the hook can skip the build without it, as
 `maplibre_debug_overlays` does, so that the app still builds without the
-plugin.
+plugin. Flutter shows what a hook writes only when the hook fails, so a
+skipped build is silent: say in the package's README that `isAvailable`
+tells, and that installing rustup later needs a `flutter clean`. The first
+build with rustup downloads the pinned Rust version, its targets and the
+mln-rs sources.
 
 1. Create the crate in `rust/`. It depends on `mln-rs-plugin` and
    `mln-rs-plugin-c` at the mln-rs revision of the `maplibre_native_ffi`
-   version that `maplibre` uses, and exports an entry function:
+   version that `maplibre` uses, the `rev` in the
+   [`Cargo.toml` of maplibre_debug_overlays](https://github.com/maplibre/flutter-maplibre/blob/main/packages/maplibre_debug_overlays/rust/Cargo.toml),
+   and exports an entry function:
 
     ```toml
     [lib]
     crate-type = ["cdylib"]
 
     [dependencies]
-    mln_plugin = { package = "mln-rs-plugin", git = "https://github.com/maplibre/mln-rs", rev = "7c072e8ce2137bcd3f74143bd044ee8569207009" }
-    mln_plugin_c = { package = "mln-rs-plugin-c", git = "https://github.com/maplibre/mln-rs", rev = "7c072e8ce2137bcd3f74143bd044ee8569207009" }
+    mln_plugin = { package = "mln-rs-plugin", git = "https://github.com/maplibre/mln-rs", rev = "<mln-rs revision>" }
+    mln_plugin_c = { package = "mln-rs-plugin-c", git = "https://github.com/maplibre/mln-rs", rev = "<mln-rs revision>" }
     ```
 
     ```rust

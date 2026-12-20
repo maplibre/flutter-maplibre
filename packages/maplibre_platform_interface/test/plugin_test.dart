@@ -20,7 +20,7 @@ final class _Plugin extends MapLibrePlugin {
 }
 
 final class _TestLayer extends PluginStyleLayer {
-  _TestLayer({required super.id, Expression<Color>? color}) {
+  _TestLayer({required super.id, super.sourceId, Expression<Color>? color}) {
     this.color = color;
   }
 
@@ -62,6 +62,16 @@ void main() {
       expect(() => MapLibreRegistry.addPlugin(a), throwsArgumentError);
       const copy = _Plugin('a', entryPoint: 2);
       expect(() => MapLibreRegistry.addPlugin(copy), throwsArgumentError);
+    });
+
+    test('reports a plugin that failed to load as unavailable', () {
+      const a = _Plugin('a', entryPoint: 1);
+      MapLibreRegistry.addPlugin(a);
+      PlatformRegistry.markFailed(a);
+      expect(PlatformRegistry.hasFailed(a), isTrue);
+      expect(a.isAvailable, isFalse);
+      PlatformRegistry.reset();
+      expect(a.isAvailable, isTrue);
     });
 
     test('takes no plugin once built', () {
@@ -111,6 +121,23 @@ void main() {
       await layers.add(layer);
       layer.size = const Literal(3);
       expect(backend.calls.last, 'setLayout l test-size 3');
+    });
+
+    test('keep the source they use', () async {
+      final backend = RecordingStyleBackend();
+      late StyleLayers layers;
+      final sources = StyleSources(backend, layers: () => layers);
+      layers = StyleLayers(backend, sources: sources);
+      await expectLater(
+        layers.add(_TestLayer(id: 'l', sourceId: 'missing')),
+        throwsArgumentError,
+      );
+      await sources.add(const GeoJsonSource.url(id: 's', url: 'https://s'));
+      await layers.add(_TestLayer(id: 'l', sourceId: 's'));
+      await expectLater(sources.remove('s'), throwsStateError);
+      await layers.remove('l');
+      await sources.remove('s');
+      expect(sources['s'], isNull);
     });
   });
 }

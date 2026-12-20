@@ -215,9 +215,10 @@
   bundled with `maplibre`; each plugin package holds its own crate
   (`maplibre_debug_overlays` is the first), see `build-ci.md`.
 - **What only platforms need of the registry (`build`, `isBuilt`, the
-  source types, the plugins, the plugin layer types, `loadTile`, marking a
-  request cancelled) is on `PlatformRegistry`, which `maplibre` doesn't export, so the app API
-  is `MapLibreRegistry.addSourceType` alone.** `@internal` would warn in
+  source types, the plugins, the plugin layer types, marking a plugin that
+  failed to load, `loadTile`, marking a request cancelled) is on
+  `PlatformRegistry`, which `maplibre` doesn't export, so the app API is
+  `MapLibreRegistry.addSourceType` and `addPlugin`.** `@internal` would warn in
   `maplibre_native`, a different package, and the class shares the
   private state of `MapLibreRegistry` and `TileRequest` as parts of the
   source library.

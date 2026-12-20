@@ -62,12 +62,11 @@ abstract class StyleLayer with _JsonProperties {
   /// the package doesn't know yet; [toJson] writes them back. A type that a
   /// [MapLibrePlugin] adds reads as the class of its
   /// [MapLibrePlugin.layerTypes].
-  factory StyleLayer.fromJson(Map<String, Object?> json) =>
-      switch (json['type']) {
-        final String type when PlatformRegistry.layerType(type) != null =>
-          PlatformRegistry.layerType(type)!(json),
-        _ => _layerFromJson(json),
-      };
+  factory StyleLayer.fromJson(Map<String, Object?> json) {
+    final type = json['type'];
+    final factory = type is String ? PlatformRegistry.layerType(type) : null;
+    return factory?.call(json) ?? _layerFromJson(json);
+  }
 
   static const _modeledKeys = {
     'id',
@@ -241,7 +240,8 @@ abstract class StyleLayer with _JsonProperties {
     ..._extras,
     'id': id,
     'type': type,
-    ..._sourceJson,
+    'source': ?_source.$1,
+    'source-layer': ?_source.$2,
     if (_minZoom != 0) 'minzoom': _minZoom,
     if (_maxZoom != 24) 'maxzoom': _maxZoom,
     'filter': ?_filter,
@@ -249,7 +249,11 @@ abstract class StyleLayer with _JsonProperties {
     if (_paint.isNotEmpty) 'paint': {..._paint},
   };
 
-  Map<String, Object?> get _sourceJson => const {};
+  /// The ids of the source and the source layer of this layer. Every layer
+  /// class with a source fills it in, so that [StyleSources.remove],
+  /// [StyleLayers.add] and the annotation layers know which source a layer
+  /// uses.
+  (String?, String?) get _source => (null, null);
 
   bool _isLayout(String name) =>
       name == 'visibility' || _layoutProperties.contains(name);
@@ -437,10 +441,7 @@ abstract class StyleLayerWithSource extends StyleLayer {
   final String? sourceLayerId;
 
   @override
-  Map<String, Object?> get _sourceJson => {
-    'source': sourceId,
-    'source-layer': ?sourceLayerId,
-  };
+  (String?, String?) get _source => (sourceId, sourceLayerId);
 }
 
 /// A layer of a type that this version of the package doesn't know. It has no
@@ -466,10 +467,7 @@ final class UnknownStyleLayer extends StyleLayer {
   final String? sourceLayerId;
 
   @override
-  Map<String, Object?> get _sourceJson => {
-    'source': ?sourceId,
-    'source-layer': ?sourceLayerId,
-  };
+  (String?, String?) get _source => (sourceId, sourceLayerId);
 
   @override
   Set<String> get _layoutProperties => const {};
@@ -537,10 +535,7 @@ abstract class PluginStyleLayer extends StyleLayer {
   Set<String> get _layoutProperties => layoutProperties;
 
   @override
-  Map<String, Object?> get _sourceJson => {
-    'source': ?sourceId,
-    'source-layer': ?sourceLayerId,
-  };
+  (String?, String?) get _source => (sourceId, sourceLayerId);
 
   /// The value of the property [name], or [fallback] if it is not set.
   ///

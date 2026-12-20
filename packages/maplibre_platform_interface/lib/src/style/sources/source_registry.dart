@@ -27,6 +27,7 @@ abstract final class MapLibreRegistry {
   static final _sourceTypes = <String, SourceType>{};
   static final _plugins = <MapLibrePlugin>[];
   static final _layerTypes = <String, PluginLayerFactory>{};
+  static final _failedPlugins = <MapLibrePlugin>{};
   static var _built = false;
 
   /// The source types of the style spec, which a [SourceType] can't
@@ -150,8 +151,8 @@ abstract final class MapLibreRegistry {
 }
 
 /// What a platform needs of [MapLibreRegistry] to load its plugins and to
-/// serve the tiles of its source types. Apps don't use it, and `package:maplibre` doesn't export
-/// it.
+/// serve the tiles of its source types. Apps don't use it, and
+/// `package:maplibre` doesn't export it.
 ///
 /// {@category Style}
 /// {@subCategory Style Sources}
@@ -171,6 +172,15 @@ abstract final class PlatformRegistry {
   /// The class of the layer [type] that a plugin adds, or null.
   static PluginLayerFactory? layerType(String type) =>
       MapLibreRegistry._layerTypes[type];
+
+  /// Records that [plugin] failed to load, so that its
+  /// [MapLibrePlugin.isAvailable] is false from then on.
+  static void markFailed(MapLibrePlugin plugin) =>
+      MapLibreRegistry._failedPlugins.add(plugin);
+
+  /// Whether [plugin] failed to load, see [markFailed].
+  static bool hasFailed(MapLibrePlugin plugin) =>
+      MapLibreRegistry._failedPlugins.contains(plugin);
 
   /// Whether the registry is built, after which no source type or plugin
   /// can be added.
@@ -220,6 +230,7 @@ abstract final class PlatformRegistry {
     MapLibreRegistry._sourceTypes.clear();
     MapLibreRegistry._plugins.clear();
     MapLibreRegistry._layerTypes.clear();
+    MapLibreRegistry._failedPlugins.clear();
     MapLibreRegistry._built = false;
   }
 }

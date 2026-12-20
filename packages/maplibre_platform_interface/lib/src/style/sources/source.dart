@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 import 'package:maplibre_platform_interface/src/style/expressions/expression_json.dart';
+import 'package:maplibre_platform_interface/src/style/layers/style_layer.dart'
+    show styleLayerSource;
 import 'package:maplibre_platform_interface/src/style/style_owner.dart';
 
 part 'geo_json_data.dart';

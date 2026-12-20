@@ -82,6 +82,7 @@ void _loadPlugin(
       ),
     );
   } on Object catch (error) {
+    PlatformRegistry.markFailed(plugin);
     logError(
       MapLogCategory.style,
       'The plugin "${plugin.name}" failed to load, so maps run without it: '

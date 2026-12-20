@@ -59,7 +59,9 @@ class _DebuggingPageState extends State<DebuggingPage> {
                 ),
               ),
               onStyleLoaded: (style) {
-                _style = style;
+                // The plugin has loaded or failed by now, which decides
+                // whether the switches show.
+                setState(() => _style = style);
                 _showOverlays();
               },
             ),
@@ -131,7 +133,7 @@ class _DebuggingPageState extends State<DebuggingPage> {
   /// Adds or removes the overlay layers to match the switches.
   void _showOverlays() {
     final layers = _style?.layers;
-    if (layers == null) return;
+    if (layers == null || !const DebugOverlaysPlugin().isAvailable) return;
     final collisionBoxes = layers.get<CollisionBoxesStyleLayer>(
       _collisionBoxesId,
     );
