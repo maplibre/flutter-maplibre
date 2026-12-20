@@ -14,8 +14,10 @@ class ScrollViewPage extends StatelessWidget {
     return ExampleScaffold(
       info: const Text(
         'The first map takes every drag that starts on it, as it can pan, and '
-        'the scroll wheel zooms it. The second map turns its gestures off, so '
-        'drags and the scroll wheel scroll the list over it.',
+        'the scroll wheel zooms it. The second map has cooperative gestures: '
+        'one finger and the scroll wheel scroll the list, two fingers or Ctrl '
+        'or Cmd with the wheel move the map. The third map turns its gestures '
+        'off, so the list always scrolls over it.',
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -27,26 +29,39 @@ class ScrollViewPage extends StatelessWidget {
             options: MapOptions(
               style: ExampleData.liberty,
               initCamera: CameraUpdate.position(
-                center: Geographic(lon: 9.17, lat: 47.66),
-                zoom: 11,
+                center: Geographic(lon: -9.14, lat: 38.71),
+                zoom: 12,
               ),
             ),
           ),
-          for (var i = 3; i < 6; i++) _Paragraph(i),
+          for (var i = 3; i < 5; i++) _Paragraph(i),
+          Text('Cooperative gestures', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          const _MapCard(
+            options: MapOptions(
+              style: ExampleData.liberty,
+              initCamera: CameraUpdate.position(
+                center: Geographic(lon: 18.42, lat: -33.93),
+                zoom: 11,
+              ),
+              gestures: MapGestures.cooperative(),
+            ),
+          ),
+          for (var i = 5; i < 7; i++) _Paragraph(i),
           Text('A static map', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           const _MapCard(
             options: MapOptions(
               style: ExampleData.positron,
               initCamera: CameraUpdate.position(
-                center: Geographic(lon: 9.48, lat: 47.65),
-                zoom: 10,
+                center: Geographic(lon: 135.77, lat: 35.01),
+                zoom: 12,
               ),
               movements: .none(),
               gestures: .none(),
             ),
           ),
-          for (var i = 6; i < 10; i++) _Paragraph(i),
+          for (var i = 7; i < 10; i++) _Paragraph(i),
         ],
       ),
     );
@@ -83,10 +98,10 @@ class _Paragraph extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 16),
     child: Text(
-      'Paragraph ${index + 1}. Lake Constance lies where Germany, Austria '
-      'and Switzerland meet. The Rhine flows into it near Bregenz and leaves '
-      'it at Stein am Rhein, on its way to the North Sea. Scroll past the '
-      'maps to see how they share the gestures with the list.',
+      'Paragraph ${index + 1}. A list with text and maps, as in an article '
+      'or a details page of an app. Scroll past the maps with a finger, a '
+      'trackpad or the mouse wheel to see how each of them shares the '
+      'gestures with the list.',
       style: Theme.of(context).textTheme.bodyMedium,
     ),
   );

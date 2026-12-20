@@ -88,7 +88,9 @@ class _KioskPageState extends State<KioskPage> {
                       child: KeyedSubtree(
                         key: ValueKey(showcase.id),
                         child: ShowcaseGestures(
-                          gestures: MapGestures(scrollWheel: widget.wheel),
+                          gestures: widget.wheel
+                              ? const MapGestures()
+                              : const MapGestures.cooperative(),
                           child: showcase.map(_player.scene, _player.revision),
                         ),
                       ),

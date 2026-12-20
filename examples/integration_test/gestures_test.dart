@@ -18,10 +18,12 @@ void main() {
 MapOptions _options({
   MapGestures gestures = const MapGestures(),
   double bearing = 0,
+  CameraMomentum momentum = const CameraMomentum(),
 }) => offlineOptions(
   center: const Geographic(lon: 10, lat: 50),
   gestures: gestures,
   bearing: bearing,
+  momentum: momentum,
 );
 
 /// Drags with the mouse from [from] by [step] ten times, holding [buttons].
@@ -150,6 +152,73 @@ void runTests() {
       expect(settled.center.lat, closeTo(afterTap.center.lat, 1e-6));
     }, skip: kIsWeb);
 
+    testWidgets('a fast drag without pan momentum stops with the finger', (
+      tester,
+    ) async {
+      final map = await pumpMap(
+        tester,
+        options: _options(momentum: const CameraMomentum.none()),
+      );
+      final location = map.controller.getCamera().center;
+      final gesture = await tester.startGesture(map.toGlobal(map.center));
+      for (var i = 1; i <= 3; i++) {
+        await gesture.moveBy(
+          const Offset(-60, 0),
+          timeStamp: Duration(milliseconds: 16 * i),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up(timeStamp: const Duration(milliseconds: 49));
+      // The location under the finger stays where the finger lifted.
+      await map.pumpUntil(
+        () =>
+            (map.controller.toScreenLocation(location).dx -
+                    (map.center.dx - 180))
+                .abs() <
+            2,
+        reason: () =>
+            'location at ${map.controller.toScreenLocation(location)}',
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await map.waitForLatestFrame();
+      expect(
+        map.controller.toScreenLocation(location).dx,
+        closeTo(map.center.dx - 180, 2),
+      );
+    });
+
+    testWidgets('a drag held still before release ends its move', (
+      tester,
+    ) async {
+      final map = await pumpMap(tester, options: _options());
+      final since = map.events.length;
+      final gesture = await tester.startGesture(map.toGlobal(map.center));
+      for (var i = 1; i <= 3; i++) {
+        await gesture.moveBy(
+          const Offset(-40, 0),
+          timeStamp: Duration(milliseconds: 16 * i),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      // Held still, so that the release doesn't glide and no camera change
+      // follows it: only the map's motion event ends the move.
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await tester.pump();
+      await gesture.up(timeStamp: const Duration(milliseconds: 400));
+      final end = await map.waitForEvent<MapEventCameraMoveEnd>(since: since);
+      expect(end.reason, CameraChangeReason.gesture);
+      expect(map.controller.isCameraMoving, isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await tester.pump();
+      final events = map.events.skip(since);
+      expect(events.whereType<MapEventCameraMoveStart>().map((e) => e.reason), [
+        CameraChangeReason.gesture,
+      ]);
+      expect(events.whereType<MapEventCameraMoveEnd>().map((e) => e.reason), [
+        CameraChangeReason.gesture,
+      ]);
+    });
+
     testWidgets('pinch zoom and rotation continue after release', (
       tester,
     ) async {
@@ -193,7 +262,7 @@ void runTests() {
       final pinched = steps * log(grow) / ln2;
       final twisted =
           steps * turn * 180 / pi -
-          const MapGestures().rotateThreshold / 40 * 180 / pi;
+          const PinchGesture().rotateThreshold / 40 * 180 / pi;
       final flung = await map.waitForCamera(
         (camera) =>
             camera.zoom > before.zoom + pinched + 0.05 &&
@@ -472,6 +541,21 @@ void runTests() {
             .map((event) => event.reason),
         [CameraChangeReason.gesture],
       );
+    });
+
+    testWidgets('a turn across north reports the north notch', (tester) async {
+      final map = await pumpMap(tester, options: _options(bearing: 350));
+      final since = map.events.length;
+      await _mouseDrag(
+        tester,
+        map.toGlobal(map.center + const Offset(0, 100)),
+        const Offset(5, 0),
+      );
+      final notch = await map.waitForEvent<MapEventCameraNotch>(since: since);
+      expect(notch.axis, CameraAxis.bearing);
+      expect(notch.value, closeTo(0, 1e-6));
+      expect(notch.kind, 0);
+      expect(notch.momentum, isFalse);
     });
 
     testWidgets('right drag up tilts', (tester) async {

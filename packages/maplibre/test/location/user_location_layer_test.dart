@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre/maplibre.dart';
-import 'package:maplibre/src/location/user_location_layer.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -43,7 +42,7 @@ void main() {
           zoom: 10,
           bearing: 30,
           pitch: 0,
-          padding: EdgeInsets.only(bottom: 100),
+          focus: Alignment(0, -0.5),
         ),
       );
     });
@@ -159,7 +158,6 @@ void main() {
     });
 
     testWidgets('keeps the location at the tracking alignment', (tester) async {
-      // The map fills the 800 x 600 test screen.
       await pump(
         tester,
         tracking: UserLocationTracking.position,
@@ -173,7 +171,7 @@ void main() {
         () => controller.animateCamera(
           const CameraUpdate.position(
             center: Geographic(lon: 1, lat: 2),
-            padding: EdgeInsets.only(top: 300),
+            focus: Alignment(0, 0.5),
           ),
           animation: any(named: 'animation'),
         ),
@@ -189,35 +187,19 @@ void main() {
         () => controller.animateCamera(
           const CameraUpdate.position(
             center: Geographic(lon: 1, lat: 2),
-            padding: EdgeInsets.only(right: 400),
+            focus: Alignment(-0.5, 0),
           ),
           animation: any(named: 'animation'),
         ),
       ).called(1);
 
-      // A new size of the map jumps, so the location stays in place while
-      // the map keeps resizing.
-      tester.view.physicalSize = const Size(400, 600);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pump();
-      await tester.pump();
-      verify(
-        () => controller.moveCamera(
-          const CameraUpdate.position(
-            center: Geographic(lon: 1, lat: 2),
-            padding: EdgeInsets.only(right: 200),
-          ),
-        ),
-      ).called(1);
-
-      // Without the alignment, the padding of the app comes back.
+      // Without the alignment, the focus of the app comes back.
       await pump(tester, tracking: UserLocationTracking.position);
       verify(
         () => controller.animateCamera(
           const CameraUpdate.position(
             center: Geographic(lon: 1, lat: 2),
-            padding: EdgeInsets.only(bottom: 100),
+            focus: Alignment(0, -0.5),
           ),
           animation: any(named: 'animation'),
         ),
@@ -333,18 +315,5 @@ void main() {
       await tester.tapAt(const Offset(400, 300));
       expect(taps, 1);
     });
-  });
-
-  test('trackingPadding centers the camera at the alignment', () {
-    const size = Size(800, 600);
-    expect(trackingPadding(Alignment.center, size), EdgeInsets.zero);
-    expect(
-      trackingPadding(const Alignment(0.25, -0.5), size),
-      const EdgeInsets.only(left: 200, bottom: 300),
-    );
-    expect(
-      trackingPadding(const Alignment(2, 0), size),
-      const EdgeInsets.only(left: 800),
-    );
   });
 }

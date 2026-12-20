@@ -38,6 +38,19 @@
   their changes show one frame late. A controller-based `on<T>()` and plugin
   objects were rejected as imperative; slots by kind (`controls:`,
   `plugins:`) because one plugin can have layers, events and UI.
+- **Popups are markers of a `WidgetLayer` with `allowInteraction`, opened
+  by a layer's `onClick` and closed by `MapLibreMap.onClick`; there is no
+  popup widget.** The map's `onClick` fires before the feature query of a
+  layer's, so a tap on another feature closes the old popup and then opens
+  the new one, and a popup widget would only add a dismiss callback to a
+  marker. The docs (`annotations/widgets.md`) and the example page show the
+  pattern. The globe, terrain and fullscreen buttons of
+  `MapControlButtons` are callbacks with a state flag, like the tracking
+  button: the app keeps the state of every toggle, since the style has no
+  projection getter and fullscreen means a route or layout of the app; only
+  `terrain` falls back to `StyleController.terrain`. A toggle that is on
+  swaps its colors and keeps its icon, as the gl-js controls do; the
+  fullscreen icon also shows what a press does.
 - **`MapLibreInheritedModel` has aspects.** `MapController.of` and
   `MapOptions.of` rebuild on a new controller, options or style, or when
   rendering pauses or resumes; `CameraPosition.of` on every camera change;
@@ -65,6 +78,35 @@
   in `setUp`: points with `cameraForLatLngs` and geometries with
   `cameraForGeometry`. The ffi `CameraFitOptions` has no max zoom, so the
   fitted zoom is clamped in Dart.
+- **Padding is the map's visible area, `MapOptions.padding`, and the
+  camera has a `focus` instead, as in mln-rs.** The host's layout (sheets,
+  the keyboard, safe areas) and the app's focal point (a location low on the
+  screen) are different jobs; one camera padding made every command decide
+  whose padding won. The padding applies at once, like a resize; the focus
+  is an `Alignment` in the visible area and animates like the bearing.
+  Fits take a `margin`, which doesn't move the focus, an optional `focus`
+  and an optional `center`, the names of `CameraFitOptions`.
+  `MapOptions.paddingKeep` goes to mln-rs only with a padding change, as
+  mln-rs reads it only then.
+- **View options that limit no camera (`centerClampedToGround`, `padding`,
+  `northOrientation`, `globePanMode`, `cameraProjection`, `tiles`) apply at
+  once, also before the first
+  style; the camera limits wait for it** (see `_takeViewChanges` in
+  `map_state.dart`). They are per-map options with the mln-rs defaults,
+  except that `CameraProjection.oblique()` draws heights straight up
+  (0, -1) where the C default (0, 0) draws them flat. A non-finite height
+  offset is logged and keeps the map's projection, as mln-rs rejects the
+  whole `setOptions` call for it.
+- **`MapOptions.tiles` is one `TileLoading` class with the mln-rs tile
+  settings (`prefetchZoomDelta`, `lodZoomTolerance`, `lodZoomShift`) and
+  the create-time `cache` (`tileCacheEnabled`),** like the per-gesture
+  classes, so `MapOptions` doesn't grow a field per tuning knob. A unit test
+  compares its defaults with a new map's. On
+  `WidgetsBindingObserver.didHaveMemoryPressure` every map calls
+  `reduceMemoryUse`, so there is no public call for it. The map frame's
+  `frustumOffset` and `constrainMode` stay internal: mln-rs's frustum offset
+  only clips the drawing, which `MapOptions.padding` covers better, and the
+  constrain mode follows `maxBounds`.
 - **`CameraUpdate.lookAt` resolves to an ordinary camera in Dart, not to
   the C API's free camera.** It centers on the target at its altitude and
   takes the zoom, bearing and pitch from the Web Mercator offset to the eye
@@ -91,12 +133,12 @@
   (`Localizations.maybeLocaleOf`, then the platform's), read once at map
   creation like `localIdeographs`, since mln-rs takes it in
   `MapCreateOptions`.
-- **`MapController.getNorthDirection` is the view converter's
-  `northDirection`, and `MapCompass` turns by it,** falling back to the
-  bearing and roll where the map draws no north (such as the far side of
-  the globe). It includes registered projections, which the camera alone
-  misses. A press with `rotateNorthOnPressed` resets the bearing and the
-  roll, so the needle points up afterwards.
+- **`MapController.getNorthDirection` is the `northDirection` of the map's
+  `getLocationInfo` for the frame on screen, and `MapCompass` turns by it,**
+  falling back to the bearing and roll where the map draws no north (such as
+  the far side of the globe). It includes registered projections, which the
+  camera alone misses. A press with `rotateNorthOnPressed` resets the bearing
+  and the roll, so the needle points up afterwards.
 - **There are no Web Mercator helpers.** geobase's `WGS84.webMercator`
   converts the same way, and `CameraUpdateLookAtExt` uses it.
 - **There is no unwrapped `toLngLat` (`latLngsForPixels` with `wrapped` false).** geobase's
@@ -190,3 +232,33 @@
   default implementation in `MapLibreMapState` would have wrapped every map
   in a repaint boundary, including the web maps that never draw one, so
   there is no default.
+- **`MapSnapshotter.takeSnapshot()` renders a style without a map on
+  screen: a static map (`MapMode.static`) of a runtime of its own on an
+  `offscreen` target, `requestStillImage`, then `readTexture`, encoded to
+  PNG like `takeSnapshot`; the map and runtime are released after each
+  call.** It is the same path on every platform, web included, and needs
+  no Flutter texture and no plugin code: the offscreen target is the one of
+  the CPU readback fallback, on the device that the maps on screen use
+  (Android's OpenGL ES device, the Vulkan device on Flutter's GPU on
+  Windows and Linux, the system's Metal device on iOS and macOS, the
+  library's own WebGL2 context on web). A static, one-shot call rather than
+  a snapshotter object that keeps its map: nothing to dispose, and
+  `requestStillImage` waits for every resource, which a kept map would
+  only save the cache lookups of. The runtime goes through
+  `createRuntime`/`useNetworkSettings` like a map's, so `MapLibreNetwork`
+  applies. Failures of the C API become a `MapSnapshotException`, so apps
+  catch no platform type; so do style JSON that fails to parse and a
+  missing asset, which fail the style as a URL that fails to load does,
+  so one exception type covers a style that can't be used. Resources other
+  than the style that fail (tiles, glyphs, sprites) are left out of the
+  image, as on a map on screen. **A `timeout` (30 s by default) bounds the
+  wait for `requestStillImage`:** a request that never answers would
+  otherwise keep the future, the map and the runtime alive forever, and a
+  `.timeout()` of the app can't release them; releasing the map cancels the
+  still image. The device comes from `mapGpuDevice()` of
+  `map_renderer.dart`, the one the platform's frame targets use, and on web
+  the runtime from `createWebRuntime()`, the one of the renderer. The hook
+  takes the resolved `Locale` (the platform's by default, as there is no
+  `BuildContext`), which `LocaleExt.toMln()` converts as for a map. The readback is an unmodifiable view, which the
+  web renderers fail to decode without calling back, so the rows are
+  always copied into a buffer of their own first.

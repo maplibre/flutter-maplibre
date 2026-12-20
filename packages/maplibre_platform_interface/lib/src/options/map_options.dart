@@ -1,11 +1,16 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, listEquals;
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 import 'package:maplibre_platform_interface/src/style/expressions/expression_json.dart';
 import 'package:maplibre_platform_interface/src/widget/inherited_model.dart';
 
+part 'camera_feel.dart';
 part 'camera_limits.dart';
+part 'camera_momentum.dart';
+part 'camera_view.dart';
 part 'map_gestures.dart';
 part 'map_movements.dart';
+part 'tile_loading.dart';
 
 /// The [MapOptions] class is used to set default values for the [MapLibreMap]
 /// widget.
@@ -24,8 +29,18 @@ class MapOptions {
     this.bearingLimit = BearingLimit.standard,
     this.maxBounds,
     this.centerClampedToGround = true,
+    this.padding = EdgeInsets.zero,
+    this.paddingKeep = PaddingKeep.center,
+    this.northOrientation = NorthOrientation.up,
+    this.globePanMode = GlobePanMode.turntable,
+    this.cameraProjection = const CameraProjection.perspective(),
+    this.momentum = const CameraMomentum(),
+    this.elasticity = const CameraElasticity(),
+    this.detents = const CameraDetents(),
+    this.notches = const CameraNotches(),
     this.movements = const MapMovements(),
     this.gestures = const MapGestures(),
+    this.tiles = const TileLoading(),
     this.localIdeographs = true,
     this.textLanguage,
     this.globalState = const {},
@@ -100,11 +115,65 @@ class MapOptions {
   /// Without a terrain, it has no effect.
   final bool centerClampedToGround;
 
+  /// The insets in logical pixels of the area that the user can see, for
+  /// example clear of a bottom sheet, a keyboard or the system's safe areas.
+  /// The camera's [CameraPosition.center] draws at its
+  /// [CameraPosition.focus] inside this area, and camera fits fit into it.
+  /// [maxBounds] still holds the whole map, the part behind the padding
+  /// included.
+  ///
+  /// A change applies at once, like a new size of the map: the center stays
+  /// and moves with the area. Negative insets count as 0. Defaults to
+  /// [EdgeInsets.zero].
+  final EdgeInsets padding;
+
+  /// What stays in place when [padding] changes: the center of the camera,
+  /// which moves with the visible area, or the picture under the new
+  /// [CameraPosition.focus]. Defaults to [PaddingKeep.center].
+  final PaddingKeep paddingKeep;
+
+  /// Where north points on the screen at a bearing of 0, for example to
+  /// the right on a display that is mounted on its side. The whole map
+  /// turns, the bearing and the gestures included, so a bearing of 0 keeps
+  /// north at this side. Defaults to [NorthOrientation.up].
+  final NorthOrientation northOrientation;
+
+  /// How pan, fling and anchored zoom gestures turn a globe. Defaults to
+  /// [GlobePanMode.turntable], which keeps the bearing.
+  final GlobePanMode globePanMode;
+
+  /// How the camera draws heights: in perspective, or as a fixed shift on
+  /// the screen ([CameraProjection.oblique]). Defaults to
+  /// [CameraProjection.perspective].
+  final CameraProjection cameraProjection;
+
+  /// How the camera glides on after a drag, pinch or turn is released, per
+  /// axis. Defaults to the glide of mln-rs on every axis;
+  /// [CameraMomentum.none] stops the camera with the release.
+  final CameraMomentum momentum;
+
+  /// How far gestures may stretch the camera past its limits before it
+  /// springs back, per axis. Defaults to the stretch of mln-rs;
+  /// [CameraElasticity.none] stops gestures hard at the limits.
+  final CameraElasticity elasticity;
+
+  /// Values that gestures slow down at and snap to, per axis. Defaults to
+  /// north on the bearing; [CameraDetents.none] turns them off.
+  final CameraDetents detents;
+
+  /// Values that report [MapLibreMap.onCameraNotch] when a gesture moves
+  /// the camera across them. Defaults to north on the bearing.
+  final CameraNotches notches;
+
   /// How the user may move the camera, whatever the gesture.
   final MapMovements movements;
 
   /// The gestures that move the camera.
   final MapGestures gestures;
+
+  /// Which tiles the map loads and keeps in memory. Defaults to the
+  /// settings of the map engine.
+  final TileLoading tiles;
 
   /// Whether the device's fonts draw CJK ideographs, kana and Hangul
   /// instead of the style's glyphs. The map then downloads only the glyph
@@ -160,14 +229,24 @@ class MapOptions {
           bearingLimit == other.bearingLimit &&
           maxBounds == other.maxBounds &&
           centerClampedToGround == other.centerClampedToGround &&
+          padding == other.padding &&
+          paddingKeep == other.paddingKeep &&
+          northOrientation == other.northOrientation &&
+          globePanMode == other.globePanMode &&
+          cameraProjection == other.cameraProjection &&
+          momentum == other.momentum &&
+          elasticity == other.elasticity &&
+          detents == other.detents &&
+          notches == other.notches &&
           movements == other.movements &&
           gestures == other.gestures &&
+          tiles == other.tiles &&
           localIdeographs == other.localIdeographs &&
           textLanguage == other.textLanguage &&
           jsonEquals(globalState, other.globalState);
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     style,
     initCamera,
     minZoom,
@@ -177,10 +256,20 @@ class MapOptions {
     bearingLimit,
     maxBounds,
     centerClampedToGround,
+    padding,
+    paddingKeep,
+    northOrientation,
+    globePanMode,
+    cameraProjection,
+    momentum,
+    elasticity,
+    detents,
+    notches,
     movements,
     gestures,
+    tiles,
     localIdeographs,
     textLanguage,
     jsonHash(globalState),
-  );
+  ]);
 }

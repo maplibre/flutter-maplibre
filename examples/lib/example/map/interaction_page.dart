@@ -15,13 +15,33 @@ class InteractionPage extends StatefulWidget {
 
 enum _Bearing { standard, free, locked }
 
+/// The gestures that the chips switch on and off.
+enum _Gesture {
+  drag('Drag'),
+  pinch('Pinch'),
+  scrollWheel('Scroll wheel'),
+  doubleTap('Double tap'),
+  doubleTapDrag('Double tap drag'),
+  twoFingerTap('Two finger tap'),
+  twoFingerDrag('Two finger drag'),
+  secondaryDrag('Secondary drag'),
+  boxZoom('Box zoom'),
+  keyboard('Keyboard');
+
+  const _Gesture(this.label);
+
+  final String label;
+}
+
 /// Europe, for the max bounds.
 const _europe = GeoBox(west: -12, south: 35, east: 32, north: 62);
 
 class _InteractionPageState extends State<InteractionPage> {
   MapController? _controller;
   var _movements = const MapMovements();
-  var _gestures = const MapGestures();
+  Set<_Gesture> _on = _Gesture.values.toSet();
+  var _cooperative = false;
+  var _rotateThreshold = 25.0;
   var _zoom = const RangeValues(0, 22);
   var _maxPitch = 60.0;
   var _curvedPitch = true;
@@ -31,7 +51,6 @@ class _InteractionPageState extends State<InteractionPage> {
 
   @override
   Widget build(BuildContext context) {
-    final gestures = _gestures;
     return ExampleScaffold(
       info: const Text(
         'MapMovements says which camera movements users may make, '
@@ -44,14 +63,14 @@ class _InteractionPageState extends State<InteractionPage> {
             OutlinedButton(
               onPressed: () => setState(() {
                 _movements = const MapMovements.none();
-                _gestures = const MapGestures.none();
+                _on = {};
               }),
               child: const Text('Non-interactive'),
             ),
             OutlinedButton(
               onPressed: () => setState(() {
                 _movements = const MapMovements();
-                _gestures = const MapGestures();
+                _on = _Gesture.values.toSet();
               }),
               child: const Text('All on'),
             ),
@@ -69,63 +88,34 @@ class _InteractionPageState extends State<InteractionPage> {
           ],
         ),
         const OptionHeading('Gestures'),
+        OptionSwitch(
+          label: 'Cooperative',
+          subtitle: 'One finger and the plain scroll wheel scroll the page',
+          value: _cooperative,
+          onChanged: (value) => setState(() => _cooperative = value),
+        ),
         Wrap(
           spacing: 6,
           runSpacing: 6,
           children: [
-            _chip('Drag', gestures.drag, (v) => _setGestures(drag: v)),
-            _chip('Fling', gestures.fling, (v) => _setGestures(fling: v)),
-            _chip('Pinch', gestures.pinch, (v) => _setGestures(pinch: v)),
-            _chip(
-              'Scroll wheel',
-              gestures.scrollWheel,
-              (v) => _setGestures(scrollWheel: v),
-            ),
-            _chip(
-              'Double tap',
-              gestures.doubleTap,
-              (v) => _setGestures(doubleTap: v),
-            ),
-            _chip(
-              'Double tap drag',
-              gestures.doubleTapDrag,
-              (v) => _setGestures(doubleTapDrag: v),
-            ),
-            _chip(
-              'Two finger tap',
-              gestures.twoFingerTap,
-              (v) => _setGestures(twoFingerTap: v),
-            ),
-            _chip(
-              'Two finger drag',
-              gestures.twoFingerDrag,
-              (v) => _setGestures(twoFingerDrag: v),
-            ),
-            _chip(
-              'Secondary drag',
-              gestures.secondaryDrag,
-              (v) => _setGestures(secondaryDrag: v),
-            ),
-            _chip(
-              'Box zoom',
-              gestures.boxZoom,
-              (v) => _setGestures(boxZoom: v),
-            ),
-            _chip(
-              'Keyboard',
-              gestures.keyboard,
-              (v) => _setGestures(keyboard: v),
-            ),
+            for (final gesture in _Gesture.values)
+              _chip(
+                gesture.label,
+                _on.contains(gesture),
+                (value) => setState(
+                  () => value ? _on.add(gesture) : _on.remove(gesture),
+                ),
+              ),
           ],
         ),
         OptionSlider(
-          label: 'Rotate threshold',
-          value: gestures.rotateThreshold,
+          label: 'Rotate threshold of the pinch',
+          value: _rotateThreshold,
           min: 0,
           max: 100,
           divisions: 20,
           format: (value) => '${value.round()} px',
-          onChanged: (value) => _setGestures(rotateThreshold: value),
+          onChanged: (value) => setState(() => _rotateThreshold = value),
         ),
         const OptionHeading('Limits'),
         OptionRangeSlider(
@@ -195,7 +185,7 @@ class _InteractionPageState extends State<InteractionPage> {
           },
           maxBounds: _bounded ? _europe : null,
           initCamera: const CameraUpdate.position(
-            center: Geographic(lon: 9.17, lat: 47.68),
+            center: Geographic(lon: 10, lat: 50),
             zoom: 4,
           ),
         ),
@@ -223,33 +213,59 @@ class _InteractionPageState extends State<InteractionPage> {
         ),
       );
 
-  void _setGestures({
-    bool? drag,
-    bool? fling,
-    bool? pinch,
-    bool? scrollWheel,
-    bool? doubleTap,
-    bool? doubleTapDrag,
-    bool? twoFingerTap,
-    bool? secondaryDrag,
-    bool? twoFingerDrag,
-    bool? boxZoom,
-    bool? keyboard,
-    double? rotateThreshold,
-  }) => setState(
-    () => _gestures = _gestures.copyWith(
-      drag: drag,
-      fling: fling,
-      pinch: pinch,
-      scrollWheel: scrollWheel,
-      doubleTap: doubleTap,
-      doubleTapDrag: doubleTapDrag,
-      twoFingerTap: twoFingerTap,
-      secondaryDrag: secondaryDrag,
-      twoFingerDrag: twoFingerDrag,
-      boxZoom: boxZoom,
-      keyboard: keyboard,
-      rotateThreshold: rotateThreshold,
-    ),
-  );
+  /// The gestures of the chips, the slider and the mode.
+  MapGestures get _gestures {
+    T? on<T>(_Gesture gesture, T options) =>
+        _on.contains(gesture) ? options : null;
+    final drag = on(_Gesture.drag, const DragGesture());
+    final pinch = on(
+      _Gesture.pinch,
+      PinchGesture(rotateThreshold: _rotateThreshold),
+    );
+    final scrollWheel = on(_Gesture.scrollWheel, const ScrollWheelGesture());
+    final doubleTap = on(
+      _Gesture.doubleTap,
+      const TapZoomGesture(zoomLevels: 1),
+    );
+    final doubleTapDrag = on(_Gesture.doubleTapDrag, const TapDragGesture());
+    final twoFingerTap = on(
+      _Gesture.twoFingerTap,
+      const TapZoomGesture(zoomLevels: -1),
+    );
+    final twoFingerDrag = on(
+      _Gesture.twoFingerDrag,
+      const TwoFingerDragGesture(),
+    );
+    final secondaryDrag = on(
+      _Gesture.secondaryDrag,
+      const SecondaryDragGesture(),
+    );
+    final boxZoom = on(_Gesture.boxZoom, const BoxZoomGesture());
+    final keyboard = on(_Gesture.keyboard, const KeyboardGesture());
+    return _cooperative
+        ? MapGestures.cooperative(
+            mouseDrag: drag,
+            pinch: pinch,
+            scrollWheel: scrollWheel,
+            doubleTap: doubleTap,
+            doubleTapDrag: doubleTapDrag,
+            twoFingerTap: twoFingerTap,
+            twoFingerDrag: twoFingerDrag,
+            secondaryDrag: secondaryDrag,
+            boxZoom: boxZoom,
+            keyboard: keyboard,
+          )
+        : MapGestures(
+            drag: drag,
+            pinch: pinch,
+            scrollWheel: scrollWheel,
+            doubleTap: doubleTap,
+            doubleTapDrag: doubleTapDrag,
+            twoFingerTap: twoFingerTap,
+            twoFingerDrag: twoFingerDrag,
+            secondaryDrag: secondaryDrag,
+            boxZoom: boxZoom,
+            keyboard: keyboard,
+          );
+  }
 }

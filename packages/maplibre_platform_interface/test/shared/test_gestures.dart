@@ -53,10 +53,11 @@ class _TestGestureDetectorState extends State<TestGestureDetector> {
 
   MapGestureHandlers get _handlers => widget.handlers;
 
-  bool get _pans => _handlers.gestures.drag && _handlers.movements.pan;
+  bool get _pans =>
+      _handlers.gestures.mouseDrag != null && _handlers.movements.pan;
 
   bool get _zoomsOnDoubleTap =>
-      _handlers.gestures.doubleTap && _handlers.movements.zoom;
+      _handlers.gestures.doubleTap != null && _handlers.movements.zoom;
 
   Future<void>? _pendingOf(FutureOr<void> result) =>
       result is Future<void> ? result.catchError((Object _) {}) : null;

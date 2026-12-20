@@ -470,8 +470,10 @@ void main() {
     testWidgets('a plugin can only turn gestures off', (tester) async {
       await pumpMap(
         tester,
-        options: const MapOptions(gestures: MapGestures.none(doubleTap: true)),
-        children: [const MapPlugin(gestures: MapGestures(doubleTap: false))],
+        options: const MapOptions(
+          gestures: MapGestures.none(doubleTap: TapZoomGesture(zoomLevels: 1)),
+        ),
+        children: [const MapPlugin(gestures: MapGestures(doubleTap: null))],
       );
       await tester.tapAt(const Offset(100, 100));
       await tester.pump(const Duration(milliseconds: 50));
@@ -506,6 +508,7 @@ void main() {
       onLoadingFinished: onEvent,
       onSourceChanged: onEvent,
       onTile: onEvent,
+      onCameraNotch: onEvent,
       onRenderFrame: onEvent,
       onRenderMap: onEvent,
       onGlyphs: onEvent,

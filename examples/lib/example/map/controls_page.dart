@@ -1,5 +1,6 @@
 import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_example/app/example_scaffold.dart';
+import 'package:maplibre_example/app/shell.dart';
 import 'package:maplibre_example/shared/data.dart';
 import 'package:maplibre_example/shared/options.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +23,9 @@ class _ControlsPageState extends State<ControlsPage> {
   var _attribution = true;
   var _keepAttribution = false;
   Alignment _corner = Alignment.topRight;
+  var _globe = false;
+  var _terrain = false;
+  StyleController? _style;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +33,8 @@ class _ControlsPageState extends State<ControlsPage> {
       info: const Text(
         'Each control places itself, or a MapAlign stacks several of them in '
         'one corner without overlap. They take colors and text styles, not '
-        'a theme.',
+        'a theme. The buttons also switch the globe, 3D terrain and '
+        'fullscreen; the app decides what each of them does.',
       ),
       options: [
         OptionChoice<Alignment>(
@@ -91,17 +96,44 @@ class _ControlsPageState extends State<ControlsPage> {
           style: ExampleData.liberty,
           bearingLimit: .free(),
           initCamera: CameraUpdate.position(
-            center: Geographic(lon: 13.405, lat: 52.52),
-            zoom: 11,
+            center: Geographic(lon: -43.2, lat: -22.95),
+            zoom: 11.5,
             bearing: 30,
+            pitch: 50,
           ),
         ),
+        onStyleLoaded: (style) async {
+          _style = style;
+          if (_globe) style.setProjection(const .literal(.globe));
+          await style.sources.add(ExampleData.terrain());
+          _applyTerrain();
+        },
         children: [
           MapAlign(
             alignment: _corner,
             children: [
               if (_compass) MapCompass(hideIfRotatedNorth: _hideCompassNorth),
-              if (_buttons) const MapControlButtons(),
+              if (_buttons)
+                ValueListenableBuilder(
+                  valueListenable: appFullscreen,
+                  builder: (context, fullscreen, _) => MapControlButtons(
+                    globe: _globe,
+                    onGlobePressed: () {
+                      setState(() => _globe = !_globe);
+                      _style?.setProjection(
+                        .literal(_globe ? .globe : .mercator),
+                      );
+                    },
+                    terrain: _terrain,
+                    onTerrainPressed: () {
+                      setState(() => _terrain = !_terrain);
+                      _applyTerrain();
+                    },
+                    fullscreen: fullscreen,
+                    onFullscreenPressed: () =>
+                        appFullscreen.value = !appFullscreen.value,
+                  ),
+                ),
             ],
           ),
           if (_scalebar) MapScalebar(units: _units),
@@ -115,4 +147,8 @@ class _ControlsPageState extends State<ControlsPage> {
       ),
     );
   }
+
+  void _applyTerrain() => _style?.setTerrain(
+    _terrain ? const StyleTerrain(sourceId: ExampleData.terrainId) : null,
+  );
 }

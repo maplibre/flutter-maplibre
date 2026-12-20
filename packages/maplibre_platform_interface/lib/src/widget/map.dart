@@ -37,6 +37,7 @@ class MapLibreMap extends StatefulWidget {
     this.onLoadingFinished,
     this.onSourceChanged,
     this.onTile,
+    this.onCameraNotch,
     this.onRenderFrame,
     this.onRenderMap,
     this.onGlyphs,
@@ -79,6 +80,7 @@ class MapLibreMap extends StatefulWidget {
     this.onLoadingFinished,
     this.onSourceChanged,
     this.onTile,
+    this.onCameraNotch,
     this.onRenderFrame,
     this.onRenderMap,
     this.onGlyphs,
@@ -269,6 +271,10 @@ class MapLibreMap extends StatefulWidget {
 
   /// Called when a tile moves to another step of loading.
   final MapEventCallback<MapEventTile>? onTile;
+
+  /// Called when a gesture or its glide moves the camera across a notch of
+  /// [MapOptions.notches], to play haptic or sound feedback.
+  final MapEventCallback<MapEventCameraNotch>? onCameraNotch;
 
   /// Called whenever the map rendered a frame, with the frame's statistics.
   final MapEventCallback<MapEventRenderFrame>? onRenderFrame;

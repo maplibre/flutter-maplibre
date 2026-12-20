@@ -353,7 +353,7 @@ class _OfflineMapPage extends StatelessWidget {
         onMapCreated: (controller) {
           Future.delayed(const Duration(seconds: 1), () {
             controller.animateCamera(
-              CameraUpdate.bounds(bounds, padding: const EdgeInsets.all(50)),
+              CameraUpdate.bounds(bounds, margin: const EdgeInsets.all(50)),
             );
           });
         },

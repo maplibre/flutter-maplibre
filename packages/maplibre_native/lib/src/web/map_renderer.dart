@@ -18,6 +18,26 @@ import 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
     show MapLogCategory;
 import 'package:web/web.dart' as web;
 
+/// Loads the runtime of [loadNativeFfi] and creates a runtime that requests
+/// its resources with the settings of `MapLibreNetwork` and logs to
+/// `MapLibreLog`, for the map of a [MapRenderer] and for the ones of
+/// `MapSnapshotter`, as `createRuntime` of `database.dart` does on the
+/// other platforms.
+Future<RuntimeHandle> createWebRuntime() async {
+  await loadNativeFfi();
+  listenToLog();
+  final runtime = createRuntime();
+  try {
+    // `mln` is this binding on web; the cast only satisfies the analyzer,
+    // which resolves `mln` to the `dart:ffi` binding.
+    await useNetworkSettings(runtime as mln.RuntimeHandle);
+  } on Object {
+    await runtime.release();
+    rethrow;
+  }
+  return runtime;
+}
+
 /// Renders one MapLibre map into a canvas that an `HtmlElementView` shows.
 ///
 /// The map renders on the runtime's core worker into the canvas, which the
@@ -104,26 +124,23 @@ final class MapRenderer {
   /// Receives every runtime event the map queues.
   void Function(RuntimeEvent event)? onEvent;
 
-  /// Receives the view converter and render result of each frame once the
-  /// canvas shows it. The receiver owns the converter.
-  void Function(ViewConverterHandle converter, RenderFrameResult frame)?
-  onFrameShown;
+  /// Receives the render result of each frame once the canvas shows it.
+  void Function(RenderFrameResult frame)? onFrameShown;
 
   /// Creates a renderer of [extent] whose map queues the events of
-  /// [eventMask]. [setUp] submits the map's first commands, such as its
+  /// [eventMask], and keeps tiles that leave the view in memory if
+  /// [tileCache]. [setUp] submits the map's first commands, such as its
   /// camera and style, before the map renders its first frame.
   static Future<MapRenderer> create({
     required LogicalExtent extent,
     required bool localIdeographs,
     String textLanguage = '',
+    bool tileCache = true,
     RuntimeEventFlag? eventMask,
     Future<void> Function(MapHandle map)? setUp,
     void Function(RuntimeEvent event)? onEvent,
-    void Function(ViewConverterHandle converter, RenderFrameResult frame)?
-    onFrameShown,
+    void Function(RenderFrameResult frame)? onFrameShown,
   }) async {
-    await loadNativeFfi();
-    listenToLog();
     MapRenderer? renderer;
     final early = <RuntimeEvent>[];
     RuntimeHandle? runtime;
@@ -138,10 +155,7 @@ final class MapRenderer {
     final viewType = 'maplibre-native-ffi-${_nextViewId++}';
     ui_web.platformViewRegistry.registerViewFactory(viewType, (_) => canvas);
     try {
-      runtime = createRuntime();
-      // `mln` is this binding on web; the cast only satisfies the analyzer,
-      // which resolves `mln` to the `dart:ffi` binding.
-      await useNetworkSettings(runtime as mln.RuntimeHandle);
+      runtime = await createWebRuntime();
       await runtime.setEventHandler(
         handler: RuntimeEventHandler(
           callback: (events) => renderer?._started ?? false
@@ -155,6 +169,7 @@ final class MapRenderer {
           eventMask: eventMask,
           localIdeographsEnabled: localIdeographs,
           textLanguage: textLanguage,
+          tileCacheEnabled: tileCache,
         ),
       );
       await Future.wait([map.ready, ?setUp?.call(map)]);
@@ -270,6 +285,9 @@ final class MapRenderer {
   /// The browser stops the page's animation frames while it is hidden, so
   /// the map needs no sleep of its own.
   void setAsleep({required bool asleep}) {}
+
+  /// Whether the renderer settled asleep, which it never does on web.
+  bool get asleep => false;
 
   /// Switches label placement transitions on or off, a setting of the map
   /// that styles leave as it is.
@@ -394,7 +412,7 @@ final class MapRenderer {
   void _showFrame(RenderFrameResult frame) {
     final onFrameShown = this.onFrameShown;
     if (_disposed || onFrameShown == null) return;
-    onFrameShown(_map.viewConverterCreate(view: frame.view), frame);
+    onFrameShown(frame);
   }
 
   void _onEvents(List<RuntimeEvent> events) {

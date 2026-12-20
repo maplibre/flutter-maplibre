@@ -83,8 +83,10 @@ shorthands, and a new form is a new constructor.
 - Prefer one parameter of a sealed type over several parameters that exclude
   each other. A marker has one `icon`, not `icon` and `iconImage`.
 - Group related switches into an option class whose fields are optional and
-  on by default, with a `.none()` constructor, such as `MapMovements` and
-  `MapGestures`. A new switch is a new optional field.
+  on by default, with a `.none()` constructor, such as `MapMovements`. A new
+  switch is a new optional field. When a switch has settings of its own, its
+  field takes a const options class and `null` turns it off, such as
+  `MapGestures(pinch: PinchGesture(...))`.
 
 ```dart
 // Do

@@ -36,6 +36,11 @@ MapOptions offlineOptions({
   bool centerClampedToGround = true,
   MapGestures gestures = const MapGestures(),
   MapMovements movements = const MapMovements(),
+  EdgeInsets padding = EdgeInsets.zero,
+  PaddingKeep paddingKeep = PaddingKeep.center,
+  CameraProjection cameraProjection = const CameraProjection.perspective(),
+  CameraMomentum momentum = const CameraMomentum(),
+  NorthOrientation northOrientation = NorthOrientation.up,
 }) => MapOptions(
   style: MapStyle.json(offlineStyle),
   minZoom: minZoom,
@@ -45,6 +50,11 @@ MapOptions offlineOptions({
   centerClampedToGround: centerClampedToGround,
   gestures: gestures,
   movements: movements,
+  padding: padding,
+  paddingKeep: paddingKeep,
+  cameraProjection: cameraProjection,
+  momentum: momentum,
+  northOrientation: northOrientation,
   initCamera: CameraUpdate.position(
     center: center,
     zoom: zoom,
@@ -230,7 +240,11 @@ class TestMap {
             (shown.center.lat - latest.center.lat).abs() < 1e-9 &&
             (shown.zoom - latest.zoom).abs() < 1e-9 &&
             (shown.bearing - latest.bearing).abs() < 1e-9 &&
-            (shown.pitch - latest.pitch).abs() < 1e-9;
+            (shown.pitch - latest.pitch).abs() < 1e-9 &&
+            (shown.roll - latest.roll).abs() < 1e-9 &&
+            shown.focus == latest.focus &&
+            (shown.fieldOfView - latest.fieldOfView).abs() < 1e-9 &&
+            (shown.centerAltitude - latest.centerAltitude).abs() < 1e-9;
       }, timeout: timeout);
 
   /// The RGBA color of the pixel at the center of the map, as Flutter paints
@@ -458,6 +472,7 @@ class MapApp extends StatelessWidget {
           onLoadingStarted: onEvent,
           onLoadingFinished: onEvent,
           onSourceChanged: onEvent,
+          onCameraNotch: onEvent,
           onRenderingChanged: onEvent,
           onResize: onEvent,
           onRenderFrame: onRenderFrame,
@@ -489,6 +504,7 @@ class MapApp extends StatelessWidget {
           onLoadingStarted: onEvent,
           onLoadingFinished: onEvent,
           onSourceChanged: onEvent,
+          onCameraNotch: onEvent,
           onRenderingChanged: onEvent,
           onResize: onEvent,
           onRenderFrame: onRenderFrame,

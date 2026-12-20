@@ -4,6 +4,10 @@ import 'package:material_ui/material_ui.dart';
 /// From this width on, the menu stays visible next to the page.
 const menuBreakpoint = 840.0;
 
+/// Whether the page shows its map alone, without the menu, the header and
+/// the panel, e.g. after a tap on the fullscreen button of the map.
+final ValueNotifier<bool> appFullscreen = ValueNotifier(false);
+
 /// The app around every example page: the menu on the left, permanent on
 /// wide windows and a drawer on narrow ones.
 class AppShell extends StatelessWidget {
@@ -18,19 +22,24 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final permanent = MediaQuery.sizeOf(context).width >= menuBreakpoint;
     final menu = ExampleMenu(location: location, inDrawer: !permanent);
-    return _MenuScope(
-      permanent: permanent,
-      child: Scaffold(
-        drawer: permanent ? null : Drawer(width: 320, child: menu),
-        body: permanent
-            ? Row(
-                children: [
-                  SizedBox(width: 300, child: menu),
-                  const VerticalDivider(width: 1),
-                  Expanded(child: child),
-                ],
-              )
-            : child,
+    return ValueListenableBuilder(
+      valueListenable: appFullscreen,
+      builder: (context, fullscreen, _) => _MenuScope(
+        permanent: permanent,
+        child: Scaffold(
+          drawer: permanent || fullscreen
+              ? null
+              : Drawer(width: 320, child: menu),
+          body: Row(
+            children: [
+              if (permanent && !fullscreen) ...[
+                SizedBox(width: 300, child: menu),
+                const VerticalDivider(width: 1),
+              ],
+              Expanded(child: child),
+            ],
+          ),
+        ),
       ),
     );
   }

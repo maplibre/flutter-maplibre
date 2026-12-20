@@ -59,6 +59,7 @@ same on every platform.
 | `onRenderingChanged`  | The map stopped or resumed rendering, see [paused rendering](map.md#paused-rendering).            |
 | `onResize`            | The map changed its size.                                                                         |
 | `onTile`              | A tile moved to another step of loading.                                                          |
+| `onCameraNotch`       | A gesture or its glide moved the camera across a notch of `MapOptions.notches`, see [Gestures](map.md#gestures). |
 | `onRenderMap`         | The map finished rendering a view, partially or fully.                                            |
 | `onGlyphs`            | The map requested or loaded glyphs of a font.                                                     |
 | `onSprite`            | The map requested or loaded a sprite.                                                             |

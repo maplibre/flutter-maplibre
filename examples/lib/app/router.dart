@@ -37,6 +37,10 @@ final router = GoRouter(
 /// The paths of earlier versions of the app, which the docs and bookmarks
 /// may still link, and the paths of their pages now.
 const legacyPaths = {
+  '/popup': '/widgets/popups',
+  '/controls': '/map/controls',
+  '/cooperative-gestures': '/advanced/scroll-view',
+  '/layers/cluster': '/annotations/clusters',
   '/styled-map': '/map/styles',
   '/controller': '/map/camera',
   '/parameters': '/map/interaction',

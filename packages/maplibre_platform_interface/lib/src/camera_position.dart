@@ -14,7 +14,7 @@ class CameraPosition {
     required this.bearing,
     required this.pitch,
     this.roll = 0,
-    this.padding = EdgeInsets.zero,
+    this.focus = Alignment.center,
     this.fieldOfView = defaultFieldOfView,
     this.centerAltitude = 0,
   });
@@ -37,9 +37,14 @@ class CameraPosition {
   /// The camera roll of the map in degrees.
   final double roll;
 
-  /// The insets in logical pixels that move the center of the camera away
-  /// from the center of the map.
-  final EdgeInsets padding;
+  /// Where [center] draws in the area that the user can see, the map inside
+  /// its [MapOptions.padding]: [Alignment.center] in its middle, and
+  /// `Alignment(0, 0.5)` three quarters of the way down, as a navigation app
+  /// shows the user's location low on the screen.
+  ///
+  /// Like an [Alignment] within its box, it ranges from -1 to 1 on each axis;
+  /// the map clamps values outside that range.
+  final Alignment focus;
 
   /// The vertical field of view of the camera in degrees.
   final double fieldOfView;
@@ -59,7 +64,7 @@ class CameraPosition {
     bearing: bearing,
     pitch: pitch,
     roll: roll,
-    padding: padding,
+    focus: focus,
     fieldOfView: fieldOfView,
     centerAltitude: centerAltitude,
   );
@@ -80,7 +85,7 @@ class CameraPosition {
       'CameraPosition('
       'center: Geographic(lon: ${center.lon}, lat: ${center.lat}), '
       'zoom: $zoom, bearing: $bearing, pitch: $pitch, roll: $roll, '
-      'padding: $padding, fieldOfView: $fieldOfView, '
+      'focus: $focus, fieldOfView: $fieldOfView, '
       'centerAltitude: $centerAltitude)';
 
   @override
@@ -93,7 +98,7 @@ class CameraPosition {
           bearing == other.bearing &&
           pitch == other.pitch &&
           roll == other.roll &&
-          padding == other.padding &&
+          focus == other.focus &&
           fieldOfView == other.fieldOfView &&
           centerAltitude == other.centerAltitude;
 
@@ -104,7 +109,7 @@ class CameraPosition {
     bearing,
     pitch,
     roll,
-    padding,
+    focus,
     fieldOfView,
     centerAltitude,
   );

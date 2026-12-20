@@ -26,7 +26,7 @@ class _CameraPageState extends State<CameraPage> {
     return ExampleScaffold(
       info: const Text(
         'moveCamera jumps, animateCamera eases or flies. Bounds, points and '
-        'geometries fit into the map with padding. lookAt places the camera '
+        'geometries fit into the map with a margin. lookAt places the camera '
         'at a point in the air.',
       ),
       options: [
@@ -77,7 +77,7 @@ class _CameraPageState extends State<CameraPage> {
                     south: 45.806154,
                     north: 47.902069,
                   ),
-                  padding: EdgeInsets.all(40),
+                  margin: EdgeInsets.all(40),
                 ),
                 const CameraAnimation.fly(),
               ),

@@ -28,7 +28,7 @@
   another context in its own frame, so the browser composites the two
   canvases; Flutter hit-tests every pointer.
 - **The C API comes from the `maplibre_native_ffi` package on pub.dev
-  (0.202612.3, on the mln-rs engine), whose build hook downloads the prebuilt
+  (0.202612.5, on the mln-rs engine), whose build hook downloads the prebuilt
   C library of its release, checked against digests pinned in the package.**
   No submodule and no local C build are needed; `local_build` (see
   `build-ci.md`) points the hook at one when the C library changes.
@@ -103,20 +103,20 @@
   code uses the queue, and none does.
 - **Widgets over the map follow the frame on screen, not the latest camera.**
   Each rendered frame result carries the view it drew; when Flutter can show
-  that frame, the renderer creates its view converter (`viewConverterCreate`) and
-  hands both to the map state. `camera`, screen locations and
-  `getTerrainElevation` (the height of the terrain the frame drew) come
-  from it, so widget layers rebuild in the same Flutter frame as the map
-  image. Camera events and `getCamera()` still
-  report the latest camera, so `await moveCamera(...)` is followed by the new
-  one. Exact on Windows. On Android Flutter takes the newest Surface
-  image itself, so it can be off by a frame. The map takes its bounds,
-  initial camera and style before the target attaches (`MapRenderer.create`
-  `setUp`, which map creation runs once the map is ready), so the first frame
-  already shows them. Events that arrive meanwhile wait for
-  `MapRenderer.start()`, after `onMapCreated`. The native camera center is unwrapped to the visible
-  world copy; view converters keep it, while `CameraPosition` wraps the longitude
-  into [-180, 180).
+  that frame, the renderer hands the frame result to the map state, which
+  passes its view to the map's conversions (`pixelsForLatLngs(view:)`,
+  `getLocationInfo(view:)`). `camera`, screen locations and
+  `getTerrainElevation` (the height of the terrain the frame drew) come from
+  it, so widget layers rebuild in the same Flutter frame as the map image.
+  Camera events and `getCamera()` still report the latest camera, so `await
+  moveCamera(...)` is followed by the new one. Exact on Windows. On Android
+  Flutter takes the newest Surface image itself, so it can be off by a frame.
+  The map takes its bounds, initial camera and style before the target
+  attaches (`MapRenderer.create` `setUp`, which map creation runs once the map
+  is ready), so the first frame already shows them. Events that arrive
+  meanwhile wait for `MapRenderer.start()`, after `onMapCreated`. The native
+  camera center is unwrapped to the visible world copy; the conversions keep
+  it, while `CameraPosition` wraps the longitude into [-180, 180).
 - **Dart calls the plugins on its UI thread.** Flutter's Windows and Linux
   texture registrar functions may be called from any thread. On Android the UI
   thread is the main thread, which SurfaceProducer needs, and its `JNIEnv*`
@@ -131,23 +131,36 @@
   `onRenderFrame` listens. Runtime events arrive through
   `RuntimeHandle.setEventHandler`, which the binding calls on the isolate.
   Events that arrive before the first frame demand are kept until then.
-- **A map sleeps while the app is hidden, and only then.**
-  `MapRenderer.setAsleep` detaches the render target, which frees the
-  renderer's GPU memory, and the target gives up its texture where the
-  platform keeps memory for it; why that matters on iOS is in `apple.md`.
-  The map keeps its style, sources and camera, and the target attaches
-  again when the app shows again. Sleep is a wanted state that the renderer
-  settles to on its GPU queue, so the last call wins however queued
-  transitions interleave; a wake that fails is logged and leaves the
-  renderer asleep for the next wake to retry. `paused` keeps the target and
-  the texture, as a paused map can still be on screen, such as a page of a
-  `TabBarView` during a swipe. So a woken map renders until its first
-  complete frame even while paused, as its texture may hold no frame yet.
-  Asleep, the map has no frame to query: feature and cluster queries
-  answer as for a disposed map. The woken map's labels need a
-  workaround, see `ffi-gaps.md`.
-- **A render failure detaches the target and attaches it again, as a sleep
-  and a wake do.** A lost GPU device or WebGL context, or Metal work that
+- **A map sleeps while the app is hidden, and only then, and keeps its
+  render session.** `MapRenderer.setAsleep` stops rendering and releases
+  the target (`MapHandle.releaseTarget`), which frees the textures of an
+  exported ring (Windows, Linux, iOS, macOS); an offscreen target (the CPU
+  readback fallback) stays attached, as `setTarget` can't give it back, and
+  so does the Android Surface (see `android.md`). The target also gives up its Flutter
+  texture where the platform keeps memory for it; why that matters on iOS is
+  in `apple.md`. The map keeps its style, sources, camera, loaded tiles and
+  label placement, and feature and cluster queries still answer. On wake,
+  `setTarget` gives it a new ring, so its first frame
+  is complete at once, without the style's background or labels fading in.
+  Detaching instead would end the render session and lose all of that.
+  The cost: on Android, Windows and Linux a hidden map keeps the session's
+  GPU memory (tile buffers, glyph and sprite atlases), where a detach freed
+  it; only the ring textures go. That is accepted, as the
+  woken map is complete at once and maps free their caches on a low-memory
+  warning anyway. A release that fails, such as of a target that failed
+  just before the app hid, and a failure while asleep detach the target,
+  and the wake attaches anew; a wake whose `setTarget` fails tries one
+  attach. A size change while asleep is applied on wake.
+  Sleep is a wanted state that the renderer settles to on its GPU queue, so
+  the last call wins however queued transitions interleave; a wake that
+  fails is logged, detaches the target and leaves the renderer asleep for
+  the next wake to attach it anew. Frame results that arrive asleep are
+  drained and dropped, as an undrained one keeps the map from waking the
+  renderer again. `paused` keeps the target and the texture, as a paused map
+  can still be on screen, such as a page of a `TabBarView` during a swipe.
+  So a woken map renders until its first complete frame even while paused,
+  as its texture may hold no frame yet.
+- **A render failure detaches the target and attaches it again.** A lost GPU device or WebGL context, or Metal work that
   the system rejects in the background, fails the target with
   `RenderResult.failed`; the renderer logs `getRenderFailure` to
   `MapLibreLog` and recovers on its GPU queue, so the map keeps its style,

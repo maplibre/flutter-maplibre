@@ -414,6 +414,7 @@ void main() {
       expectJson(Expression.id(), ['id']);
       expectJson(Expression.zoom(), ['zoom']);
       expectJson(Expression.pitch(), ['pitch']);
+      expectJson(Expression.distanceFromCamera(), ['distance-from-camera']);
       expectJson(Expression.bearing(), ['bearing']);
       expectJson(Expression.heatmapDensity(), ['heatmap-density']);
       expectJson(Expression.elevation(), ['elevation']);

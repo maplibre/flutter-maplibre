@@ -37,6 +37,10 @@ class _TileServer {
   /// that are not found as empty, so a 404 is no error.
   bool failTiles = false;
 
+  /// Holds tile responses back until it completes, if set, to keep a
+  /// download running.
+  Completer<void>? holdTiles;
+
   String get _origin => 'http://127.0.0.1:${_server.port}';
 
   String get styleUrl => '$_origin/style.json';
@@ -90,6 +94,7 @@ class _TileServer {
     } else if (kind == 'tiles' && failTiles) {
       response.statusCode = HttpStatus.internalServerError;
     } else if (kind == 'tiles') {
+      if (holdTiles case final hold?) await hold.future;
       response.headers.contentType = ContentType('image', 'png');
       response.add(_tile);
     } else if (kind == 'fonts') {
@@ -128,6 +133,49 @@ Future<List<DownloadProgress>> _download(
     )
     .toList()
     .timeout(const Duration(seconds: 60));
+
+/// A download that [_startHeldDownload] started, whose tiles the server
+/// holds back.
+typedef _HeldDownload = ({Future<void> done, bool Function() completed});
+
+/// Starts a download of [server]'s style with [manager] while the server
+/// holds the tiles back, and returns once its region exists. The tiles are
+/// let go when the test ends.
+Future<_HeldDownload> _startHeldDownload(
+  OfflineManager manager,
+  _TileServer server,
+) async {
+  final hold = server.holdTiles = Completer();
+  addTearDown(() {
+    if (!hold.isCompleted) hold.complete();
+  });
+  final done = Completer<void>();
+  var completed = false;
+  manager
+      .downloadRegion(
+        definition: OfflineTilePyramidRegionDefinition(
+          styleUrl: server.styleUrl,
+          bounds: _world,
+          minZoom: 0,
+          maxZoom: 1,
+          pixelRatio: 1,
+        ),
+      )
+      .listen(
+        (update) => completed |= update.downloadCompleted,
+        onError: (Object _) {},
+        onDone: done.complete,
+      );
+  final deadline = DateTime.now().add(const Duration(seconds: 30));
+  while ((await manager.listOfflineRegions()).isEmpty) {
+    if (DateTime.now().isAfter(deadline)) fail('No region was created');
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  }
+  return (
+    done: done.future.timeout(const Duration(seconds: 10)),
+    completed: () => completed,
+  );
+}
 
 void runTests() {
   group('OfflineManager', () {
@@ -307,6 +355,59 @@ void runTests() {
       await _download(manager, server);
       await manager.resetDatabase();
       expect(await manager.listOfflineRegions(), isEmpty);
+    });
+
+    test('resumes the download of an invalidated region', () async {
+      final region = (await _download(manager, server)).last.region;
+      final before = server.requests['tiles'];
+      await manager.invalidateRegion(regionId: region.id);
+      final updates = await manager
+          .resumeDownload(regionId: region.id)
+          .toList()
+          .timeout(const Duration(seconds: 60));
+      expect(updates.last.downloadCompleted, isTrue);
+      expect(updates.last.region, region);
+      // The invalidated tiles were loaded again.
+      expect(server.requests['tiles'], greaterThan(before!));
+      final status = await manager.getRegionStatus(regionId: region.id);
+      expect(status.complete, isTrue);
+    });
+
+    test('fails to resume a region that does not exist', () async {
+      await expectLater(
+        manager.resumeDownload(regionId: 987654),
+        emitsError(isArgumentError),
+      );
+    });
+
+    test('ends a running download when its region is deleted', () async {
+      final download = await _startHeldDownload(manager, server);
+      final region = (await manager.listOfflineRegions()).single;
+      await manager.deleteRegion(regionId: region.id);
+      await download.done;
+      expect(download.completed(), isFalse);
+      expect(await manager.listOfflineRegions(), isEmpty);
+    });
+
+    test('ends running downloads when the database is reset', () async {
+      final download = await _startHeldDownload(manager, server);
+      await manager.resetDatabase();
+      await download.done;
+      expect(await manager.listOfflineRegions(), isEmpty);
+    });
+
+    test('ends its downloads and starts none once disposed', () async {
+      final other = await OfflineManager.createInstance();
+      final download = await _startHeldDownload(other, server);
+      other
+        ..dispose()
+        // A second dispose does nothing.
+        ..dispose();
+      await download.done;
+      await expectLater(
+        other.resumeDownload(regionId: 1),
+        emitsError(isStateError),
+      );
     });
 
     testWidgets('a map shows a downloaded region without the network', (

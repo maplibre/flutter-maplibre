@@ -20,9 +20,11 @@
   The map keeps its own reference to the window, so
   a frame in flight while Flutter destroys it finishes with
   `targetNotReady`. Both act on the target that is attached when their
-  turn on the renderer's GPU queue comes: a sleeping map (see
-  `architecture.md`) has none, and attaches to the current Surface when it
-  wakes. A resize that makes Flutter hand out a new Surface moves
+  turn on the renderer's GPU queue comes. A sleeping map (see
+  `architecture.md`) keeps presenting to its Surface, which Flutter keeps
+  while the app is hidden: on OpenGL ES, `setTarget` with a new window
+  gives the map a new renderer, which drops the label placement, so the
+  woken map's labels would fade in again. A resize that makes Flutter hand out a new Surface moves
   the map there with `setTarget`; otherwise it is a `resize` of the map.
 - **A target ends with `MapHandle.detachTarget()`, not `abandonTarget()`.**
   Detach runs off the UI thread and completes once no library thread

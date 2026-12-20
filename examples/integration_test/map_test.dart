@@ -230,6 +230,32 @@ void runTests() {
       ]);
     });
 
+    testWidgets('keeps rendering after a low-memory warning', (tester) async {
+      // A disposed map must ignore the warning too.
+      await pumpMap(tester);
+      await tester.pumpWidget(const SizedBox());
+      final map = await pumpMap(tester);
+      // Only what the warning causes: tearing down a map's GL surface on
+      // Android logs errors of its own.
+      final messages = <MapLogMessage>[];
+      MapLibreLog.onMessage = messages.add;
+      addTearDown(() => MapLibreLog.onMessage = null);
+      tester.binding.handleMemoryPressure();
+      await map.setOptions(
+        const MapOptions(
+          style: MapStyle.json(
+            '{"version":8,"sources":{},"layers":[{"id":"blue",'
+            '"type":"background","paint":{"background-color":"#0000ff"}}]}',
+          ),
+        ),
+      );
+      await map.waitForColorAtCenter('blue', 2);
+      expect(
+        messages.where((m) => m.severity == MapLogSeverity.error),
+        isEmpty,
+      );
+    });
+
     testWidgets('keeps its style when other options change', (tester) async {
       final map = await pumpMap(tester);
       final since = map.styleLoads;
@@ -311,7 +337,7 @@ void runTests() {
           style: MapStyle.json(_styleWithCamera),
           initCamera: const CameraUpdate.bounds(
             bounds,
-            padding: EdgeInsets.all(20),
+            margin: EdgeInsets.all(20),
           ),
         ),
       );
@@ -324,7 +350,7 @@ void runTests() {
       expect(visible.east, greaterThanOrEqualTo(bounds.east));
       expect(visible.south, lessThanOrEqualTo(bounds.south));
       expect(visible.north, greaterThanOrEqualTo(bounds.north));
-      // The bounds fill the map on one axis, up to the padding.
+      // The bounds fill the map on one axis, up to the margin.
       final corner = map.controller.toScreenLocation(
         Geographic(lon: bounds.west, lat: bounds.north),
       );
@@ -645,6 +671,83 @@ void runTests() {
         MapOptions(style: MapStyle.json(background('#0000ff'))),
       );
       (await captureUntil([0, 0, 0xff])).dispose();
+    });
+  });
+
+  group('MapSnapshotter', () {
+    testWidgets('renders a style without a map, next to a map on screen', (
+      tester,
+    ) async {
+      // A map on screen, so the image renders on the device that it uses
+      // too, as the snapshots of an app do.
+      final map = await pumpMap(tester);
+      await map.waitForLatestFrame();
+
+      // A red background with a blue polygon over the western hemisphere.
+      final style = jsonEncode({
+        'version': 8,
+        'sources': {
+          'west': {
+            'type': 'geojson',
+            'data': {
+              'type': 'Polygon',
+              'coordinates': [
+                [
+                  [-180, -80],
+                  [0, -80],
+                  [0, 80],
+                  [-180, 80],
+                  [-180, -80],
+                ],
+              ],
+            },
+          },
+        },
+        'layers': [
+          {
+            'id': 'background',
+            'type': 'background',
+            'paint': {'background-color': '#ff0000'},
+          },
+          {
+            'id': 'west',
+            'type': 'fill',
+            'source': 'west',
+            'paint': {'fill-color': '#0000ff'},
+          },
+        ],
+      });
+      final png = await map.pumpFuture(
+        MapSnapshotter.takeSnapshot(
+          style: MapStyle.json(style),
+          size: const Size(64, 48),
+          pixelRatio: 2,
+          camera: const CameraUpdate.position(
+            center: Geographic(lon: 0, lat: 0),
+            zoom: 3,
+          ),
+        ),
+        reason: 'rendering the snapshot',
+      );
+      final image = await decodeImageFromList(png);
+      addTearDown(image.dispose);
+      expect((image.width, image.height), (128, 96));
+      final pixels = (await image.toByteData())!;
+      List<int> rgbaAt(int x, int y) {
+        final index = (y * image.width + x) * 4;
+        return Uint8List.sublistView(pixels, index, index + 4).toList();
+      }
+
+      // The camera centers on the prime meridian: west of it is the polygon.
+      // Browsers convert the colors of a canvas they read, so the channels
+      // are not compared exactly.
+      Matcher color(List<int> rgba) => pairwiseCompare<int, int>(
+        rgba,
+        (expected, actual) => (expected - actual).abs() <= 2,
+        'within 2 of',
+      );
+      expect(rgbaAt(4, 48), color([0, 0, 0xff, 0xff]));
+      expect(rgbaAt(123, 48), color([0xff, 0, 0, 0xff]));
     });
   });
 }

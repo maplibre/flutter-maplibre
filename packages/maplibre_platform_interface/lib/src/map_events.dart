@@ -384,6 +384,53 @@ enum MapTileOperation {
   cancelled,
 }
 
+/// A camera axis that [MapEventCameraNotch] reports.
+///
+/// {@category Events}
+enum CameraAxis {
+  /// The zoom, in zoom levels.
+  zoom,
+
+  /// The bearing, in degrees.
+  bearing,
+
+  /// The pitch, in degrees.
+  pitch,
+}
+
+/// A gesture or its glide moved the camera across a notch of
+/// [MapOptions.notches], see [MapLibreMap.onCameraNotch].
+///
+/// {@category Events}
+final class MapEventCameraNotch extends MapEvent {
+  /// Creates a [MapEventCameraNotch].
+  const MapEventCameraNotch({
+    required this.axis,
+    required this.value,
+    required this.kind,
+    required this.momentum,
+  });
+
+  /// The axis that crossed the notch.
+  final CameraAxis axis;
+
+  /// Where the notch is, in zoom levels or degrees; a bearing from 0 to
+  /// 360.
+  final double value;
+
+  /// The [AxisNotch.kind] of the notch.
+  final int kind;
+
+  /// Whether the glide, spring or snap after a release crossed the notch,
+  /// rather than the gesture itself.
+  final bool momentum;
+
+  @override
+  String toString() =>
+      'MapEventCameraNotch(axis: $axis, value: $value, kind: $kind, '
+      'momentum: $momentum)';
+}
+
 /// A tile moved to another step of loading, see [MapLibreMap.onTile].
 ///
 /// {@category Events}
@@ -396,7 +443,6 @@ final class MapEventTile extends MapEvent {
     required this.x,
     required this.y,
     required this.overscaledZ,
-    required this.wrap,
   });
 
   /// The step that the tile reached.
@@ -418,14 +464,10 @@ final class MapEventTile extends MapEvent {
   /// source has no tiles that deep.
   final int overscaledZ;
 
-  /// The copy of the world that holds the tile: 0 for the main one, negative
-  /// to the west, positive to the east.
-  final int wrap;
-
   @override
   String toString() =>
       'MapEventTile(operation: $operation, sourceId: $sourceId, '
-      'tile: $z/$x/$y, overscaledZ: $overscaledZ, wrap: $wrap)';
+      'tile: $z/$x/$y, overscaledZ: $overscaledZ)';
 }
 
 /// Statistics of a rendered frame, see [MapEventRenderFrame].

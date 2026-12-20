@@ -53,8 +53,29 @@ class ExampleScaffold extends StatefulWidget {
 class _ExampleScaffoldState extends State<ExampleScaffold> {
   var _panelOpen = false;
 
+  /// Keeps the map of [ExampleScaffold.body] when the layout around it
+  /// changes, e.g. in fullscreen.
+  final GlobalKey _bodyKey = GlobalKey();
+
   @override
-  Widget build(BuildContext context) {
+  void dispose() {
+    // Fullscreen belongs to the page that turned it on.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => appFullscreen.value = false,
+    );
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: appFullscreen,
+    builder: (context, fullscreen, _) {
+      final body = KeyedSubtree(key: _bodyKey, child: widget.body);
+      return fullscreen ? body : _build(context, body);
+    },
+  );
+
+  Widget _build(BuildContext context, Widget body) {
     final example = ExampleScope.maybeOf(context);
     final width = MediaQuery.sizeOf(context).width;
     final permanent = width >= panelBreakpoint;
@@ -68,7 +89,6 @@ class _ExampleScaffoldState extends State<ExampleScaffold> {
       children: [
         PageHeader(
           title: example?.title ?? '',
-          subtitle: example?.description,
           actions: [
             if (!permanent)
               IconButton(
@@ -85,14 +105,14 @@ class _ExampleScaffoldState extends State<ExampleScaffold> {
           child: permanent
               ? Row(
                   children: [
-                    Expanded(child: widget.body),
+                    Expanded(child: body),
                     const VerticalDivider(width: 1),
                     SizedBox(width: 340, child: panel),
                   ],
                 )
               : Stack(
                   children: [
-                    Positioned.fill(child: widget.body),
+                    Positioned.fill(child: body),
                     if (_panelOpen && width < _bottomPanelBreakpoint)
                       Align(
                         alignment: Alignment.bottomCenter,

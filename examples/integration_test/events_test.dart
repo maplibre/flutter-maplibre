@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -124,6 +125,92 @@ void runTests() {
       }
     });
 
+    testWidgets('report tiles, glyphs and sprites as they load', (
+      tester,
+    ) async {
+      final server = await _ResourceServer.start();
+      addTearDown(server.close);
+      final tiles = <MapEventTile>[];
+      final glyphs = <MapEventGlyphs>[];
+      final sprites = <MapEventSprite>[];
+      final views = <MapEventRenderMap>[];
+      final map = await pumpMap(
+        tester,
+        options: offlineOptions(zoom: 0),
+        children: [
+          MapPlugin(
+            onTile: tiles.add,
+            onGlyphs: glyphs.add,
+            onSprite: sprites.add,
+            onRenderMap: views.add,
+          ),
+        ],
+      );
+      // The map registers the plugin after the frame that mounts it, so the
+      // style with the resources loads after that.
+      await tester.pump();
+      views.clear();
+      await map.setOptions(
+        MapOptions(
+          style: MapStyle.json(server.style),
+          initCamera: const CameraUpdate.position(zoom: 0),
+        ),
+      );
+      await map.pumpUntil(
+        () =>
+            tiles.any(
+              (tile) =>
+                  tile.sourceId == 'raster' &&
+                  tile.operation == MapTileOperation.endParse,
+            ) &&
+            glyphs.any((g) => g.state == MapResourceState.loaded) &&
+            sprites.any((s) => s.state == MapResourceState.loaded) &&
+            views.isNotEmpty,
+        reason: () =>
+            'waiting for tiles, glyphs, sprites and a rendered view, got '
+            '$tiles, $glyphs, $sprites, $views',
+      );
+      final tile = tiles.firstWhere((tile) => tile.sourceId == 'raster');
+      expect(tile.z, 0);
+      expect(tile.x, 0);
+      expect(tile.y, 0);
+      expect(tile.overscaledZ, greaterThanOrEqualTo(tile.z));
+      // Each is reported as requested and as loaded, not always in order.
+      for (final state in MapResourceState.values) {
+        final glyph = glyphs.firstWhere((glyph) => glyph.state == state);
+        expect(glyph.fontStack, ['Test Sans']);
+        expect(glyph.first, 0);
+        expect(glyph.last, 255);
+        final sprite = sprites.firstWhere((sprite) => sprite.state == state);
+        expect(sprite.url, server.spriteUrl);
+        expect(sprite.id, 'default');
+      }
+      expect(views.first.fullyRendered, isTrue);
+      expect(server.requests, containsAll(['tiles', 'fonts', 'sprite']));
+    }, skip: kIsWeb);
+
+    testWidgets('report glyphs and sprites that fail to load as errors', (
+      tester,
+    ) async {
+      final server = await _ResourceServer.start(fail: true);
+      addTearDown(server.close);
+      final map = await pumpMap(
+        tester,
+        options: MapOptions(
+          style: MapStyle.json(server.style),
+          initCamera: const CameraUpdate.position(zoom: 0),
+        ),
+      );
+      final glyphs = await map.waitForEvent<MapEventError>(
+        where: (error) => error.kind == MapErrorKind.glyphs,
+      );
+      expect(glyphs.message, isNotEmpty);
+      final sprite = await map.waitForEvent<MapEventError>(
+        where: (error) => error.kind == MapErrorKind.sprite,
+      );
+      expect(sprite.message, isNotEmpty);
+    }, skip: kIsWeb);
+
     testWidgets('report events to a plugin added after creation', (
       tester,
     ) async {
@@ -167,4 +254,101 @@ void runTests() {
       expect(moves, hasLength(heard));
     });
   });
+}
+
+/// A 1x1 PNG.
+final Uint8List _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA'
+  '60e6kgAAAABJRU5ErkJggg==',
+);
+
+/// Serves a style with a raster tile, glyphs and a sprite on the loopback
+/// interface, and records the kinds of requests. With [fail], glyphs and
+/// sprites fail with a server error.
+class _ResourceServer {
+  _ResourceServer._(this._server, {required this.fail}) {
+    _server.listen(_serve);
+  }
+
+  static Future<_ResourceServer> start({bool fail = false}) async =>
+      _ResourceServer._(
+        await HttpServer.bind(InternetAddress.loopbackIPv4, 0),
+        fail: fail,
+      );
+
+  final HttpServer _server;
+  final bool fail;
+  final requests = <String>{};
+
+  String get _origin => 'http://127.0.0.1:${_server.port}';
+
+  String get spriteUrl => '$_origin/sprite/test';
+
+  String get style => jsonEncode({
+    'version': 8,
+    'glyphs': '$_origin/fonts/{fontstack}/{range}.pbf',
+    'sprite': spriteUrl,
+    'sources': {
+      'raster': {
+        'type': 'raster',
+        'tiles': ['$_origin/tiles/{z}/{x}/{y}.png'],
+        'tileSize': 256,
+        'maxzoom': 0,
+      },
+      'point': {
+        'type': 'geojson',
+        'data': {
+          'type': 'Feature',
+          'properties': <String, Object>{},
+          'geometry': {
+            'type': 'Point',
+            'coordinates': [0, 0],
+          },
+        },
+      },
+    },
+    'layers': [
+      {'id': 'raster', 'type': 'raster', 'source': 'raster'},
+      {
+        'id': 'label',
+        'type': 'symbol',
+        'source': 'point',
+        'layout': {
+          'text-field': 'A',
+          'text-font': ['Test Sans'],
+          'icon-image': 'pin',
+        },
+      },
+    ],
+  });
+
+  Future<void> _serve(HttpRequest request) async {
+    final kind = request.uri.pathSegments.first;
+    requests.add(kind);
+    final response = request.response;
+    if (fail && (kind == 'fonts' || kind == 'sprite')) {
+      response.statusCode = HttpStatus.internalServerError;
+    } else if (kind == 'tiles') {
+      response.headers.contentType = ContentType('image', 'png');
+      response.add(_png);
+    } else if (kind == 'fonts') {
+      // An empty glyph range.
+      response.headers.contentType = ContentType('application', 'x-protobuf');
+    } else if (kind == 'sprite' && request.uri.path.endsWith('.json')) {
+      response.headers.contentType = ContentType.json;
+      response.write(
+        jsonEncode({
+          'pin': {'x': 0, 'y': 0, 'width': 1, 'height': 1, 'pixelRatio': 1},
+        }),
+      );
+    } else if (kind == 'sprite' && request.uri.path.endsWith('.png')) {
+      response.headers.contentType = ContentType('image', 'png');
+      response.add(_png);
+    } else {
+      response.statusCode = HttpStatus.notFound;
+    }
+    await response.close();
+  }
+
+  Future<void> close() => _server.close(force: true);
 }

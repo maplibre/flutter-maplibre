@@ -17,7 +17,10 @@
 - **CI runs the integration tests on every platform, rendering in software**
   (SwiftShader in the Android emulator, lavapipe on Linux and Windows, the
   macOS VMs' paravirtualized Metal), and uploads their coverage per
-  platform. On Windows the map then falls back to CPU readback. The iOS
+  platform. On Windows the map then falls back to CPU readback. The web
+  unit tests start Chrome with SwiftShader WebGL themselves, because
+  Flutter 3.47 starts headless Chrome without it and so without WebGL2,
+  where `MapSnapshotter` can't render. The iOS
   run goes through `.github/scripts/watchdog.sh`, which stops it after 10
   minutes without output and reports the stall as annotations, because the
   job log needs a sign-in and annotations don't. flutter test sometimes
@@ -48,3 +51,13 @@
 - **Projection integration tests run at zoom 4.** At the minimum zoom of a
   wide desktop window the world is narrower than the window, and screen
   corners wrap to the neighbouring world copy.
+- **`memory_test.dart` keeps weak references to the states of disposed
+  maps and forces full garbage collections until they are cleared.** Leaks
+  through native callbacks (#706) show only in a running app's heap. Weak
+  references and `reachabilityBarrier` work on every native platform and in
+  release; the app's VM service doesn't, as the tool's DDS takes it over
+  and runs on the host, out of a device's reach. The VM service only adds
+  the retaining paths to a failure, where it is reachable. The maps are
+  shown and disposed in a function of their own, since a variable of the
+  test body keeps the last map alive. The web can't force a collection and
+  skips it.

@@ -1,25 +1,49 @@
 # Gestures
 
 - **Two options decide what gestures do: `MapOptions.movements`
-  (`MapMovements`: `pan`, `zoom`, `rotate`, `pitch`) and
-  `MapOptions.gestures` (`MapGestures`: `drag`, `pinch`, `scrollWheel`,
-  ...), all on by default.** A gesture moves the camera only along the
-  movements that are on. Grouping gestures by movement didn't fit, because a
-  two-finger pinch pans, zooms and rotates, and a right-button drag rotates
-  and tilts; the user wanted the two kinds of switch in separate options.
-  Min/max options can't replace the movement switches: there is no bearing
-  limit, and limits also clamp the camera that the app sets. The
-  model is the one of maplibre-compose, whose `MapInteractions` allows the
-  `pan`, `zoom`, `rotate` and `pitch` movements and whose
-  `InteractionBindings` bind inputs that can't enable a disallowed
+  (`MapMovements`: `pan`, `zoom`, `rotate`, `pitch`) and `MapOptions.gestures`
+  (`MapGestures`: `drag`, `pinch`, `scrollWheel`, ...), all on by default.** A
+  gesture moves the camera only along the movements that are on. Grouping
+  gestures by movement didn't fit, because a two-finger pinch pans, zooms and
+  rotates, and a right-button drag rotates and tilts; the user wanted the two
+  kinds of switch in separate options. Min/max options can't replace the
+  movement switches: there is no bearing limit, and limits also clamp the
+  camera that the app sets. The model is the one of maplibre-compose, whose
+  `MapInteractions` allows the `pan`, `zoom`, `rotate` and `pitch` movements
+  and whose `InteractionBindings` bind inputs that can't enable a disallowed
   movement. The input names are Flutter's (`pinch`, `scrollWheel`,
-  `doubleTapDrag`, `fling`) rather than Compose's (`transform`, `scroll`,
-  `tapDrag`, momentum), and `secondaryDrag` matches `onSecondaryClick`. Both
+  `doubleTapDrag`) rather than Compose's (`transform`, `scroll`,
+  `tapDrag`), and `secondaryDrag` matches `onSecondaryClick`. Both
   options become the options of the map's gesture recognizer
-  (`MapGesturesExt.toMln`); everything else, such as momentum, snaps and
-  slops, keeps the recognizer's defaults. A new gesture, or an option such
-  as cooperative gestures for maps in a scrolling list, is a new optional
-  field, not a breaking change.
+  (`MapGesturesExt.toMln`); only the eases of discrete deltas keep the
+  recognizer's defaults. A new gesture is a new optional field, not a
+  breaking change; a new mode is a new subclass and constructor of
+  `MapGestures`.
+- **Each `MapGestures` field is a const options class of its gesture
+  (`PinchGesture`, `TapZoomGesture`, …), and `null` turns the gesture
+  off**, as in mln-rs, whose recognizer takes options per gesture
+  (`GestureDragOptions`, `GesturePinchOptions`, …). The user chose this
+  over flat `bool` switches with the tuning beside them, so that an option
+  can't be set for a gesture that is off. The defaults equal what
+  `gestureResolveOptions()` reports, checked by a unit test. The fields
+  follow the Flutter input, not the mln-rs grouping: `secondaryDrag` sets
+  the rotate fields of the mln-rs drag, `twoFingerDrag` the pinch pitch.
+  The scroll wheel and keyboard options are the detector's own, because the
+  detector does those steps itself. `MapPlugin.gestures` only turns
+  gestures off; the options of the map's own `MapOptions.gestures` stay.
+- **The glide after a release is `MapOptions.momentum`, a `CameraMomentum`
+  with an `AxisMomentum` per axis (friction, curve or none), as in mln-rs,
+  where it is camera behavior of the map, not of the recognizer.** The
+  Dart defaults (`AxisMomentum.standardPan`, …) equal the mln-rs defaults,
+  which a unit test compares with a new map's, so the map state sends the
+  momentum without reading the map's snapshot first.
+- **Elasticity, detents and notches are `MapOptions` too
+  (`CameraElasticity`, `CameraDetents`, `CameraNotches`), with `null` or
+  an empty list for an axis that is off, and the mln-rs defaults, which a
+  unit test compares with a new map's.** They are camera behavior of the
+  map in mln-rs, like the momentum. A notch reports
+  `MapLibreMap.onCameraNotch`; the map asks mln-rs for the event only while
+  a callback is set.
 - **Drags are map events, and annotation layers build feature dragging on
   them (#544, #151).** `MapGestureDetector` reports `onDragStart` (where the
   pointer went down), `onDrag` and `onDragEnd` for one-finger and
@@ -119,12 +143,18 @@
   the recognizer reports `pointerGestureActive`, a long press, or a drag that
   reports its events, also when that drag holds the camera, so that the
   feature drag of an annotation layer stays with the map. The
-  recognizer's slop (9 px for touch, 4 px for a mouse) is below Flutter's
-  18 px (`kTouchSlop`), so the map takes every drag that starts on it while
-  it can pan, as in GL JS; a scroll view around the map only wins the drags
-  that the map can't do, and a future cooperative gestures option would
-  have to hold the map back. A pointer that the arena gives to another
-  member goes to the recognizer as a cancel. Scroll wheels and trackpad
+  recognizer's slop (`GestureMetrics.touchSlop`, 8 px, and `mouseSlop`,
+  3 px) is below Flutter's 18 px (`kTouchSlop`), so the map takes every
+  drag that starts on it while it can pan, as in GL JS; a scroll view
+  around the map only wins the drags that the map can't do, or every drag
+  with a `touchSlop` above 18 px. A pointer that the arena gives to another
+  member goes to the recognizer as a cancel. The release of a pointer
+  whose arena is still open waits for the arena's sweep and goes to the
+  recognizer only if the map wins, because the pointer router hands the
+  release to the members before the sweep: otherwise a tap on a widget
+  that shares its pointers with the map (a `WidgetLayer` cluster) would
+  also be a tap of the map. A map alone in its arena wins it right after
+  the pointer goes down, so its taps don't wait. Scroll wheels and trackpad
   scale signals go through `pointerSignalResolver`, so a scroll view
   around the map doesn't scroll with them.
   Flutter hit-tests every pointer, so widgets over the map keep theirs.
@@ -134,9 +164,11 @@
   presses and single taps. A gesture's move starts when the result reports
   `pointerGestureActive`, or with a trackpad's first continuous delta, and
   ends once no gesture, glide or ease runs: with the first camera change
-  after which the map's snapshot reports neither `gestureInProgress` (which
-  lasts through the glide and snap) nor a transition, or, when no change
-  follows, once a 250 ms check finds both over. A camera change that isn't
+  whose event reports neither `gestureInProgress` (which lasts through the
+  glide and snap) nor a transition, or with the camera motion event that
+  reports both over, which also comes when a gesture ends without moving
+  the camera. Both come with the event, not from the map's snapshot, which
+  can be newer than the event. A camera change that isn't
   part of the gesture (a discrete step, `moveCamera`, `animateCamera`) ends
   the glide's move at once, and `moveCamera` and `animateCamera` cancel the
   eases of discrete deltas (`GestureInput.deltaCancel`).
@@ -181,14 +213,89 @@
   JS: arrows pan 100 px, `+` and `-` zoom one level (two with Shift), Shift
   + left and right rotate 15° and Shift + up and down tilt 10°. A touch
   doesn't focus the map, so it doesn't close the on-screen keyboard. A turn
-  slows down within 12° of north (the recognizer's north detent), and a
+  slows down within 12° of north (the default `MapOptions.detents`), and a
   drag or fling past `maxBounds` or the edge of the world rubber-bands up
   to 120 px and springs back on release; camera calls keep to the limits.
 - **A pinch rotates only after its fingers travel
-  `MapGestures.rotateThreshold` logical pixels (default 25) along their
+  `PinchGesture.rotateThreshold` logical pixels (default 25) along their
   circle**, the recognizer's `pinchRotateThreshold`, as GL JS; zoom and pan
   are never held back.
 - **A long click is the recognizer's long press**, a hold of one pointer
   that a second pointer or a move past the slop ends. The detector gives
   its semantics the long press action itself, as the default semantics
   only find Flutter's own recognizers.
+- **`MapGestures.metrics` is a `GestureMetrics` with the slops and times
+  of the recognizer's `GestureMetrics` that belong to no one gesture
+  (`touchSlop`, `mouseSlop`, `doubleTapSlop`, `doubleTapInterval`,
+  `longPressDuration`), with the mln-rs defaults, which a unit test
+  compares with `gestureResolveOptions()`.** The thresholds of one gesture
+  sit on its options class beside `PinchGesture.rotateThreshold`:
+  `PinchGesture.zoomThreshold` and `TwoFingerDragGesture.slop` (the
+  recognizer's `pinchPitchSlop`), so they can't be set for a gesture that is
+  off. `mouseSlop` is the recognizer's `pointerSlop`, renamed because every
+  input is a pointer in Flutter; it is GL JS's `clickTolerance`, also 3 px.
+  Times are `Duration`s, as `BoxZoomGesture.duration`.
+- **The gesture mode is the subclass of the sealed `MapGestures`:
+  `MapGestures()` and `MapGestures.none()` create `DirectGestures`, which
+  take every pointer, and `MapGestures.cooperative()` creates
+  `CooperativeGestures`.** The user chose a constructor over a
+  `cooperative` field (2026-12-20), because the cooperative mode changes
+  many gestures and takes parameters of its own: its constructor lists only
+  what works in it (`mouseDrag` instead of the touch and mouse `drag`, a
+  `scrollWheel` that needs Ctrl or Cmd, the hint options), so no option can
+  be set that the mode ignores. The gestures both modes share and `metrics`
+  sit on the base class; the detector and `toMln` switch on the subclass,
+  and `MapGestures.mouseDrag` is the drag that pans in either mode.
+  `restrictedBy` keeps the mode and options of the map's own gestures, and
+  a plugin's gestures only turn gestures off, whatever their mode. There is
+  no cooperative `none()` yet.
+- **`MapGestures.cooperative()` (`CooperativeGestures`) leaves a lone
+  touch drag and a plain scroll wheel to the page, as GL JS's
+  `cooperativeGestures` (#653).** mln-rs has no cooperative mode; the
+  detector holds the map back where it competes in the arena. A touch that
+  goes down while no other pointer is down gets the drag action `none` (or
+  `defer` while drags report events) but keeps `allowPinch` and
+  `allowTapDrag`, so it never reports `pointerGestureActive` alone, the map
+  never claims it, and a scroll view around the map wins it at 18 px; a
+  second finger down before that pinches and claims both. A deferred drag
+  of a lone touch doesn't claim at `GestureEventDragPending`: only a drag
+  that `onDragStart` prevents (a feature drag) claims and holds the camera;
+  one that would pan is decided `none` without holding later pointers, so
+  that a second finger still pinches. An asynchronous `onDragStart` races
+  the scroll view's slop, so a feature drag in a scroll view may lose to the
+  page if the finger moves 18 px before the feature query answers. A wheel
+  without Ctrl or Cmd doesn't register with `pointerSignalResolver`, so the
+  scroll view scrolls; Ctrl + wheel on web arrives as a scale signal and
+  zooms. A trackpad's pinch zooms; its pan and twist are dropped without
+  Ctrl or Cmd, and with Ctrl or Cmd its vertical pan zooms by
+  `ScrollWheelGesture.zoomPerPixel` and it doesn't pan, because GL JS gets
+  a macOS trackpad scroll as wheel events and the hint promises that Cmd +
+  scroll zooms. Mouse drags (`mouseDrag`), taps and keys are unchanged, as
+  in GL JS. The hint is a plain widget (no Material): white text on a dark
+  veil, with English texts that the app replaces (`CooperativeGestures.textOf` keeps
+  the defaults), or a `hintBuilder`. **The `hintBuilder` is not part of
+  `CooperativeGestures.==`**, because a closure written in `build` is new on
+  each rebuild and would count as an options change that calls the native
+  `setOptions` again; the detector reads the builder it has on each build.
+  It stays in the options rather than on `MapLibreMap`, next to the texts
+  it replaces, so that the whole cooperative mode is one constructor.
+  `GestureMetrics` can't assert its `Duration`s in its const constructor,
+  so `toMln` asserts a positive `longPressDuration` and a
+  `doubleTapInterval` that isn't negative, which mln-rs otherwise rejects
+  with the whole options, and clamps them in release builds. The hint
+  shows once a lone touch drags past `touchSlop` without the recognizer
+  driving the camera (or once a deferred drag is decided to pass) and with
+  each blocked wheel step, fades out `hintDuration` after the last one,
+  and hides when a second finger goes down.
+- **A mouse over a map that a drag pans shows `SystemMouseCursors.grab`,
+  and `grabbing` while its primary button is down without Shift or Ctrl,
+  as GL JS (#601).** The cursor is on the `MouseRegion` inside the
+  detector's outer opaque `Listener`, so widgets on the map with a cursor of
+  their own win, as Flutter takes the innermost cursor that isn't `defer`.
+  A map that can't pan keeps `MouseCursor.defer`. A mouse drag that
+  reports its events (`GestureEventDragPending`), such as the feature drag
+  of a draggable annotation, shows `grabbing` also while panning is off,
+  since the user drags something. A secondary drag, which turns the map,
+  keeps `grab`.
+- **mln-rs has no roll gesture, so the map has none (#653).** The camera's
+  roll is set through camera calls only.

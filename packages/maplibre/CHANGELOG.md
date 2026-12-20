@@ -3,7 +3,7 @@
 ### Breaking Changes
 
 - Android, iOS, macOS, Windows and Linux render with mln-rs through
-  maplibre-native-ffi 0.202612.3. The `maplibre_native_ffi` backend user
+  maplibre-native-ffi 0.202612.5. The `maplibre_native_ffi` backend user
   define is gone. See the
   [migration guide](https://maplibre.org/flutter-maplibre/docs/migrate/upgrade-from-v0.4.x/).
 - `MapDebugOverlays.renderingStats` and `OfflineTileCountLimitException` were
@@ -20,8 +20,16 @@
   always decode.
 - `MapOptions.localIdeographFontFamily` is now the `bool`
   `MapOptions.localIdeographs`, on by default.
-- `MapGestures.rotateThreshold` is in logical pixels (25 by default), and a
-  secondary drag turns the map the same way above and below the center.
+- `MapGestures.fling` is replaced by `MapOptions.momentum`, the glide of
+  each camera axis after a release (`CameraMomentum`, `AxisMomentum`).
+- `MapGestures` takes one options class per gesture (`PinchGesture`,
+  `TapZoomGesture`, …) instead of a `bool`, and `null` turns a gesture off.
+  The options set the zoom levels, speeds and anchors of each gesture.
+  `MapGestures` is sealed: `MapGestures()` and `MapGestures.none()` create
+  `DirectGestures`.
+- `PinchGesture.rotateThreshold` (was `MapGestures.rotateThreshold`) is in
+  logical pixels (25 by default), and a secondary drag turns the map the
+  same way above and below the center.
 - `GestureCameraSink` and `MapGestureDetector` are removed from the platform
   interface; a platform builds its detector in
   `MapLibreMapState.gestureDetector`.
@@ -37,9 +45,48 @@
 - `MapOptions.maxPitch` is a `PitchLimit`, fixed or rising with the zoom. By
   default the pitch ceiling rises from 0° at zoom 3 to 60° at zoom 16, and
   the map stays north up below zoom 5.5 (`MapOptions.bearingLimit`).
+- `MapOptions.padding` sets the visible area of the map, and
+  `CameraPosition.focus` where the camera's center draws in it. They replace
+  the `padding` of `CameraPosition` and `CameraUpdate.position`. Camera fits
+  take a `margin` instead of `padding`, and an optional `focus`.
+- `MapEventTile.wrap` was removed.
 
 ### Features
 
+- `MapGestures.cooperative()` (`CooperativeGestures`) leaves one-finger
+  drags and plain scroll wheel turns to the page around the map, with a hint
+  over the map ([#653](https://github.com/maplibre/flutter-maplibre/issues/653)).
+- `MapGestures.metrics` (`GestureMetrics`), `PinchGesture.zoomThreshold`
+  and `TwoFingerDragGesture.slop` tune the slops, the double tap and long
+  press timing and the pinch thresholds
+  ([#653](https://github.com/maplibre/flutter-maplibre/issues/653)).
+- A mouse over a map shows the grab cursor, and grabbing while it drags
+  ([#601](https://github.com/maplibre/flutter-maplibre/issues/601)).
+- `MapControlButtons` can show globe, terrain and fullscreen toggles
+  ([#664](https://github.com/maplibre/flutter-maplibre/issues/664)).
+- `MarkerLayer.cluster` and `CircleLayer.cluster` (`LayerCluster`) group
+  close points into clusters drawn as circles with their count, and
+  `WidgetLayer.cluster` (`WidgetLayerCluster`, `MarkerCluster`) groups close
+  widget markers; a tap on a cluster zooms in
+  ([#612](https://github.com/maplibre/flutter-maplibre/issues/612)).
+- `Expression.evaluate` computes an expression for a zoom level, a feature
+  and its state without a map, such as for a legend
+  ([#666](https://github.com/maplibre/flutter-maplibre/issues/666)).
+- `style.sources.updateImageUrl`, `updateImageBytes` and
+  `updateImageProvider` replace the image of an image source
+  ([#662](https://github.com/maplibre/flutter-maplibre/issues/662)).
+- `GeoJsonSource` takes `filter`, `generateId`, `promoteId` and
+  `synchronousTiling`.
+- `MapOptions.northOrientation` turns where north points, such as to the
+  right on a display mounted on its side
+  ([#652](https://github.com/maplibre/flutter-maplibre/issues/652)).
+- `MapOptions.tiles` (`TileLoading`) sets which tiles the map prefetches,
+  how detailed tiles on pitched views are and whether tiles that left the
+  view stay in memory, and maps free their caches when the system runs low
+  on memory ([#659](https://github.com/maplibre/flutter-maplibre/issues/659)).
+- `MapOptions.elasticity`, `detents` and `notches` tune how gestures
+  stretch past limits, stick to values such as north, and report
+  `onCameraNotch` for haptic feedback.
 - The globe and vertical perspective projections and the style's light on
   every platform.
 - `MapLibreMap.preload()` loads the map library on web before the first map.
@@ -78,6 +125,11 @@
   rubber-bands and springs back.
 - `style.layers.get<T>()` and `style.sources.get<T>()` return a layer or
   source of a type.
+- `MapOptions.paddingKeep`, `globePanMode` (turntable or trackball) and
+  `cameraProjection` (perspective or oblique), and fits around a fixed
+  `center`.
+- The style light's `shadowIntensity` casts shadows of 3D layers, and
+  `Expression.distanceFromCamera()` filters symbols by their distance.
 - Style changes that the map rejects, such as a layer property or feature
   state, are logged to `MapLibreLog` instead of being dropped.
 - The style API follows the style spec of mln-rs: `Expression.pitch`,
@@ -85,9 +137,14 @@
   `FillStyleLayer.roundedCornerDistance`, `RasterStyleLayer.layerBlend`,
   more blend modes, `VectorSource.sparse` and the roof properties of
   `FillExtrusionStyleLayer`.
+- `MapSnapshotter.takeSnapshot()` renders a style to a PNG image without a
+  map on screen, for thumbnails or PDFs.
 
 ### Bug Fixes
 
+- `maplibre_geolocator` shows no heading for a resting device, where it
+  pointed north
+  ([#603](https://github.com/maplibre/flutter-maplibre/issues/603)).
 - `MapController.getVisibleBounds` of a view across the antimeridian spans
   it instead of almost the whole world.
 - A map whose renderer fails, for example after a GPU reset, attaches its
@@ -95,6 +152,10 @@
 - A map fills its whole area after the screen's pixel ratio changes, such as
   the first map of an Android app
   ([#726](https://github.com/maplibre/flutter-maplibre/issues/726)).
+- A map that comes back from the background shows its tiles and labels at
+  once, without its background flashing or labels fading in, and answers
+  feature queries while the app is hidden
+  ([#727](https://github.com/maplibre/flutter-maplibre/issues/727)).
 - On web, a right click on the map no longer opens the browser's context
   menu, and a disposed map frees its WebGL context at once.
 

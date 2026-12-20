@@ -239,8 +239,8 @@ print('records %d unions %d enums %d' % (len(records), len(unions), len(enums)))
 
 # --- Handles ----------------------------------------------------------------
 ops = (ffi_dir / 'lib/src/runtime/generated_operations.dart').read_text()
-handles = ['RuntimeHandle', 'MapHandle', 'ViewConverterHandle',
-           'GestureRecognizerHandle']
+handles = ['RuntimeHandle', 'MapHandle',
+           'GestureRecognizerHandle', 'StyleExpressionHandle']
 handle_types = set(handles) | {'AcquiredFrameHandle', 'GpuDeviceHandle'}
 manual = {'toString', 'create', 'acquireFrame'}
 
@@ -313,6 +313,17 @@ for cls in handles + ['MapHandleDiscarding']:
         gen.append('extension type %s._(JSObject js) {' % cls)
     else:
         gen.append('final class %s {\n  %s._(this.js);\n\n  /// The JS handle.\n  final JSObject js;\n' % (cls, cls))
+        if cls == 'StyleExpressionHandle':
+            gen.append("  /// Parses [expression], as `StyleExpressionHandle.create` does.\n"
+                       "  static StyleExpressionHandle create(\n"
+                       "    Object? expression, {\n"
+                       "    StyleExpressionOptions? options,\n"
+                       "  }) => StyleExpressionHandle._(\n"
+                       "    _call(mlnModule['StyleExpressionHandle']! as JSObject, 'create', [\n"
+                       "      expression.jsify(),\n"
+                       "      if (options != null) encodeStyleExpressionOptions(options),\n"
+                       "    ])! as JSObject,\n"
+                       "  );\n")
         if cls + 'Discarding' == 'MapHandleDiscarding':
             gen.append("  %sDiscarding get discarding =>\n      %sDiscarding._(js['discarding']! as JSObject);\n" % (cls, cls))
     for ret, name, params in dart_methods(cls):

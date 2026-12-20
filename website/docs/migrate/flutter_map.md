@@ -116,7 +116,7 @@ Coordinates are geobase `Geographic(lon: …, lat: …)` instead of latlong2's
 | `onMapReady`                                  | `onMapCreated`, `onStyleLoaded`                              |
 | `mapController.move(center, zoom)`            | `controller.moveCamera(.position(center:, zoom:))`           |
 | `mapController.rotate(degree)`                | `controller.moveCamera(.position(bearing:))`                 |
-| `mapController.fitCamera(CameraFit.bounds(…))`| `controller.moveCamera(.bounds(…, padding:))`                |
+| `mapController.fitCamera(CameraFit.bounds(…))`| `controller.moveCamera(.bounds(…, margin:))`                 |
 | `mapController.camera`, `MapCamera.of(context)` | `controller.camera`, `CameraPosition.of(context)`          |
 | `camera.latLngToScreenOffset`, `screenOffsetToLatLng` | `controller.toScreenLocation`, `toLngLat`            |
 

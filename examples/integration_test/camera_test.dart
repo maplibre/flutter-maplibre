@@ -164,16 +164,35 @@ void runTests() {
       );
     });
 
-    testWidgets('padding moves the center of the camera', (tester) async {
-      final map = await pumpMap(tester);
-      await map.controller.moveCamera(
-        const CameraUpdate.position(
-          center: Geographic(lon: 0, lat: 0),
-          padding: EdgeInsets.only(top: 200),
-        ),
+    testWidgets('a north orientation turns the map and keeps the bearing', (
+      tester,
+    ) async {
+      final map = await pumpMap(tester, options: offlineOptions());
+      Offset north() =>
+          map.controller.toScreenLocation(const Geographic(lon: 0, lat: 10));
+      await map.waitForLatestFrame();
+      expect(north().dy, lessThan(map.center.dy));
+
+      await map.setOptions(
+        offlineOptions(northOrientation: NorthOrientation.right),
       );
-      // Padding is not part of CameraPosition, so waitForLatestFrame can't tell a
-      // frame with it from the earlier frame at the same center.
+      await map.pumpUntil(
+        () => north().dx > map.center.dx + 10,
+        reason: () => 'north at ${north()}, map center at ${map.center}',
+      );
+      expect(north().dy, closeTo(map.center.dy, 1));
+      expect(map.controller.getCamera().bearing, 0);
+    });
+
+    testWidgets('padding and focus move the center of the camera', (
+      tester,
+    ) async {
+      final map = await pumpMap(
+        tester,
+        options: offlineOptions(padding: const EdgeInsets.only(top: 200)),
+      );
+      // The padding is not part of CameraPosition, so waitForLatestFrame
+      // can't tell a frame with it from the earlier frame at the same center.
       Offset center() =>
           map.controller.toScreenLocation(const Geographic(lon: 0, lat: 0));
       await map.pumpUntil(
@@ -181,6 +200,154 @@ void runTests() {
         reason: () => 'center at ${center()}, map center at ${map.center}',
       );
       expect(center().dx, closeTo(map.center.dx, 1));
+
+      // Halfway between the middle and the bottom edge of the visible area.
+      await map.controller.moveCamera(
+        const CameraUpdate.position(focus: Alignment(0, 0.5)),
+      );
+      await map.waitForLatestFrame();
+      final visibleHeight = map.size.height - 200;
+      expect(map.controller.camera!.focus, const Alignment(0, 0.5));
+      expect(center().dy, closeTo(200 + visibleHeight * 0.75, 1));
+      expect(center().dx, closeTo(map.center.dx, 1));
+    });
+
+    for (final initCamera in [true, false]) {
+      testWidgets('a new padding moves the center at once '
+          '(${initCamera ? 'with' : 'without'} an initial camera)', (
+        tester,
+      ) async {
+        // Without an initial camera, the map takes the style's camera and
+        // applies its camera limits only once the style loaded.
+        final options = initCamera
+            ? offlineOptions()
+            : MapOptions(style: MapStyle.json(offlineStyle));
+        final map = await pumpMap(tester, options: options);
+        await map.waitForLatestFrame();
+        final lngLat = map.controller.getCamera().center;
+        Offset center() => map.controller.toScreenLocation(lngLat);
+        expect(center().dx, closeTo(map.center.dx, 1));
+
+        await map.setOptions(
+          initCamera
+              ? offlineOptions(padding: const EdgeInsets.only(left: 200))
+              : MapOptions(
+                  style: MapStyle.json(offlineStyle),
+                  padding: const EdgeInsets.only(left: 200),
+                ),
+        );
+        // The center stays and draws in the middle of the new area.
+        await map.pumpUntil(
+          () => (center().dx - map.center.dx - 100).abs() < 1,
+          reason: () => 'center at ${center()}, map center at ${map.center}',
+        );
+        expect(center().dy, closeTo(map.center.dy, 1));
+        expect(
+          map.controller.getCamera().center.lon,
+          closeTo(lngLat.lon, 1e-6),
+        );
+      });
+    }
+
+    testWidgets('a new padding with PaddingKeep.picture keeps the picture', (
+      tester,
+    ) async {
+      final map = await pumpMap(tester, options: offlineOptions());
+      await map.waitForLatestFrame();
+      final lngLat = map.controller.getCamera().center;
+      await map.setOptions(
+        offlineOptions(
+          padding: const EdgeInsets.only(left: 200),
+          paddingKeep: PaddingKeep.picture,
+        ),
+      );
+      // The location under the new focus becomes the center, and the old
+      // center stays where it was on the screen.
+      await map.pumpUntil(
+        () => map.controller.getCamera().center.lon != lngLat.lon,
+        reason: () => 'center at ${map.controller.getCamera().center}',
+      );
+      await map.waitForLatestFrame();
+      final old = map.controller.toScreenLocation(lngLat);
+      expect(old.dx, closeTo(map.center.dx, 1));
+      expect(old.dy, closeTo(map.center.dy, 1));
+      final center = map.controller.toScreenLocation(
+        map.controller.getCamera().center,
+      );
+      expect(center.dx, closeTo(map.center.dx + 100, 1));
+    });
+
+    testWidgets('fitting bounds around a center keeps the center', (
+      tester,
+    ) async {
+      final map = await pumpMap(tester, options: offlineOptions());
+      const bounds = GeoBox(west: 0, south: 0, east: 10, north: 10);
+      const center = Geographic(lon: 1, lat: 1);
+      await map.controller.moveCamera(
+        const CameraUpdate.bounds(bounds, center: center),
+      );
+      await map.waitForLatestFrame();
+      final camera = map.controller.getCamera();
+      expect(camera.center.lon, closeTo(center.lon, 1e-6));
+      expect(camera.center.lat, closeTo(center.lat, 1e-6));
+      final northEast = map.controller.toScreenLocation(
+        Geographic(lon: bounds.east, lat: bounds.north),
+      );
+      expect(northEast.dx, lessThanOrEqualTo(map.size.width + 1));
+      expect(northEast.dy, greaterThanOrEqualTo(-1));
+    });
+
+    testWidgets('a non-finite oblique offset keeps the projection', (
+      tester,
+    ) async {
+      final messages = <MapLogMessage>[];
+      MapLibreLog.onMessage = messages.add;
+      addTearDown(() => MapLibreLog.onMessage = null);
+      // mln-rs rejects a whole options call with a non-finite offset, so
+      // the padding of the same call shows that the call went through.
+      final map = await pumpMap(
+        tester,
+        options: offlineOptions(
+          padding: const EdgeInsets.only(left: 200),
+          cameraProjection: const CameraProjection.oblique(
+            heightOffset: Offset(double.nan, 0),
+          ),
+        ),
+      );
+      await map.waitForLatestFrame();
+      final center = map.controller.toScreenLocation(
+        map.controller.getCamera().center,
+      );
+      expect(center.dx, closeTo(map.center.dx + 100, 1));
+      expect(
+        messages.map((message) => message.message),
+        contains(contains("isn't finite")),
+      );
+    });
+
+    testWidgets('fitting bounds fits them inside the padding', (tester) async {
+      final map = await pumpMap(
+        tester,
+        options: offlineOptions(padding: const EdgeInsets.only(top: 200)),
+      );
+      const bounds = GeoBox(west: -10, south: -10, east: 10, north: 10);
+      await map.controller.moveCamera(const CameraUpdate.bounds(bounds));
+      await map.waitForLatestFrame();
+      final northWest = map.controller.toScreenLocation(
+        Geographic(lon: bounds.west, lat: bounds.north),
+      );
+      final southEast = map.controller.toScreenLocation(
+        Geographic(lon: bounds.east, lat: bounds.south),
+      );
+      expect(northWest.dy, greaterThanOrEqualTo(200 - 1));
+      expect(northWest.dx, greaterThanOrEqualTo(-1));
+      expect(southEast.dy, lessThanOrEqualTo(map.size.height + 1));
+      expect(southEast.dx, lessThanOrEqualTo(map.size.width + 1));
+      // The bounds are centered in the area inside the padding.
+      expect(
+        (northWest.dy + southEast.dy) / 2,
+        closeTo(200 + (map.size.height - 200) / 2, 1),
+      );
     });
 
     testWidgets('fitting points shows every point', (tester) async {
@@ -307,20 +474,18 @@ void runTests() {
       expect(map.controller.isCameraMoving, isFalse);
     });
 
-    testWidgets('fitting bounds replaces padding from a previous camera move', (
+    testWidgets('fitting bounds with a focus replaces the previous focus', (
       tester,
     ) async {
       final map = await pumpMap(tester);
       await map.controller.moveCamera(
-        const CameraUpdate.position(
-          zoom: 4,
-          padding: EdgeInsets.only(bottom: 200),
-        ),
+        const CameraUpdate.position(zoom: 4, focus: Alignment(0, -0.5)),
       );
       await map.pumpFuture(
         map.controller.animateCamera(
           const CameraUpdate.bounds(
             GeoBox(west: -10, east: 10, south: -10, north: 10),
+            focus: Alignment.center,
           ),
           animation: const CameraAnimation.ease(
             duration: Duration(milliseconds: 100),

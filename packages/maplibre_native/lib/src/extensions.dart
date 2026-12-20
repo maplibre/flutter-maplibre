@@ -8,7 +8,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:flutter/widgets.dart' show EdgeInsets;
+import 'package:flutter/widgets.dart' show Alignment, EdgeInsets;
 import 'package:geobase/geobase.dart' show GeometryBuilder, WGS84;
 import 'package:maplibre_native/src/mln.dart' as mln;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
@@ -20,6 +20,7 @@ final mln.RuntimeEventFlag _baseEventMask =
     mln.RuntimeEventFlag.mapCameraWillChange |
     mln.RuntimeEventFlag.mapCameraIsChanging |
     mln.RuntimeEventFlag.mapCameraDidChange |
+    mln.RuntimeEventFlag.mapCameraMotionChanged |
     mln.RuntimeEventFlag.mapStyleLoaded |
     mln.RuntimeEventFlag.mapIdle |
     mln.RuntimeEventFlag.mapSourceChanged |
@@ -27,6 +28,13 @@ final mln.RuntimeEventFlag _baseEventMask =
     mln.RuntimeEventFlag.mapRenderError |
     mln.RuntimeEventFlag.mapGlyphsError |
     mln.RuntimeEventFlag.mapSpriteError;
+
+/// Extension methods for [Locale].
+extension LocaleExt on Locale {
+  /// The BCP 47 tag of this locale for the `textLanguage` of a map, or an
+  /// empty string for `und`, which keeps the style's own label forms.
+  String toMln() => languageCode == 'und' ? '' : toLanguageTag();
+}
 
 /// Extension methods for [mln.LogSeverity].
 extension MlnLogSeverityExt on mln.LogSeverity {
@@ -76,6 +84,9 @@ extension MapLibreMapExt on MapLibreMap {
           : mln.RuntimeEventFlag.none) |
       (onTile != null
           ? mln.RuntimeEventFlag.mapTileAction
+          : mln.RuntimeEventFlag.none) |
+      (onCameraNotch != null
+          ? mln.RuntimeEventFlag.mapCameraNotch
           : mln.RuntimeEventFlag.none) |
       (onRenderFrame != null
           ? mln.RuntimeEventFlag.mapRenderFrameFinished
@@ -203,10 +214,15 @@ extension GeographicExt on Geographic {
 
 /// Extension methods for the [GeoBox] class.
 extension GeoBoxExt on GeoBox {
-  /// These bounds in the C API.
+  /// These bounds in the C API. Bounds across the antimeridian
+  /// ([GeoBox.spansAntimeridian]) get an east beyond 180, as the C API
+  /// takes no east less than the west.
   mln.LatLngBounds toMln() => mln.LatLngBounds(
     southwest: mln.LatLng(latitude: south, longitude: west),
-    northeast: mln.LatLng(latitude: north, longitude: east),
+    northeast: mln.LatLng(
+      latitude: north,
+      longitude: spansAntimeridian ? east + 360 : east,
+    ),
   );
 }
 
@@ -245,6 +261,203 @@ extension BearingLimitExt on BearingLimit {
   };
 }
 
+/// Extension methods for the [CameraElasticity] class.
+extension CameraElasticityExt on CameraElasticity {
+  /// This stretch in the C API; a zeroed axis stops hard.
+  mln.CameraElasticity toMln() => mln.CameraElasticity(
+    zoom: zoom.toMln(),
+    pitch: pitch.toMln(),
+    bearing: bearing.toMln(),
+    pan: pan.toMln(),
+  );
+}
+
+/// Extension methods for an optional [AxisElasticity].
+extension AxisElasticityExt on AxisElasticity? {
+  /// This stretch of one axis in the C API, zeroed for none.
+  mln.AxisElasticity toMln() => switch (this) {
+    null => const mln.AxisElasticity(),
+    final elasticity => mln.AxisElasticity(
+      maxOverscroll: elasticity.maxOverscroll,
+      resistance: elasticity.resistance,
+      responseMs: elasticity.response.inMilliseconds,
+      dampingRatio: elasticity.dampingRatio,
+    ),
+  };
+}
+
+/// Extension methods for the [CameraDetents] class.
+extension CameraDetentsExt on CameraDetents {
+  /// These stops in the C API; a zeroed axis has none.
+  mln.CameraDetents toMln() => mln.CameraDetents(
+    zoom: zoom.toMln(),
+    bearing: bearing.toMln(),
+    pitch: pitch.toMln(),
+  );
+}
+
+/// Extension methods for an optional [AxisDetent].
+extension AxisDetentExt on AxisDetent? {
+  /// These stops of one axis in the C API, zeroed for none.
+  mln.AxisDetent toMln() => switch (this) {
+    null => const mln.AxisDetent(),
+    final detent => mln.AxisDetent(
+      spacing: detent.spacing,
+      offset: detent.offset,
+      width: detent.width,
+      strength: detent.strength,
+      snapTolerance: detent.snapTolerance,
+      snapDurationMs: detent.snapDuration.inMicroseconds / 1000,
+    ),
+  };
+}
+
+/// Extension methods for the [CameraNotches] class.
+extension CameraNotchesExt on CameraNotches {
+  /// These notches in the C API.
+  mln.CameraNotches toMln() {
+    mln.AxisNotches axis(List<AxisNotch> notches) => mln.AxisNotches(
+      notches: [
+        for (final notch in notches)
+          mln.AxisNotch(
+            spacing: notch.spacing,
+            offset: notch.offset,
+            kind: notch.kind,
+          ),
+      ],
+    );
+    return mln.CameraNotches(
+      zoom: axis(zoom),
+      bearing: axis(bearing),
+      pitch: axis(pitch),
+    );
+  }
+}
+
+/// Extension methods for [mln.RuntimeEventCameraNotch].
+extension MlnRuntimeEventCameraNotchExt on mln.RuntimeEventCameraNotch {
+  /// This notch as a [MapEventCameraNotch], or null for an axis that this
+  /// plugin doesn't know.
+  MapEventCameraNotch? toMapEvent() {
+    final axis = switch (this.axis) {
+      mln.CameraAxis.zoom => CameraAxis.zoom,
+      mln.CameraAxis.bearing => CameraAxis.bearing,
+      mln.CameraAxis.pitch => CameraAxis.pitch,
+      _ => null,
+    };
+    if (axis == null) return null;
+    return MapEventCameraNotch(
+      axis: axis,
+      value: value,
+      kind: kind,
+      momentum: source == mln.CameraNotchSource.momentum,
+    );
+  }
+}
+
+/// Extension methods for the [CameraMomentum] class.
+extension CameraMomentumExt on CameraMomentum {
+  /// This momentum in the C API.
+  mln.CameraMomentum toMln() => mln.CameraMomentum(
+    pan: pan.toMln(),
+    zoom: zoom.toMln(),
+    bearing: bearing.toMln(),
+    pitch: pitch.toMln(),
+  );
+}
+
+/// Extension methods for the [AxisMomentum] class.
+extension AxisMomentumExt on AxisMomentum {
+  /// This glide of one axis in the C API.
+  mln.AxisMomentum toMln() => switch (this) {
+    AxisMomentumNone() => const mln.AxisMomentum(
+      data: mln.AxisMomentumDataNone(),
+    ),
+    final AxisMomentumFriction friction => mln.AxisMomentum(
+      minSpeed: friction.minSpeed,
+      maxSpeed: friction.maxSpeed,
+      maxDistance: friction.maxDistance,
+      data: mln.AxisMomentumDataFriction(
+        mln.MomentumFriction(
+          halfLifeMs: friction.halfLife.inMicroseconds / 1000,
+          stopSpeed: friction.stopSpeed,
+        ),
+      ),
+    ),
+    final AxisMomentumCurve curve => mln.AxisMomentum(
+      minSpeed: curve.minSpeed,
+      maxSpeed: curve.maxSpeed,
+      maxDistance: curve.maxDistance,
+      data: mln.AxisMomentumDataCurve(
+        mln.MomentumCurve(
+          referenceSpeed: curve.referenceSpeed,
+          durationMs: curve.duration.inMicroseconds / 1000,
+          durationExponent: curve.durationExponent,
+          easing: mln.UnitBezier(
+            x1: curve.easing.a,
+            y1: curve.easing.b,
+            x2: curve.easing.c,
+            y2: curve.easing.d,
+          ),
+        ),
+      ),
+    ),
+  };
+}
+
+/// Extension methods for the [ExpressionType] enum.
+extension ExpressionTypeExt on ExpressionType {
+  /// This result type of an expression in the C API.
+  mln.StyleExpressionTypeKind toMln() => switch (this) {
+    ExpressionType.number => mln.StyleExpressionTypeKind.number,
+    ExpressionType.string => mln.StyleExpressionTypeKind.string,
+    ExpressionType.boolean => mln.StyleExpressionTypeKind.boolean,
+    ExpressionType.color => mln.StyleExpressionTypeKind.color,
+    ExpressionType.array => mln.StyleExpressionTypeKind.array,
+  };
+}
+
+/// Extension methods for the [GlobePanMode] enum.
+extension GlobePanModeExt on GlobePanMode {
+  /// This globe pan mode in the C API.
+  mln.GlobePanMode toMln() => switch (this) {
+    GlobePanMode.turntable => mln.GlobePanMode.turntable,
+    GlobePanMode.trackball => mln.GlobePanMode.trackball,
+  };
+}
+
+/// Extension methods for the [NorthOrientation] enum.
+extension NorthOrientationExt on NorthOrientation {
+  /// This north orientation in the C API.
+  mln.NorthOrientation toMln() => switch (this) {
+    NorthOrientation.up => mln.NorthOrientation.up,
+    NorthOrientation.right => mln.NorthOrientation.right,
+    NorthOrientation.down => mln.NorthOrientation.down,
+    NorthOrientation.left => mln.NorthOrientation.left,
+  };
+}
+
+/// Extension methods for the [PaddingKeep] enum.
+extension PaddingKeepExt on PaddingKeep {
+  /// What a padding change keeps, in the C API.
+  mln.PaddingKeep toMln() => switch (this) {
+    PaddingKeep.center => mln.PaddingKeep.center,
+    PaddingKeep.picture => mln.PaddingKeep.picture,
+  };
+}
+
+/// Extension methods for the [CameraProjection] class.
+extension CameraProjectionExt on CameraProjection {
+  /// This camera projection in the C API.
+  mln.CameraProjection toMln() => switch (this) {
+    CameraProjectionPerspective() => const mln.CameraProjection.perspective(),
+    CameraProjectionOblique(:final heightOffset) =>
+      mln.CameraProjection.oblique(
+        mln.ObliqueProjection(heightOffset: heightOffset.toMln()),
+      ),
+  };
+}
+
 /// Extension methods for the [Offset] class.
 extension OffsetExt on Offset {
   /// This screen location in the C API.
@@ -260,9 +473,82 @@ extension RectExt on Rect {
 
 /// Extension methods for the [EdgeInsets] class.
 extension EdgeInsetsExt on EdgeInsets {
-  /// This padding in the C API.
-  mln.EdgeInsets toMln() =>
-      mln.EdgeInsets(top: top, left: left, bottom: bottom, right: right);
+  /// This padding in the C API, which rejects negative insets, so they
+  /// become 0.
+  mln.EdgeInsets toMln() => mln.EdgeInsets(
+    top: math.max(0, top),
+    left: math.max(0, left),
+    bottom: math.max(0, bottom),
+    right: math.max(0, right),
+  );
+}
+
+/// Extension methods for the [Alignment] class.
+extension AlignmentExt on Alignment {
+  /// This alignment as the camera focus of the C API, fractions of the
+  /// visible area from its top left corner. The C API rejects a focus
+  /// outside the area, so the alignment is clamped to -1..1.
+  mln.Focus toMln() => mln.Focus(
+    x: (x.clamp(-1.0, 1.0) + 1) / 2,
+    y: (y.clamp(-1.0, 1.0) + 1) / 2,
+  );
+}
+
+/// Extension methods for the [mln.Focus] class.
+extension MlnFocusExt on mln.Focus {
+  /// This camera focus as an [Alignment].
+  Alignment toAlignment() => Alignment(x * 2 - 1, y * 2 - 1);
+}
+
+/// The native camera of a [CameraUpdate].
+extension CameraUpdateExt on CameraUpdate {
+  /// The native camera that this update moves [map] to. Fits are resolved
+  /// at the map's size.
+  Future<mln.CameraOptions> toMlnOn(mln.MapHandle map) async {
+    final update = this;
+    switch (update) {
+      case CameraUpdatePosition():
+        return update.toMln();
+      case CameraUpdateLookAt():
+        final view = map.getSnapshot().view;
+        return update.toMln(
+          height: view.extent.height.toDouble(),
+          fieldOfView: view.camera.fieldOfView,
+        );
+      case CameraUpdateFit():
+        return map.cameraForArea(
+          switch (update) {
+            CameraUpdateBounds(:final bounds) => mln.CameraFitArea.bounds(
+              bounds.toMln(),
+            ),
+            CameraUpdatePoints(:final points) =>
+              points.isEmpty
+                  ? throw ArgumentError.value(
+                      points,
+                      'points',
+                      'must not be empty',
+                    )
+                  : mln.CameraFitArea.coordinates(
+                      mln.CameraFitCoordinates(
+                        coordinates: [
+                          for (final point in points) point.toMln(),
+                        ],
+                      ),
+                    ),
+            CameraUpdateGeometry(:final geometry) =>
+              mln.CameraFitArea.geometryJson(jsonDecode(geometry.toText())),
+          },
+          fitOptions: mln.CameraFitOptions(
+            margin: update.margin.toMln(),
+            focus: update.focus?.toMln(),
+            center: update.center?.toMln(),
+            bearing: update.bearing,
+            pitch: update.pitch,
+            maxZoom: update.maxZoom,
+          ),
+        );
+    }
+  }
 }
 
 /// Extension methods for the [CameraUpdatePosition] class.
@@ -275,7 +561,7 @@ extension CameraUpdatePositionExt on CameraUpdatePosition {
     bearing: bearing,
     pitch: pitch,
     roll: roll,
-    padding: padding?.toMln(),
+    focus: focus?.toMln(),
     anchor: anchor?.toMln(),
     fieldOfView: fieldOfView,
     centerAltitude: centerAltitude,
@@ -418,7 +704,7 @@ extension MlnCameraExt on mln.Camera {
     bearing: bearing,
     pitch: pitch,
     roll: roll,
-    padding: padding.toEdgeInsets(),
+    focus: focus.toAlignment(),
     fieldOfView: fieldOfView,
     centerAltitude: centerAltitude,
   );
@@ -567,35 +853,104 @@ extension PointerDeviceKindExt on PointerDeviceKind {
   };
 }
 
+/// Extension methods for [GestureAnchor].
+extension GestureAnchorExt on GestureAnchor {
+  /// This anchor in the C API.
+  mln.GestureAnchor toMln() => switch (this) {
+    GestureAnchor.focalPoint => mln.GestureAnchor.focalPoint,
+    GestureAnchor.cameraCenter => mln.GestureAnchor.cameraCenter,
+  };
+}
+
 /// Extension methods for [MapGestures].
 extension MapGesturesExt on MapGestures {
   /// The options of the map's gesture recognizer for these gestures and
-  /// [movements]. Everything else keeps the recognizer's defaults: its
-  /// momentum, north snap, slops and step eases. The recognizer reports
-  /// double taps without zooming: the map zooms itself, after asking
-  /// `onDoubleClick`, and only for double taps of the primary button.
-  mln.GestureOptions toMln(MapMovements movements) => mln.GestureOptions(
-    axes: mln.GestureAxes(
-      pan: mln.GesturePanOptions(enabled: movements.pan, glides: fling),
-      zoom: mln.GestureAxisOptions(enabled: movements.zoom, glides: fling),
-      bearing: mln.GestureAxisOptions(enabled: movements.rotate, glides: fling),
-      pitch: mln.GestureAxisOptions(enabled: movements.pitch, glides: fling),
-    ),
-    gestures: mln.GestureBehaviorOptions(
-      drag: mln.GestureDragOptions(pan: drag),
-      pinch: mln.GesturePinchOptions(
-        pan: pinch,
-        zoom: pinch,
-        rotate: pinch,
-        pitch: twoFingerDrag,
+  /// [movements]. The eases of discrete steps keep the recognizer's
+  /// defaults, and the glide after a release is a map option,
+  /// [MapOptions.momentum]. The recognizer reports double taps without
+  /// zooming: the map zooms itself, after asking `onDoubleClick`, and only
+  /// for double taps of the primary button. The scroll wheel and the
+  /// keyboard are the detector's own. A drag pans by [mouseDrag]: in
+  /// [CooperativeGestures], the detector keeps a lone touch from panning.
+  ///
+  /// mln-rs rejects the whole options for a negative double tap interval or
+  /// a long press that isn't positive, which the const [GestureMetrics]
+  /// can't assert, so they are asserted here and clamped in release builds.
+  mln.GestureOptions toMln(MapMovements movements) {
+    assert(
+      !metrics.doubleTapInterval.isNegative,
+      'GestureMetrics.doubleTapInterval must not be negative',
+    );
+    assert(
+      metrics.longPressDuration > Duration.zero,
+      'GestureMetrics.longPressDuration must be positive',
+    );
+    final pinch = this.pinch;
+    final secondaryDrag = this.secondaryDrag;
+    final twoFingerDrag = this.twoFingerDrag;
+    final doubleTapDrag = this.doubleTapDrag;
+    final twoFingerTap = this.twoFingerTap;
+    final boxZoom = this.boxZoom;
+    return mln.GestureOptions(
+      axes: mln.GestureAxes(
+        pan: movements.pan,
+        zoom: movements.zoom,
+        bearing: movements.rotate,
+        pitch: movements.pitch,
       ),
-      tapDrag: mln.GestureTapDragOptions(enabled: doubleTapDrag),
-      doubleTap: const mln.GestureTapZoomOptions(enabled: false),
-      twoFingerTap: mln.GestureTapZoomOptions(enabled: twoFingerTap),
-      boxZoom: mln.GestureBoxZoomOptions(enabled: boxZoom),
-    ),
-    metrics: mln.GestureMetrics(pinchRotateThreshold: rotateThreshold),
-  );
+      gestures: mln.GestureBehaviorOptions(
+        drag: mln.GestureDragOptions(
+          pan: mouseDrag != null,
+          rotateBearingPerPx: secondaryDrag?.bearingPerPixel,
+          rotatePitchPerPx: secondaryDrag?.pitchPerPixel,
+          rotateAnchor: secondaryDrag?.anchor.toMln(),
+        ),
+        pinch: mln.GesturePinchOptions(
+          pan: pinch != null,
+          zoom: pinch != null,
+          rotate: pinch != null,
+          pitch: twoFingerDrag != null,
+          rotateDuringZoom: pinch?.rotateDuringZoom,
+          zoomAnchor: pinch?.zoomAnchor.toMln(),
+          rotateAnchor: pinch?.rotateAnchor.toMln(),
+          pitchPerPx: twoFingerDrag?.pitchPerPixel,
+        ),
+        tapDrag: mln.GestureTapDragOptions(
+          enabled: doubleTapDrag != null,
+          zoomPerPx: doubleTapDrag?.zoomPerPixel,
+          anchor: doubleTapDrag?.anchor.toMln(),
+        ),
+        doubleTap: const mln.GestureTapZoomOptions(enabled: false),
+        twoFingerTap: mln.GestureTapZoomOptions(
+          enabled: twoFingerTap != null,
+          zoomLevels: twoFingerTap?.zoomLevels,
+          anchor: twoFingerTap?.anchor.toMln(),
+        ),
+        boxZoom: mln.GestureBoxZoomOptions(
+          enabled: boxZoom != null,
+          durationMs: boxZoom == null
+              ? null
+              : boxZoom.duration.inMicroseconds / 1000,
+        ),
+      ),
+      metrics: mln.GestureMetrics(
+        touchSlop: metrics.touchSlop,
+        pointerSlop: metrics.mouseSlop,
+        doubleTapSlop: metrics.doubleTapSlop,
+        doubleTapIntervalMs: math.max(
+          0,
+          metrics.doubleTapInterval.inMicroseconds / 1000,
+        ),
+        longPressMs: math.max(
+          1,
+          metrics.longPressDuration.inMicroseconds / 1000,
+        ),
+        pinchZoomThreshold: pinch?.zoomThreshold,
+        pinchRotateThreshold: pinch?.rotateThreshold,
+        pinchPitchSlop: twoFingerDrag?.slop,
+      ),
+    );
+  }
 }
 
 /// Decodes region metadata, which regions from other databases may store as

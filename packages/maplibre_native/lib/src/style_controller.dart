@@ -112,6 +112,21 @@ class StyleControllerNative extends StyleController
       );
     }
     await _map.addStyleSourceJson(source.id, json);
+    if (source case GeoJsonSource(synchronousTiling: true)) {
+      try {
+        await _map.setStyleSourceOptions(
+          source.id,
+          const mln.StyleSourceOptions(synchronousTiling: true),
+        );
+      } catch (_) {
+        // The collection takes the source out again, so the map must too.
+        _send(
+          _map.removeStyleSource(source.id),
+          'Removing the GeoJSON source "${source.id}"',
+        );
+        rethrow;
+      }
+    }
     // Sources with inline tiles know their attribution now; a TileJSON source
     // reports it with a source change once its TileJSON loads.
     await refreshAttributions();
@@ -121,44 +136,15 @@ class StyleControllerNative extends StyleController
   /// image source only takes a URL. Decoding takes a while, so the source
   /// starts without an image: calls after this one must find it on the map.
   Future<void> _addImageSourceImage(ImageSource source) async {
-    final added = _map.addStyleSourceJson(source.id, {
+    await _map.addStyleSourceJson(source.id, {
       'type': 'image',
       'coordinates': source.coordinates.toJson(),
     });
-    // Whether the source is still on the map: it may have been removed or
-    // replaced meanwhile, and a new style on the map takes the image of
-    // this one nowhere. Moving its corners keeps the image.
-    bool current() =>
-        !_replaced &&
-        switch ((source, sources[source.id])) {
-          (
-            ImageSourceBytes(:final bytes),
-            ImageSourceBytes(bytes: final now),
-          ) =>
-            identical(bytes, now),
-          (
-            ImageSourceProvider(:final image),
-            ImageSourceProvider(image: final now),
-          ) =>
-            identical(image, now),
-          _ => false,
-        };
-    await added;
-    final mln.PremultipliedRgba8Image pixels;
     try {
-      final image = switch (source) {
-        ImageSourceBytes(:final bytes) => await _decodeImage(bytes),
-        ImageSourceProvider(:final image) => await resolveImageProvider(image),
-        ImageSourceUrl() => throw ArgumentError.value(source, 'source'),
-      };
-      try {
-        pixels = await _premultipliedImage(image, source.id);
-      } finally {
-        image.dispose();
-      }
+      await _setImagePixels(source);
     } catch (_) {
       // The collection takes the source out again.
-      if (current()) {
+      if (_isCurrent(source)) {
         _send(
           _map.removeStyleSource(source.id),
           'Removing the image source "${source.id}"',
@@ -166,7 +152,48 @@ class StyleControllerNative extends StyleController
       }
       rethrow;
     }
-    if (current()) {
+  }
+
+  @override
+  Future<void> setImageSourceImage(ImageSource source) async {
+    if (source case ImageSourceUrl(:final url)) {
+      await _map.updateImageSource(source.id, mln.ImageSourceOptions(url: url));
+      return;
+    }
+    await _setImagePixels(source);
+  }
+
+  /// Whether [source] is still the one on the map: it may have been
+  /// removed or replaced meanwhile, and a new style on the map takes the
+  /// image of this one nowhere. Moving its corners keeps the image.
+  bool _isCurrent(ImageSource source) =>
+      !_replaced &&
+      switch ((source, sources[source.id])) {
+        (ImageSourceBytes(:final bytes), ImageSourceBytes(bytes: final now)) =>
+          identical(bytes, now),
+        (
+          ImageSourceProvider(:final image),
+          ImageSourceProvider(image: final now),
+        ) =>
+          identical(image, now),
+        _ => false,
+      };
+
+  /// Decodes the image of [source] and gives its pixels to the image source
+  /// on the map, unless another image replaced it meanwhile.
+  Future<void> _setImagePixels(ImageSource source) async {
+    final image = switch (source) {
+      ImageSourceBytes(:final bytes) => await _decodeImage(bytes),
+      ImageSourceProvider(:final image) => await resolveImageProvider(image),
+      ImageSourceUrl() => throw ArgumentError.value(source, 'source'),
+    };
+    final mln.PremultipliedRgba8Image pixels;
+    try {
+      pixels = await _premultipliedImage(image, source.id);
+    } finally {
+      image.dispose();
+    }
+    if (_isCurrent(source)) {
       await _map.updateImageSource(
         source.id,
         mln.ImageSourceOptions(image: pixels),

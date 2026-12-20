@@ -2,10 +2,12 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show EdgeInsets;
+import 'package:flutter/widgets.dart'
+    show Alignment, Curves, EdgeInsets, Offset;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/map_renderer.dart';
+import 'package:maplibre_native/src/map_state.dart';
 import 'package:maplibre_native_ffi/maplibre_native_ffi.dart' as mln;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
@@ -89,10 +91,10 @@ void main() {
       createTarget: (_) => OffscreenTarget(),
     );
     addTearDown(renderer.dispose);
-    final bounds = renderer.map.getSnapshot().bounds;
+    final settings = renderer.map.getSnapshot().cameraSettings;
     const options = MapOptions();
     // The map keeps the pitch in radians.
-    final actual = (bounds.maxPitch as mln.PitchLimitCurveVariant).value;
+    final actual = (settings.maxPitch as mln.PitchLimitCurveVariant).value;
     final expected =
         (options.maxPitch.toMln() as mln.PitchLimitCurveVariant).value;
     expect(actual.lowZoom, expected.lowZoom);
@@ -100,7 +102,7 @@ void main() {
     expect(actual.lowPitch, closeTo(expected.lowPitch, 1e-9));
     expect(actual.highPitch, closeTo(expected.highPitch, 1e-9));
     expect(actual.curve, expected.curve);
-    expect(bounds.bearing, options.bearingLimit.toMln());
+    expect(settings.bearing, options.bearingLimit.toMln());
   });
 
   test('pitch and bearing limits follow the zoom', () async {
@@ -212,9 +214,14 @@ void main() {
     });
   }
 
-  test('padding puts the center on a pitched, turned map', () async {
+  test('padding and focus put the center on a pitched, turned map', () async {
     final map = await create();
     const center = Geographic(lon: 11, lat: 47);
+    await map.setOptions(
+      mln.MapOptions(
+        padding: const EdgeInsets.only(top: 30, right: 100).toMln(),
+      ),
+    );
     await map.updateCamera(
       mln.CameraUpdate(
         camera: const CameraUpdatePosition(
@@ -222,16 +229,277 @@ void main() {
           zoom: 10,
           bearing: 30,
           pitch: 60,
-          padding: EdgeInsets.only(top: 30, right: 100),
         ).toMln(),
       ),
     );
-    final converter = map.viewConverterCreate(view: map.getSnapshot().view);
-    addTearDown(converter.dispose);
-    final pixel = converter.pixelsForLatLngs([center.toMln()]).single;
+    var pixel = map.pixelsForLatLngs([center.toMln()]).single;
     // The middle of the 100 by 70 pixels inside the padding.
     expect(pixel.x, closeTo(50, 1e-6));
     expect(pixel.y, closeTo(65, 1e-6));
+
+    await map.updateCamera(
+      mln.CameraUpdate(
+        camera: const CameraUpdatePosition(focus: Alignment(-0.5, 0.5)).toMln(),
+      ),
+    );
+    pixel = map.pixelsForLatLngs([center.toMln()]).single;
+    // A quarter from the left and three quarters down that area.
+    expect(pixel.x, closeTo(25, 1e-6));
+    expect(pixel.y, closeTo(82.5, 1e-6));
+    expect(
+      map.getSnapshot().view.camera.focus.toAlignment(),
+      const Alignment(-0.5, 0.5),
+    );
+  });
+
+  test('a focus outside the area and negative insets are clamped', () async {
+    final map = await create();
+    await map.setOptions(
+      mln.MapOptions(
+        padding: const EdgeInsets.only(top: 10, bottom: -20).toMln(),
+      ),
+    );
+    await map.updateCamera(
+      mln.CameraUpdate(
+        camera: const CameraUpdatePosition(focus: Alignment(-3, 1.2)).toMln(),
+      ),
+    );
+    final snapshot = map.getSnapshot();
+    expect(snapshot.view.camera.focus.toAlignment(), Alignment.bottomLeft);
+    expect(snapshot.view.viewport.padding.bottom, 0);
+    expect(snapshot.view.viewport.padding.top, 10);
+  });
+
+  test('a padding change keeps the center or the picture', () async {
+    final map = await create();
+    const center = Geographic(lon: 11, lat: 47);
+    await map.updateCamera(
+      const mln.CameraUpdate(
+        camera: mln.CameraOptions(
+          center: mln.LatLng(latitude: 47, longitude: 11),
+          zoom: 10,
+        ),
+      ),
+    );
+    await map.setOptions(
+      mln.MapOptions(
+        padding: const EdgeInsets.only(left: 100).toMln(),
+        paddingKeep: PaddingKeep.picture.toMln(),
+      ),
+    );
+    var pixel = map.pixelsForLatLngs([center.toMln()]).single;
+    // The picture stays: the old center draws where it did.
+    expect(pixel.x, closeTo(100, 1e-6));
+    expect(pixel.y, closeTo(50, 1e-6));
+
+    await map.setOptions(
+      mln.MapOptions(
+        padding: const EdgeInsets.only(right: 100).toMln(),
+        paddingKeep: PaddingKeep.center.toMln(),
+      ),
+    );
+    final newCenter = map.getSnapshot().view.camera.center;
+    pixel = map.pixelsForLatLngs([newCenter]).single;
+    // The center moves to the middle of the new visible area.
+    expect(pixel.x, closeTo(50, 1e-6));
+  });
+
+  test('a fit around a center keeps the center', () async {
+    final map = await create();
+    const center = Geographic(lon: 10, lat: 47);
+    final camera = await map.cameraForArea(
+      mln.CameraFitArea.bounds(
+        const GeoBox(west: 10, south: 47, east: 11, north: 47.5).toMln(),
+      ),
+      fitOptions: mln.CameraFitOptions(center: center.toMln()),
+    );
+    expect(camera.center!.longitude, closeTo(center.lon, 1e-9));
+    expect(camera.center!.latitude, closeTo(center.lat, 1e-9));
+    await map.updateCamera(mln.CameraUpdate(camera: camera));
+    final corner = map.pixelsForLatLngs([
+      const mln.LatLng(latitude: 47.5, longitude: 11),
+    ]).single;
+    // The far corner of the bounds is inside the map.
+    expect(corner.x, inInclusiveRange(100, 200 + 1e-6));
+    expect(corner.y, inInclusiveRange(-1e-6, 50));
+  });
+
+  test('the globe pan mode and camera projection reach the map', () async {
+    final map = await create();
+    await map.setOptions(
+      mln.MapOptions(
+        globePanMode: GlobePanMode.trackball.toMln(),
+        cameraProjection: const CameraProjection.oblique(
+          heightOffset: Offset(0.5, -0.5),
+        ).toMln(),
+      ),
+    );
+    final snapshot = map.getSnapshot();
+    expect(snapshot.cameraSettings.globePanMode, mln.GlobePanMode.trackball);
+    expect(
+      snapshot.view.viewport.cameraProjection,
+      const mln.CameraProjection.oblique(
+        mln.ObliqueProjection(heightOffset: mln.ScreenPoint(x: 0.5, y: -0.5)),
+      ),
+    );
+    await map.setOptions(
+      mln.MapOptions(
+        cameraProjection: const CameraProjection.perspective().toMln(),
+      ),
+    );
+    expect(
+      map.getSnapshot().view.viewport.cameraProjection,
+      const mln.CameraProjection.perspective(),
+    );
+  });
+
+  test('the default tile loading is the one of a new map', () async {
+    final map = await create();
+    final tile = map.getSnapshot().tile;
+    const defaults = TileLoading();
+    expect(tile.prefetchZoomDelta, defaults.prefetchZoomDelta);
+    expect(tile.lodZoomTolerance, defaults.lodZoomTolerance);
+    expect(tile.lodZoomShift, defaults.lodZoomShift);
+  });
+
+  test('the map takes every tile setting that passes the guard', () async {
+    final map = await create();
+    const tiles = TileLoading(
+      prefetchZoomDelta: 255,
+      lodZoomTolerance: -1000000000,
+      lodZoomShift: -1000000000,
+    );
+    expect(MapLibreMapStateNative.isValidTileLoading(tiles), isTrue);
+    await map.setOptions(
+      mln.MapOptions(
+        prefetchZoomDelta: tiles.prefetchZoomDelta,
+        lodZoomTolerance: tiles.lodZoomTolerance.clamp(0, double.infinity),
+        lodZoomShift: tiles.lodZoomShift,
+      ),
+    );
+    expect(map.getSnapshot().tile.prefetchZoomDelta, 255);
+  });
+
+  test('the guard logs tile settings that mln-rs rejects', () {
+    final messages = <MapLogMessage>[];
+    MapLibreLog.onMessage = messages.add;
+    addTearDown(() => MapLibreLog.onMessage = null);
+    for (final tiles in [
+      const _Tiles(prefetchZoomDelta: -1),
+      const _Tiles(prefetchZoomDelta: 256),
+      const _Tiles(lodZoomTolerance: double.nan),
+      const _Tiles(lodZoomTolerance: double.infinity),
+      const _Tiles(lodZoomShift: double.negativeInfinity),
+    ]) {
+      expect(MapLibreMapStateNative.isValidTileLoading(tiles), isFalse);
+    }
+    expect(messages, hasLength(5));
+    expect(messages.first.message, contains('MapOptions.tiles'));
+  });
+
+  test('the north orientation turns where north draws', () async {
+    final map = await create();
+    await map.setOptions(
+      mln.MapOptions(northOrientation: NorthOrientation.right.toMln()),
+    );
+    expect(
+      map.getSnapshot().view.viewport.northOrientation,
+      mln.NorthOrientation.right,
+    );
+    final center = map.pixelsForLatLngs(const [
+      mln.LatLng(latitude: 0, longitude: 0),
+    ]).single;
+    final north = map.pixelsForLatLngs(const [
+      mln.LatLng(latitude: 10, longitude: 0),
+    ]).single;
+    // North is to the right of the center, at the same height.
+    expect(north.x, greaterThan(center.x));
+    expect(north.y, closeTo(center.y, 0.01));
+  });
+
+  test('the standard momentum is the one of a new map', () async {
+    final map = await create();
+    final defaults = map.getSnapshot().cameraSettings.momentum;
+    void expectAxis(mln.AxisMomentum actual, AxisMomentum expected) {
+      final mapped = expected.toMln();
+      expect(actual.minSpeed, mapped.minSpeed);
+      expect(actual.maxSpeed, mapped.maxSpeed);
+      expect(actual.maxDistance, mapped.maxDistance);
+      final friction = (actual.data as mln.AxisMomentumDataFriction).value;
+      expect(friction, (mapped.data as mln.AxisMomentumDataFriction).value);
+    }
+
+    const momentum = CameraMomentum();
+    expectAxis(defaults.pan, momentum.pan);
+    expectAxis(defaults.zoom, momentum.zoom);
+    expectAxis(defaults.bearing, momentum.bearing);
+    expectAxis(defaults.pitch, momentum.pitch);
+  });
+
+  test('a momentum per axis reaches the map', () async {
+    final map = await create();
+    await map.setOptions(
+      const mln.MapOptions().copyWith(
+        momentum: const CameraMomentum.none(
+          pan: AxisMomentum.curve(
+            referenceSpeed: 1000,
+            duration: Duration(milliseconds: 400),
+            maxDistance: 300,
+          ),
+        ).toMln(),
+      ),
+    );
+    final momentum = map.getSnapshot().cameraSettings.momentum;
+    expect(momentum.zoom.data, isA<mln.AxisMomentumDataNone>());
+    expect(momentum.bearing.data, isA<mln.AxisMomentumDataNone>());
+    expect(momentum.pan.maxDistance, 300);
+    final curve = (momentum.pan.data as mln.AxisMomentumDataCurve).value;
+    expect(curve.referenceSpeed, 1000);
+    expect(curve.durationMs, 400);
+    expect(curve.easing.x1, Curves.easeOutCubic.a);
+  });
+
+  test('the standard elasticity, detents and notches are the ones of a new '
+      'map', () async {
+    final map = await create();
+    final settings = map.getSnapshot().cameraSettings;
+    expect(settings.elasticity, const CameraElasticity().toMln());
+    expect(settings.detents, const CameraDetents().toMln());
+    expect(settings.notches, const CameraNotches().toMln());
+  });
+
+  test('elasticity, detents and notches reach the map', () async {
+    final map = await create();
+    await map.setOptions(
+      const mln.MapOptions().copyWith(
+        elasticity: const CameraElasticity.none(
+          zoom: AxisElasticity(
+            maxOverscroll: 0.5,
+            response: Duration(milliseconds: 200),
+          ),
+        ).toMln(),
+        detents: const CameraDetents.none(
+          zoom: AxisDetent(
+            spacing: 1,
+            width: 0.1,
+            strength: 0.5,
+            snapTolerance: 0.2,
+          ),
+        ).toMln(),
+        notches: const CameraNotches.none(
+          pitch: [AxisNotch(spacing: 15, kind: 3)],
+        ).toMln(),
+      ),
+    );
+    final settings = map.getSnapshot().cameraSettings;
+    expect(settings.elasticity.pan.maxOverscroll, 0);
+    expect(settings.elasticity.zoom.maxOverscroll, 0.5);
+    expect(settings.elasticity.zoom.responseMs, 200);
+    expect(settings.detents.bearing.spacing, 0);
+    expect(settings.detents.zoom.snapTolerance, 0.2);
+    expect(settings.detents.zoom.snapDurationMs, 300);
+    expect(settings.notches.bearing.notches, isEmpty);
+    expect(settings.notches.pitch.notches.single.kind, 3);
   });
 
   test('lookAt from right above keeps the bearing', () async {
@@ -271,6 +539,17 @@ void main() {
     expect(bounds.width, lessThan(90));
   });
 
+  test('a fit to bounds across the antimeridian zooms in on them', () async {
+    final map = await create();
+    final camera = await map.cameraForArea(
+      mln.CameraFitArea.bounds(
+        const GeoBox(west: 179, south: -1, east: -179, north: 1).toMln(),
+      ),
+    );
+    expect(camera.center!.longitude.abs(), closeTo(180, 1e-6));
+    expect(camera.zoom, greaterThan(5));
+  });
+
   test('bounds around the whole world span it once', () {
     final bounds = const mln.LatLngBounds(
       southwest: mln.LatLng(latitude: -80, longitude: -200),
@@ -279,4 +558,22 @@ void main() {
     expect(bounds.west, -180);
     expect(bounds.east, 180);
   });
+}
+
+/// Tile settings that skip the asserts of [TileLoading].
+class _Tiles implements TileLoading {
+  const _Tiles({
+    this.prefetchZoomDelta = 4,
+    this.lodZoomTolerance = 2.5,
+    this.lodZoomShift = 0,
+  });
+
+  @override
+  final int prefetchZoomDelta;
+  @override
+  final double lodZoomTolerance;
+  @override
+  final double lodZoomShift;
+  @override
+  bool get cache => true;
 }

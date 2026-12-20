@@ -32,6 +32,21 @@
   `toJson()` deeply. `RawValue` is an addition for what a style holds but
   `Call` (a list) can't: legacy function objects and colors the reader doesn't
   know, such as extended CSS names. They read back unchanged.
+- **`Expression.evaluate` is async and runs in mln-rs
+  (`StyleExpressionHandle`) on every platform, through
+  `MapLibrePlatform.evaluateExpression`, without a map.** A Dart evaluator
+  would be a second implementation of the spec. It is async because web
+  loads the runtime first; native evaluates at once. A non-nullable `T` sets
+  the expected type (lists as arrays of their item type, `Offset` as an
+  array of two numbers), and the JSON result reads back as `T` strictly
+  (colors from `rgba`, never an `int` rounded or a list from one value);
+  other types, such as spec enums, need `cast<Object?>()`. The camera is
+  an input, and the tile of `within` and `distance` is the one at `zoom`
+  that holds the feature's first position, as on the map. Every call parses the
+  expression anew and disposes the handle, as a cached handle would need a
+  lifetime the API doesn't have. `getInfo` (zoom or feature constant) is
+  left out until a use asks for it. The web binding lists
+  `StyleExpressionHandle` in `tool/codegen/mln_web.py`.
 - **`StyleLayer` subclasses are generated from the style spec by
   `tool/codegen/style_layers.dart`, and the generated Dart is committed.**
   The API of the generated layers is in the [API guidelines](../../website/docs/contributing/api-guidelines.md); transitions
@@ -104,6 +119,21 @@
   update per frame re-encodes the data in Dart, parses and indexes it on the
   UI thread (`geojsonSourceDataCreate` is synchronous) and re-tiles the
   source; a paint change does none of that.
+- **An image source changes its image with `updateImageUrl`,
+  `updateImageBytes` and `updateImageProvider`, one per `ImageSource`
+  constructor, and keeps its corners.** The cache holds the new source
+  before the call returns and goes back to the old one if the image fails
+  to decode; a URL completes once the map takes it, and a failed load
+  throws nothing (the map keeps the old image, the cache the URL);
+  native decodes on the UI isolate and hands premultiplied pixels to
+  `updateImageSource`, and a newer image wins over one still decoding. A
+  `ui.Image` variant was left out: a source would hold an object the app
+  disposes.
+- **`GeoJsonSource.synchronousTiling` is set with `setStyleSourceOptions`
+  right after the source is added, and is no style JSON.** A source read
+  back from a style has it off. If the call fails, the source leaves the map
+  again, as the collection drops it. `promoteId` is read only in its string
+  form; the object form names source layers, which GeoJSON has none of.
 - **`StyleController.setPlacementTransitions` mirrors the C API's
   `StyleTransitionOptions.enablePlacementTransitions`.** The map keeps the
   style's transition duration and delay, and fades over the style's

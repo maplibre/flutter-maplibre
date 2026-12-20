@@ -59,11 +59,14 @@ Stream<UserLocation> geolocatorUserLocations({
 extension PositionToUserLocation on Position {
   /// The [UserLocation] at this position. Negative headings and accuracies
   /// that are not positive, which platforms report when they measured none,
-  /// become null.
+  /// become null. So does a heading of 0 without a speed: the heading is the
+  /// direction of travel, which a device at rest has none of, and several
+  /// platforms report a missing one as 0. A real course of exactly 0 comes
+  /// with a speed.
   UserLocation toUserLocation() => UserLocation(
     position: Geographic(lon: longitude, lat: latitude),
     accuracy: accuracy > 0 ? accuracy : null,
-    heading: heading >= 0 ? heading % 360 : null,
+    heading: heading < 0 || (heading == 0 && speed <= 0) ? null : heading % 360,
     timestamp: timestamp,
   );
 }

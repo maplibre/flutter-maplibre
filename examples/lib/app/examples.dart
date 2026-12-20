@@ -9,6 +9,7 @@ import 'package:maplibre_example/example/advanced/translucent_map_page.dart';
 import 'package:maplibre_example/example/advanced/two_maps_page.dart';
 import 'package:maplibre_example/example/annotations/annotation_layers_page.dart';
 import 'package:maplibre_example/example/annotations/click_hover_drag_page.dart';
+import 'package:maplibre_example/example/annotations/clusters_page.dart';
 import 'package:maplibre_example/example/annotations/many_markers_page.dart';
 import 'package:maplibre_example/example/annotations/widget_icon_page.dart';
 import 'package:maplibre_example/example/data/measure_page.dart';
@@ -108,7 +109,7 @@ final List<Example> examples = [
     category: Category.map,
     path: '/map/controls',
     title: 'Map controls',
-    description: 'Compass, zoom buttons, scale bar and attribution.',
+    description: 'Compass, buttons, scale bar and attribution.',
     icon: Icons.control_camera,
     source: 'map/controls_page.dart',
     builder: ControlsPage.new,
@@ -141,6 +142,15 @@ final List<Example> examples = [
     icon: Icons.touch_app,
     source: 'annotations/click_hover_drag_page.dart',
     builder: ClickHoverDragPage.new,
+  ),
+  const Example(
+    category: Category.annotations,
+    path: '/annotations/clusters',
+    title: 'Clusters',
+    description: 'Nearby markers merged into clusters that break up on tap.',
+    icon: Icons.bubble_chart,
+    source: 'annotations/clusters_page.dart',
+    builder: ClustersPage.new,
   ),
   const Example(
     category: Category.annotations,

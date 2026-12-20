@@ -92,9 +92,17 @@ class MapCompass extends StatelessWidget {
     if (controller == null || camera == null) return const SizedBox.shrink();
 
     // Where north points on the screen, with the roll of the camera and the
-    // projection. The bearing and roll where the map draws no north.
+    // projection. The north orientation, bearing and roll where the map
+    // draws no north.
     final north =
-        controller.getNorthDirection() ?? -(camera.bearing + camera.roll);
+        controller.getNorthDirection() ??
+        switch (MapOptions.maybeOf(context)?.northOrientation) {
+              NorthOrientation.right => 90.0,
+              NorthOrientation.down => 180.0,
+              NorthOrientation.left => -90.0,
+              NorthOrientation.up || null => 0.0,
+            } -
+            (camera.bearing + camera.roll);
     if (hideIfRotatedNorth && north.abs() < 1e-9) {
       return const SizedBox.shrink();
     }
