@@ -163,10 +163,33 @@ await style.layers.add(
 );
 ```
 
-`ColorReliefStyleLayer` colors the same tiles by elevation.
-
 See the
 [example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/example/style/layers/hillshade_layer_page.dart).
+
+## Color Relief
+
+[![Color Relief Style Layer](../../assets/images/layers/color_relief_layer.jpg)](../../demo/#/style/layers/color-relief)
+
+A `ColorReliefStyleLayer` colors the same elevation tiles by height, with an
+expression of `elevation()`.
+
+```dart
+await style.layers.add(
+  ColorReliefStyleLayer(
+    id: 'relief',
+    sourceId: 'terrain',
+    color: .interpolate(const .linear(), .elevation(), {
+      0: const .literal(Color(0xFF2E7D32)),
+      1000: const .literal(Color(0xFFFFF176)),
+      2500: const .literal(Color(0xFF8D6E63)),
+      3500: const .literal(Color(0xFFFFFFFF)),
+    }),
+  ),
+);
+```
+
+See the
+[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/example/style/layers/color_relief_layer_page.dart).
 
 ## Line
 

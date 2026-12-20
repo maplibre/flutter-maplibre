@@ -41,6 +41,12 @@
   The docs home page embeds `/kiosk?embedded=true` in an iframe: embedded,
   the maps take cooperative gestures, so that the page still scrolls over
   them.
+- **Screenshots come from the example app and show maps only** (user
+  decision): no menu or panel, few and good rather than many, 1200 px wide
+  JPEGs in `website/assets/images/`. The README and the dartdoc (also the
+  style layer classes, through `_screenshots` of `tool/codegen/style_layers.dart`)
+  link them on raw.githubusercontent.com pinned to the commit that added
+  them, never to a branch, so that the links don't break.
 - **Docs pages embed example pages with `?embedded=true`** (user decision):
   the page shows its map without the menu and the header, with buttons for
   the info panel and for the page in the demo. The iframes have the class

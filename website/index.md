@@ -139,14 +139,14 @@ Every example runs in the <a href="demo/">live demo</a>, and its code is in the
 </p>
 
 <div class="ml-gallery">
+  <a href="demo/#/showcase/globe"><img src="assets/images/showcase-globe.jpg" alt="" loading="lazy"><span>Globe with atmosphere</span></a>
   <a href="demo/#/showcase/3d-city"><img src="assets/images/showcase-map.jpg" alt="" loading="lazy"><span>3D city</span></a>
+  <a href="demo/#/showcase/mountains"><img src="assets/images/showcase-mountains.jpg" alt="" loading="lazy"><span>Mountains in 3D</span></a>
   <a href="demo/#/showcase/summits"><img src="assets/images/showcase-tilt.jpg" alt="" loading="lazy"><span>Widgets on 3D terrain</span></a>
   <a href="demo/#/style/layers/heatmap"><img src="assets/images/layers/heatmap_layer.jpg" alt="" loading="lazy"><span>Heatmaps</span></a>
   <a href="demo/#/style/layers/hillshade"><img src="assets/images/layers/hillshade_layer.jpg" alt="" loading="lazy"><span>Hillshading</span></a>
-  <a href="demo/#/style/layers/raster"><img src="assets/images/layers/raster_layer.jpg" alt="" loading="lazy"><span>Raster tiles</span></a>
-  <a href="demo/#/annotations/layers?type=marker"><img src="assets/images/annotations/annotations-markers.jpg" alt="" loading="lazy"><span>Markers</span></a>
-  <a href="demo/#/annotations/layers?type=polygon"><img src="assets/images/annotations/annotations-polygon.jpg" alt="" loading="lazy"><span>Polygons</span></a>
-  <a href="demo/#/style/layers/circle"><img src="assets/images/layers/circle_layer.jpg" alt="" loading="lazy"><span>Circles</span></a>
+  <a href="demo/#/style/layers/raster"><img src="assets/images/layers/raster_layer.jpg" alt="" loading="lazy"><span>Satellite imagery</span></a>
+  <a href="demo/#/style/layers/color-relief"><img src="assets/images/layers/color_relief_layer.jpg" alt="" loading="lazy"><span>Color relief</span></a>
 </div>
 
 ## Platforms { .ml-section-title }
