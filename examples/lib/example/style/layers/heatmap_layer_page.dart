@@ -130,7 +130,7 @@ class _HeatmapLayerPageState extends State<HeatmapLayerPage> {
   static Expression<num> _radiusOf(double radius) => .interpolate(
     const .linear(),
     .zoom(),
-    {0: const .literal(2), 9: .literal(radius)},
+    {0: const .literal(6), 9: .literal(radius)},
   );
 
   static Expression<num> _intensityOf(double intensity) => .interpolate(

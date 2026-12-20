@@ -78,8 +78,8 @@ class _PopupsPageState extends State<PopupsPage> {
         options: const MapOptions(
           style: ExampleData.liberty,
           initCamera: CameraUpdate.position(
-            center: Geographic(lon: 14.45, lat: 40.66),
-            zoom: 10,
+            center: Geographic(lon: 14.45, lat: 40.69),
+            zoom: 9.6,
           ),
         ),
         onStyleLoaded: _onStyleLoaded,

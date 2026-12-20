@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_example/app/example_scaffold.dart';
 import 'package:maplibre_example/app/theme.dart';
@@ -55,10 +54,7 @@ class _Region {
 }
 
 class _OfflinePageState extends State<OfflinePage> {
-  /// Null on web, which has no offline regions.
-  final Future<OfflineManager>? _manager = kIsWeb
-      ? null
-      : OfflineManager.createInstance();
+  final Future<OfflineManager> _manager = OfflineManager.createInstance();
   final _regions = <_Region>[];
   MapController? _controller;
   _Detail _detail = .streets;
@@ -83,14 +79,13 @@ class _OfflinePageState extends State<OfflinePage> {
     for (final region in _regions) {
       unawaited(region.cancel());
     }
-    _manager?.then((manager) => manager.dispose());
+    unawaited(_manager.then((manager) => manager.dispose()));
     super.dispose();
   }
 
   /// Lists the regions in the database, with their size.
   Future<void> _load() async {
     final manager = await _manager;
-    if (manager == null) return;
     final regions = await manager.listOfflineRegions();
     for (final region in regions) {
       final status = await manager.getRegionStatus(regionId: region.id);
@@ -121,10 +116,8 @@ class _OfflinePageState extends State<OfflinePage> {
         OptionSwitch(
           label: 'Offline mode',
           subtitle: 'Maps use only the cache and the downloaded regions',
-          value: !kIsWeb && MapLibreNetwork.offline,
-          onChanged: kIsWeb
-              ? null
-              : (value) => setState(() => MapLibreNetwork.offline = value),
+          value: MapLibreNetwork.offline,
+          onChanged: (value) => setState(() => MapLibreNetwork.offline = value),
         ),
         const OptionHeading('Storage'),
         OptionButtons(
@@ -147,35 +140,28 @@ class _OfflinePageState extends State<OfflinePage> {
           ],
         ),
       ],
-      body: kIsWeb
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text('Offline regions are not available on web.'),
-              ),
-            )
-          : LayoutBuilder(
-              builder: (context, constraints) {
-                final wide = constraints.maxWidth > 720;
-                final picker = _picker(context);
-                final list = _list(context);
-                return wide
-                    ? Row(
-                        children: [
-                          Expanded(child: picker),
-                          const VerticalDivider(width: 1),
-                          SizedBox(width: 340, child: list),
-                        ],
-                      )
-                    : Column(
-                        children: [
-                          Expanded(child: picker),
-                          const Divider(height: 1),
-                          SizedBox(height: 260, child: list),
-                        ],
-                      );
-              },
-            ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth > 720;
+          final picker = _picker(context);
+          final list = _list(context);
+          return wide
+              ? Row(
+                  children: [
+                    Expanded(child: picker),
+                    const VerticalDivider(width: 1),
+                    SizedBox(width: 340, child: list),
+                  ],
+                )
+              : Column(
+                  children: [
+                    Expanded(child: picker),
+                    const Divider(height: 1),
+                    SizedBox(height: 260, child: list),
+                  ],
+                );
+        },
+      ),
     );
   }
 
@@ -380,7 +366,7 @@ class _OfflinePageState extends State<OfflinePage> {
       progress: 0,
     );
     setState(() => _regions.insert(0, region));
-    final manager = await _manager!;
+    final manager = await _manager;
     _listen(
       region,
       manager.downloadRegion(
@@ -394,7 +380,7 @@ class _OfflinePageState extends State<OfflinePage> {
   Future<void> _update(_Region region) async {
     final id = region.region?.id;
     if (id == null) return;
-    final manager = await _manager!;
+    final manager = await _manager;
     await manager.invalidateRegion(regionId: id);
     setState(() {
       region
@@ -421,7 +407,7 @@ class _OfflinePageState extends State<OfflinePage> {
   Future<void> _delete(_Region region) async {
     await region.cancel();
     final id = region.region?.id;
-    if (id != null) await (await _manager!).deleteRegion(regionId: id);
+    if (id != null) await (await _manager).deleteRegion(regionId: id);
     if (mounted) setState(() => _regions.remove(region));
   }
 
@@ -461,16 +447,14 @@ class _OfflinePageState extends State<OfflinePage> {
     String label,
     Future<void> Function(OfflineManager manager) action,
   ) => OutlinedButton(
-    onPressed: kIsWeb
-        ? null
-        : () async {
-            try {
-              await action(await _manager!);
-              _message('$label: done');
-            } on Exception catch (error) {
-              _message('$label failed: $error');
-            }
-          },
+    onPressed: () async {
+      try {
+        await action(await _manager);
+        _message('$label: done');
+      } on Exception catch (error) {
+        _message('$label failed: $error');
+      }
+    },
     child: Text(label),
   );
 
