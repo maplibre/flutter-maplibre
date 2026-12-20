@@ -20,6 +20,9 @@ class _CameraPageState extends State<CameraPage> {
   var _fieldOfView = 36.87;
   String? _result;
 
+  /// The label of the button whose animation runs.
+  String? _running;
+
   @override
   Widget build(BuildContext context) {
     final camera = _camera;
@@ -31,78 +34,71 @@ class _CameraPageState extends State<CameraPage> {
       ),
       options: [
         const OptionHeading('Move'),
-        OptionButtons(
-          children: [
-            OutlinedButton(
-              onPressed: () => _controller?.moveCamera(
-                const CameraUpdate.position(
-                  center: Geographic(lon: 172.4714, lat: -42.4862),
-                  zoom: 4,
-                  pitch: 0,
-                  bearing: 0,
-                ),
+        OutlinedButton(
+          onPressed: () => _controller?.moveCamera(
+            const CameraUpdate.position(
+              center: Geographic(lon: 172.4714, lat: -42.4862),
+              zoom: 4,
+              pitch: 0,
+              bearing: 0,
+            ),
+          ),
+          child: const Text('Jump to New Zealand'),
+        ),
+        _animationButton(
+          'Ease to Iceland',
+          () => _animate(
+            const CameraUpdate.position(
+              center: Geographic(lon: -18.6874, lat: 64.9445),
+              zoom: 5,
+              bearing: -50,
+              pitch: 60,
+            ),
+            const CameraAnimation.ease(duration: Duration(seconds: 3)),
+          ),
+        ),
+        _animationButton(
+          'Fly to Rome',
+          () => _animate(
+            const CameraUpdate.position(
+              center: Geographic(lon: 12.4922, lat: 41.8902),
+              zoom: 15.5,
+              bearing: 30,
+              pitch: 55,
+            ),
+            const CameraAnimation.fly(),
+          ),
+        ),
+        _animationButton(
+          'Fit Switzerland',
+          () => _animate(
+            const CameraUpdate.bounds(
+              GeoBox(
+                west: 5.894357,
+                east: 10.560848,
+                south: 45.806154,
+                north: 47.902069,
               ),
-              child: const Text('Jump to New Zealand'),
+              margin: EdgeInsets.all(40),
+              // Fit the bounds seen from straight above, whatever the
+              // camera looks like now.
+              bearing: 0,
+              pitch: 0,
             ),
-            OutlinedButton(
-              onPressed: () => _animate(
-                const CameraUpdate.position(
-                  center: Geographic(lon: -18.6874, lat: 64.9445),
-                  zoom: 5,
-                  bearing: -50,
-                  pitch: 60,
-                ),
-                const CameraAnimation.ease(duration: Duration(seconds: 3)),
-              ),
-              child: const Text('Ease to Iceland'),
+            const CameraAnimation.fly(),
+          ),
+        ),
+        _animationButton('Orbit around the center', _orbit),
+        _animationButton(
+          'Look at the Zugspitze',
+          () => _animate(
+            // From a plane 13 km up, south east of the Zugspitze.
+            const CameraUpdate.lookAt(
+              Geographic(lon: 10.9863, lat: 47.4211, elev: 2962),
+              from: Geographic(lon: 11.1, lat: 47.3, elev: 13000),
             ),
-            OutlinedButton(
-              onPressed: () => _animate(
-                const CameraUpdate.position(
-                  center: Geographic(lon: 2.2945, lat: 48.8584),
-                  zoom: 15,
-                  bearing: 30,
-                  pitch: 55,
-                ),
-                const CameraAnimation.fly(),
-              ),
-              child: const Text('Fly to Paris'),
-            ),
-            OutlinedButton(
-              onPressed: () => _animate(
-                const CameraUpdate.bounds(
-                  GeoBox(
-                    west: 5.894357,
-                    east: 10.560848,
-                    south: 45.806154,
-                    north: 47.902069,
-                  ),
-                  margin: EdgeInsets.all(40),
-                ),
-                const CameraAnimation.fly(),
-              ),
-              child: const Text('Fit Switzerland'),
-            ),
-            OutlinedButton(
-              onPressed: _orbit,
-              child: const Text('Orbit around the center'),
-            ),
-            OutlinedButton(
-              onPressed: () => _animate(
-                // From a plane 13 km up, south east of the Zugspitze.
-                const CameraUpdate.lookAt(
-                  Geographic(lon: 10.9863, lat: 47.4211, elev: 2962),
-                  from: Geographic(lon: 11.1, lat: 47.3, elev: 13000),
-                ),
-                const CameraAnimation.fly(),
-              ),
-              child: const Text('Look at the Zugspitze'),
-            ),
-            OutlinedButton(
-              onPressed: () => _controller?.stopCamera(),
-              child: const Text('Stop'),
-            ),
-          ],
+            const CameraAnimation.fly(),
+          ),
         ),
         OptionSlider(
           label: 'Field of view',
@@ -165,8 +161,8 @@ class _CameraPageState extends State<CameraPage> {
           // lookAt places the camera above the ground.
           centerClampedToGround: false,
           initCamera: CameraUpdate.position(
-            center: Geographic(lon: 9.17, lat: 47.68),
-            zoom: 3,
+            center: Geographic(lon: -20, lat: 40),
+            zoom: 2.5,
           ),
         ),
         onMapCreated: (controller) => _controller = controller,
@@ -177,6 +173,48 @@ class _CameraPageState extends State<CameraPage> {
           SourceAttribution(),
           MapControlButtons(),
           MapCompass(),
+        ],
+      ),
+    );
+  }
+
+  /// A button that starts an animation, and while it runs, a button next
+  /// to it that stops it.
+  Widget _animationButton(String label, Future<void> Function() animate) {
+    final running = _running == label;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton(
+              onPressed: () async {
+                setState(() => _running = label);
+                await animate();
+                if (mounted && _running == label) {
+                  setState(() => _running = null);
+                }
+              },
+              child: Text(label),
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 150),
+            child: running
+                ? Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: IconButton.filled(
+                      tooltip: 'Stop',
+                      style: IconButton.styleFrom(
+                        backgroundColor: const Color(0xFFD32F2F),
+                        foregroundColor: Colors.white,
+                      ),
+                      icon: const Icon(Icons.stop),
+                      onPressed: () => _controller?.stopCamera(),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
         ],
       ),
     );
