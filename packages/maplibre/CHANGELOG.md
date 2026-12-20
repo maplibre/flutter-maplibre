@@ -50,6 +50,8 @@
   the `padding` of `CameraPosition` and `CameraUpdate.position`. Camera fits
   take a `margin` instead of `padding`, and an optional `focus`.
 - `MapEventTile.wrap` was removed.
+- `MapPlugin` is renamed to `MapChild`, so that "plugin" means an engine
+  plugin of `MapLibreRegistry`.
 
 ### Features
 
@@ -58,6 +60,11 @@
   `PluginSource`, and `style.sources.invalidateTiles` makes such a source
   load its tiles again
   ([#655](https://github.com/maplibre/flutter-maplibre/issues/655)).
+- `MapLibreRegistry.addPlugin` loads engine plugins written in Rust, which
+  add layer types, expressions and projections without a Dart call per
+  frame or tile. The new `maplibre_debug_overlays` package draws collision
+  boxes and tile boundaries with one
+  ([#733](https://github.com/maplibre/flutter-maplibre/issues/733)).
 - `MapGestures.cooperative()` (`CooperativeGestures`) leaves one-finger
   drags and plain scroll wheel turns to the page around the map, with a hint
   over the map ([#653](https://github.com/maplibre/flutter-maplibre/issues/653)).

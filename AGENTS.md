@@ -16,7 +16,7 @@ Read the file for the area you change before you change it.
 | Public API, dartdoc, docs wording, platform type conversions        | `website/docs/contributing/api-guidelines.md`                                                          |
 | Packages, rendering through `Texture` only, plugin calls through ffigen and jnigen only, engines, threading, GPU | `.agents/decisions/architecture.md`                                           |
 | The Windows, Linux, Android, or iOS and macOS plugin                | `.agents/decisions/windows.md`, `linux.md`, `android.md`, `apple.md`                                    |
-| `MapLibreMap`, options, events, plugins, camera, queries, network   | `.agents/decisions/map-api.md`                                                                         |
+| `MapLibreMap`, options, events, map children, camera, queries, network | `.agents/decisions/map-api.md`                                                                         |
 | Sources, style layers, expressions, style images                    | `.agents/decisions/style-api.md`                                                                       |
 | Annotation layers and their manager                                 | `.agents/decisions/annotations.md`                                                                     |
 | Offline regions and the database                                    | `.agents/decisions/offline.md`                                                                         |
@@ -50,8 +50,8 @@ together, with diagrams.
     `style_root_property.dart`, parts of `layers/style_layer.dart` for its
     typed properties), and
     `style_backend.dart`, what the style collections need from a platform.
-  - `lib/src/widget/`: `MapLibreMap` and its state, `map_plugin.dart`,
-    `map_plugin_registry.dart`, and `inherited_model.dart` behind
+  - `lib/src/widget/`: `MapLibreMap` and its state, `map_child.dart`,
+    `map_child_registry.dart`, and `inherited_model.dart` behind
     `MapController.of`, `CameraPosition.of` and `MapOptions.of`.
   - `lib/src/network.dart`: `MapLibreNetwork`.
   - `lib/src/logging.dart`: `MapLibreLog`, the map log.

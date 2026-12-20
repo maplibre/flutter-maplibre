@@ -105,7 +105,7 @@
   API replaces the image).
 - **`resolveStyleImage` is awaited before `onStyleImageMissing`**, which
   then only reports images that are still missing. It is on `MapLibreMap`
-  only, not on `MapPlugin`. Tiles ask for images before the style
+  only, not on `MapChild`. Tiles ask for images before the style
   controller exists and, after a style change, while it still belongs to
   the replaced style (no controller is handed out while the new style is
   read), so the resolver awaits the controller of the loading style. The

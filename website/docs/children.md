@@ -1,13 +1,13 @@
 ---
-description: 'Build map features as widgets that add layers, callbacks and UI to the map, in your app or in a package.'
+description: 'Build map features as widgets in the children of the map that add layers, callbacks and UI to it, in your app or in a package.'
 icon: lucide/puzzle
 ---
 
-# Plugins
+# Map children
 
-A plugin is a widget in the `children` of `MapLibreMap`. Plugins can come
-from your app or from a package, and every widget in `children` can do what
-a plugin does.
+Every widget in the `children` of `MapLibreMap` can read the map, draw over
+it and, with a `MapChild`, add layers and callbacks to it. These widgets can
+come from your app or from a package.
 
 ```dart
 MapLibreMap(
@@ -19,10 +19,10 @@ MapLibreMap(
 )
 ```
 
-Adding a plugin to `children` turns it on and removing it turns it off,
+Adding a widget to `children` turns it on and removing it turns it off,
 along with everything it added to the map.
 
-## What a plugin can do
+## What a widget in children can do
 
 ### Read the map
 
@@ -48,13 +48,13 @@ outside of `build` can listen to the `StyleController`, its `layers` or its
 
 ### Draw over the map
 
-A plugin builds Flutter widgets that show above the map, like any other
+A widget in `children` builds Flutter widgets that show above the map, like any other
 widget in `children`. `MapController.toScreenLocations` turns coordinates
 into positions on the screen.
 
 ### Add layers, listen to events and limit movements
 
-The `MapPlugin` widget takes the same layers and callbacks as `MapLibreMap`:
+The `MapChild` widget takes the same layers and callbacks as `MapLibreMap`:
 
 ```dart
 class MeasureLine extends StatefulWidget {
@@ -68,7 +68,7 @@ class _MeasureLineState extends State<MeasureLine> {
   final _points = <Geographic>[];
 
   @override
-  Widget build(BuildContext context) => MapPlugin(
+  Widget build(BuildContext context) => MapChild(
     // Adds a point at every tap.
     onClick: (event) => setState(() => _points.add(event.point)),
     // Shown above the layers of MapLibreMap.
@@ -79,7 +79,7 @@ class _MeasureLineState extends State<MeasureLine> {
         points: [for (final point in _points) Feature(geometry: Point(point))],
       ),
     ],
-    // The user can't rotate the map while the plugin is shown.
+    // The user can't rotate the map while the widget is shown.
     movements: const MapMovements(rotate: false),
     // A Flutter widget over the map, laid out like a widget in children.
     child: const Align(alignment: Alignment.topCenter, child: Text('Tap to measure')),
@@ -87,40 +87,40 @@ class _MeasureLineState extends State<MeasureLine> {
 }
 ```
 
-The map combines every `MapPlugin` with its own parameters:
+The map combines every `MapChild` with its own parameters:
 
-- **Layers** show above `MapLibreMap.layers`, the layers of later plugins
-  above those of earlier ones. They stay on the map when the style changes,
+- **Layers** show above `MapLibreMap.layers`, the layers of later `MapChild`
+  widgets above those of earlier ones. They stay on the map when the style changes,
   and their `onClick`, `onEnter`, `onLeave` and `draggable` work as on
   [annotation layers](annotations/index.md).
-- **Taps, clicks, drags and mouse moves** go to the plugins under the
-  pointer first, the topmost first, and then to the callbacks of
-  `MapLibreMap`. Every callback gets the event, so a plugin can't keep it
-  from your app. A plugin can call `preventDefault` on a double click or
+- **Taps, clicks, drags and mouse moves** go to the `MapChild` widgets under
+  the pointer first, the topmost first, and then to the callbacks of
+  `MapLibreMap`. Every callback gets the event, so a `MapChild` can't keep it
+  from your app. A `MapChild` can call `preventDefault` on a double click or
   the start of a drag to stop the map from zooming or panning, and the
   callbacks after it see that in `defaultPrevented`.
 - **Other events**, such as camera moves, style loads and errors, go to every
-  plugin and then to `MapLibreMap`.
-- **Movements and gestures** of a plugin can only turn things off: the
+  `MapChild` and then to `MapLibreMap`.
+- **Movements and gestures** of a `MapChild` can only turn things off: the
   user's gestures move the map only the ways that `MapOptions` and every
-  plugin allow. Camera calls, such as `animateCamera`, are not limited.
+  `MapChild` allows. Camera calls, such as `animateCamera`, are not limited.
 
-A `MapPlugin` fills the map and never takes a pointer itself, so the map
+A `MapChild` fills the map and never takes a pointer itself, so the map
 still gets the pointers its `child` lets through. Wrap it in a `Positioned`
 to receive the taps of only a part of the map.
 
 ### Share a corner with other widgets
 
-Wrap a plugin's button in a `MapAlignItem`. Alone, it places the button at
+Wrap a widget's button in a `MapAlignItem`. Alone, it places the button at
 its own alignment. Inside a `MapAlign`, the group places it next to the
 built-in widgets without overlapping. See
 [User Interface](ui.md#placing-widgets).
 
-## Split your map into plugins
+## Split your map into widgets
 
-Plugins aren't only for packages. As a map screen grows, its
+Map children aren't only for packages. As a map screen grows, its
 `MapLibreMap` collects the layers, callbacks and state of every feature on
-it. Move each feature into a plugin of its own instead, and the screen only
+it. Move each feature into a widget of its own instead, and the screen only
 lists them:
 
 ```dart
@@ -128,20 +128,20 @@ MapLibreMap(
   options: MapOptions(style: .url(styleUrl)),
   children: [
     const MapControlButtons(),
-    StopsPlugin(stops: stops, onSelect: (stop) => setState(() => selected = stop)),
-    if (selected != null) SelectedStopPlugin(stop: selected!),
+    StopsLayer(stops: stops, onSelect: (stop) => setState(() => selected = stop)),
+    if (selected != null) SelectedStop(stop: selected!),
     if (measuring) const MeasureLine(),
   ],
 )
 ```
 
-Each plugin keeps what belongs to its feature together:
+Each widget keeps what belongs to its feature together:
 
 - **Its state, layers and callbacks** live in one widget, not spread over
   the screen. A tap handler of one feature can't break another.
 - **Turning a feature on and off** is an `if` in `children`. Removing the
-  plugin removes its layers and callbacks and lifts its movement limits.
-- **Features stay independent.** Each plugin reads the map through
+  widget removes its layers and callbacks and lifts its movement limits.
+- **Features stay independent.** Each widget reads the map through
   `MapController.of` and `CameraPosition.of`, so it works on every map it is
   put on, and can move to a package of its own later.
 
@@ -152,8 +152,8 @@ whole, such as the base data the screen is about.
 
 | Package                                                               | What it does                                                                                                                                   |
 | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| [maplibre_geolocator](https://pub.dev/packages/maplibre_geolocator)   | Turns the positions of [geolocator](https://pub.dev/packages/geolocator) into the location stream of the [UserLocationLayer](user-location.md) plugin. |
+| [maplibre_geolocator](https://pub.dev/packages/maplibre_geolocator)   | Turns the positions of [geolocator](https://pub.dev/packages/geolocator) into the location stream of the [UserLocationLayer](user-location.md). |
 | [flutter_map_maplibre](https://pub.dev/packages/flutter_map_maplibre) | Shows [flutter_map](https://pub.dev/packages/flutter_map) layers on a maplibre map, or a maplibre map as a vector layer in flutter_map. |
 
-Built a plugin or another package for maplibre? Open a pull request to add
+Built a widget or another package for maplibre? Open a pull request to add
 it here.
