@@ -159,9 +159,11 @@
 - **`MapOptions.boundsAnimation` is a `CameraAnimationEase?`, and null
   sends a duration of 0 to turn mln-rs' bounds animation off.**
   `MapOptions.styleTransitionCurve` is a Flutter `Cubic`, sent as the
-  `transitionEasing` unit bezier. Both go with the other view options, in
-  the same `setOptions` as new camera limits, and mln-rs animates into the
-  limits of that call.
+  `transitionEasing` unit bezier. mln-rs eases only into the limits of the
+  `setOptions` call that carries the animation, so the bounds animation goes
+  with every call that sets the limits, except the first, which sends 0 so
+  that a new map doesn't ease into its initial limits. Curves of both
+  compare by control points (`Cubic` has no `==`), see `CameraAnimation`.
 - **`animateCamera` returns `completed` or `cancelled`.** The outcome comes
   from the ffi `endHandler`, but a gesture, `moveCamera` or `stopCamera` is
   marked as cancelled in Dart, since the ffi counts a later camera write as

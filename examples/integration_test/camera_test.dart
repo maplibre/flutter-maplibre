@@ -173,15 +173,16 @@ void runTests() {
     testWidgets('a bounds animation eases into limits that get tighter', (
       tester,
     ) async {
-      final map = await pumpMap(tester);
+      // The animation is set from the start, as an app sets it, and only
+      // the limits change.
+      const animation = CameraAnimationEase(duration: Duration(seconds: 1));
+      final map = await pumpMap(
+        tester,
+        options: offlineOptions(boundsAnimation: animation),
+      );
       final since = map.events.length;
       await map.setOptions(
-        offlineOptions(
-          minZoom: 6,
-          boundsAnimation: const CameraAnimationEase(
-            duration: Duration(seconds: 1),
-          ),
-        ),
+        offlineOptions(minZoom: 6, boundsAnimation: animation),
       );
       await map.waitForCamera((camera) => (camera.zoom - 6).abs() < 1e-4);
       final zooms = map.events

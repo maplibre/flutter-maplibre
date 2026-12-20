@@ -72,8 +72,9 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// The [MapOptions.notches] that the map has, see [_applyOptions].
   CameraNotches _notches = const CameraNotches();
 
-  /// The [MapOptions.boundsAnimation] that the map has, see [_applyOptions].
-  CameraAnimationEase? _boundsAnimation;
+  /// Whether the map got its camera limits, after which it eases into new
+  /// ones with [MapOptions.boundsAnimation], see [_applyOptions].
+  var _limitsApplied = false;
 
   /// The [MapOptions.styleTransitionCurve] that the map has, as a
   /// [mln.UnitBezier], which compares by value. See [_applyOptions].
@@ -394,7 +395,6 @@ class MapLibreMapStateNative extends MapLibreMapState {
     _elasticity = options.elasticity;
     _detents = options.detents;
     _notches = options.notches;
-    _boundsAnimation = options.boundsAnimation;
     final styleTransitionCurve = _styleTransitionCurve = options
         .styleTransitionCurve
         .toMln();
@@ -417,7 +417,6 @@ class MapLibreMapStateNative extends MapLibreMapState {
         elasticity: _elasticity.toMln(),
         detents: _detents.toMln(),
         notches: _notches.toMln(),
-        boundsAnimation: _boundsAnimation.toMlnBoundsAnimation(),
         transitionEasing: styleTransitionCurve,
       ),
     );
@@ -455,6 +454,13 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final constrainScreen = maxBounds != null;
     final constrainChanged = constrainScreen != _constrainScreen;
     _constrainScreen = constrainScreen;
+    // mln-rs eases into new limits only with the animation of the same call,
+    // so it goes with every call. The first limits apply at once, so that a
+    // new map doesn't ease into them.
+    final boundsAnimation = _limitsApplied
+        ? options.boundsAnimation.toMlnBoundsAnimation()
+        : const mln.AnimationOptions(durationMs: 0);
+    _limitsApplied = true;
     await map.setOptions(
       (view ?? const mln.MapOptions()).copyWith(
         constrainMode: constrainChanged
@@ -469,6 +475,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
         minPitch: options.minPitch,
         maxPitch: options.maxPitch.toMln(),
         bearingLimit: options.bearingLimit.toMln(),
+        boundsAnimation: boundsAnimation,
       ),
     );
   }
@@ -478,8 +485,8 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// also before the first style: only a terrain, which comes with a style,
   /// clamps the center, and the visible area, north orientation, globe
   /// panning, projection, tile loading, the gesture feel (momentum,
-  /// elasticity, detents, notches), the bounds animation and the style
-  /// transition curve limit no camera.
+  /// elasticity, detents, notches) and the style transition curve limit no
+  /// camera.
   mln.MapOptions? _takeViewChanges(MapOptions options) {
     final clamped = options.centerClampedToGround;
     final clampedChanged = clamped != _centerClampedToGround;
@@ -521,9 +528,6 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final notches = options.notches;
     final notchesChanged = notches != _notches;
     _notches = notches;
-    final boundsAnimation = options.boundsAnimation;
-    final boundsAnimationChanged = boundsAnimation != _boundsAnimation;
-    _boundsAnimation = boundsAnimation;
     final styleTransitionCurve = options.styleTransitionCurve.toMln();
     final styleTransitionCurveChanged =
         styleTransitionCurve != _styleTransitionCurve;
@@ -538,7 +542,6 @@ class MapLibreMapStateNative extends MapLibreMapState {
         !elasticityChanged &&
         !detentsChanged &&
         !notchesChanged &&
-        !boundsAnimationChanged &&
         !styleTransitionCurveChanged) {
       return null;
     }
@@ -560,9 +563,6 @@ class MapLibreMapStateNative extends MapLibreMapState {
       elasticity: elasticityChanged ? elasticity.toMln() : null,
       detents: detentsChanged ? detents.toMln() : null,
       notches: notchesChanged ? notches.toMln() : null,
-      boundsAnimation: boundsAnimationChanged
-          ? boundsAnimation.toMlnBoundsAnimation()
-          : null,
       transitionEasing: styleTransitionCurveChanged
           ? styleTransitionCurve
           : null,
@@ -1545,10 +1545,15 @@ class _NativeGestures implements MapGestureTarget {
   /// A discrete step starts: the recognizer eases it, merged with the steps
   /// that follow quickly, as of a scroll wheel.
   void _beginStep() {
+    // Ends a running camera animation as its own move, as [_syncGesture]
+    // does, so that the step starts a move with the reason gesture. Steps
+    // that follow each other stay one move.
+    final animating = _state._animation != null;
     _state
       .._cancelAnimation()
-      .._endFling()
-      .._nextChangeReason = CameraChangeReason.gesture;
+      .._endFling();
+    if (animating) _state._onCameraIdle();
+    _state._nextChangeReason = CameraChangeReason.gesture;
     _easing = true;
   }
 

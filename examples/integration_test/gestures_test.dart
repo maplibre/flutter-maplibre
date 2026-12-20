@@ -454,6 +454,39 @@ void runTests() {
       expect(after.zoom, closeTo(before.zoom + levels, 0.05));
     });
 
+    testWidgets('a scroll step during an animation starts its own move', (
+      tester,
+    ) async {
+      final map = await pumpMap(tester, options: _options());
+      final since = map.events.length;
+      final animation = map.controller.animateCamera(
+        const CameraUpdate.position(center: Geographic(lon: 20, lat: 50)),
+        animation: const CameraAnimation.ease(duration: Duration(seconds: 5)),
+      );
+      final appStart = await map.waitForEvent<MapEventCameraMoveStart>(
+        since: since,
+      );
+      expect(appStart.reason, CameraChangeReason.programmatic);
+      final pointer = TestPointer(1, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(pointer.hover(map.toGlobal(map.center)));
+      await tester.sendEventToBinding(pointer.scroll(const Offset(0, -450)));
+      expect(await animation, CameraAnimationResult.cancelled);
+      final appEnd = await map.waitForEvent<MapEventCameraMoveEnd>(
+        since: since,
+      );
+      expect(appEnd.reason, CameraChangeReason.programmatic);
+      expect(appEnd.movements, isNot(contains(CameraMovement.zoom)));
+      final afterAppEnd = map.events.indexOf(appEnd) + 1;
+      final stepStart = await map.waitForEvent<MapEventCameraMoveStart>(
+        since: afterAppEnd,
+      );
+      expect(stepStart.reason, CameraChangeReason.gesture);
+      final stepEnd = await map.waitForEvent<MapEventCameraMoveEnd>(
+        since: afterAppEnd,
+      );
+      expect(stepEnd.movements, contains(CameraMovement.zoom));
+    });
+
     testWidgets('double tap zooms in and is reported', (tester) async {
       final map = await pumpMap(tester, options: _options());
       final before = map.controller.getCamera();

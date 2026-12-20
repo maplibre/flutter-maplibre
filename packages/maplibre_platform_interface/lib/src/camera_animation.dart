@@ -1,6 +1,7 @@
 import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
+import 'package:maplibre_platform_interface/src/cubic.dart';
 
 /// How [MapController.animateCamera] moves the camera to its target.
 ///
@@ -49,10 +50,10 @@ final class CameraAnimationEase extends CameraAnimation {
       identical(this, other) ||
       other is CameraAnimationEase &&
           duration == other.duration &&
-          curve == other.curve;
+          curve.equals(other.curve);
 
   @override
-  int get hashCode => Object.hash(duration, curve);
+  int get hashCode => Object.hash(duration, curve.valueHash);
 
   @override
   String toString() =>
@@ -82,10 +83,10 @@ final class CameraAnimationFly extends CameraAnimation {
   /// one that keeps the start and the target in view.
   final double? peakZoom;
 
-  /// The longest the flight may take, its [duration] or the one that
-  /// follows from [speed]. A longer flight, such as one across the world,
-  /// moves the camera at once instead. Without it, flights of any length
-  /// fly.
+  /// The longest the flight may take, for a flight whose duration follows
+  /// from [speed]. A longer flight, such as one across the world, moves the
+  /// camera at once instead. Without it, flights of any length fly. With a
+  /// longer [duration], the flight always jumps.
   final Duration? maxDuration;
 
   @override
@@ -96,11 +97,11 @@ final class CameraAnimationFly extends CameraAnimation {
           speed == other.speed &&
           peakZoom == other.peakZoom &&
           maxDuration == other.maxDuration &&
-          curve == other.curve;
+          curve.equals(other.curve);
 
   @override
   int get hashCode =>
-      Object.hash(duration, speed, peakZoom, maxDuration, curve);
+      Object.hash(duration, speed, peakZoom, maxDuration, curve.valueHash);
 
   @override
   String toString() =>

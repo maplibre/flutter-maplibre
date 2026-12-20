@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, listEquals;
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
+import 'package:maplibre_platform_interface/src/cubic.dart';
 import 'package:maplibre_platform_interface/src/style/expressions/expression_json.dart';
 import 'package:maplibre_platform_interface/src/widget/inherited_model.dart';
 
@@ -288,10 +289,7 @@ class MapOptions {
     globePanMode,
     cameraProjection,
     boundsAnimation,
-    styleTransitionCurve.a,
-    styleTransitionCurve.b,
-    styleTransitionCurve.c,
-    styleTransitionCurve.d,
+    styleTransitionCurve.valueHash,
     momentum,
     elasticity,
     detents,
@@ -303,11 +301,4 @@ class MapOptions {
     textLanguage,
     jsonHash(globalState),
   ]);
-}
-
-extension on Cubic {
-  /// Whether [other] has the same control points: [Cubic] compares by
-  /// identity.
-  bool equals(Cubic other) =>
-      a == other.a && b == other.b && c == other.c && d == other.d;
 }
