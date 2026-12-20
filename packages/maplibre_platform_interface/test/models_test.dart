@@ -422,6 +422,11 @@ void main() {
         font.toString(),
         'FontFace(url: https://example.com/a.ttf, unicodeRange: [])',
       );
+      const asset = FontFace.asset('fonts/a.ttf');
+      expect(asset, const FontFace.asset('fonts/a.ttf'));
+      expect(asset.hashCode, const FontFace.asset('fonts/a.ttf').hashCode);
+      expect(asset, isNot(const FontFace(url: 'fonts/a.ttf')));
+      expect(asset.toString(), 'FontFace.asset(fonts/a.ttf, unicodeRange: [])');
     });
   });
 

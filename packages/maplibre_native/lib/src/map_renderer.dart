@@ -164,20 +164,21 @@ final class MapRenderer implements FrameTargetHost {
 
   /// Creates a renderer of [extent] whose map queues the events of
   /// [eventMask] and draws CJK ideographs, kana and Hangul with local fonts
-  /// if [localIdeographs], or the style's glyphs otherwise, draws what the
-  /// style's glyphs can't with the font files of [fallbackFonts] (the JSON
-  /// of `MapCreateOptions.fallbackFontFaces`), then with the system's fonts
-  /// if [systemFonts], in the forms of the BCP 47 [textLanguage] where fonts
-  /// have them, and keeps
-  /// tiles that leave the view in memory if [tileCache]. [setUp]
-  /// submits the map's first commands, such as its camera and style, which
-  /// the map runs once it is created and before it renders its first frame.
-  /// Tests can render into the target that [createTarget] creates instead of
-  /// the platform's.
+  /// if [localIdeographs], or the style's glyphs otherwise. What the style's
+  /// glyphs can't draw comes from the font files of [fallbackFontFaces] (the
+  /// JSON of `MapCreateOptions.fallbackFontFaces`), then from the system's
+  /// fonts if [systemFonts], in the forms of the BCP 47 [textLanguage] where
+  /// fonts have them. The map keeps tiles that leave the view in memory if
+  /// [tileCache].
+  ///
+  /// [setUp] submits the map's first commands, such as its camera and style,
+  /// which the map runs once it is created and before it renders its first
+  /// frame. Tests can render into the target that [createTarget] creates
+  /// instead of the platform's.
   static Future<MapRenderer> create({
     required LogicalExtent extent,
     required bool localIdeographs,
-    String fallbackFonts = '',
+    String fallbackFontFaces = '',
     bool systemFonts = true,
     String textLanguage = '',
     bool tileCache = true,
@@ -212,7 +213,7 @@ final class MapRenderer implements FrameTargetHost {
           initialExtent: extent,
           eventMask: eventMask,
           localIdeographsEnabled: localIdeographs,
-          fallbackFontFaces: fallbackFonts,
+          fallbackFontFaces: fallbackFontFaces,
           systemFontsEnabled: systemFonts,
           textLanguage: textLanguage,
           tileCacheEnabled: tileCache,

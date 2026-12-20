@@ -190,8 +190,11 @@ class MapOptions {
   /// Read once, when the map is created.
   final bool localIdeographs;
 
-  /// Font files for the text that the style's glyphs can't draw, tried in
-  /// order before the device's fonts.
+  /// Font files for the text that the style's glyphs can't draw, before the
+  /// device's fonts. Each character comes from the first font whose
+  /// [FontFace.unicodeRange] covers it; if that font fails to load, such as
+  /// on a missing file or without network, the fonts after it don't draw the
+  /// character either.
   ///
   /// The style's glyphs can't shape complex scripts such as Devanagari,
   /// Myanmar or Khmer, so their labels come out broken. The map shapes such
@@ -201,10 +204,11 @@ class MapOptions {
   /// ```dart
   /// MapOptions(
   ///   fallbackFonts: [
-  ///     FontFace(
-  ///       url: 'https://example.com/NotoSansDevanagari-Regular.ttf',
+  ///     FontFace.asset(
+  ///       'assets/fonts/NotoSansDevanagari-Regular.ttf',
   ///       unicodeRange: ['U+0900-097F'],
   ///     ),
+  ///     FontFace(url: 'https://example.com/NotoSansMyanmar-Regular.ttf'),
   ///   ],
   /// )
   /// ```

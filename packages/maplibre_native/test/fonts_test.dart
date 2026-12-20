@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -31,16 +32,16 @@ void main() {
   });
   tearDownAll(() => cache.deleteSync(recursive: true));
 
-  test('converts fallback fonts', () {
-    expect(const <FontFace>[].toMln(), isEmpty);
+  test('converts fallback fonts', () async {
+    expect(await const <FontFace>[].toMln(_RobotoBundle()), isEmpty);
     expect(
-      const [
+      await const [
         FontFace(url: 'https://example.com/a.ttf'),
         FontFace(
           url: 'https://example.com/b.ttf',
           unicodeRange: ['U+0900-097F'],
         ),
-      ].toMln(),
+      ].toMln(_RobotoBundle()),
       '[{"url":"https://example.com/a.ttf"},'
       '{"url":"https://example.com/b.ttf","unicode-range":["U+0900-097F"]}]',
     );
@@ -53,7 +54,7 @@ void main() {
     final renderer = await MapRenderer.create(
       extent: const mln.LogicalExtent(width: 128, height: 64, scaleFactor: 1),
       localIdeographs: false,
-      fallbackFonts: fallbackFonts.toMln(),
+      fallbackFontFaces: await fallbackFonts.toMln(_RobotoBundle()),
       systemFonts: false,
       setUp: (map) => map.setStyle(
         const mln.JsonDocument.text({
@@ -105,4 +106,50 @@ void main() {
   test('without fallback or system fonts, there is nothing to draw', () async {
     expect(await placesLabel(const []), isFalse);
   });
+
+  test('asset fonts draw labels from a copy in the cache', () async {
+    expect(
+      await placesLabel(const [FontFace.asset('fonts/Roboto-Regular.ttf')]),
+      isTrue,
+    );
+    expect(
+      File('${cache.path}/maplibre_fonts/fonts_Roboto-Regular.ttf')
+          .existsSync(),
+      isTrue,
+    );
+  });
+
+  test('a unicode range takes CSS comma lists', () async {
+    final json = await [
+      const FontFace(
+        url: 'https://example.com/a.ttf',
+        unicodeRange: ['U+0000-00FF, U+0900-097F', 'U+09??'],
+      ),
+    ].toMln(_RobotoBundle());
+    expect(jsonDecode(json), [
+      {
+        'url': 'https://example.com/a.ttf',
+        'unicode-range': ['U+0000-00FF', 'U+0900-097F', 'U+09??'],
+      },
+    ]);
+  });
+
+  test('a unicode range that is no range throws', () async {
+    await expectLater(
+      [
+        const FontFace(url: 'https://example.com/a.ttf', unicodeRange: ['abc']),
+      ].toMln(_RobotoBundle()),
+      throwsArgumentError,
+    );
+  });
+}
+
+/// An asset bundle that holds Roboto as `fonts/Roboto-Regular.ttf`.
+class _RobotoBundle extends CachingAssetBundle {
+  @override
+  Future<ByteData> load(String key) async {
+    if (key != 'fonts/Roboto-Regular.ttf') throw StateError('No $key');
+    final bytes = File(Uri.parse(_roboto).toFilePath()).readAsBytesSync();
+    return ByteData.sublistView(bytes);
+  }
 }
