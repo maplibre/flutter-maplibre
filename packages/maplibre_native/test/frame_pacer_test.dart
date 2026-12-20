@@ -99,7 +99,7 @@ void main() {
   });
 
   test('a new frame rate sends a held demand at once', () {
-    var now = Duration.zero;
+    const now = Duration.zero;
     var demands = 0;
     var cancelled = false;
     final pacer = FramePacer(
