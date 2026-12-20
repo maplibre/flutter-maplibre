@@ -53,6 +53,10 @@
 
 ### Features
 
+- `MapOptions.fallbackFonts` (`FontFace`, also from app assets) draws
+  complex scripts such as Devanagari or Myanmar with font files, and
+  `MapOptions.systemFonts` turns the device's fonts off
+  ([#763](https://github.com/maplibre/flutter-maplibre/issues/763)).
 - `CameraAnimation.fly` takes a `maxDuration`, past which it jumps;
   `MapOptions.boundsAnimation` eases the camera into limits that get
   tighter; `MapOptions.styleTransitionCurve` sets the curve of style
