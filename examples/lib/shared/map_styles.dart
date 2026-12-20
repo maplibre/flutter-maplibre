@@ -1,102 +1,166 @@
 import 'package:maplibre/maplibre.dart';
+import 'package:maplibre_example/shared/data.dart';
+import 'package:material_ui/material_ui.dart';
 
-enum MapStyles {
-  openMapTilesLiberty(
-    name: 'OpenMapTiles Liberty',
-    uri: 'https://tiles.openfreemap.org/styles/liberty',
+/// A style of a [TileSchema].
+@immutable
+class SchemaStyle {
+  const SchemaStyle(this.name, this.style, {this.provider});
+
+  final String name;
+  final MapStyle style;
+
+  /// Who hosts the tiles, if not the one of the schema.
+  final String? provider;
+}
+
+/// A tile schema: which layers and attributes the vector tiles hold, and
+/// the styles made for it. A style works with every tile source of its
+/// schema.
+@immutable
+class TileSchema {
+  const TileSchema({
+    required this.name,
+    required this.description,
+    required this.styles,
+  });
+
+  final String name;
+  final String description;
+  final List<SchemaStyle> styles;
+}
+
+/// The styles of the map styles page, by tile schema.
+const tileSchemas = [
+  TileSchema(
+    name: 'OpenMapTiles',
+    description:
+        'The most widely used schema. OpenFreeMap hosts it without a key; '
+        'MapTiler and Stadia Maps need one.',
+    styles: [
+      SchemaStyle('Liberty', ExampleData.liberty, provider: 'OpenFreeMap'),
+      SchemaStyle(
+        'Bright',
+        MapStyle.url('https://tiles.openfreemap.org/styles/bright'),
+        provider: 'OpenFreeMap',
+      ),
+      SchemaStyle('Positron', ExampleData.positron, provider: 'OpenFreeMap'),
+      SchemaStyle('Dark', ExampleData.dark, provider: 'OpenFreeMap'),
+      SchemaStyle(
+        'Fiord',
+        MapStyle.url('https://tiles.openfreemap.org/styles/fiord'),
+        provider: 'OpenFreeMap',
+      ),
+      SchemaStyle(
+        'Streets',
+        MapStyle.url(
+          'https://api.maptiler.com/maps/streets-v2/style.json?key=$_maptilerKey',
+        ),
+        provider: 'MapTiler',
+      ),
+      SchemaStyle(
+        'Alidade Smooth',
+        MapStyle.url(
+          'https://tiles.stadiamaps.com/styles/alidade_smooth.json?api_key=$_stadiamapsKey',
+        ),
+        provider: 'Stadia Maps',
+      ),
+      SchemaStyle(
+        'Alidade Smooth Dark',
+        MapStyle.url(
+          'https://tiles.stadiamaps.com/styles/alidade_smooth_dark.json?api_key=$_stadiamapsKey',
+        ),
+        provider: 'Stadia Maps',
+      ),
+    ],
   ),
-  openMapTilesBright(
-    name: 'OpenMapTiles Bright',
-    uri: 'https://tiles.openfreemap.org/styles/bright',
+  TileSchema(
+    name: 'Shortbread',
+    description:
+        'A lean, open schema of OpenStreetMap data. VersaTiles hosts it '
+        'without a key.',
+    styles: [
+      SchemaStyle(
+        'Colorful',
+        MapStyle.url(
+          'https://tiles.versatiles.org/assets/styles/colorful/style.json',
+        ),
+        provider: 'VersaTiles',
+      ),
+      SchemaStyle(
+        'Graybeard',
+        MapStyle.url(
+          'https://tiles.versatiles.org/assets/styles/graybeard/style.json',
+        ),
+        provider: 'VersaTiles',
+      ),
+      SchemaStyle(
+        'Eclipse',
+        MapStyle.url(
+          'https://tiles.versatiles.org/assets/styles/eclipse/style.json',
+        ),
+        provider: 'VersaTiles',
+      ),
+      SchemaStyle(
+        'Neutrino',
+        MapStyle.url(
+          'https://tiles.versatiles.org/assets/styles/neutrino/style.json',
+        ),
+        provider: 'VersaTiles',
+      ),
+    ],
   ),
-  openMapTilesPositron(
-    name: 'OpenMapTiles Positron',
-    uri: 'https://tiles.openfreemap.org/styles/positron',
+  TileSchema(
+    name: 'Protomaps',
+    description:
+        'The schema of the Protomaps basemap, also as a single PMTiles '
+        'file. The hosted tiles need a key.',
+    styles: [
+      SchemaStyle(
+        'Light',
+        MapStyle.url(
+          'https://api.protomaps.com/styles/v2/light.json?key=$_protomapsKey',
+        ),
+      ),
+      SchemaStyle(
+        'Dark',
+        MapStyle.url(
+          'https://api.protomaps.com/styles/v2/dark.json?key=$_protomapsKey',
+        ),
+      ),
+      SchemaStyle(
+        'White',
+        MapStyle.url(
+          'https://api.protomaps.com/styles/v2/white.json?key=$_protomapsKey',
+        ),
+      ),
+      SchemaStyle(
+        'Light from PMTiles',
+        MapStyle.asset('assets/styles/protomaps-light.json'),
+      ),
+    ],
   ),
-  openMapTilesStreets(
-    name: 'OpenMapTiles Streets',
-    uri:
-        'https://api.maptiler.com/maps/streets-v2/style.json?key=$_maptilerKey',
+  TileSchema(
+    name: 'MapLibre demo tiles',
+    description: 'Country outlines and debug tiles for tests and demos.',
+    styles: [
+      SchemaStyle('World', MapStyle.demo),
+      SchemaStyle(
+        'Debug',
+        MapStyle.url('https://demotiles.maplibre.org/debug-tiles/style.json'),
+      ),
+      SchemaStyle('Countries', MapStyle.json(_countries)),
+    ],
   ),
-  stadiaMapsAlidadeSmooth(
-    name: 'Alidade Smooth',
-    uri:
-        'https://tiles.stadiamaps.com/styles/alidade_smooth.json?api_key=$_stadiamapsKey',
+  TileSchema(
+    name: 'Raster imagery',
+    description: 'Satellite images instead of vector tiles, by Mapterhorn.',
+    styles: [SchemaStyle('Satellite', ExampleData.satellite)],
   ),
-  stadiaMapsAlidadeSmoothDark(
-    name: 'Alidade Smooth Dark',
-    uri:
-        'https://tiles.stadiamaps.com/styles/alidade_smooth_dark.json?api_key=$_stadiamapsKey',
-  ),
-  versaTilesColorful(
-    name: 'VersaTiles Colorful',
-    uri: 'https://tiles.versatiles.org/assets/styles/colorful/style.json',
-  ),
-  versaTilesGraybeard(
-    name: 'VersaTiles Graybeard',
-    uri: 'https://tiles.versatiles.org/assets/styles/graybeard/style.json',
-  ),
-  versaTilesEclipse(
-    name: 'VersaTiles Eclipse',
-    uri: 'https://tiles.versatiles.org/assets/styles/eclipse/style.json',
-  ),
-  versaTilesNeutrino(
-    name: 'VersaTiles Neutrino',
-    uri: 'https://tiles.versatiles.org/assets/styles/neutrino/style.json',
-  ),
-  protomapsLight(
-    name: 'Protomaps Light',
-    uri: 'https://api.protomaps.com/styles/v2/light.json?key=$_protomapsKey',
-  ),
-  protomapsLightPmTiles(
-    name: 'Protomaps Light (PMTiles)',
-    uri: 'assets/styles/protomaps-light.json',
-  ),
-  protomapsDark(
-    name: 'Protomaps Dark',
-    uri: 'https://api.protomaps.com/styles/v2/dark.json?key=$_protomapsKey',
-  ),
-  protomapsWhite(
-    name: 'Protomaps White',
-    uri: 'https://api.protomaps.com/styles/v2/white.json?key=$_protomapsKey',
-  ),
-  // mapboxStreets(
-  //   name: 'Mapbox Streets (legacy)',
-  //   uri: 'mapbox://styles/mapbox/streets-v12?access_token=$_mapboxKey',
-  // ),
-  // mapboxOutdoor(
-  //   name: 'Mapbox Outdoors (legacy)',
-  //   uri: 'mapbox://styles/mapbox/outdoors-v12?access_token=$_mapboxKey',
-  // ),
-  // mapboxLight(
-  //   name: 'Mapbox Light (legacy)',
-  //   uri: 'mapbox://styles/mapbox/light-v11?access_token=$_mapboxKey',
-  // ),
-  // mapboxDark(
-  //   name: 'Mapbox Dark (legacy)',
-  //   uri: 'mapbox://styles/mapbox/dark-v11?access_token=$_mapboxKey',
-  // ),
-  // mapboxSatellite(
-  //   name: 'Mapbox Satellite (legacy)',
-  //   uri: 'mapbox://styles/mapbox/satellite-v9?access_token=$_mapboxKey',
-  // ),
-  // mapboxSatelliteStreets(
-  //   name: 'Mapbox Satellite Streets (legacy)',
-  //   uri:
-  //       'mapbox://styles/mapbox/satellite-streets-v12?access_token=$_mapboxKey',
-  // ),
-  maplibreWorld(
-    name: 'MapLibre World',
-    uri: 'https://demotiles.maplibre.org/style.json',
-  ),
-  maplibreDebug(
-    name: 'MapLibre Debug',
-    uri: 'https://demotiles.maplibre.org/debug-tiles/style.json',
-  ),
-  translucent(name: 'Translucent', uri: 'assets/styles/translucent_style.json'),
-  countries(
-    name: 'Countries',
-    uri: '''
+];
+
+/// A style of its own in JSON.
+const _countries = '''
 {
   "version": 8,
   "name": "MapLibre",
@@ -148,20 +212,7 @@ enum MapStyles {
   ],
   "id": "43f36e14-e3f5-43c1-84c0-50a9c80dc5c7"
 }
-  ''',
-  );
-
-  const MapStyles({required this.name, required this.uri});
-
-  final String name;
-  final String uri;
-
-  MapStyle get style => switch (uri.trim()) {
-    final json when json.startsWith('{') => MapStyle.json(json),
-    final asset when asset.startsWith('assets/') => MapStyle.asset(asset),
-    final url => MapStyle.url(url),
-  };
-}
+''';
 
 /// **Use your own key for your project!**
 /// This key will be rotated occasionally.

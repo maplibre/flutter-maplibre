@@ -4,7 +4,7 @@ import 'package:maplibre_example/shared/map_styles.dart';
 import 'package:maplibre_example/shared/options.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Switches between styles of several tile providers.
+/// Styles of several providers, by the tile schema they are made for.
 @immutable
 class MapStylesPage extends StatefulWidget {
   const MapStylesPage({super.key});
@@ -14,30 +14,21 @@ class MapStylesPage extends StatefulWidget {
 }
 
 class _MapStylesPageState extends State<MapStylesPage> {
-  MapStyles _style = MapStyles.openMapTilesLiberty;
-  var _globe = true;
+  SchemaStyle _style = tileSchemas.first.styles.first;
+  var _globe = false;
   StyleController? _controller;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return ExampleScaffold(
       info: const Text(
-        'The map loads the new style when MapOptions.style changes. Styles '
-        'with a key need your own key in your app.',
+        'A style is made for a tile schema, the layers and attributes that '
+        'its vector tiles hold. The map loads the new style when '
+        'MapOptions.style changes. Styles with a key need your own key in '
+        'your app.',
       ),
       options: [
-        DropdownMenu<MapStyles>(
-          label: const Text('Style'),
-          initialSelection: _style,
-          expandedInsets: EdgeInsets.zero,
-          dropdownMenuEntries: [
-            for (final style in MapStyles.values)
-              DropdownMenuEntry(value: style, label: style.name),
-          ],
-          onSelected: (style) {
-            if (style != null) setState(() => _style = style);
-          },
-        ),
         OptionSwitch(
           label: 'Globe',
           value: _globe,
@@ -46,13 +37,36 @@ class _MapStylesPageState extends State<MapStylesPage> {
             _applyProjection();
           },
         ),
+        for (final schema in tileSchemas) ...[
+          OptionHeading(schema.name),
+          Text(
+            schema.description,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final style in schema.styles)
+                ChoiceChip(
+                  label: Text(style.name),
+                  tooltip: style.provider,
+                  selected: identical(style, _style),
+                  onSelected: (_) => setState(() => _style = style),
+                ),
+            ],
+          ),
+        ],
       ],
       body: MapLibreMap(
         options: MapOptions(
           style: _style.style,
           initCamera: const CameraUpdate.position(
-            center: Geographic(lon: 9.17, lat: 47.68),
-            zoom: 2,
+            center: Geographic(lon: 2.3376, lat: 48.8606),
+            zoom: 12.5,
           ),
         ),
         onStyleLoaded: (style) {

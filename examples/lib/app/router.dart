@@ -82,7 +82,6 @@ const legacyPaths = {
   '/user-location': '/location/user-location',
   '/offline': '/location/offline',
   '/two-maps': '/advanced/two-maps',
-  '/translucent-map': '/advanced/translucent-map',
   '/paused-rendering': '/advanced/paused-rendering',
   '/debugging': '/advanced/debugging',
 };

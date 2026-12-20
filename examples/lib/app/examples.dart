@@ -5,7 +5,6 @@ import 'package:maplibre_example/example/advanced/lifecycle_page.dart';
 import 'package:maplibre_example/example/advanced/paused_rendering_page.dart';
 import 'package:maplibre_example/example/advanced/scroll_view_page.dart';
 import 'package:maplibre_example/example/advanced/style_switching_page.dart';
-import 'package:maplibre_example/example/advanced/translucent_map_page.dart';
 import 'package:maplibre_example/example/advanced/two_maps_page.dart';
 import 'package:maplibre_example/example/annotations/annotation_layers_page.dart';
 import 'package:maplibre_example/example/annotations/click_hover_drag_page.dart';
@@ -35,7 +34,6 @@ import 'package:maplibre_example/example/sources/tile_sources_page.dart';
 import 'package:maplibre_example/example/style/expressions_page.dart';
 import 'package:maplibre_example/example/style/feature_state_page.dart';
 import 'package:maplibre_example/example/style/labels_page.dart';
-import 'package:maplibre_example/example/style/layer_order_page.dart';
 import 'package:maplibre_example/example/style/layers/circle_layer_page.dart';
 import 'package:maplibre_example/example/style/layers/color_relief_layer_page.dart';
 import 'package:maplibre_example/example/style/layers/fill_extrusion_layer_page.dart';
@@ -336,15 +334,6 @@ final List<Example> examples = [
   ),
   const Example(
     category: Category.style,
-    path: '/style/layer-order',
-    title: 'Layer order and changes',
-    description: 'Add below labels, move layers and change their paint.',
-    icon: Icons.reorder,
-    source: 'style/layer_order_page.dart',
-    builder: LayerOrderPage.new,
-  ),
-  const Example(
-    category: Category.style,
     path: '/style/terrain',
     title: '3D terrain',
     description: 'Satellite imagery on terrain, and the elevation of a tap.',
@@ -462,15 +451,6 @@ final List<Example> examples = [
     icon: Icons.looks_two,
     source: 'advanced/two_maps_page.dart',
     builder: TwoMapsPage.new,
-  ),
-  const Example(
-    category: Category.advanced,
-    path: '/advanced/translucent-map',
-    title: 'Translucent map',
-    description: 'A map with a transparent background over a widget.',
-    icon: Icons.opacity,
-    source: 'advanced/translucent_map_page.dart',
-    builder: TranslucentMapPage.new,
   ),
   const Example(
     category: Category.advanced,
