@@ -429,5 +429,14 @@ jobs:
           cache: true
       - name: "Get Flutter dependencies"
         run: dart pub get
+      # The stable build is the demo of the pull request preview
+      # (preview.yml), served from /demo/.
       - name: Build web
-        run: flutter build web --wasm
+        run: flutter build web --wasm --base-href /demo/
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'pull_request' && matrix.sdk == ''
+        with:
+          name: demo
+          path: examples/build/web
+          retention-days: 1
+          if-no-files-found: error

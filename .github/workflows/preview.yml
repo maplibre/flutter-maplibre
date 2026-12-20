@@ -1,32 +1,76 @@
 name: Preview
 
-# Deploys the website and demo that docs.yml built for a pull request to
-# Cloudflare Pages (https://pr-<N>.flutter-maplibre.pages.dev). It runs from
-# the default branch after docs.yml finishes, so pull requests from forks get
-# a preview too, and it never checks out or runs code of the pull request: it
-# only uploads the built files. The Cloudflare credentials live in the
-# `cloudflare-pages` environment.
+# Deploys the website that docs.yml built for a pull request, with the demo
+# that ci.yml built, to Cloudflare Pages
+# (https://pr-<N>.flutter-maplibre.pages.dev). It runs from the default branch
+# when either workflow finishes and deploys once both have, so pull requests
+# from forks get a preview too. It never checks out or runs code of the pull
+# request: it only uploads the built files. The Cloudflare credentials live in
+# the `cloudflare-pages` environment.
 on:
   workflow_run:
-    workflows: [ Docs ]
+    workflows: [ CI, Docs ]
     types: [ completed ]
 
 permissions: {}
 
+# Deploys of one commit run one after another.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_sha }}
 
 jobs:
+  # The website comes from a successful Docs run. The demo comes from the CI
+  # run, whose wasm build uploads it even if an unrelated test fails.
+  check:
+    name: Wait for the Docs and CI runs
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # List the runs of the commit and their artifacts.
+      actions: read
+    outputs:
+      docs: ${{ steps.runs.outputs.docs }}
+      ci: ${{ steps.runs.outputs.ci }}
+    steps:
+      - name: Find the Docs and CI runs of the commit
+        id: runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          latest() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$HEAD_SHA&event=pull_request&per_page=100" \
+              --jq "[.workflow_runs[] | select(.path == \".github/workflows/$1\")] | max_by(.run_number) // empty | [.id, .status, .conclusion] | @tsv"
+          }
+          read -r docs docs_status docs_conclusion <<< "$(latest docs.yml)"
+          read -r ci ci_status _ <<< "$(latest ci.yml)"
+          if [[ "$docs_status" != completed || "$ci_status" != completed ]]; then
+            echo "Waiting for the other workflow to finish"
+            exit 0
+          fi
+          if [[ "$docs_conclusion" != success ]]; then
+            echo "The Docs run didn't succeed"
+            exit 0
+          fi
+          demo="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ci/artifacts?name=demo" --jq '.total_count')"
+          if [[ "$demo" == 0 ]]; then
+            echo "The CI run has no demo build"
+            exit 0
+          fi
+          {
+            echo "docs=$docs"
+            echo "ci=$ci"
+          } >> "$GITHUB_OUTPUT"
+
   deploy:
     name: Deploy to Cloudflare Pages
-    if: >-
-      github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.conclusion == 'success'
+    needs: check
+    if: needs.check.outputs.docs
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      # Download the artifact of the Docs run.
+      # Download the artifacts of the Docs and CI runs.
       actions: read
       # Post the preview link on the pull request.
       pull-requests: write
@@ -38,7 +82,13 @@ jobs:
         with:
           name: preview
           path: site
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ needs.check.outputs.docs }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: demo
+          path: site/demo
+          run-id: ${{ needs.check.outputs.ci }}
           github-token: ${{ github.token }}
       # The pull request wrote the number, so it is only trusted after the
       # pull request it names is checked to have built this commit.
