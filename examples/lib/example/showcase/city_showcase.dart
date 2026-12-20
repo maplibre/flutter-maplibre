@@ -42,31 +42,18 @@ const _scenes = [
     animation: CameraAnimation.ease(duration: Duration(seconds: 6)),
   ),
   Scene(
-    title: 'Around Central Park',
+    title: 'London',
     caption:
-        'An eased camera animation turns the view around the park while '
-        'the map keeps rendering tiles.',
+        'The same expression styles every city: Tower Bridge and the Tower '
+        'stay low and blue, while the Shard rises in gold across the river.',
     camera: CameraUpdate.position(
-      center: Geographic(lon: -73.9712, lat: 40.7740),
-      zoom: 14.8,
-      bearing: 150,
-      pitch: 60,
-    ),
-    animation: CameraAnimation.ease(duration: Duration(seconds: 10)),
-    hold: Duration(seconds: 14),
-  ),
-  Scene(
-    title: 'Frankfurt',
-    caption:
-        'The same expression styles every city: the data decides, not the '
-        'place.',
-    camera: CameraUpdate.position(
-      center: Geographic(lon: 8.6720, lat: 50.1115),
+      center: Geographic(lon: -0.0800, lat: 51.5050),
       zoom: 15.6,
-      bearing: -40,
+      bearing: -60,
       pitch: 62,
     ),
-    animation: CameraAnimation.fly(duration: Duration(seconds: 7)),
+    animation: CameraAnimation.fly(duration: Duration(seconds: 8)),
+    hold: Duration(seconds: 14),
   ),
 ];
 

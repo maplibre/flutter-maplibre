@@ -41,15 +41,15 @@ const _scenes = [
     animation: CameraAnimation.fly(duration: Duration(seconds: 7)),
   ),
   Scene(
-    title: 'The Valais 4000ers',
+    title: 'The Dolomites',
     caption:
         'Tap anywhere: getTerrainElevation reads the height of the terrain '
         'under the finger.',
     camera: CameraUpdate.position(
-      center: Geographic(lon: 7.74, lat: 46.02),
-      zoom: 10.6,
-      bearing: 200,
-      pitch: 74,
+      center: Geographic(lon: 12.27, lat: 46.585),
+      zoom: 11.6,
+      bearing: 20,
+      pitch: 72,
     ),
     animation: CameraAnimation.fly(duration: Duration(seconds: 7)),
   ),
@@ -102,26 +102,30 @@ const List<_Peak> _peaks = [
     height: 3842,
   ),
   (
-    name: 'Matterhorn',
-    point: Geographic(lon: 7.6586, lat: 45.9763),
-    height: 4478,
+    name: 'Tre Cime di Lavaredo',
+    point: Geographic(lon: 12.3047, lat: 46.6187),
+    height: 2999,
   ),
   (
-    name: 'Dent Blanche',
-    point: Geographic(lon: 7.6122, lat: 46.0342),
-    height: 4357,
+    name: 'Monte Cristallo',
+    point: Geographic(lon: 12.1983, lat: 46.5800),
+    height: 3221,
   ),
   (
-    name: 'Weisshorn',
-    point: Geographic(lon: 7.7161, lat: 46.1014),
-    height: 4506,
+    name: 'Sorapiss',
+    point: Geographic(lon: 12.2183, lat: 46.5153),
+    height: 3205,
   ),
   (
-    name: 'Dufourspitze',
-    point: Geographic(lon: 7.8668, lat: 45.9369),
-    height: 4634,
+    name: 'Cima Dodici',
+    point: Geographic(lon: 12.3554, lat: 46.6258),
+    height: 3094,
   ),
-  (name: 'Dom', point: Geographic(lon: 7.8589, lat: 46.0942), height: 4545),
+  (
+    name: 'Monte Cristallino',
+    point: Geographic(lon: 12.2050, lat: 46.6000),
+    height: 2775,
+  ),
 ];
 
 class _SummitsMap extends ShowcaseMap {

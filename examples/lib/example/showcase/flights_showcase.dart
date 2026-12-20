@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:geobase/geobase.dart' show SphericalGreatCircleExtension;
 import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_example/shared/data.dart';
@@ -38,19 +40,6 @@ const _scenes = [
       zoom: 1.8,
       bearing: 0,
       pitch: 45,
-    ),
-    animation: CameraAnimation.fly(duration: Duration(seconds: 7)),
-  ),
-  Scene(
-    title: 'Southeast Asia',
-    caption:
-        'Routes are polylines along great circles; the planes move along '
-        'the same curves, every frame.',
-    camera: CameraUpdate.position(
-      center: Geographic(lon: 115, lat: -5),
-      zoom: 2.6,
-      bearing: -20,
-      pitch: 30,
     ),
     animation: CameraAnimation.fly(duration: Duration(seconds: 7)),
   ),
@@ -194,13 +183,10 @@ class _FlightsMapState extends State<_FlightsMap>
     return Marker(
       point: position,
       size: const Size.square(30),
-      // The top of the marker points north, so that the plane turned by its
-      // heading points where it flies.
-      rotate: true,
       child: GestureDetector(
         onTap: () => setState(() => _selected = index),
         child: Transform.rotate(
-          angle: heading * degree2Radian,
+          angle: _screenAngle(position, heading),
           child: Icon(
             Icons.flight,
             size: 30,
@@ -210,6 +196,23 @@ class _FlightsMapState extends State<_FlightsMap>
         ),
       ),
     );
+  }
+
+  /// The angle on the screen, clockwise from up, of a plane at [position]
+  /// that flies toward [heading]. On a globe, north points another way on
+  /// the screen at each point, most of all near the edge of the planet, so
+  /// the angle comes from the screen positions of the plane and a point
+  /// ahead of it.
+  double _screenAngle(Geographic position, double heading) {
+    final controller = this.controller;
+    if (controller == null) return heading * degree2Radian;
+    final ahead = position.spherical.destinationPoint(
+      distance: 50000,
+      bearing: heading,
+    );
+    final [from, to] = controller.toScreenLocations([position, ahead]);
+    final direction = to - from;
+    return atan2(direction.dx, -direction.dy);
   }
 
   void _onStyleLoaded(StyleController style) {

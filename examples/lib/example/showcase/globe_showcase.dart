@@ -1,16 +1,17 @@
 import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_example/shared/data.dart';
 import 'package:maplibre_example/shared/showcase.dart';
+import 'package:maplibre_example/shared/starfield.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Satellite imagery on a globe under a glowing atmosphere, which turns into
-/// a flat map when zoomed in.
+/// Satellite imagery on a globe in front of the stars, which turns into a
+/// flat map when zoomed in.
 final globeShowcase = Showcase(
   id: 'globe',
   title: 'Globe with atmosphere',
   description:
-      'Satellite imagery on a globe under a glowing atmosphere. Zoomed in, '
-      'the globe turns into a flat map.',
+      'Satellite imagery on a globe in front of the stars. Zoomed in, the '
+      'globe turns into a flat map.',
   scenes: _scenes,
   map: (scene, revision) => _GlobeMap(scene: scene, revision: revision),
 );
@@ -19,27 +20,15 @@ const _scenes = [
   Scene(
     title: 'Planet Earth',
     caption:
-        'The projection of the style draws a globe. The sky adds the '
-        'atmosphere around it.',
+        'The projection of the style draws a globe, and the sky a thin '
+        'atmosphere around it. The stars are a Flutter widget behind the '
+        'map.',
     camera: CameraUpdate.position(
-      center: Geographic(lon: 15, lat: 25),
+      center: Geographic(lon: 15, lat: 20),
       zoom: 1.6,
       bearing: 0,
       pitch: 0,
     ),
-  ),
-  Scene(
-    title: 'Above the Himalayas',
-    caption:
-        'Tilt the globe and the atmosphere glows along the horizon, from '
-        'the sky colors of StyleSky.',
-    camera: CameraUpdate.position(
-      center: Geographic(lon: 86.9, lat: 27.9),
-      zoom: 3.6,
-      bearing: -25,
-      pitch: 55,
-    ),
-    animation: CameraAnimation.fly(duration: Duration(seconds: 6)),
   ),
   Scene(
     title: 'Venice',
@@ -48,25 +37,26 @@ const _scenes = [
         'into a flat Mercator map.',
     camera: CameraUpdate.position(
       center: Geographic(lon: 12.3359, lat: 45.4371),
-      zoom: 13,
+      zoom: 13.5,
       bearing: 20,
-      pitch: 50,
+      pitch: 45,
     ),
     animation: CameraAnimation.fly(duration: Duration(seconds: 8)),
     hold: Duration(seconds: 14),
   ),
   Scene(
-    title: 'The Pacific',
+    title: 'Whitsunday Islands',
     caption:
-        'The world wraps around the antimeridian like the real one, without '
-        'a seam.',
+        'Satellite imagery of the Great Barrier Reef: white sand swirls '
+        'into the turquoise water of Hill Inlet.',
     camera: CameraUpdate.position(
-      center: Geographic(lon: -170, lat: 5),
-      zoom: 1.8,
-      bearing: 0,
-      pitch: 20,
+      center: Geographic(lon: 149.03, lat: -20.26),
+      zoom: 12.5,
+      bearing: -30,
+      pitch: 40,
     ),
-    animation: CameraAnimation.fly(duration: Duration(seconds: 8)),
+    animation: CameraAnimation.fly(duration: Duration(seconds: 9)),
+    hold: Duration(seconds: 14),
   ),
 ];
 
@@ -83,17 +73,23 @@ class _GlobeMap extends ShowcaseMap {
 class _GlobeMapState extends State<_GlobeMap> with SceneCamera {
   @override
   Widget build(BuildContext context) {
-    return MapLibreMap(
-      options: MapOptions(
-        gestures: ShowcaseGestures.of(context),
-        style: ExampleData.satellite,
-        maxPitch: const .fixed(80),
-        bearingLimit: const .free(),
-        initCamera: widget.initCamera,
-      ),
-      onMapCreated: onMapCreated,
-      onStyleLoaded: _onStyleLoaded,
-      children: const [SourceAttribution()],
+    // The map draws nothing around the globe, so the stars behind it show.
+    return Stack(
+      children: [
+        const Positioned.fill(child: Starfield()),
+        MapLibreMap(
+          options: MapOptions(
+            gestures: ShowcaseGestures.of(context),
+            style: ExampleData.satellite,
+            maxPitch: const .fixed(80),
+            bearingLimit: const .free(),
+            initCamera: widget.initCamera,
+          ),
+          onMapCreated: onMapCreated,
+          onStyleLoaded: _onStyleLoaded,
+          children: const [SourceAttribution()],
+        ),
+      ],
     );
   }
 
@@ -107,16 +103,13 @@ class _GlobeMapState extends State<_GlobeMap> with SceneCamera {
           12: const .literal(.mercator),
         }),
       )
-      ..sky.skyColor = const .literal(Color(0xFF0B1A3A))
-      ..sky.horizonColor = const .literal(Color(0xFF95BEFA))
-      ..sky.fogColor = const .literal(Color(0xFFDCE8F8))
-      ..sky.skyHorizonBlend = const .literal(0.5)
-      ..sky.horizonFogBlend = const .literal(0.6)
-      ..sky.fogGroundBlend = const .literal(0.8)
+      // A dim blue rim instead of a bright glow, for the night around it.
+      ..sky.horizonColor = const .literal(Color(0xFF3D6FB8))
+      ..sky.fogColor = const .literal(Color(0xFF1B3A6B))
       // The atmosphere around the globe fades out while zooming in.
       ..sky.atmosphereBlend = .interpolate(const .linear(), .zoom(), {
-        0: const .literal(1),
-        6: const .literal(1),
+        0: const .literal(0.6),
+        6: const .literal(0.6),
         9: const .literal(0),
       });
   }

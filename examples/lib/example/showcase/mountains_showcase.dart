@@ -34,7 +34,7 @@ const _scenes = [
         'extrusions, each at its own height.',
     camera: CameraUpdate.position(
       center: Geographic(lon: 7.7475, lat: 46.0215),
-      zoom: 15.6,
+      zoom: 14.8,
       bearing: -110,
       pitch: 70,
     ),
@@ -50,19 +50,6 @@ const _scenes = [
       zoom: 14.6,
       bearing: 15,
       pitch: 72,
-    ),
-    animation: CameraAnimation.fly(duration: Duration(seconds: 7)),
-  ),
-  Scene(
-    title: 'Across the Alps',
-    caption:
-        'Toward the horizon, the fog of the sky blends the far mountains '
-        'into the haze.',
-    camera: CameraUpdate.position(
-      center: Geographic(lon: 8.05, lat: 46.55),
-      zoom: 10.2,
-      bearing: 200,
-      pitch: 78,
     ),
     animation: CameraAnimation.fly(duration: Duration(seconds: 7)),
   ),

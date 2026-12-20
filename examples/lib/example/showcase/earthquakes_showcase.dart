@@ -24,7 +24,6 @@ class _QuakeScene extends Scene {
     required super.title,
     required super.caption,
     required super.camera,
-    super.animation,
   });
 
   final _Mode mode;
@@ -69,18 +68,6 @@ const _scenes = [
       bearing: -15,
       pitch: 40,
     ),
-  ),
-  _QuakeScene(
-    mode: _Mode.heatmap,
-    title: 'Japan',
-    caption: 'The same heatmap, zoomed in on one of the most active regions.',
-    camera: CameraUpdate.position(
-      center: Geographic(lon: 140, lat: 36),
-      zoom: 3.6,
-      bearing: 0,
-      pitch: 30,
-    ),
-    animation: CameraAnimation.fly(duration: Duration(seconds: 7)),
   ),
 ];
 

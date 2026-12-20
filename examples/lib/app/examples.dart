@@ -28,7 +28,6 @@ import 'package:maplibre_example/example/showcase/earthquakes_showcase.dart';
 import 'package:maplibre_example/example/showcase/flights_showcase.dart';
 import 'package:maplibre_example/example/showcase/globe_showcase.dart';
 import 'package:maplibre_example/example/showcase/mountains_showcase.dart';
-import 'package:maplibre_example/example/showcase/story_map_showcase.dart';
 import 'package:maplibre_example/example/showcase/summits_showcase.dart';
 import 'package:maplibre_example/example/sources/geojson_page.dart';
 import 'package:maplibre_example/example/sources/image_source_page.dart';
@@ -77,7 +76,6 @@ final List<Example> examples = [
   _showcase(earthquakesShowcase, Icons.blur_on, 'earthquakes_showcase.dart'),
   _showcase(flightsShowcase, Icons.flight, 'flights_showcase.dart'),
   _showcase(summitsShowcase, Icons.landscape, 'summits_showcase.dart'),
-  _showcase(storyMapShowcase, Icons.auto_stories, 'story_map_showcase.dart'),
   const Example(
     category: Category.map,
     path: '/map/styles',
