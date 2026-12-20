@@ -253,6 +253,7 @@ void runTests() {
       // HTTP dates count whole seconds.
       final before = DateTime.now().subtract(const Duration(seconds: 1));
       final updates = await _download(manager, server);
+      final downloaded = DateTime.now();
       final regionId = updates.last.region.id;
 
       final fresh = await manager.getRegionExpiry(regionId: regionId);
@@ -267,8 +268,10 @@ void runTests() {
       expect(fresh.staleResourceCount, 0);
       expect(fresh.unusableResourceCount, 0);
 
+      // Every resource is stale by max-age plus the whole second of its
+      // date after the download ended.
       await Future<void>.delayed(
-        staleAfter.difference(DateTime.now()) + const Duration(seconds: 1),
+        downloaded.difference(DateTime.now()) + const Duration(seconds: 3),
       );
       final stale = await manager.getRegionExpiry(regionId: regionId);
       // The style, the glyphs and the four tiles.
@@ -277,9 +280,19 @@ void runTests() {
 
       // Downloading the region again refreshes its stale resources.
       server.cacheControl = 'max-age=3600';
-      await manager.resumeDownload(regionId: regionId).last;
+      await manager
+          .resumeDownload(regionId: regionId)
+          .last
+          .timeout(const Duration(seconds: 60));
       final refreshed = await manager.getRegionExpiry(regionId: regionId);
       expect(refreshed.unusableResourceCount, 0);
+      expect(refreshed.staleResourceCount, 0);
+      expect(
+        refreshed.staleAfter!.isAfter(
+          DateTime.now().add(const Duration(minutes: 50)),
+        ),
+        isTrue,
+      );
     });
 
     test(

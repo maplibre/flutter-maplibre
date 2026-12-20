@@ -84,7 +84,8 @@ abstract interface class OfflineManager {
   });
 
   /// Continues the download of a region that is in the database, and
-  /// reports its progress until the download completes.
+  /// reports its progress until the download completes. For a complete
+  /// region, this refreshes its stale resources (see [getRegionExpiry]).
   Stream<DownloadProgress> resumeDownload({required int regionId});
 }
 
