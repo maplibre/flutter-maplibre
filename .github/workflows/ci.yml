@@ -412,7 +412,8 @@ jobs:
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
   # The integration tests build the app on every platform; only the wasm
-  # build, which they don't cover, has a job of its own.
+  # build, which they don't cover, has a job of its own. docs.yml builds it
+  # with the stable SDK, as the demo.
   build-web-wasm:
     name: "[Web] Build WASM"
     runs-on: ubuntu-latest
@@ -420,7 +421,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sdk: [ '3.47.0', '' ]
+        sdk: [ '3.47.0' ]
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -429,14 +430,5 @@ jobs:
           cache: true
       - name: "Get Flutter dependencies"
         run: dart pub get
-      # The stable build is the demo of the pull request preview
-      # (preview.yml), served from /demo/.
       - name: Build web
-        run: flutter build web --wasm --base-href /demo/
-      - uses: actions/upload-artifact@v7
-        if: github.event_name == 'pull_request' && matrix.sdk == ''
-        with:
-          name: demo
-          path: examples/build/web
-          retention-days: 1
-          if-no-files-found: error
+        run: flutter build web --wasm
