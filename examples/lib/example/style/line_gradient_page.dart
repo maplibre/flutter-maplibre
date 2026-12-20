@@ -53,9 +53,15 @@ class _LineGradientPageState extends State<LineGradientPage>
       body: MapLibreMap(
         options: const MapOptions(
           style: ExampleData.liberty,
-          initCamera: CameraUpdate.position(
-            zoom: 14,
-            center: Geographic(lon: -122.01971, lat: 45.632472),
+          // The bounds of the whole path, so that it fits once drawn.
+          initCamera: CameraUpdate.bounds(
+            GeoBox(
+              west: -122.020158,
+              east: -122.005147,
+              south: 45.632416,
+              north: 45.660109,
+            ),
+            margin: EdgeInsets.all(48),
           ),
         ),
         onStyleLoaded: _onStyleLoaded,

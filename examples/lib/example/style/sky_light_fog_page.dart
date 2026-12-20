@@ -13,37 +13,63 @@ class SkyLightFogPage extends StatefulWidget {
   State<SkyLightFogPage> createState() => _SkyLightFogPageState();
 }
 
-typedef _Sky = ({Color sky, Color horizon, Color fog, Color light});
+/// A look of the sky, the fog and the light: what the sliders show.
+typedef _Look = ({
+  Color sky,
+  Color horizon,
+  Color fog,
+  Color light,
+  double skyHorizonBlend,
+  double horizonFogBlend,
+  double fogGroundBlend,
+  double azimuth,
+  double polar,
+  double intensity,
+});
 
-const _presets = <String, _Sky>{
+const _presets = <String, _Look>{
   'Day': (
     sky: Color(0xFF5E93D1),
     horizon: Color(0xFFE3ECF6),
     fog: Color(0xFFE3ECF6),
     light: Color(0xFFFFFFFF),
+    skyHorizonBlend: 0.6,
+    horizonFogBlend: 0.5,
+    fogGroundBlend: 0.6,
+    azimuth: 210,
+    polar: 30,
+    intensity: 0.5,
   ),
   'Sunset': (
     sky: Color(0xFF3B4A8C),
     horizon: Color(0xFFF2A65A),
     fog: Color(0xFFF6C99B),
     light: Color(0xFFFFB070),
+    skyHorizonBlend: 0.8,
+    horizonFogBlend: 0.7,
+    fogGroundBlend: 0.4,
+    azimuth: 280,
+    polar: 75,
+    intensity: 0.7,
   ),
   'Night': (
     sky: Color(0xFF111725),
     horizon: Color(0xFF285DAA),
     fog: Color(0xFF1B2333),
     light: Color(0xFF8090FF),
+    skyHorizonBlend: 0.3,
+    horizonFogBlend: 0.4,
+    fogGroundBlend: 0.8,
+    azimuth: 120,
+    polar: 50,
+    intensity: 0.25,
   ),
 };
 
 class _SkyLightFogPageState extends State<SkyLightFogPage> {
   StyleController? _style;
-  var _preset = 'Day';
-  var _skyHorizonBlend = 0.6;
-  var _horizonFogBlend = 0.5;
-  var _fogGroundBlend = 0.6;
-  var _lightAzimuth = 210.0;
-  var _lightIntensity = 0.5;
+  String? _preset = 'Day';
+  _Look _look = _presets['Day']!;
 
   @override
   Widget build(BuildContext context) {
@@ -56,64 +82,129 @@ class _SkyLightFogPageState extends State<SkyLightFogPage> {
       ),
       options: [
         OptionChoice<String>(
-          label: 'Colors',
+          label: 'Preset',
           values: {for (final name in _presets.keys) name: name},
-          selected: _preset,
+          // No preset is selected once a slider changed the look.
+          selected: _preset ?? '',
           onChanged: (value) {
-            setState(() => _preset = value);
+            setState(() {
+              _preset = value;
+              _look = _presets[value]!;
+            });
             _apply();
           },
         ),
+        const OptionHeading('Sky and fog'),
         OptionSlider(
           label: 'Sky horizon blend',
-          value: _skyHorizonBlend,
+          value: _look.skyHorizonBlend,
           min: 0,
           max: 1,
-          onChanged: (value) {
-            setState(() => _skyHorizonBlend = value);
-            _style?.sky.skyHorizonBlend = .literal(value);
-          },
+          onChanged: (value) => _update((
+            sky: _look.sky,
+            horizon: _look.horizon,
+            fog: _look.fog,
+            light: _look.light,
+            skyHorizonBlend: value,
+            horizonFogBlend: _look.horizonFogBlend,
+            fogGroundBlend: _look.fogGroundBlend,
+            azimuth: _look.azimuth,
+            polar: _look.polar,
+            intensity: _look.intensity,
+          )),
         ),
         OptionSlider(
           label: 'Horizon fog blend',
-          value: _horizonFogBlend,
+          value: _look.horizonFogBlend,
           min: 0,
           max: 1,
-          onChanged: (value) {
-            setState(() => _horizonFogBlend = value);
-            _style?.sky.horizonFogBlend = .literal(value);
-          },
+          onChanged: (value) => _update((
+            sky: _look.sky,
+            horizon: _look.horizon,
+            fog: _look.fog,
+            light: _look.light,
+            skyHorizonBlend: _look.skyHorizonBlend,
+            horizonFogBlend: value,
+            fogGroundBlend: _look.fogGroundBlend,
+            azimuth: _look.azimuth,
+            polar: _look.polar,
+            intensity: _look.intensity,
+          )),
         ),
         OptionSlider(
           label: 'Fog ground blend',
-          value: _fogGroundBlend,
+          value: _look.fogGroundBlend,
           min: 0,
           max: 1,
-          onChanged: (value) {
-            setState(() => _fogGroundBlend = value);
-            _style?.sky.fogGroundBlend = .literal(value);
-          },
+          onChanged: (value) => _update((
+            sky: _look.sky,
+            horizon: _look.horizon,
+            fog: _look.fog,
+            light: _look.light,
+            skyHorizonBlend: _look.skyHorizonBlend,
+            horizonFogBlend: _look.horizonFogBlend,
+            fogGroundBlend: value,
+            azimuth: _look.azimuth,
+            polar: _look.polar,
+            intensity: _look.intensity,
+          )),
         ),
+        const OptionHeading('Light'),
         OptionSlider(
-          label: 'Light azimuth',
-          value: _lightAzimuth,
+          label: 'Azimuth',
+          value: _look.azimuth,
           min: 0,
           max: 360,
           format: (value) => '${value.round()}°',
-          onChanged: (value) {
-            setState(() => _lightAzimuth = value);
-            _style?.light.position = .literal([1.15, value, 30]);
-          },
+          onChanged: (value) => _update((
+            sky: _look.sky,
+            horizon: _look.horizon,
+            fog: _look.fog,
+            light: _look.light,
+            skyHorizonBlend: _look.skyHorizonBlend,
+            horizonFogBlend: _look.horizonFogBlend,
+            fogGroundBlend: _look.fogGroundBlend,
+            azimuth: value,
+            polar: _look.polar,
+            intensity: _look.intensity,
+          )),
         ),
         OptionSlider(
-          label: 'Light intensity',
-          value: _lightIntensity,
+          label: 'Polar angle',
+          value: _look.polar,
+          min: 0,
+          max: 90,
+          format: (value) => '${value.round()}°',
+          onChanged: (value) => _update((
+            sky: _look.sky,
+            horizon: _look.horizon,
+            fog: _look.fog,
+            light: _look.light,
+            skyHorizonBlend: _look.skyHorizonBlend,
+            horizonFogBlend: _look.horizonFogBlend,
+            fogGroundBlend: _look.fogGroundBlend,
+            azimuth: _look.azimuth,
+            polar: value,
+            intensity: _look.intensity,
+          )),
+        ),
+        OptionSlider(
+          label: 'Intensity',
+          value: _look.intensity,
           min: 0,
           max: 1,
-          onChanged: (value) {
-            setState(() => _lightIntensity = value);
-            _style?.light.intensity = .literal(value);
-          },
+          onChanged: (value) => _update((
+            sky: _look.sky,
+            horizon: _look.horizon,
+            fog: _look.fog,
+            light: _look.light,
+            skyHorizonBlend: _look.skyHorizonBlend,
+            horizonFogBlend: _look.horizonFogBlend,
+            fogGroundBlend: _look.fogGroundBlend,
+            azimuth: _look.azimuth,
+            polar: _look.polar,
+            intensity: value,
+          )),
         ),
       ],
       body: MapLibreMap(
@@ -121,12 +212,13 @@ class _SkyLightFogPageState extends State<SkyLightFogPage> {
           style: ExampleData.liberty,
           maxPitch: .fixed(85),
           bearingLimit: .free(),
-          // Innsbruck below the Nordkette.
+          // Hong Kong from above Victoria Harbour, the hills of Kowloon
+          // and the sky behind it.
           initCamera: CameraUpdate.position(
-            center: Geographic(lon: 11.395, lat: 47.262),
-            zoom: 14.2,
-            pitch: 78,
-            bearing: -10,
+            center: Geographic(lon: 114.165, lat: 22.29),
+            zoom: 14.4,
+            pitch: 76,
+            bearing: -20,
           ),
         ),
         onStyleLoaded: _onStyleLoaded,
@@ -144,11 +236,21 @@ class _SkyLightFogPageState extends State<SkyLightFogPage> {
     _apply(transition: false);
   }
 
+  /// Shows [look] after a slider moved: the sliders show it, and the style
+  /// applies it right away.
+  void _update(_Look look) {
+    setState(() {
+      _preset = null;
+      _look = look;
+    });
+    _apply(transition: false);
+  }
+
   /// Sets every property of the sky and the light.
   void _apply({bool transition = true}) {
     final style = _style;
     if (style == null) return;
-    final preset = _presets[_preset]!;
+    final look = _look;
     final duration = StyleTransition(
       duration: transition ? const Duration(seconds: 1) : Duration.zero,
     );
@@ -157,14 +259,14 @@ class _SkyLightFogPageState extends State<SkyLightFogPage> {
       ..sky.horizonColorTransition = duration
       ..sky.fogColorTransition = duration
       ..light.colorTransition = duration
-      ..sky.skyColor = .literal(preset.sky)
-      ..sky.horizonColor = .literal(preset.horizon)
-      ..sky.fogColor = .literal(preset.fog)
-      ..sky.skyHorizonBlend = .literal(_skyHorizonBlend)
-      ..sky.horizonFogBlend = .literal(_horizonFogBlend)
-      ..sky.fogGroundBlend = .literal(_fogGroundBlend)
-      ..light.color = .literal(preset.light)
-      ..light.position = .literal([1.15, _lightAzimuth, 30])
-      ..light.intensity = .literal(_lightIntensity);
+      ..sky.skyColor = .literal(look.sky)
+      ..sky.horizonColor = .literal(look.horizon)
+      ..sky.fogColor = .literal(look.fog)
+      ..sky.skyHorizonBlend = .literal(look.skyHorizonBlend)
+      ..sky.horizonFogBlend = .literal(look.horizonFogBlend)
+      ..sky.fogGroundBlend = .literal(look.fogGroundBlend)
+      ..light.color = .literal(look.light)
+      ..light.position = .literal([1.15, look.azimuth, look.polar])
+      ..light.intensity = .literal(look.intensity);
   }
 }

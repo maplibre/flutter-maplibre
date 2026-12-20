@@ -14,18 +14,31 @@ class WidgetIconPage extends StatefulWidget {
 }
 
 class _WidgetIconPageState extends State<WidgetIconPage> {
+  /// Marinas of the French Riviera.
   final _points = <Feature<Point>>[
     const Feature(
-      geometry: Point(Geographic(lon: 9.17, lat: 47.68)),
-      properties: {'name': 'Konstanz'},
+      geometry: Point(Geographic(lon: 6.6386, lat: 43.2717)),
+      properties: {'name': 'Saint-Tropez'},
     ),
     const Feature(
-      geometry: Point(Geographic(lon: 9.48, lat: 47.65)),
-      properties: {'name': 'Friedrichshafen'},
+      geometry: Point(Geographic(lon: 7.0123, lat: 43.5506)),
+      properties: {'name': 'Cannes'},
     ),
     const Feature(
-      geometry: Point(Geographic(lon: 9.75, lat: 47.50)),
-      properties: {'name': 'Bregenz'},
+      geometry: Point(Geographic(lon: 7.1278, lat: 43.5853)),
+      properties: {'name': 'Port Vauban'},
+    ),
+    const Feature(
+      geometry: Point(Geographic(lon: 7.2858, lat: 43.6959)),
+      properties: {'name': 'Nice'},
+    ),
+    const Feature(
+      geometry: Point(Geographic(lon: 7.4246, lat: 43.7347)),
+      properties: {'name': 'Monaco'},
+    ),
+    const Feature(
+      geometry: Point(Geographic(lon: 7.5206, lat: 43.7853)),
+      properties: {'name': 'Menton'},
     ),
   ];
 
@@ -36,14 +49,14 @@ class _WidgetIconPageState extends State<WidgetIconPage> {
         'StyleController.addImageFromWidget draws the widget into a style '
         'image, which the marker layer uses as its icon. Unlike widgets of a '
         'WidgetLayer, thousands of such markers stay fast, but they are not '
-        'interactive. Tap the map to add a marker.',
+        'interactive. Tap the map to add a marina.',
       ),
       body: MapLibreMap(
         options: const MapOptions(
-          style: ExampleData.positron,
+          style: ExampleData.liberty,
           initCamera: CameraUpdate.position(
-            zoom: 9.5,
-            center: Geographic(lon: 9.4, lat: 47.62),
+            zoom: 8.6,
+            center: Geographic(lon: 7.08, lat: 43.5),
           ),
         ),
         onStyleLoaded: (style) async {
@@ -64,7 +77,7 @@ class _WidgetIconPageState extends State<WidgetIconPage> {
           () => _points.add(
             Feature(
               geometry: Point(event.point),
-              properties: {'name': 'Marker ${_points.length + 1}'},
+              properties: {'name': 'Marina ${_points.length + 1}'},
             ),
           ),
         ),

@@ -27,45 +27,60 @@ class _AnnotationLayersPageState extends State<AnnotationLayersPage> {
   /// Whether the page read the type of its URL.
   var _readType = false;
 
+  /// Sights of San Francisco.
   final _markers = <Feature<Point>>[
     const Feature(
-      geometry: Point(Geographic(lon: 9.1732, lat: 47.6779)),
-      properties: {'name': 'Konstanz'},
+      geometry: Point(Geographic(lon: -122.4783, lat: 37.8199)),
+      properties: {'name': 'Golden Gate Bridge'},
     ),
     const Feature(
-      geometry: Point(Geographic(lon: 9.4797, lat: 47.6505)),
-      properties: {'name': 'Friedrichshafen'},
+      geometry: Point(Geographic(lon: -122.423, lat: 37.8267)),
+      properties: {'name': 'Alcatraz'},
     ),
     const Feature(
-      geometry: Point(Geographic(lon: 9.7471, lat: 47.5031)),
-      properties: {'name': 'Bregenz'},
+      geometry: Point(Geographic(lon: -122.4058, lat: 37.8024)),
+      properties: {'name': 'Coit Tower'},
     ),
     const Feature(
-      geometry: Point(Geographic(lon: 9.6847, lat: 47.5460)),
-      properties: {'name': 'Lindau'},
+      geometry: Point(Geographic(lon: -122.3934, lat: 37.7955)),
+      properties: {'name': 'Ferry Building'},
+    ),
+    const Feature(
+      geometry: Point(Geographic(lon: -122.4484, lat: 37.8029)),
+      properties: {'name': 'Palace of Fine Arts'},
+    ),
+    const Feature(
+      geometry: Point(Geographic(lon: -122.4477, lat: 37.7544)),
+      properties: {'name': 'Twin Peaks'},
     ),
   ];
 
+  /// The turnarounds of the cable cars.
   final _circles = <Feature<Point>>[
-    const Feature(geometry: Point(Geographic(lon: 9, lat: 47.85))),
-    const Feature(geometry: Point(Geographic(lon: 9.25, lat: 47.95))),
-    const Feature(geometry: Point(Geographic(lon: 9.55, lat: 47.85))),
+    const Feature(geometry: Point(Geographic(lon: -122.4078, lat: 37.7849))),
+    const Feature(geometry: Point(Geographic(lon: -122.4207, lat: 37.8066))),
+    const Feature(geometry: Point(Geographic(lon: -122.4151, lat: 37.8050))),
+    const Feature(geometry: Point(Geographic(lon: -122.3965, lat: 37.7937))),
+    const Feature(geometry: Point(Geographic(lon: -122.4221, lat: 37.7905))),
   ];
 
+  /// The Powell–Hyde cable car line, from Market Street to the bay.
   var _polyline = <Geographic>[
-    const Geographic(lon: 8.86, lat: 47.70),
-    const Geographic(lon: 9.03, lat: 47.74),
-    const Geographic(lon: 9.18, lat: 47.68),
-    const Geographic(lon: 9.40, lat: 47.62),
-    const Geographic(lon: 9.60, lat: 47.56),
+    const Geographic(lon: -122.4078, lat: 37.7849),
+    const Geographic(lon: -122.4093, lat: 37.7900),
+    const Geographic(lon: -122.4105, lat: 37.7955),
+    const Geographic(lon: -122.4185, lat: 37.7944),
+    const Geographic(lon: -122.4199, lat: 37.8010),
+    const Geographic(lon: -122.4207, lat: 37.8066),
   ];
 
+  /// Golden Gate Park.
   var _polygon = <Geographic>[
-    const Geographic(lon: 9.65, lat: 47.70),
-    const Geographic(lon: 9.95, lat: 47.72),
-    const Geographic(lon: 10, lat: 47.55),
-    const Geographic(lon: 9.80, lat: 47.45),
-    const Geographic(lon: 9.65, lat: 47.70),
+    const Geographic(lon: -122.5110, lat: 37.7713),
+    const Geographic(lon: -122.4547, lat: 37.7742),
+    const Geographic(lon: -122.4535, lat: 37.7665),
+    const Geographic(lon: -122.5096, lat: 37.7637),
+    const Geographic(lon: -122.5110, lat: 37.7713),
   ];
 
   @override
@@ -92,8 +107,10 @@ class _AnnotationLayersPageState extends State<AnnotationLayersPage> {
     return ExampleScaffold(
       info: const Text(
         'Annotation layers are declarative: the map shows the features of '
-        'the layers in MapLibreMap.layers, and a new list updates it. Tap '
-        'the map to add to a layer.',
+        'the layers in MapLibreMap.layers, and a new list updates it. Here: '
+        'sights of San Francisco as markers, the cable car turnarounds as '
+        'circles, the Powell–Hyde line as a polyline and Golden Gate Park '
+        'as a polygon. Tap the map to add to a layer.',
       ),
       options: [
         const OptionHeading('Layers'),
@@ -119,8 +136,8 @@ class _AnnotationLayersPageState extends State<AnnotationLayersPage> {
         options: const MapOptions(
           style: ExampleData.positron,
           initCamera: CameraUpdate.position(
-            zoom: 9.2,
-            center: Geographic(lon: 9.4, lat: 47.66),
+            zoom: 12.4,
+            center: Geographic(lon: -122.44, lat: 37.79),
           ),
         ),
         onClick: (event) => setState(() => _add(event.point)),
@@ -130,8 +147,8 @@ class _AnnotationLayersPageState extends State<AnnotationLayersPage> {
               polygons: [
                 Feature(geometry: Polygon.from([_polygon])),
               ],
-              color: .literal(const Color(0xFF95BEFA).withValues(alpha: 0.5)),
-              outlineColor: const .literal(Color(0xFF285DAA)),
+              color: .literal(const Color(0xFF4CAF50).withValues(alpha: 0.45)),
+              outlineColor: const .literal(Color(0xFF2E7D32)),
             ),
           if (_visible.contains(_Type.polyline))
             PolylineLayer(
@@ -144,7 +161,7 @@ class _AnnotationLayersPageState extends State<AnnotationLayersPage> {
             CircleLayer(
               points: _circles,
               color: .literal(const Color(0xFFF2B33D).withValues(alpha: 0.7)),
-              radius: const .literal(16),
+              radius: const .literal(9),
               strokeColor: const .literal(Color(0xFFB27A12)),
               strokeWidth: const .literal(2),
             ),
@@ -162,7 +179,8 @@ class _AnnotationLayersPageState extends State<AnnotationLayersPage> {
               ),
               iconAnchor: const .literal(IconAnchor.bottom),
               textFont: const .literal(ExampleData.font),
-              textSize: const .literal(14),
+              textSize: const .literal(13),
+              iconSize: const .literal(0.75),
               textHaloColor: const .literal(Colors.white),
               textHaloWidth: const .literal(1.5),
               textOffset: const .literal(Offset(0, 1)),
