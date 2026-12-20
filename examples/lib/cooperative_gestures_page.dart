@@ -31,7 +31,7 @@ class CooperativeGesturesPage extends StatelessWidget {
                   center: Geographic(lon: 9.17, lat: 47.68),
                   zoom: 5,
                 ),
-                gestures: MapGestures(cooperative: CooperativeGesture()),
+                gestures: MapGestures.cooperative(),
               ),
             ),
           ),

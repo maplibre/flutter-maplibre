@@ -351,7 +351,7 @@ void main() {
     });
 
     group('cooperative', () {
-      const cooperative = MapGestures(cooperative: CooperativeGesture());
+      const cooperative = MapGestures.cooperative();
 
       testWidgets('a list takes one-finger drags', (tester) async {
         await pumpMap(tester, gestures: cooperative, around: inList);

@@ -258,7 +258,9 @@ options decide what they do, and everything is on by default:
   gesture: `pan`, `zoom`, `rotate` and `pitch`.
 - `gestures` takes a `MapGestures`: which gestures work, each with its own
   options class. `null` turns a gesture off. Each gesture moves the camera
-  only along the movements that are on.
+  only along the movements that are on. `MapGestures()` turns every gesture
+  on, `MapGestures.none()` every gesture off, and
+  `MapGestures.cooperative()` leaves some gestures to the page (see below).
 
 | Field           | Options                | Gesture                                                       | Moves             |
 |-----------------|------------------------|---------------------------------------------------------------|-------------------|
@@ -388,25 +390,25 @@ of them with `MapMovements(pan: false)`. A scroll wheel over the map zooms
 the map and doesn't scroll the view.
 
 To keep a map from trapping the scrolling of a page, such as a store
-locator in an article, turn on `MapGestures.cooperative`: a one-finger drag,
+locator in an article, create its gestures with `MapGestures.cooperative()`,
+a mode of its own: a one-finger drag,
 a plain scroll wheel turn and a plain two-finger trackpad scroll go to the
 page, two fingers on a touch screen move the map, a trackpad pinch zooms
 it, and the wheel or the trackpad scroll zooms it while Ctrl or Cmd is
-held. Mouse drags, taps and the keyboard work
-as before. While the map lets a gesture pass, it shows a hint over itself
-that fades out. `CooperativeGesture` takes the hint's texts, English by
-default, or a `hintBuilder` for a hint of your own. A drag that
+held. The mouse pans with `mouseDrag`, and taps and the keyboard work as
+before. While the map lets a gesture pass, it shows a hint over itself
+that fades out. The constructor takes the gestures that work in this mode,
+each on by default, and the hint's texts, English by default, or a
+`hintBuilder` for a hint of your own. A drag that
 `onDragStart` prevents right away stays with the map. The drag of a
 draggable annotation first looks up the feature under the finger, so a
 quick one-finger drag of an annotation may scroll the page instead.
 
 ```dart
 MapOptions(
-  gestures: MapGestures(
-    cooperative: CooperativeGesture(
-      touchHint: 'Zwei Finger bewegen die Karte',
-      scrollWheelHint: 'Strg + Scrollen zoomt die Karte',
-    ),
+  gestures: MapGestures.cooperative(
+    touchHint: 'Zwei Finger bewegen die Karte',
+    scrollWheelHint: 'Strg + Scrollen zoomt die Karte',
   ),
 )
 ```

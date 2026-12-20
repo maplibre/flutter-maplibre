@@ -211,6 +211,15 @@ void main() {
         )
         .gestures;
     expect(off.drag.pan, isFalse);
+    for (final (gestures, pans) in [
+      (const MapGestures.cooperative(), true),
+      (const MapGestures.cooperative(mouseDrag: null), false),
+    ]) {
+      final options = mln.gestureResolveOptions(
+        options: gestures.toMln(const MapMovements()),
+      );
+      expect(options.gestures.drag.pan, pans);
+    }
     expect(
       [off.pinch.pan, off.pinch.zoom, off.pinch.rotate],
       [false, false, false],
@@ -594,6 +603,20 @@ void main() {
       await mouse.up();
     });
 
+    testWidgets('a cooperative map shows grab while its mouse drag pans', (
+      tester,
+    ) async {
+      await pumpMap(tester, gestures: const MapGestures.cooperative());
+      await hover(tester);
+      expect(cursor(), SystemMouseCursors.grab);
+      await pumpMap(
+        tester,
+        gestures: const MapGestures.cooperative(mouseDrag: null),
+      );
+      await tester.pump();
+      expect(cursor(), SystemMouseCursors.basic);
+    });
+
     testWidgets('a feature drag shows grabbing on a map that cannot pan', (
       tester,
     ) async {
@@ -637,7 +660,7 @@ void main() {
   });
 
   group('cooperative', () {
-    const cooperative = MapGestures(cooperative: CooperativeGesture());
+    const cooperative = MapGestures.cooperative();
 
     Widget inList(Widget map) => ListView(
       children: [
@@ -731,11 +754,9 @@ void main() {
     testWidgets('the hint takes its text and builder', (tester) async {
       await pumpMap(
         tester,
-        gestures: MapGestures(
-          cooperative: CooperativeGesture(
-            scrollWheelHint: 'Zoom with Ctrl',
-            hintBuilder: (context, hint, text) => Text('$hint: $text'),
-          ),
+        gestures: MapGestures.cooperative(
+          scrollWheelHint: 'Zoom with Ctrl',
+          hintBuilder: (context, hint, text) => Text('$hint: $text'),
         ),
       );
       await tester.sendEventToBinding(
@@ -752,10 +773,8 @@ void main() {
     testWidgets('a new hint builder shows without new options', (tester) async {
       Future<void> pump(String label) => pumpMap(
         tester,
-        gestures: MapGestures(
-          cooperative: CooperativeGesture(
-            hintBuilder: (context, hint, text) => Text('$label: $text'),
-          ),
+        gestures: MapGestures.cooperative(
+          hintBuilder: (context, hint, text) => Text('$label: $text'),
         ),
       );
       await pump('first');
@@ -809,7 +828,7 @@ void main() {
   });
 
   test('the hint texts', () {
-    const gesture = CooperativeGesture(scrollWheelHint: 'Zoom');
+    const gesture = CooperativeGestures(scrollWheelHint: 'Zoom');
     expect(
       gesture.textOf(CooperativeHint.touch),
       'Use two fingers to move the map',
@@ -818,7 +837,7 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     expect(
-      const CooperativeGesture().textOf(CooperativeHint.scrollWheel),
+      const CooperativeGestures().textOf(CooperativeHint.scrollWheel),
       'Use ⌘ + scroll to zoom the map',
     );
   });
@@ -829,8 +848,8 @@ void main() {
     Widget b(BuildContext context, CooperativeHint hint, String text) =>
         const SizedBox();
     expect(
-      MapGestures(cooperative: CooperativeGesture(hintBuilder: a)),
-      MapGestures(cooperative: CooperativeGesture(hintBuilder: b)),
+      MapGestures.cooperative(hintBuilder: a),
+      MapGestures.cooperative(hintBuilder: b),
     );
   });
 

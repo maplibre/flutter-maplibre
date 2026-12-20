@@ -16,8 +16,9 @@
   `tapDrag`), and `secondaryDrag` matches `onSecondaryClick`. Both
   options become the options of the map's gesture recognizer
   (`MapGesturesExt.toMln`); only the eases of discrete deltas keep the
-  recognizer's defaults. A new gesture or mode is a new optional field, not
-  a breaking change.
+  recognizer's defaults. A new gesture is a new optional field, not a
+  breaking change; a new mode is a new subclass and constructor of
+  `MapGestures`.
 - **Each `MapGestures` field is a const options class of its gesture
   (`PinchGesture`, `TapZoomGesture`, …), and `null` turns the gesture
   off**, as in mln-rs, whose recognizer takes options per gesture
@@ -234,8 +235,22 @@
   off. `mouseSlop` is the recognizer's `pointerSlop`, renamed because every
   input is a pointer in Flutter; it is GL JS's `clickTolerance`, also 3 px.
   Times are `Duration`s, as `BoxZoomGesture.duration`.
-- **`MapGestures.cooperative` (`CooperativeGesture`, off by default) leaves
-  a lone touch drag and a plain scroll wheel to the page, as GL JS's
+- **The gesture mode is the subclass of the sealed `MapGestures`:
+  `MapGestures()` and `MapGestures.none()` create `DirectGestures`, which
+  take every pointer, and `MapGestures.cooperative()` creates
+  `CooperativeGestures`.** The user chose a constructor over a
+  `cooperative` field (2026-12-20), because the cooperative mode changes
+  many gestures and takes parameters of its own: its constructor lists only
+  what works in it (`mouseDrag` instead of the touch and mouse `drag`, a
+  `scrollWheel` that needs Ctrl or Cmd, the hint options), so no option can
+  be set that the mode ignores. The gestures both modes share and `metrics`
+  sit on the base class; the detector and `toMln` switch on the subclass,
+  and `MapGestures.mouseDrag` is the drag that pans in either mode.
+  `restrictedBy` keeps the mode and options of the map's own gestures, and
+  a plugin's gestures only turn gestures off, whatever their mode. There is
+  no cooperative `none()` yet.
+- **`MapGestures.cooperative()` (`CooperativeGestures`) leaves a lone
+  touch drag and a plain scroll wheel to the page, as GL JS's
   `cooperativeGestures` (#653).** mln-rs has no cooperative mode; the
   detector holds the map back where it competes in the arena. A touch that
   goes down while no other pointer is down gets the drag action `none` (or
@@ -255,15 +270,15 @@
   Ctrl or Cmd, and with Ctrl or Cmd its vertical pan zooms by
   `ScrollWheelGesture.zoomPerPixel` and it doesn't pan, because GL JS gets
   a macOS trackpad scroll as wheel events and the hint promises that Cmd +
-  scroll zooms. Mouse drags, taps and keys are unchanged, as in GL JS. The
-  hint is a plain widget (no Material): white text on a dark veil, with
-  English texts that the app replaces (`CooperativeGesture.textOf` keeps
+  scroll zooms. Mouse drags (`mouseDrag`), taps and keys are unchanged, as
+  in GL JS. The hint is a plain widget (no Material): white text on a dark
+  veil, with English texts that the app replaces (`CooperativeGestures.textOf` keeps
   the defaults), or a `hintBuilder`. **The `hintBuilder` is not part of
-  `CooperativeGesture.==`**, because a closure written in `build` is new on
+  `CooperativeGestures.==`**, because a closure written in `build` is new on
   each rebuild and would count as an options change that calls the native
   `setOptions` again; the detector reads the builder it has on each build.
   It stays in the options rather than on `MapLibreMap`, next to the texts
-  it replaces, so that the whole cooperative mode is one option.
+  it replaces, so that the whole cooperative mode is one constructor.
   `GestureMetrics` can't assert its `Duration`s in its const constructor,
   so `toMln` asserts a positive `longPressDuration` and a
   `doubleTapInterval` that isn't negative, which mln-rs otherwise rejects

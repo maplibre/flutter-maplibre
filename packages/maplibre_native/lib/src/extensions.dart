@@ -812,7 +812,8 @@ extension MapGesturesExt on MapGestures {
   /// [MapOptions.momentum]. The recognizer reports double taps without
   /// zooming: the map zooms itself, after asking `onDoubleClick`, and only
   /// for double taps of the primary button. The scroll wheel and the
-  /// keyboard are the detector's own.
+  /// keyboard are the detector's own. A drag pans by [mouseDrag]: in
+  /// [CooperativeGestures], the detector keeps a lone touch from panning.
   ///
   /// mln-rs rejects the whole options for a negative double tap interval or
   /// a long press that isn't positive, which the const [GestureMetrics]
@@ -841,7 +842,7 @@ extension MapGesturesExt on MapGestures {
       ),
       gestures: mln.GestureBehaviorOptions(
         drag: mln.GestureDragOptions(
-          pan: drag != null,
+          pan: mouseDrag != null,
           rotateBearingPerPx: secondaryDrag?.bearingPerPixel,
           rotatePitchPerPx: secondaryDrag?.pitchPerPixel,
           rotateAnchor: secondaryDrag?.anchor.toMln(),

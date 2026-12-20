@@ -99,8 +99,8 @@ class _Pointer {
   /// click.
   final bool secondary;
 
-  /// Whether it is a lone touch that [MapGestures.cooperative] leaves to the
-  /// page.
+  /// Whether it is a lone touch that [MapGestures.cooperative] leaves to
+  /// the page.
   final bool cooperative;
 
   /// Whether its drag waits for `onDragStart`.
@@ -185,6 +185,12 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
 
   MapGestures get _gestures => _handlers.gestures;
 
+  /// The cooperative gestures, null while the map takes every pointer.
+  CooperativeGestures? get _cooperative => switch (_gestures) {
+    final CooperativeGestures gestures => gestures,
+    DirectGestures() => null,
+  };
+
   MapMovements get _movements => _handlers.movements;
 
   /// Whether a click waits until it can't be a double tap.
@@ -193,7 +199,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
       (_gestures.doubleTap != null && _movements.zoom);
 
   /// Whether a drag with the mouse pans the map.
-  bool get _canPan => _gestures.drag != null && _movements.pan;
+  bool get _canPan => _gestures.mouseDrag != null && _movements.pan;
 
   @override
   void initState() {
@@ -254,7 +260,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     final onPointerMove = _handlers.onPointerMove;
     final onPointerLeave = _handlers.onPointerLeave;
     final box = _box;
-    final cooperative = _gestures.cooperative;
+    final cooperative = _cooperative;
     final hint = _hint;
     // The whole map takes part in gestures, whatever its child hit-tests. The
     // opaque listener is the outermost widget, so that the map reports the
@@ -391,7 +397,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     // A lone touch drag scrolls the page instead; a second finger moves the
     // map.
     final cooperative =
-        gestures.cooperative != null && !mouse && _pointers.isEmpty;
+        gestures is CooperativeGestures && !mouse && _pointers.isEmpty;
     if (!mouse && _pointers.isNotEmpty) _hideHint();
     final mln.GestureDragAction dragAction;
     var flags = mln.GesturePointerFlag.none;
@@ -806,7 +812,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     switch (event) {
       case PointerScrollEvent(:final scrollDelta)
           when _gestures.scrollWheel != null:
-        if (_gestures.cooperative != null && !_zoomKeyPressed) {
+        if (_cooperative != null && !_zoomKeyPressed) {
           // Leaves the signal to a scroll view around the map.
           if (scrollDelta.dy != 0) _showHint(CooperativeHint.scrollWheel);
           return;
@@ -854,7 +860,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     // by the vertical pan while Ctrl or Cmd is held, as a wheel does and as
     // a trackpad scroll does in MapLibre GL JS, whose trackpad scrolls are
     // wheel events.
-    final cooperative = _gestures.cooperative != null;
+    final cooperative = _cooperative != null;
     final keyPressed = cooperative && _zoomKeyPressed;
     final blocked = cooperative && !keyPressed;
     // A clockwise twist is a positive rotation in Flutter and turns the
@@ -912,10 +918,10 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     _showHint(CooperativeHint.touch);
   }
 
-  /// Shows [hint] until [CooperativeGesture.hintDuration] passed without
+  /// Shows [hint] until [CooperativeGestures.hintDuration] passed without
   /// another call.
   void _showHint(CooperativeHint hint) {
-    final cooperative = _gestures.cooperative;
+    final cooperative = _cooperative;
     if (cooperative == null) return;
     _hintTimer?.cancel();
     _hintTimer = Timer(cooperative.hintDuration, _hideHint);
@@ -1116,7 +1122,7 @@ class _LongClickSemantics extends SemanticsGestureDelegate {
   }
 }
 
-/// The default hint of [CooperativeGesture]: its text in white on a dark
+/// The default hint of [CooperativeGestures]: its text in white on a dark
 /// veil over the map.
 class _CooperativeHintOverlay extends StatelessWidget {
   const _CooperativeHintOverlay(this.text);
