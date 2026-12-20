@@ -73,7 +73,10 @@ class _MeasurePageState extends State<MeasurePage> {
         layers: [
           if (_points.length > 1)
             PolylineLayer(
-              polylines: [Feature(geometry: LineString.from(_points))],
+              // A copy: geobase keeps a view of the list it is given, so a
+              // line of `_points` itself would change along with it, and
+              // the layer would see no change to draw.
+              polylines: [Feature(geometry: LineString.from(List.of(_points)))],
               color: const .literal(Brand.blue),
               width: const .literal(3),
               dashArray: const .literal([2, 1]),
