@@ -76,5 +76,16 @@ void main() {
     expect(expiry.usableOfflineUntil, isNull);
     expect(expiry.staleResourceCount, 2);
     expect(expiry.unusableResourceCount, 1);
+    expect(
+      expiry,
+      OfflineRegionExpiry(
+        staleAfter: DateTime.fromMillisecondsSinceEpoch(1000, isUtc: true),
+        usableOfflineUntil: null,
+        staleResourceCount: 2,
+        unusableResourceCount: 1,
+      ),
+    );
+    expect(expiry.hashCode, expiry.hashCode);
+    expect(expiry.toString(), contains('staleResourceCount: 2'));
   });
 }
