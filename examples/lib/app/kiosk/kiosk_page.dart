@@ -3,37 +3,44 @@ import 'package:go_router/go_router.dart';
 import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_example/app/examples.dart';
 import 'package:maplibre_example/app/kiosk/scene_player.dart';
+import 'package:maplibre_example/app/shell.dart';
 import 'package:maplibre_example/app/theme.dart';
 import 'package:maplibre_example/shared/showcase.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Tours the showcases with a caption per scene, e.g. embedded on the
-/// website. Not in the menu: open it by its URL.
+/// Tours the showcases with a caption per scene: the home page of the app,
+/// and on its own at [path], e.g. embedded on the website.
 ///
 /// Any touch, scroll or key stops the tour; it plays on after [idle]
 /// without input.
 ///
 /// URL parameters: `showcase` (the id to start with), `idle` (seconds),
-/// `captions` (`false` hides them) and `wheel` (`false` leaves the mouse
-/// wheel to the page around an embedded kiosk instead of zooming the map).
+/// `captions` (`false` hides them) and `embedded` (`true` gives the maps
+/// cooperative gestures, so that the page around an embedded kiosk still
+/// scrolls).
 class KioskPage extends StatefulWidget {
   const KioskPage({
     this.start,
     this.idle = const Duration(seconds: 15),
     this.captions = true,
-    this.wheel = true,
+    this.embedded = false,
+    this.inShell = false,
     super.key,
   });
 
   /// Reads the URL parameters.
-  factory KioskPage.fromParameters(Map<String, String> parameters) {
+  factory KioskPage.fromParameters(
+    Map<String, String> parameters, {
+    bool inShell = false,
+  }) {
     final idle = int.tryParse(parameters['idle'] ?? '');
     return KioskPage(
       start: parameters['showcase'],
       idle: Duration(seconds: idle ?? 15),
       captions: parameters['captions'] != 'false',
-      wheel: parameters['wheel'] != 'false',
+      embedded: parameters['embedded'] == 'true',
+      inShell: inShell,
     );
   }
 
@@ -44,8 +51,12 @@ class KioskPage extends StatefulWidget {
   final Duration idle;
   final bool captions;
 
-  /// Whether the mouse wheel zooms the maps.
-  final bool wheel;
+  /// Whether the kiosk is embedded in a page that scrolls, so that its
+  /// maps take cooperative gestures.
+  final bool embedded;
+
+  /// Whether the kiosk is the home page in the app shell, beside its menu.
+  final bool inShell;
 
   @override
   State<KioskPage> createState() => _KioskPageState();
@@ -88,14 +99,26 @@ class _KioskPageState extends State<KioskPage> {
                       child: KeyedSubtree(
                         key: ValueKey(showcase.id),
                         child: ShowcaseGestures(
-                          gestures: widget.wheel
-                              ? const MapGestures()
-                              : const MapGestures.cooperative(),
+                          gestures: widget.embedded
+                              ? const MapGestures.cooperative()
+                              : const MapGestures(),
                           child: showcase.map(_player.scene, _player.revision),
                         ),
                       ),
                     ),
                   ),
+                  if (widget.inShell && !AppShell.menuIsPermanent(context))
+                    Positioned(
+                      left: 12,
+                      top: 12,
+                      child: SafeArea(
+                        child: IconButton.filled(
+                          tooltip: 'Menu',
+                          icon: const Icon(Icons.menu),
+                          onPressed: () => Scaffold.of(context).openDrawer(),
+                        ),
+                      ),
+                    ),
                   if (widget.captions)
                     Positioned(
                       left: 12,
@@ -104,6 +127,9 @@ class _KioskPageState extends State<KioskPage> {
                         showcase: showcase,
                         scene: _player.scene,
                         paused: _player.paused,
+                        openLabel: widget.inShell
+                            ? 'Open the showcase'
+                            : 'Open in the demo',
                         onOpen: () => _open(showcase),
                       ),
                     ),
@@ -117,10 +143,10 @@ class _KioskPageState extends State<KioskPage> {
   }
 
   /// Opens the page of [showcase], in the whole browser tab if the kiosk is
-  /// embedded.
+  /// on its own, e.g. embedded in another page.
   void _open(Showcase showcase) {
     final path = examplePathOf(showcase);
-    if (kIsWeb) {
+    if (kIsWeb && !widget.inShell) {
       launchUrl(Uri.base.replace(fragment: path), webOnlyWindowName: '_top');
     } else {
       context.go(path);
@@ -133,12 +159,14 @@ class _Caption extends StatelessWidget {
     required this.showcase,
     required this.scene,
     required this.paused,
+    required this.openLabel,
     required this.onOpen,
   });
 
   final Showcase showcase;
   final int scene;
   final bool paused;
+  final String openLabel;
   final VoidCallback onOpen;
 
   @override
@@ -194,10 +222,7 @@ class _Caption extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    TextButton(
-                      onPressed: onOpen,
-                      child: const Text('Open in the demo'),
-                    ),
+                    TextButton(onPressed: onOpen, child: Text(openLabel)),
                   ],
                 ),
               ],

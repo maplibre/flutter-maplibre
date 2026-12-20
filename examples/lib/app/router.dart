@@ -1,7 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:maplibre_example/app/example_scaffold.dart';
 import 'package:maplibre_example/app/examples.dart';
-import 'package:maplibre_example/app/home_page.dart';
 import 'package:maplibre_example/app/kiosk/kiosk_page.dart';
 import 'package:maplibre_example/app/shell.dart';
 
@@ -20,7 +19,13 @@ final router = GoRouter(
       builder: (context, state, child) =>
           AppShell(location: state.uri.path, child: child),
       routes: [
-        GoRoute(path: '/', builder: (context, state) => const HomePage()),
+        GoRoute(
+          path: '/',
+          builder: (context, state) => KioskPage.fromParameters(
+            state.uri.queryParameters,
+            inShell: true,
+          ),
+        ),
         for (final example in supportedExamples)
           GoRoute(
             path: example.path,

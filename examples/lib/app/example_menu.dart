@@ -55,7 +55,7 @@ class _ExampleMenuState extends State<ExampleMenu> {
                     const SizedBox(width: 10),
                     Flexible(
                       child: Text(
-                        'for Flutter',
+                        'Flutter',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleMedium?.copyWith(

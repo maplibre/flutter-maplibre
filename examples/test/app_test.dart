@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_example/app/example_menu.dart';
 import 'package:maplibre_example/app/example_scaffold.dart';
 import 'package:maplibre_example/app/examples.dart';
-import 'package:maplibre_example/app/home_page.dart';
 import 'package:maplibre_example/app/kiosk/scene_player.dart';
 import 'package:maplibre_example/app/router.dart';
 import 'package:maplibre_example/app/shell.dart';
@@ -50,7 +49,15 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         const MaterialApp(
-          home: AppShell(location: '/', child: HomePage()),
+          home: AppShell(
+            location: '/',
+            child: Column(
+              children: [
+                PageHeader(title: 'A page'),
+                Expanded(child: SizedBox()),
+              ],
+            ),
+          ),
         ),
       );
     }

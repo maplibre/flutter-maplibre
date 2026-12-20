@@ -95,9 +95,8 @@ mixin SceneCamera<T extends ShowcaseMap> on State<T> {
   void onScene(int index) {}
 }
 
-/// The gestures of the [ShowcaseMap]s below it, e.g. without the scroll
-/// wheel in the kiosk on the docs home page, so that the wheel scrolls the
-/// page there.
+/// The gestures of the [ShowcaseMap]s below it, e.g. cooperative gestures
+/// in the kiosk on the docs home page, so that the page scrolls there.
 class ShowcaseGestures extends InheritedWidget {
   const ShowcaseGestures({
     required this.gestures,

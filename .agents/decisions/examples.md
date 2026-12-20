@@ -7,7 +7,7 @@
   were left out: they need newer Flutter versions than the workspace's
   minimum and break their API about monthly.
 - **`lib/app/examples.dart` is the one catalog of pages: the menu, the
-  routes, the home page and the tests read it.** Each `Example` has a
+  routes, the kiosk and the tests read it.** Each `Example` has a
   category, a path `/<category>/<page>`, a title, a one-line description,
   an icon and its source file under `lib/example/<category>/`. Categories
   start with the showcases and end with the edge cases (`Category` in
@@ -28,14 +28,16 @@
   VersaTiles glyphs only `noto_sans_regular`. Style layers are created in `onStyleLoaded`, never as
   top-level values, because a layer object belongs to one map.
 - **Showcases are `Showcase`s of scenes (`lib/shared/showcase.dart`): one
-  map widget that animates to the camera of each scene.** The showcase page
-  can play them as a tour; `/kiosk` plays the `kioskShowcases` in a loop
-  without the menu, pauses on any input (`SceneInputListener`: every
-  pointer move and key counts, so a long drag is never taken over) and
-  plays on after an idle time
-  (`?showcase=`, `?idle=` seconds, `?captions=false`, `?wheel=false`). The
-  docs home page embeds `/kiosk?wheel=false` in an iframe, so that the mouse
-  wheel scrolls the page instead of zooming the map.
+  map widget that animates to the camera of each scene.** A showcase page
+  lists its scenes to pick from; only the kiosk plays them as a tour
+  (user decision). The kiosk is the home page `/` beside the menu, and
+  `/kiosk` shows it alone. It plays the `kioskShowcases` in a loop, pauses
+  on any input (`SceneInputListener`: every pointer move and key counts, so
+  a long drag is never taken over) and plays on after an idle time
+  (`?showcase=`, `?idle=` seconds, `?captions=false`, `?embedded=true`).
+  The docs home page embeds `/kiosk?embedded=true` in an iframe: embedded,
+  the maps take cooperative gestures, so that the page still scrolls over
+  them.
 - **The example app has no smoke test of its pages (user decision).**
   `test/app_test.dart` checks the catalog, the redirects, the responsive
   shell and the `ScenePlayer`; the integration tests use their own
