@@ -72,6 +72,13 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// The [MapOptions.notches] that the map has, see [_applyOptions].
   CameraNotches _notches = const CameraNotches();
 
+  /// The [MapOptions.boundsAnimation] that the map has, see [_applyOptions].
+  CameraAnimationEase? _boundsAnimation;
+
+  /// The [MapOptions.styleTransitionCurve] that the map has, as a
+  /// [mln.UnitBezier], which compares by value. See [_applyOptions].
+  mln.UnitBezier? _styleTransitionCurve;
+
   /// The view of the map frame on screen. The map image trails the latest
   /// camera by a frame or two, so [camera] and screen locations follow this
   /// one, and widgets over the map stay on what they mark. Null before the
@@ -120,6 +127,22 @@ class MapLibreMapStateNative extends MapLibreMapState {
 
   /// Why the camera moves, from the start of the move on.
   CameraChangeReason _moveReason = CameraChangeReason.map;
+
+  /// What the gesture of the current move changed of the camera so far,
+  /// see [MapEventCameraMove.movements].
+  mln.CameraChangePartFlag _moveParts = mln.CameraChangePartFlag.none;
+
+  /// [_moveParts] as [CameraMovement]s, converted once per change.
+  Set<CameraMovement> _movements = const {};
+
+  /// Adds the gesture parts of a camera change [event] to [_moveParts].
+  void _addMoveParts(mln.RuntimeEvent event) {
+    if (event.payload case mln.RuntimeEventPayloadCameraChange(:final value)
+        when !_moveParts.contains(value.parts)) {
+      _moveParts = _moveParts | value.parts;
+      _movements = Set.unmodifiable(_moveParts.toCameraMovements());
+    }
+  }
 
   /// Whether the app is hidden, which puts the renderer to sleep, see
   /// [MapRenderer.setAsleep].
@@ -371,6 +394,10 @@ class MapLibreMapStateNative extends MapLibreMapState {
     _elasticity = options.elasticity;
     _detents = options.detents;
     _notches = options.notches;
+    _boundsAnimation = options.boundsAnimation;
+    final styleTransitionCurve = _styleTransitionCurve = options
+        .styleTransitionCurve
+        .toMln();
     if (_isFinite(options.cameraProjection)) {
       _cameraProjection = options.cameraProjection;
     }
@@ -390,6 +417,8 @@ class MapLibreMapStateNative extends MapLibreMapState {
         elasticity: _elasticity.toMln(),
         detents: _detents.toMln(),
         notches: _notches.toMln(),
+        boundsAnimation: _boundsAnimation.toMlnBoundsAnimation(),
+        transitionEasing: styleTransitionCurve,
       ),
     );
     final initCamera = initialCamera;
@@ -448,8 +477,9 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// since the map got them, or null when none changed. They apply at once,
   /// also before the first style: only a terrain, which comes with a style,
   /// clamps the center, and the visible area, north orientation, globe
-  /// panning, projection, tile loading and the gesture feel (momentum,
-  /// elasticity, detents, notches) limit no camera.
+  /// panning, projection, tile loading, the gesture feel (momentum,
+  /// elasticity, detents, notches), the bounds animation and the style
+  /// transition curve limit no camera.
   mln.MapOptions? _takeViewChanges(MapOptions options) {
     final clamped = options.centerClampedToGround;
     final clampedChanged = clamped != _centerClampedToGround;
@@ -491,6 +521,13 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final notches = options.notches;
     final notchesChanged = notches != _notches;
     _notches = notches;
+    final boundsAnimation = options.boundsAnimation;
+    final boundsAnimationChanged = boundsAnimation != _boundsAnimation;
+    _boundsAnimation = boundsAnimation;
+    final styleTransitionCurve = options.styleTransitionCurve.toMln();
+    final styleTransitionCurveChanged =
+        styleTransitionCurve != _styleTransitionCurve;
+    _styleTransitionCurve = styleTransitionCurve;
     if (!clampedChanged &&
         !paddingChanged &&
         !globePanModeChanged &&
@@ -500,7 +537,9 @@ class MapLibreMapStateNative extends MapLibreMapState {
         !momentumChanged &&
         !elasticityChanged &&
         !detentsChanged &&
-        !notchesChanged) {
+        !notchesChanged &&
+        !boundsAnimationChanged &&
+        !styleTransitionCurveChanged) {
       return null;
     }
     return mln.MapOptions(
@@ -521,6 +560,12 @@ class MapLibreMapStateNative extends MapLibreMapState {
       elasticity: elasticityChanged ? elasticity.toMln() : null,
       detents: detentsChanged ? detents.toMln() : null,
       notches: notchesChanged ? notches.toMln() : null,
+      boundsAnimation: boundsAnimationChanged
+          ? boundsAnimation.toMlnBoundsAnimation()
+          : null,
+      transitionEasing: styleTransitionCurveChanged
+          ? styleTransitionCurve
+          : null,
     );
   }
 
@@ -634,8 +679,14 @@ class MapLibreMapStateNative extends MapLibreMapState {
     if (_disposed) return;
     switch (event.type) {
       case mln.RuntimeEventType.mapCameraWillChange:
-        if (_cameraMoving) return;
+        if (_cameraMoving) {
+          _addMoveParts(event);
+          return;
+        }
         _cameraMoving = true;
+        _moveParts = mln.CameraChangePartFlag.none;
+        _movements = const {};
+        _addMoveParts(event);
         final reason =
             _nextChangeReason ??
             (_gestureActive
@@ -644,11 +695,12 @@ class MapLibreMapStateNative extends MapLibreMapState {
         _nextChangeReason = null;
         _moveReason = reason;
         effectiveWidget.onCameraMoveStart?.call(
-          MapEventCameraMoveStart(reason: reason),
+          MapEventCameraMoveStart(reason: reason, movements: _movements),
         );
       case mln.RuntimeEventType.mapCameraIsChanging:
         _onCameraChanged();
       case mln.RuntimeEventType.mapCameraDidChange:
+        _addMoveParts(event);
         _onCameraChanged();
         // A gesture publishes one change per pointer update and ends with
         // the gesture instead, and an animation changes the camera once per
@@ -823,7 +875,11 @@ class MapLibreMapStateNative extends MapLibreMapState {
     if (newCamera == null || newCamera == _eventCamera) return;
     _eventCamera = newCamera;
     effectiveWidget.onCameraMove?.call(
-      MapEventCameraMove(camera: newCamera, reason: _moveReason),
+      MapEventCameraMove(
+        camera: newCamera,
+        reason: _moveReason,
+        movements: _movements,
+      ),
     );
   }
 
@@ -873,7 +929,13 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final onCameraMoveEnd = effectiveWidget.onCameraMoveEnd;
     final camera = _readCamera();
     if (onCameraMoveEnd == null || camera == null) return;
-    onCameraMoveEnd(MapEventCameraMoveEnd(camera: camera, reason: _moveReason));
+    onCameraMoveEnd(
+      MapEventCameraMoveEnd(
+        camera: camera,
+        reason: _moveReason,
+        movements: _movements,
+      ),
+    );
   }
 
   /// Submits [update] and waits until its transitions end: they complete,

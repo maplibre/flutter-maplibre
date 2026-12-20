@@ -75,6 +75,12 @@ void runTests() {
         since: since,
       );
       expect(start.reason, CameraChangeReason.gesture);
+      final end = await map.waitForEvent<MapEventCameraMoveEnd>(since: since);
+      expect(end.movements, {CameraMovement.pan});
+      expect(
+        map.events.skip(since).whereType<MapEventCameraMove>().last.movements,
+        {CameraMovement.pan},
+      );
     });
 
     testWidgets('a drag during a camera animation reports a gesture start', (
@@ -270,6 +276,11 @@ void runTests() {
       );
       final end = await map.waitForEvent<MapEventCameraMoveEnd>(since: since);
       expect(end.camera.zoom, greaterThanOrEqualTo(flung.zoom));
+      expect(
+        end.movements,
+        containsAll([CameraMovement.zoom, CameraMovement.rotate]),
+      );
+      expect(end.movements, isNot(contains(CameraMovement.pitch)));
       // The pinch and its fling are one move, which ends where the camera
       // stays.
       await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -507,6 +518,9 @@ void runTests() {
         (camera) => (_turned(before, camera) - 25).abs() < 2,
       );
       expect(after.pitch, closeTo(before.pitch, 0.01));
+      final move = map.events.whereType<MapEventCameraMove>().last;
+      expect(move.reason, CameraChangeReason.gesture);
+      expect(move.movements, {CameraMovement.rotate});
     });
 
     testWidgets('a slow turn that ends close to north snaps to north', (

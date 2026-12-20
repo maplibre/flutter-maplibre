@@ -148,6 +148,20 @@
   (`latLngBoundsForCamera`) go through `MlnLatLngBoundsExt.toGeoBox`.
 - **`isCameraMoving` is the state between `onCameraMoveStart` and
   `onCameraMoveEnd`, not the map snapshot's flags,** so both always agree.
+- **The camera events carry `movements`, the union of the
+  `CameraChangePartFlag` parts of the move's `mapCameraWillChange` and
+  `mapCameraDidChange` events,** so `onCameraMove` and `onCameraMoveEnd`
+  tell what the gesture changed so far rather than in that one step (a
+  pinch reports zoom in one step and rotate in the next). They stay a field
+  next to `reason`, not a payload of a sealed reason, so code that reads only
+  the reason is unaffected. Commands report no parts, so the set is empty
+  unless the reason is a gesture.
+- **`MapOptions.boundsAnimation` is a `CameraAnimationEase?`, and null
+  sends a duration of 0 to turn mln-rs' bounds animation off.**
+  `MapOptions.styleTransitionCurve` is a Flutter `Cubic`, sent as the
+  `transitionEasing` unit bezier. Both go with the other view options, in
+  the same `setOptions` as new camera limits, and mln-rs animates into the
+  limits of that call.
 - **`animateCamera` returns `completed` or `cancelled`.** The outcome comes
   from the ffi `endHandler`, but a gesture, `moveCamera` or `stopCamera` is
   marked as cancelled in Dart, since the ffi counts a later camera write as
