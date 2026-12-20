@@ -17,13 +17,20 @@ class _RasterLayerPageState extends State<RasterLayerPage> {
   RasterStyleLayer? _layer;
   var _opacity = 1.0;
   var _saturation = 0.0;
+  var _contrast = 0.0;
+  var _hueRotate = 0.0;
+  var _brightness = const RangeValues(0, 1);
+  RasterResampling _resampling = .linear;
 
   @override
   Widget build(BuildContext context) {
     return ExampleScaffold(
       info: const Text(
         'A raster layer draws the image tiles of a raster source, here '
-        'satellite imagery below the labels of the style.',
+        'satellite imagery below the labels of the style. The options are '
+        'its paint properties: the brightness range maps black and white to '
+        'other levels. Zoom in past the last zoom level of the imagery to see '
+        'the resampling.',
       ),
       options: [
         OptionSlider(
@@ -46,13 +53,59 @@ class _RasterLayerPageState extends State<RasterLayerPage> {
             _layer?.saturation = .literal(value);
           },
         ),
+        OptionSlider(
+          label: 'Contrast',
+          value: _contrast,
+          min: -1,
+          max: 1,
+          onChanged: (value) {
+            setState(() => _contrast = value);
+            _layer?.contrast = .literal(value);
+          },
+        ),
+        OptionSlider(
+          label: 'Hue rotation',
+          value: _hueRotate,
+          min: 0,
+          max: 360,
+          format: (value) => '${value.round()}°',
+          onChanged: (value) {
+            setState(() => _hueRotate = value);
+            _layer?.hueRotate = .literal(value);
+          },
+        ),
+        OptionRangeSlider(
+          label: 'Brightness',
+          values: _brightness,
+          min: 0,
+          max: 1,
+          onChanged: (value) {
+            setState(() => _brightness = value);
+            _layer
+              ?..brightnessMin = .literal(value.start)
+              ..brightnessMax = .literal(value.end);
+          },
+        ),
+        OptionChoice<RasterResampling>(
+          label: 'Resampling',
+          values: const {
+            RasterResampling.linear: 'Linear',
+            RasterResampling.nearest: 'Nearest',
+          },
+          selected: _resampling,
+          onChanged: (value) {
+            setState(() => _resampling = value);
+            _layer?.resampling = .literal(value);
+          },
+        ),
       ],
       body: MapLibreMap(
         options: const MapOptions(
           style: ExampleData.liberty,
           initCamera: CameraUpdate.position(
-            center: Geographic(lon: 9.175, lat: 47.664),
-            zoom: 12,
+            // The caldera of Santorini.
+            center: Geographic(lon: 25.4, lat: 36.41),
+            zoom: 11.5,
           ),
         ),
         onStyleLoaded: _onStyleLoaded,
@@ -68,6 +121,11 @@ class _RasterLayerPageState extends State<RasterLayerPage> {
       sourceId: 'satellite',
       opacity: .literal(_opacity),
       saturation: .literal(_saturation),
+      contrast: .literal(_contrast),
+      hueRotate: .literal(_hueRotate),
+      brightnessMin: .literal(_brightness.start),
+      brightnessMax: .literal(_brightness.end),
+      resampling: .literal(_resampling),
     );
     // Below the first label layer of the style, so that labels stay on top.
     final firstLabel = style.layers.whereType<SymbolStyleLayer>().firstOrNull;

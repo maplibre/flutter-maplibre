@@ -1,11 +1,11 @@
-import 'package:flutter/services.dart';
 import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_example/app/example_scaffold.dart';
 import 'package:maplibre_example/shared/data.dart';
 import 'package:maplibre_example/shared/options.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Lines and multi-lines of GeoJSON sources.
+/// The railways of Tokyo from the vector tiles of the style, drawn by a line
+/// layer whose paint properties the options change.
 @immutable
 class LineLayerPage extends StatefulWidget {
   const LineLayerPage({super.key});
@@ -15,40 +15,42 @@ class LineLayerPage extends StatefulWidget {
 }
 
 class _LineLayerPageState extends State<LineLayerPage> {
-  MapController? _controller;
-  final _layers = <LineStyleLayer>[];
-  var _width = 4.0;
+  LineStyleLayer? _layer;
+  Color _color = _colors.first;
+  var _width = 3.0;
+  var _opacity = 1.0;
+  var _blur = 0.0;
+  var _gapWidth = 0.0;
+  var _offset = 0.0;
   var _dashed = false;
+  LineCap _cap = .round;
+  LineJoin _join = .round;
+
+  static const _colors = [
+    Color(0xFF285DAA),
+    Color(0xFFE53935),
+    Color(0xFF43A047),
+    Color(0xFF111725),
+  ];
 
   @override
   Widget build(BuildContext context) {
     return ExampleScaffold(
       info: const Text(
-        'A line layer draws the lines of a source. Its paint properties '
-        'change on the map as soon as they are set.',
+        'A line layer on the vector tiles of the style: the source layer '
+        '"transportation", filtered to railways. Every option sets one paint '
+        'or layout property. A gap width draws two lines with a gap between, '
+        'like the casing of a road.',
       ),
       options: [
-        OptionButtons(
-          children: [
-            OutlinedButton(
-              onPressed: () => _controller?.animateCamera(
-                const CameraUpdate.position(
-                  center: Geographic(lon: 9.17, lat: 47.9),
-                  zoom: 8.5,
-                ),
-              ),
-              child: const Text('Line'),
-            ),
-            OutlinedButton(
-              onPressed: () => _controller?.animateCamera(
-                const CameraUpdate.position(
-                  center: Geographic(lon: 19.6, lat: 49.5),
-                  zoom: 7,
-                ),
-              ),
-              child: const Text('Multi-line'),
-            ),
-          ],
+        OptionColors(
+          label: 'Color',
+          colors: _colors,
+          selected: _color,
+          onChanged: (value) {
+            setState(() => _color = value);
+            _layer?.color = .literal(value);
+          },
         ),
         OptionSlider(
           label: 'Width',
@@ -58,9 +60,50 @@ class _LineLayerPageState extends State<LineLayerPage> {
           format: (value) => '${value.round()} px',
           onChanged: (value) {
             setState(() => _width = value);
-            for (final layer in _layers) {
-              layer.width = .literal(value);
-            }
+            _layer?.width = .literal(value);
+          },
+        ),
+        OptionSlider(
+          label: 'Opacity',
+          value: _opacity,
+          min: 0,
+          max: 1,
+          onChanged: (value) {
+            setState(() => _opacity = value);
+            _layer?.opacity = .literal(value);
+          },
+        ),
+        OptionSlider(
+          label: 'Blur',
+          value: _blur,
+          min: 0,
+          max: 8,
+          format: (value) => '${value.round()} px',
+          onChanged: (value) {
+            setState(() => _blur = value);
+            _layer?.blur = .literal(value);
+          },
+        ),
+        OptionSlider(
+          label: 'Gap width',
+          value: _gapWidth,
+          min: 0,
+          max: 10,
+          format: (value) => '${value.round()} px',
+          onChanged: (value) {
+            setState(() => _gapWidth = value);
+            _layer?.gapWidth = .literal(value);
+          },
+        ),
+        OptionSlider(
+          label: 'Offset',
+          value: _offset,
+          min: -10,
+          max: 10,
+          format: (value) => '${value.round()} px',
+          onChanged: (value) {
+            setState(() => _offset = value);
+            _layer?.offset = .literal(value);
           },
         ),
         OptionSwitch(
@@ -68,9 +111,25 @@ class _LineLayerPageState extends State<LineLayerPage> {
           value: _dashed,
           onChanged: (value) {
             setState(() => _dashed = value);
-            for (final layer in _layers) {
-              layer.dasharray = value ? const .literal([2, 1]) : null;
-            }
+            _layer?.dasharray = value ? const .literal([2, 1]) : null;
+          },
+        ),
+        OptionChoice<LineCap>(
+          label: 'Cap',
+          values: {for (final cap in LineCap.values) cap: cap.value},
+          selected: _cap,
+          onChanged: (value) {
+            setState(() => _cap = value);
+            _layer?.cap = .literal(value);
+          },
+        ),
+        OptionChoice<LineJoin>(
+          label: 'Join',
+          values: {for (final join in LineJoin.values) join: join.value},
+          selected: _join,
+          onChanged: (value) {
+            setState(() => _join = value);
+            _layer?.join = .literal(value);
           },
         ),
       ],
@@ -78,46 +137,38 @@ class _LineLayerPageState extends State<LineLayerPage> {
         options: const MapOptions(
           style: ExampleData.positron,
           initCamera: CameraUpdate.position(
-            center: Geographic(lon: 9.17, lat: 47.9),
-            zoom: 8.5,
+            center: Geographic(lon: 139.74, lat: 35.68),
+            zoom: 12.5,
           ),
         ),
         onStyleLoaded: _onStyleLoaded,
-        onMapCreated: (controller) => _controller = controller,
-        children: const [SourceAttribution()],
+        children: const [SourceAttribution(), MapScalebar()],
       ),
     );
   }
 
   Future<void> _onStyleLoaded(StyleController style) async {
-    final line = await rootBundle.loadString('assets/geojson/path.json');
-    final multiLine = await rootBundle.loadString(
-      'assets/geojson/multiline-path.json',
+    // See https://maplibre.org/maplibre-style-spec/layers/#line
+    final layer = LineStyleLayer(
+      id: 'railways',
+      // The vector source of the style and one of its source layers, see
+      // https://openmaptiles.org/schema/#transportation
+      sourceId: 'openmaptiles',
+      sourceLayerId: 'transportation',
+      filter: .equal(.get('class'), const .literal('rail')),
+      color: .literal(_color),
+      width: .literal(_width),
+      opacity: .literal(_opacity),
+      blur: .literal(_blur),
+      gapWidth: .literal(_gapWidth),
+      offset: .literal(_offset),
+      dasharray: _dashed ? const .literal([2, 1]) : null,
+      cap: .literal(_cap),
+      join: .literal(_join),
     );
-    await style.sources.add(GeoJsonSource.data(id: 'line', data: .text(line)));
-    await style.sources.add(
-      GeoJsonSource.data(
-        id: 'multi-line',
-        data: .text(multiLine),
-        tolerance: 0,
-      ),
-    );
-    _layers
-      ..clear()
-      ..addAll([
-        for (final source in ['line', 'multi-line'])
-          LineStyleLayer(
-            id: source,
-            sourceId: source,
-            color: const .literal(Color(0xFF285DAA)),
-            width: .literal(_width),
-            dasharray: _dashed ? const .literal([2, 1]) : null,
-            cap: const .literal(.round),
-            join: const .literal(.round),
-          ),
-      ]);
-    for (final layer in _layers) {
-      await style.layers.add(layer);
-    }
+    // Below the labels of the style.
+    final firstLabel = style.layers.whereType<SymbolStyleLayer>().firstOrNull;
+    await style.layers.add(layer, belowLayerId: firstLabel?.id);
+    _layer = layer;
   }
 }

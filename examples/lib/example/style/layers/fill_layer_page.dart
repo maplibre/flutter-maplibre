@@ -19,7 +19,20 @@ class _FillLayerPageState extends State<FillLayerPage> {
   static const _sourceId = 'lake-constance';
 
   MapController? _controller;
+  FillStyleLayer? _layer;
   String _status = 'Tap the map.';
+  Color _color = _colors.first;
+  var _opacity = 0.7;
+  Color _outline = const Color(0xFF285DAA);
+  var _antialias = true;
+  var _pattern = false;
+
+  static const _colors = [
+    Color(0xFF95BEFA),
+    Color(0xFF4DB6AC),
+    Color(0xFFFFB74D),
+    Color(0xFFE57373),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -27,9 +40,62 @@ class _FillLayerPageState extends State<FillLayerPage> {
       info: const Text(
         'A fill layer draws the polygons of a GeoJSON source. Feature state '
         'darkens the lake under the mouse; a query tells whether a tap hit '
-        'it.',
+        'it. The options set the paint properties of the layer; the pattern '
+        'is an image of the style, drawn from a Flutter icon.',
       ),
-      options: [OptionStatus(_status)],
+      options: [
+        OptionStatus(_status),
+        OptionColors(
+          label: 'Fill color',
+          colors: _colors,
+          selected: _color,
+          onChanged: (value) {
+            setState(() => _color = value);
+            _layer?.color = _colorOf(value);
+          },
+        ),
+        OptionSlider(
+          label: 'Opacity',
+          value: _opacity,
+          min: 0,
+          max: 1,
+          onChanged: (value) {
+            setState(() => _opacity = value);
+            _layer?.opacity = .literal(value);
+          },
+        ),
+        OptionColors(
+          label: 'Outline color',
+          colors: const [
+            Color(0xFF285DAA),
+            Color(0xFF111725),
+            Color(0xFFFFFFFF),
+          ],
+          selected: _outline,
+          onChanged: (value) {
+            setState(() => _outline = value);
+            _layer?.outlineColor = .literal(value);
+          },
+        ),
+        OptionSwitch(
+          label: 'Pattern',
+          subtitle: 'An image of the style instead of the color',
+          value: _pattern,
+          onChanged: (value) {
+            setState(() => _pattern = value);
+            _layer?.pattern = value ? const .literal('waves') : null;
+          },
+        ),
+        OptionSwitch(
+          label: 'Antialias',
+          subtitle: 'Smooth edges',
+          value: _antialias,
+          onChanged: (value) {
+            setState(() => _antialias = value);
+            _layer?.antialias = .literal(value);
+          },
+        ),
+      ],
       body: MapLibreMap(
         options: const MapOptions(
           style: ExampleData.positron,
@@ -64,25 +130,35 @@ class _FillLayerPageState extends State<FillLayerPage> {
     await style.sources.add(
       GeoJsonSource.data(id: _sourceId, data: .text(geojson)),
     );
-    await style.layers.add(
-      FillStyleLayer(
-        id: _layerId,
-        sourceId: _sourceId,
-        // Darker while the mouse is over the lake: the feature state changes
-        // the color without touching the data of the source.
-        color: .select([
-          (
-            Expression.equal(.featureState('hover'), const .literal(true)),
-            const .literal(Color(0xFF285DAA)),
-          ),
-        ], fallback: const .literal(Color(0xFF95BEFA))),
-        opacity: const .literal(0.7),
-        outlineColor: const .literal(Color(0xFF285DAA)),
-        onEnter: (event) =>
-            style.sources.setFeatureState(.of(event.feature), {'hover': true}),
-        onLeave: (event) =>
-            style.sources.setFeatureState(.of(event.feature), {'hover': false}),
-      ),
+    await style.addImageFromIconData(
+      id: 'waves',
+      iconData: Icons.waves,
+      size: 24,
+      color: const Color(0xFF285DAA),
     );
+    final layer = FillStyleLayer(
+      id: _layerId,
+      sourceId: _sourceId,
+      color: _colorOf(_color),
+      opacity: .literal(_opacity),
+      outlineColor: .literal(_outline),
+      antialias: .literal(_antialias),
+      pattern: _pattern ? const .literal('waves') : null,
+      onEnter: (event) =>
+          style.sources.setFeatureState(.of(event.feature), {'hover': true}),
+      onLeave: (event) =>
+          style.sources.setFeatureState(.of(event.feature), {'hover': false}),
+    );
+    await style.layers.add(layer);
+    _layer = layer;
   }
+
+  /// [color], darker while the mouse is over the lake: the feature state
+  /// changes the color without touching the data of the source.
+  static Expression<Color> _colorOf(Color color) => .select([
+    (
+      Expression.equal(.featureState('hover'), const .literal(true)),
+      .literal(Color.lerp(color, const Color(0xFF111725), 0.4)!),
+    ),
+  ], fallback: .literal(color));
 }

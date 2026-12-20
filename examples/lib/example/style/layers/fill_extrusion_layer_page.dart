@@ -18,6 +18,9 @@ class _FillExtrusionLayerPageState extends State<FillExtrusionLayerPage> {
   FillExtrusionStyleLayer? _layer;
   var _night = false;
   var _opacity = 0.5;
+  var _height = 1.0;
+  var _verticalGradient = true;
+  var _roomColors = true;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +28,8 @@ class _FillExtrusionLayerPageState extends State<FillExtrusionLayerPage> {
       info: const Text(
         'Each room is a polygon with a color, a height and a base height. '
         'The night mode is a global state that the color expression reads, '
-        'and the light of the style changes with it.',
+        'and the light of the style changes with it. The other options set '
+        'paint properties of the layer.',
       ),
       options: [
         OptionSwitch(label: 'Night', value: _night, onChanged: _setNight),
@@ -37,6 +41,37 @@ class _FillExtrusionLayerPageState extends State<FillExtrusionLayerPage> {
           onChanged: (value) {
             setState(() => _opacity = value);
             _layer?.opacity = .literal(value);
+          },
+        ),
+        OptionSlider(
+          label: 'Height',
+          value: _height,
+          min: 0.2,
+          max: 3,
+          format: (value) => '× ${value.toStringAsFixed(1)}',
+          onChanged: (value) {
+            setState(() => _height = value);
+            _layer
+              ?..height = _scaled('height', value)
+              ..base = _scaled('base_height', value);
+          },
+        ),
+        OptionSwitch(
+          label: 'Room colors',
+          subtitle: 'The color property of each room, or one color',
+          value: _roomColors,
+          onChanged: (value) {
+            setState(() => _roomColors = value);
+            _layer?.color = _colorOf(value);
+          },
+        ),
+        OptionSwitch(
+          label: 'Vertical gradient',
+          subtitle: 'Darker towards the ground',
+          value: _verticalGradient,
+          onChanged: (value) {
+            setState(() => _verticalGradient = value);
+            _layer?.verticalGradient = .literal(value);
           },
         ),
       ],
@@ -78,19 +113,31 @@ class _FillExtrusionLayerPageState extends State<FillExtrusionLayerPage> {
     final layer = FillExtrusionStyleLayer(
       id: 'room-extrusion',
       sourceId: 'floorplan',
-      // The color of the room, or a dark gray at night.
-      color: .select([
-        (
-          Expression.equal(.globalState('night'), const .literal(true)),
-          const .literal(Color(0xFF404050)),
-        ),
-      ], fallback: .get('color').convertToColor()),
-      height: .get('height').asNumber(),
-      base: .get('base_height').asNumber(),
+      color: _colorOf(_roomColors),
+      height: _scaled('height', _height),
+      base: _scaled('base_height', _height),
+      verticalGradient: .literal(_verticalGradient),
       // See through the walls.
       opacity: .literal(_opacity),
     );
     await style.layers.add(layer);
     _layer = layer;
   }
+
+  /// The color of each room or one color, or a dark gray at night.
+  static Expression<Color> _colorOf(bool roomColors) => .select(
+    [
+      (
+        Expression.equal(.globalState('night'), const .literal(true)),
+        const .literal(Color(0xFF404050)),
+      ),
+    ],
+    fallback: roomColors
+        ? .get('color').convertToColor()
+        : const .literal(Color(0xFF95BEFA)),
+  );
+
+  /// The number [property] of each room times [scale].
+  static Expression<num> _scaled(String property, double scale) =>
+      .product([.get(property).asNumber(), .literal(scale)]);
 }

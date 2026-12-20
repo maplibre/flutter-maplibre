@@ -16,13 +16,17 @@ class ColorReliefLayerPage extends StatefulWidget {
 class _ColorReliefLayerPageState extends State<ColorReliefLayerPage> {
   ColorReliefStyleLayer? _layer;
   var _opacity = 0.7;
+  _Palette _palette = .atlas;
+  ColorReliefResampling _resampling = .linear;
 
   @override
   Widget build(BuildContext context) {
     return ExampleScaffold(
       info: const Text(
         'A color relief layer colors each pixel by the elevation of a '
-        'raster-dem source, with an interpolate expression of elevation().',
+        'raster-dem source, with an interpolate expression of elevation(): '
+        'a step expression draws bands of height instead of a smooth ramp. '
+        'Zoom in to see the resampling.',
       ),
       options: [
         OptionSlider(
@@ -35,13 +39,37 @@ class _ColorReliefLayerPageState extends State<ColorReliefLayerPage> {
             _layer?.opacity = .literal(value);
           },
         ),
+        OptionChoice<_Palette>(
+          label: 'Colors',
+          values: {
+            for (final palette in _Palette.values) palette: palette.label,
+          },
+          selected: _palette,
+          onChanged: (value) {
+            setState(() => _palette = value);
+            _layer?.color = value.expression;
+          },
+        ),
+        OptionChoice<ColorReliefResampling>(
+          label: 'Resampling',
+          values: const {
+            ColorReliefResampling.linear: 'Linear',
+            ColorReliefResampling.nearest: 'Nearest',
+          },
+          selected: _resampling,
+          onChanged: (value) {
+            setState(() => _resampling = value);
+            _layer?.resampling = .literal(value);
+          },
+        ),
       ],
       body: MapLibreMap(
         options: const MapOptions(
           style: ExampleData.positron,
           initCamera: CameraUpdate.position(
-            center: Geographic(lon: 8.2, lat: 46.6),
-            zoom: 7.5,
+            // The Southern Alps of New Zealand.
+            center: Geographic(lon: 170.4, lat: -43.8),
+            zoom: 7.4,
           ),
         ),
         onStyleLoaded: _onStyleLoaded,
@@ -56,17 +84,43 @@ class _ColorReliefLayerPageState extends State<ColorReliefLayerPage> {
       id: 'relief',
       sourceId: 'dem',
       opacity: .literal(_opacity),
-      color: .interpolate(const .linear(), .elevation(), {
-        0: const .literal(Color(0xFF2E7D32)),
-        500: const .literal(Color(0xFF9CCC65)),
-        1000: const .literal(Color(0xFFFFF176)),
-        1800: const .literal(Color(0xFFE0A050)),
-        2600: const .literal(Color(0xFF8D6E63)),
-        3500: const .literal(Color(0xFFECEFF1)),
-        4500: const .literal(Color(0xFFFFFFFF)),
-      }),
+      color: _palette.expression,
+      resampling: .literal(_resampling),
     );
     await style.layers.add(layer, belowLayerId: 'waterway');
     _layer = layer;
   }
+}
+
+enum _Palette {
+  atlas('Atlas'),
+  bands('Bands of 500 m'),
+  gray('Gray');
+
+  const _Palette(this.label);
+
+  final String label;
+
+  Expression<Color> get expression => switch (this) {
+    atlas => .interpolate(const .linear(), .elevation(), {
+      0: const .literal(Color(0xFF2E7D32)),
+      500: const .literal(Color(0xFF9CCC65)),
+      1000: const .literal(Color(0xFFFFF176)),
+      1800: const .literal(Color(0xFFE0A050)),
+      2600: const .literal(Color(0xFF8D6E63)),
+      3500: const .literal(Color(0xFFECEFF1)),
+    }),
+    bands => .step(.elevation(), const .literal(Color(0x00000000)), {
+      1: const .literal(Color(0xFF1B5E20)),
+      500: const .literal(Color(0xFF66BB6A)),
+      1000: const .literal(Color(0xFFD4E157)),
+      1500: const .literal(Color(0xFFFFB74D)),
+      2000: const .literal(Color(0xFFA1887F)),
+      2500: const .literal(Color(0xFFFFFFFF)),
+    }),
+    gray => .interpolate(const .linear(), .elevation(), {
+      0: const .literal(Color(0xFF111725)),
+      3700: const .literal(Color(0xFFFFFFFF)),
+    }),
+  };
 }

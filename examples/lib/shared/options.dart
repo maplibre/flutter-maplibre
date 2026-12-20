@@ -161,6 +161,63 @@ class OptionChoice<T extends Object> extends StatelessWidget {
   );
 }
 
+/// A row of color swatches to pick one color from.
+class OptionColors extends StatelessWidget {
+  const OptionColors({
+    required this.label,
+    required this.colors,
+    required this.selected,
+    required this.onChanged,
+    super.key,
+  });
+
+  final String label;
+  final List<Color> colors;
+  final Color selected;
+  final ValueChanged<Color> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final outline = Theme.of(context).colorScheme.onSurface;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final color in colors)
+              Semantics(
+                button: true,
+                selected: color == selected,
+                child: InkWell(
+                  onTap: () => onChanged(color),
+                  customBorder: const CircleBorder(),
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: color == selected
+                            ? outline
+                            : outline.withValues(alpha: 0.2),
+                        width: color == selected ? 3 : 1,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 /// A row of actions in the info panel.
 class OptionButtons extends StatelessWidget {
   const OptionButtons({required this.children, super.key});

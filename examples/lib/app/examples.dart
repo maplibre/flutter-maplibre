@@ -264,7 +264,7 @@ final List<Example> examples = [
     category: Category.style,
     path: '/style/layers/line',
     title: 'Line layer',
-    description: 'Lines of a source, with width, color and dashes.',
+    description: 'Lines of a vector tile source: railways, styled live.',
     icon: Icons.timeline,
     source: 'style/layers/line_layer_page.dart',
     builder: LineLayerPage.new,
