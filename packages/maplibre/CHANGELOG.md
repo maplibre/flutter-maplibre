@@ -53,6 +53,12 @@
 
 ### Features
 
+- `MapOptions.maxFrameRate` caps the frames per second of a map, and maps
+  no longer render more frames than the display shows
+  ([#764](https://github.com/maplibre/flutter-maplibre/issues/764)).
+- `MapOptions.loadColor` shows a color until the map's first frame, and
+  `MapOptions.terrainSkirts` and `terrainDrapeMemoryLimit` tune the 3D
+  terrain ([#764](https://github.com/maplibre/flutter-maplibre/issues/764)).
 - `MapGestures.cooperative()` (`CooperativeGestures`) leaves one-finger
   drags and plain scroll wheel turns to the page around the map, with a hint
   over the map ([#653](https://github.com/maplibre/flutter-maplibre/issues/653)).

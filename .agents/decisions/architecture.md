@@ -131,6 +131,18 @@
   `onRenderFrame` listens. Runtime events arrive through
   `RuntimeHandle.setEventHandler`, which the binding calls on the isolate.
   Events that arrive before the first frame demand are kept until then.
+- **The renderers pace their own frame demands in Dart (`FramePacer`): the
+  next demand goes out at least 0.9 frame intervals after the last rendered
+  frame, at the display's refresh rate (`View.display.refreshRate`, 60 when
+  unknown) or the lower `MapOptions.maxFrameRate`.** A demand renders as soon
+  as the map changes, so without it an animation rendered as fast as the GPU
+  could (about 4,800 frames per second offscreen on lavapipe), of which
+  Flutter shows only the newest. The 0.9 keeps timer jitter from pushing
+  every frame past a refresh. mln-rs' own pacing (`setFramePacing`) is not
+  used: it is unsupported on Windows and Linux, and on Android it follows
+  the main thread's looper, which also runs Dart. A demand that waits for an
+  update renders it at once, so pacing adds no latency to the first frame of
+  a change.
 - **A map sleeps while the app is hidden, and only then, and keeps its
   render session.** `MapRenderer.setAsleep` stops rendering and releases
   the target (`MapHandle.releaseTarget`), which frees the textures of an

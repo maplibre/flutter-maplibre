@@ -209,15 +209,22 @@ class MapLibreMapStateNative extends MapLibreMapState {
             pixelRatio,
             textLanguage: _textLanguageOf(context),
           );
-          return const SizedBox.expand();
+          return switch (options.loadColor) {
+            final color? => ColoredBox(color: color),
+            null => const SizedBox.expand(),
+          };
         }
         if (renderer.extent != extent) {
           renderer.resize(extent);
         }
+        renderer.frameRate = _frameRateOf(context);
+        final loadColor = options.loadColor;
         return Listener(
           behavior: HitTestBehavior.opaque,
           onPointerDown: (_) => _map?.discarding.cancelCameraTransitions(),
-          child: renderer.buildView(),
+          child: loadColor != null && !_frameShown
+              ? ColoredBox(color: loadColor)
+              : renderer.buildView(),
         );
       },
     );
@@ -234,6 +241,24 @@ class MapLibreMapStateNative extends MapLibreMapState {
       pixelRatio ?? MediaQuery.devicePixelRatioOf(context),
     );
   }
+
+  /// The most frames per second for the renderer: the refresh rate of the
+  /// display, or the lower [MapOptions.maxFrameRate].
+  double _frameRateOf(BuildContext context) {
+    final refreshRate = View.maybeOf(context)?.display.refreshRate ?? 0;
+    // Some platforms don't report the rate of their display.
+    final displayRate = refreshRate > 0 && refreshRate.isFinite
+        ? refreshRate
+        : 60.0;
+    return switch (options.maxFrameRate) {
+      final max? when max < displayRate => max.toDouble(),
+      _ => displayRate,
+    };
+  }
+
+  /// Whether the map showed its first frame, after which it shows its
+  /// frames instead of [MapOptions.loadColor].
+  var _frameShown = false;
 
   /// The BCP 47 tag of [MapOptions.textLanguage], or of the app's locale.
   String _textLanguageOf(BuildContext context) {
@@ -258,6 +283,8 @@ class MapLibreMapStateNative extends MapLibreMapState {
         localIdeographs: options.localIdeographs,
         textLanguage: textLanguage,
         tileCache: options.tiles.cache,
+        terrainSkirts: options.terrainSkirts,
+        terrainDrapeMemoryLimit: options.terrainDrapeMemoryLimit,
         setUp: _setUp,
         onEvent: _onRuntimeEvent,
         onFrameShown: _onFrameShown,
@@ -831,6 +858,10 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// next, so widgets over the map rebuild in the same frame as the map.
   void _onFrameShown(mln.RenderFrameResult frame) {
     if (_disposed) return;
+    if (!_frameShown) {
+      _frameShown = true;
+      if (options.loadColor != null) setState(() {});
+    }
     _shownView = frame.view;
     final shown = frame.view.camera.toCameraPosition();
     final terrain = style?.terrain;

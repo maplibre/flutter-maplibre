@@ -41,10 +41,21 @@ class MapOptions {
     this.movements = const MapMovements(),
     this.gestures = const MapGestures(),
     this.tiles = const TileLoading(),
+    this.maxFrameRate,
+    this.loadColor,
+    this.terrainSkirts = true,
+    this.terrainDrapeMemoryLimit,
     this.localIdeographs = true,
     this.textLanguage,
     this.globalState = const {},
-  });
+  }) : assert(
+         maxFrameRate == null || maxFrameRate > 0,
+         'maxFrameRate must be > 0',
+       ),
+       assert(
+         terrainDrapeMemoryLimit == null || terrainDrapeMemoryLimit > 0,
+         'terrainDrapeMemoryLimit must be > 0',
+       );
 
   /// Find the [MapOptions] of the closest [MapLibreMap] in the widget tree.
   /// Returns null if called outside of the [MapLibreMap.children].
@@ -175,6 +186,33 @@ class MapOptions {
   /// settings of the map engine.
   final TileLoading tiles;
 
+  /// The most frames per second that the map renders, for example 30 to
+  /// save battery and heat in an app that shows a map all day.
+  ///
+  /// The map never renders more frames than the display shows, and renders
+  /// only while something changes. Null renders at the refresh rate of the
+  /// display. [MapLibreMap.paused] stops rendering entirely.
+  final int? maxFrameRate;
+
+  /// The color that the map shows until it has drawn its first frame, such
+  /// as a dark color in a dark app, to avoid a white flash while the style
+  /// loads. Null shows nothing, so the widgets behind the map show through.
+  final Color? loadColor;
+
+  /// Whether 3D terrain draws skirts, which hide the cracks between its
+  /// tiles. Turn them off when translucent layers over the terrain show them.
+  /// Defaults to true.
+  ///
+  /// Read once, when the map is created.
+  final bool terrainSkirts;
+
+  /// The most GPU memory, in bytes, for the layers drawn over the 3D
+  /// terrain. Past it, the terrain farthest from the center of the view
+  /// looks blurrier. Null sets no limit.
+  ///
+  /// Read once, when the map is created.
+  final int? terrainDrapeMemoryLimit;
+
   /// Whether the device's fonts draw CJK ideographs, kana and Hangul
   /// instead of the style's glyphs. The map then downloads only the glyph
   /// ranges of other scripts, and shows CJK labels without waiting for them.
@@ -241,6 +279,10 @@ class MapOptions {
           movements == other.movements &&
           gestures == other.gestures &&
           tiles == other.tiles &&
+          maxFrameRate == other.maxFrameRate &&
+          loadColor == other.loadColor &&
+          terrainSkirts == other.terrainSkirts &&
+          terrainDrapeMemoryLimit == other.terrainDrapeMemoryLimit &&
           localIdeographs == other.localIdeographs &&
           textLanguage == other.textLanguage &&
           jsonEquals(globalState, other.globalState);
@@ -268,6 +310,10 @@ class MapOptions {
     movements,
     gestures,
     tiles,
+    maxFrameRate,
+    loadColor,
+    terrainSkirts,
+    terrainDrapeMemoryLimit,
     localIdeographs,
     textLanguage,
     jsonHash(globalState),
