@@ -62,4 +62,19 @@ void main() {
     expect(status.progress, 0.5);
     expect(status.complete, isFalse);
   });
+
+  test('converts region expiry', () {
+    final expiry = const mln.OfflineRegionExpiry(
+      staleAfterUnixMs: 1000,
+      staleResourceCount: 2,
+      unusableResourceCount: 1,
+    ).toOfflineRegionExpiry();
+    expect(
+      expiry.staleAfter,
+      DateTime.fromMillisecondsSinceEpoch(1000, isUtc: true),
+    );
+    expect(expiry.usableOfflineUntil, isNull);
+    expect(expiry.staleResourceCount, 2);
+    expect(expiry.unusableResourceCount, 1);
+  });
 }

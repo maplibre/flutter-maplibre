@@ -68,6 +68,10 @@ abstract interface class OfflineManager {
   /// Retrieve how far the download of a region got.
   Future<OfflineRegionStatus> getRegionStatus({required int regionId});
 
+  /// Retrieve how long the resources of a region stay usable, for example
+  /// to refresh the region before it stops working offline.
+  Future<OfflineRegionExpiry> getRegionExpiry({required int regionId});
+
   /// Creates a region of [definition], downloads it, and reports its progress
   /// until the download completes.
   ///

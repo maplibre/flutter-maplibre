@@ -53,6 +53,9 @@
 
 ### Features
 
+- `OfflineManager.getRegionExpiry` (`OfflineRegionExpiry`) tells when the
+  resources of an offline region go stale and stop being usable offline
+  ([#762](https://github.com/maplibre/flutter-maplibre/issues/762)).
 - `MapGestures.cooperative()` (`CooperativeGestures`) leaves one-finger
   drags and plain scroll wheel turns to the page around the map, with a hint
   over the map ([#653](https://github.com/maplibre/flutter-maplibre/issues/653)).
