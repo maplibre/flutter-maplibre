@@ -43,6 +43,11 @@ abstract final class ExampleData {
       'https://maplibre.org/maplibre-gl-js/docs/assets/us_states.geojson';
 
   /// A month of earthquakes, with their magnitude in `mag`.
+  /// The countries of Natural Earth at 1:110m.
+  static const countries =
+      'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/'
+      'geojson/ne_110m_admin_0_countries.geojson';
+
   static const earthquakes =
       'https://maplibre.org/maplibre-gl-js/docs/assets/earthquakes.geojson';
 

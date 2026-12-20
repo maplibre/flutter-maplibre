@@ -15,7 +15,7 @@ class TwoMapsPage extends StatefulWidget {
 
 class _TwoMapsPageState extends State<TwoMapsPage> {
   static const _start = CameraPosition(
-    center: Geographic(lon: 9.17, lat: 47.68),
+    center: Geographic(lon: 16.37, lat: 48.21),
     zoom: 12,
     bearing: 0,
     pitch: 0,
@@ -29,14 +29,14 @@ class _TwoMapsPageState extends State<TwoMapsPage> {
     const style = MapOptions(
       style: ExampleData.liberty,
       initCamera: CameraUpdate.position(
-        center: Geographic(lon: 9.17, lat: 47.68),
+        center: Geographic(lon: 16.37, lat: 48.21),
         zoom: 12,
       ),
     );
     const satellite = MapOptions(
       style: ExampleData.satellite,
       initCamera: CameraUpdate.position(
-        center: Geographic(lon: 9.17, lat: 47.68),
+        center: Geographic(lon: 16.37, lat: 48.21),
         zoom: 12,
       ),
     );

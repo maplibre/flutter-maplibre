@@ -4,7 +4,7 @@ import 'package:maplibre_example/shared/data.dart';
 import 'package:maplibre_example/shared/options.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The railways of Tokyo from the vector tiles of the style, drawn by a line
+/// The railways of Berlin from the vector tiles of the style, drawn by a line
 /// layer whose paint properties the options change.
 @immutable
 class LineLayerPage extends StatefulWidget {
@@ -137,7 +137,7 @@ class _LineLayerPageState extends State<LineLayerPage> {
         options: const MapOptions(
           style: ExampleData.positron,
           initCamera: CameraUpdate.position(
-            center: Geographic(lon: 139.74, lat: 35.68),
+            center: Geographic(lon: 13.39, lat: 52.52),
             zoom: 12.5,
           ),
         ),

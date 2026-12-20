@@ -63,7 +63,7 @@ class _ExpressionsPageState extends State<ExpressionsPage> {
           // The filter of the layer reads it.
           globalState: {'minMagnitude': _minMagnitude},
           initCamera: const CameraUpdate.position(
-            center: Geographic(lon: -150, lat: 50),
+            center: Geographic(lon: 118, lat: -3),
             zoom: 2.5,
           ),
         ),

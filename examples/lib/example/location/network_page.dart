@@ -87,7 +87,7 @@ class _NetworkPageState extends State<NetworkPage> {
         options: MapOptions(
           style: ExampleData.liberty,
           initCamera: CameraUpdate.position(
-            center: Geographic(lon: 9.17, lat: 47.66),
+            center: Geographic(lon: 19.04, lat: 47.5),
             zoom: 12,
           ),
         ),

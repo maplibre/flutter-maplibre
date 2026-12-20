@@ -65,7 +65,7 @@ class _MapStylesPageState extends State<MapStylesPage> {
         options: MapOptions(
           style: _style.style,
           initCamera: const CameraUpdate.position(
-            center: Geographic(lon: 2.3376, lat: 48.8606),
+            center: Geographic(lon: 28.98, lat: 41.01),
             zoom: 12.5,
           ),
         ),

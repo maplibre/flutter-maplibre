@@ -19,29 +19,29 @@ typedef _Place = ({String name, String text, Geographic point});
 
 const _places = <_Place>[
   (
-    name: 'Mainau',
-    text: 'The flower island, with a palm house and a butterfly house.',
-    point: Geographic(lon: 9.1925, lat: 47.705),
+    name: 'Positano',
+    text: 'Pastel houses stacked up the cliff above a pebble beach.',
+    point: Geographic(lon: 14.4848, lat: 40.6281),
   ),
   (
-    name: 'Reichenau',
-    text: 'A monastic island and UNESCO World Heritage Site.',
-    point: Geographic(lon: 9.06, lat: 47.693),
+    name: 'Amalfi',
+    text: 'The old maritime republic, with its striped cathedral.',
+    point: Geographic(lon: 14.6027, lat: 40.634),
   ),
   (
-    name: 'Meersburg',
-    text: 'A medieval town with the oldest inhabited castle of Germany.',
-    point: Geographic(lon: 9.271, lat: 47.693),
+    name: 'Ravello',
+    text: 'The gardens of Villa Rufolo, high above the sea.',
+    point: Geographic(lon: 14.6118, lat: 40.6491),
   ),
   (
-    name: 'Lindau',
-    text: 'An island town with a lion and a lighthouse at the harbour.',
-    point: Geographic(lon: 9.684, lat: 47.546),
+    name: 'Capri',
+    text: 'The island of the Faraglioni rocks and the Blue Grotto.',
+    point: Geographic(lon: 14.2427, lat: 40.5507),
   ),
   (
-    name: 'Bregenz',
-    text: 'Home of the opera festival on the floating lake stage.',
-    point: Geographic(lon: 9.747, lat: 47.505),
+    name: 'Sorrento',
+    text: 'Lemon groves on cliffs that face Mount Vesuvius.',
+    point: Geographic(lon: 14.3754, lat: 40.6263),
   ),
 ];
 
@@ -78,8 +78,8 @@ class _PopupsPageState extends State<PopupsPage> {
         options: const MapOptions(
           style: ExampleData.liberty,
           initCamera: CameraUpdate.position(
-            center: Geographic(lon: 9.35, lat: 47.62),
-            zoom: 9.5,
+            center: Geographic(lon: 14.45, lat: 40.66),
+            zoom: 10,
           ),
         ),
         onStyleLoaded: _onStyleLoaded,
@@ -90,7 +90,7 @@ class _PopupsPageState extends State<PopupsPage> {
             markers: [
               // The widget marker and its popup.
               Marker(
-                point: const Geographic(lon: 9.175, lat: 47.66),
+                point: const Geographic(lon: 14.426, lat: 40.821),
                 size: const Size(40, 40),
                 alignment: Alignment.bottomCenter,
                 child: GestureDetector(
@@ -105,11 +105,11 @@ class _PopupsPageState extends State<PopupsPage> {
               if (_markerOpen)
                 Marker(
                   // The popup stands above the pin.
-                  point: const Geographic(lon: 9.175, lat: 47.66),
+                  point: const Geographic(lon: 14.426, lat: 40.821),
                   size: const Size(220, 100),
                   alignment: const Alignment(0, 1.8),
                   child: _Popup(
-                    title: 'Konstanz',
+                    title: 'Mount Vesuvius',
                     text: 'Tap the pin to close and open this popup.',
                     onClose: () => setState(() => _markerOpen = false),
                   ),

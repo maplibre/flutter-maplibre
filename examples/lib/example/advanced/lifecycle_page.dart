@@ -16,8 +16,8 @@ class LifecyclePage extends StatefulWidget {
 const _options = MapOptions(
   style: ExampleData.liberty,
   initCamera: CameraUpdate.position(
-    center: Geographic(lon: 9.17, lat: 47.66),
-    zoom: 11,
+    center: Geographic(lon: 14.42, lat: 50.087),
+    zoom: 13,
   ),
 );
 

@@ -41,8 +41,8 @@ class _StyleImagesPageState extends State<StyleImagesPage>
       options: const MapOptions(
         style: ExampleData.positron,
         initCamera: CameraUpdate.position(
-          zoom: 7,
-          center: Geographic(lon: 9.8, lat: 47.9),
+          zoom: 6.5,
+          center: Geographic(lon: 5.2, lat: 51.1),
         ),
       ),
       onStyleLoaded: _onStyleLoaded,
@@ -74,7 +74,7 @@ class _StyleImagesPageState extends State<StyleImagesPage>
               'properties': {'icon': 'pulse'},
               'geometry': {
                 'type': 'Point',
-                'coordinates': [9.17, 47.68],
+                'coordinates': [4.35, 50.85],
               },
             },
             {
@@ -82,7 +82,7 @@ class _StyleImagesPageState extends State<StyleImagesPage>
               'properties': {'icon': 'pin-ffe53935'},
               'geometry': {
                 'type': 'Point',
-                'coordinates': [8.53, 47.38],
+                'coordinates': [4.9, 52.37],
               },
             },
             {
@@ -90,7 +90,7 @@ class _StyleImagesPageState extends State<StyleImagesPage>
               'properties': {'icon': 'pin-ff43a047'},
               'geometry': {
                 'type': 'Point',
-                'coordinates': [11.58, 48.14],
+                'coordinates': [6.13, 49.61],
               },
             },
           ],

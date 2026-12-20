@@ -112,7 +112,7 @@ class _CircleLayerPageState extends State<CircleLayerPage> {
         options: const MapOptions(
           style: ExampleData.positron,
           initCamera: CameraUpdate.position(
-            center: Geographic(lon: -150, lat: 61),
+            center: Geographic(lon: -71.5, lat: -30),
             zoom: 4.5,
             pitch: 40,
           ),

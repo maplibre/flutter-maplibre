@@ -59,14 +59,14 @@ class _UserLocationPageState extends State<UserLocationPage> {
     });
   }
 
-  /// A walk around the Konstanz harbour, one location a second.
+  /// A walk around Nyhavn in Copenhagen, one location a second.
   static Stream<UserLocation> _simulatedWalk() =>
       Stream.periodic(const Duration(seconds: 1), (tick) {
         final angle = tick / 30 * 2 * pi;
         return UserLocation(
           position: Geographic(
-            lon: 9.178 + 0.004 * cos(angle),
-            lat: 47.659 + 0.0027 * sin(angle),
+            lon: 12.59 + 0.004 * cos(angle),
+            lat: 55.68 + 0.0023 * sin(angle),
           ),
           accuracy: 15,
           // Walking counterclockwise, the heading is 90° behind the angle.

@@ -36,7 +36,8 @@ class _GeoJsonPageState extends State<GeoJsonPage> {
   Widget build(BuildContext context) {
     return ExampleScaffold(
       info: const Text(
-        'The US states come from a URL. The circle around Kansas is data of '
+        'The countries come from a URL, and a filter keeps South America. The '
+        'circle in the middle is data of '
         'the app. The orange point moves: updateGeoJsonData replaces the data '
         'of its source ten times a second. Tap the map to add points to a '
         'source of their own.',
@@ -70,8 +71,8 @@ class _GeoJsonPageState extends State<GeoJsonPage> {
         options: const MapOptions(
           style: ExampleData.positron,
           initCamera: CameraUpdate.position(
-            center: Geographic(lon: -98, lat: 39),
-            zoom: 3.3,
+            center: Geographic(lon: -60, lat: -22),
+            zoom: 2.6,
           ),
         ),
         onStyleLoaded: _onStyleLoaded,
@@ -87,12 +88,14 @@ class _GeoJsonPageState extends State<GeoJsonPage> {
   Future<void> _onStyleLoaded(StyleController style) async {
     // From a URL.
     await style.sources.add(
-      const GeoJsonSource.url(id: 'states', url: ExampleData.usStates),
+      const GeoJsonSource.url(id: 'countries', url: ExampleData.countries),
     );
     await style.layers.add(
       LineStyleLayer(
-        id: 'states',
-        sourceId: 'states',
+        id: 'countries',
+        sourceId: 'countries',
+        // Only South America.
+        filter: .equal(.get('CONTINENT'), const .literal('South America')),
         color: const .literal(Brand.blue),
         width: const .literal(1),
       ),
@@ -103,7 +106,7 @@ class _GeoJsonPageState extends State<GeoJsonPage> {
         id: 'circle',
         data: .json({
           'type': 'Polygon',
-          'coordinates': [_circle(const Geographic(lon: -98.4, lat: 38.5), 4)],
+          'coordinates': [_circle(const Geographic(lon: -60, lat: -15), 6)],
         }),
       ),
     );
@@ -164,12 +167,12 @@ class _GeoJsonPageState extends State<GeoJsonPage> {
     _style?.sources.updateGeoJsonData('tapped', .json(_tappedPoints())),
   );
 
-  /// A point that circles the middle of the US.
+  /// A point that circles the middle of South America.
   Map<String, Object?> _movingPoint() {
     final angle = _tick / 100 * 2 * pi;
     return {
       'type': 'Point',
-      'coordinates': [-98.4 + 14 * cos(angle), 38.5 + 8 * sin(angle)],
+      'coordinates': [-60 + 14 * cos(angle), -15 + 12 * sin(angle)],
     };
   }
 

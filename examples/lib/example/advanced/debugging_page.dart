@@ -69,8 +69,8 @@ class _DebuggingPageState extends State<DebuggingPage> {
         options: const MapOptions(
           style: ExampleData.positron,
           initCamera: CameraUpdate.position(
-            center: Geographic(lon: 9.17, lat: 47.68),
-            zoom: 7,
+            center: Geographic(lon: 19.4, lat: 52),
+            zoom: 6.5,
           ),
         ),
         onStyleLoaded: (style) async {

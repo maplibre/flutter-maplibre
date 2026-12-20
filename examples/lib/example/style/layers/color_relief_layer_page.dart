@@ -67,9 +67,9 @@ class _ColorReliefLayerPageState extends State<ColorReliefLayerPage> {
         options: const MapOptions(
           style: ExampleData.positron,
           initCamera: CameraUpdate.position(
-            // The Southern Alps of New Zealand.
-            center: Geographic(lon: 170.4, lat: -43.8),
-            zoom: 7.4,
+            // The Pyrenees.
+            center: Geographic(lon: 0.7, lat: 42.65),
+            zoom: 8,
           ),
         ),
         onStyleLoaded: _onStyleLoaded,

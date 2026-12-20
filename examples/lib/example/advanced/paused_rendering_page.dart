@@ -20,8 +20,8 @@ class PausedRenderingPage extends StatefulWidget {
 /// [MapLibreMap.paused].
 class _PausedRenderingPageState extends State<PausedRenderingPage> {
   static const List<({String label, Geographic center})> _maps = [
-    (label: 'Lake Constance', center: Geographic(lon: 9.17, lat: 47.68)),
-    (label: 'New Zealand', center: Geographic(lon: 172.4714, lat: -42.4862)),
+    (label: 'Barcelona', center: Geographic(lon: 2.17, lat: 41.39)),
+    (label: 'Buenos Aires', center: Geographic(lon: -58.38, lat: -34.6)),
   ];
 
   var _index = 0;
@@ -124,7 +124,7 @@ class _RotatingMapState extends State<_RotatingMap> {
         MapLibreMap(
           options: MapOptions(
             style: ExampleData.liberty,
-            initCamera: CameraUpdate.position(center: widget.center, zoom: 5),
+            initCamera: CameraUpdate.position(center: widget.center, zoom: 11),
           ),
           paused: widget.paused,
           onMapCreated: _onMapCreated,

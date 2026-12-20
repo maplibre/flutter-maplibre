@@ -90,12 +90,12 @@ class _CameraPageState extends State<CameraPage> {
         ),
         _animationButton('Orbit around the center', _orbit),
         _animationButton(
-          'Look at the Zugspitze',
+          'Look at Mount Fuji',
           () => _animate(
-            // From a plane 13 km up, south east of the Zugspitze.
+            // From a plane 10 km up, south east of Mount Fuji.
             const CameraUpdate.lookAt(
-              Geographic(lon: 10.9863, lat: 47.4211, elev: 2962),
-              from: Geographic(lon: 11.1, lat: 47.3, elev: 13000),
+              Geographic(lon: 138.7274, lat: 35.3606, elev: 3776),
+              from: Geographic(lon: 138.85, lat: 35.25, elev: 10000),
             ),
             const CameraAnimation.fly(),
           ),

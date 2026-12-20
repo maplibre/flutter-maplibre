@@ -15,28 +15,29 @@ class FeatureStatePage extends StatefulWidget {
 }
 
 class _FeatureStatePageState extends State<FeatureStatePage> {
-  static const _sourceId = 'states';
+  static const _sourceId = 'countries';
   static const _color = Color(0xFF285DAA);
 
-  /// The US states, each with an id, which feature state needs.
-  late final Future<List<Feature>> _states = _loadStates();
+  /// The countries of Africa, each with an id, which feature state needs.
+  late final Future<List<Feature>> _countries = _loadCountries();
 
-  /// The selected state, whose name the page shows.
+  /// The selected country, whose name the page shows.
   RenderedFeature? _selected;
   Object? _error;
 
-  static Future<List<Feature>> _loadStates() async {
-    final response = await get(Uri.parse(ExampleData.usStates));
+  static Future<List<Feature>> _loadCountries() async {
+    final response = await get(Uri.parse(ExampleData.countries));
     if (response.statusCode != 200) {
-      throw Exception('Loading the states failed: ${response.statusCode}');
+      throw Exception('Loading the countries failed: ${response.statusCode}');
     }
-    final states = FeatureCollection.parse(response.body).features;
+    final countries = FeatureCollection.parse(response.body).features
+        .where((country) => country.properties['CONTINENT'] == 'Africa');
     return [
-      for (final (index, state) in states.indexed)
+      for (final (index, country) in countries.indexed)
         Feature(
           id: index,
-          geometry: state.geometry,
-          properties: {'name': state.properties['STATE_NAME']},
+          geometry: country.geometry,
+          properties: {'name': country.properties['NAME']},
         ),
     ];
   }
@@ -46,7 +47,7 @@ class _FeatureStatePageState extends State<FeatureStatePage> {
     final selected = _selected?.properties['name'];
     return ExampleScaffold(
       info: const Text(
-        'Feature state changes how a state is drawn without touching the '
+        'Feature state changes how a country is drawn without touching the '
         'data of the source, and without rebuilding a widget. The fill and '
         'the border read the hover and selected states.',
       ),
@@ -54,7 +55,7 @@ class _FeatureStatePageState extends State<FeatureStatePage> {
         OptionStatus(
           _error?.toString() ??
               (selected == null
-                  ? 'Hover over a state with the mouse, or tap one.'
+                  ? 'Hover over a country with the mouse, or tap one.'
                   : 'Selected $selected.'),
         ),
       ],
@@ -62,8 +63,8 @@ class _FeatureStatePageState extends State<FeatureStatePage> {
         options: const MapOptions(
           style: ExampleData.positron,
           initCamera: CameraUpdate.position(
-            zoom: 3,
-            center: Geographic(lon: -100.486052, lat: 37.830348),
+            zoom: 2.6,
+            center: Geographic(lon: 18, lat: 2),
           ),
         ),
         onStyleLoaded: _onStyleLoaded,
@@ -73,9 +74,9 @@ class _FeatureStatePageState extends State<FeatureStatePage> {
   }
 
   Future<void> _onStyleLoaded(StyleController style) async {
-    final List<Feature> states;
+    final List<Feature> countries;
     try {
-      states = await _states;
+      countries = await _countries;
     } on Object catch (error) {
       if (mounted) setState(() => _error = error);
       return;
@@ -83,7 +84,7 @@ class _FeatureStatePageState extends State<FeatureStatePage> {
     await style.sources.add(
       GeoJsonSource.data(
         id: _sourceId,
-        data: .featureCollection(FeatureCollection(states)),
+        data: .featureCollection(FeatureCollection(countries)),
       ),
     );
     // Feature state changes how a state is drawn without touching the data
@@ -94,7 +95,7 @@ class _FeatureStatePageState extends State<FeatureStatePage> {
     ]);
     await style.layers.add(
       FillStyleLayer(
-        id: 'state-fills',
+        id: 'country-fills',
         sourceId: _sourceId,
         color: const .literal(_color),
         opacity: .select([
@@ -115,7 +116,7 @@ class _FeatureStatePageState extends State<FeatureStatePage> {
     );
     await style.layers.add(
       LineStyleLayer(
-        id: 'state-borders',
+        id: 'country-borders',
         sourceId: _sourceId,
         color: const .literal(_color),
         width: .select([

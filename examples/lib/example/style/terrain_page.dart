@@ -63,7 +63,7 @@ class _TerrainPageState extends State<TerrainPage> {
           bearingLimit: .free(),
           // Innsbruck and the Alps.
           initCamera: CameraUpdate.position(
-            center: Geographic(lon: 11.39085, lat: 47.27574),
+            center: Geographic(lon: -119.57, lat: 37.73),
             zoom: 11,
             pitch: 75,
             bearing: -20,

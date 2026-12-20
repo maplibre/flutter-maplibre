@@ -40,7 +40,7 @@ class _EventsPageState extends State<EventsPage> {
         options: const MapOptions(
           style: ExampleData.liberty,
           initCamera: CameraUpdate.position(
-            center: Geographic(lon: 9.17, lat: 47.68),
+            center: Geographic(lon: 105, lat: 15),
             zoom: 4,
           ),
         ),

@@ -65,8 +65,8 @@ class _MeasurePageState extends State<MeasurePage> {
         options: const MapOptions(
           style: ExampleData.liberty,
           initCamera: CameraUpdate.position(
-            center: Geographic(lon: 9.25, lat: 47.62),
-            zoom: 9.5,
+            center: Geographic(lon: 151.21, lat: -33.855),
+            zoom: 12,
           ),
         ),
         onClick: (event) => setState(() => _points.add(event.point)),

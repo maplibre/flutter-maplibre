@@ -55,8 +55,8 @@ class _StyleSwitchingPageState extends State<StyleSwitchingPage> {
         options: MapOptions(
           style: _styles[_style]!,
           initCamera: const CameraUpdate.position(
-            center: Geographic(lon: 9.3, lat: 47.6),
-            zoom: 9.5,
+            center: Geographic(lon: -3.19, lat: 55.95),
+            zoom: 11.5,
           ),
         ),
         onStyleLoaded: _onStyleLoaded,

@@ -185,8 +185,8 @@ class _InteractionPageState extends State<InteractionPage> {
           },
           maxBounds: _bounded ? _europe : null,
           initCamera: const CameraUpdate.position(
-            center: Geographic(lon: 10, lat: 50),
-            zoom: 4,
+            center: Geographic(lon: 103.85, lat: 1.29),
+            zoom: 11,
           ),
         ),
         onMapCreated: (controller) => _controller = controller,

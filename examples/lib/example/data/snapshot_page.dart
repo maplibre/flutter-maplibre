@@ -67,8 +67,8 @@ class _SnapshotPageState extends State<SnapshotPage> {
         options: const MapOptions(
           style: ExampleData.liberty,
           initCamera: CameraUpdate.position(
-            center: Geographic(lon: 9.17, lat: 47.66),
-            zoom: 13,
+            center: Geographic(lon: 18.108, lat: 42.641),
+            zoom: 15,
             pitch: 45,
           ),
         ),

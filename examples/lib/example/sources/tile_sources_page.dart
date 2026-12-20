@@ -60,8 +60,8 @@ class _TileSourcesPageState extends State<TileSourcesPage> {
           _Kind.vector => const MapOptions(
             style: ExampleData.positron,
             initCamera: CameraUpdate.position(
-              zoom: 2,
-              center: Geographic(lon: 9.17, lat: 47.68),
+              zoom: 2.2,
+              center: Geographic(lon: 100, lat: 40),
             ),
           ),
           _Kind.pmtiles => const MapOptions(
@@ -81,8 +81,9 @@ class _TileSourcesPageState extends State<TileSourcesPage> {
           _Kind.raster => const MapOptions(
             style: MapStyle.json(_emptyStyle),
             initCamera: CameraUpdate.position(
-              zoom: 9,
-              center: Geographic(lon: 9.17, lat: 47.68),
+              // The Nile delta.
+              zoom: 8,
+              center: Geographic(lon: 31.2, lat: 30.6),
             ),
           ),
         },
