@@ -404,6 +404,27 @@ void main() {
     });
   });
 
+  group('FontFace', () {
+    test('compares by value', () {
+      const font = FontFace(url: 'https://example.com/a.ttf');
+      expect(font, font);
+      expect(font, const FontFace(url: 'https://example.com/a.ttf'));
+      expect(
+        font,
+        isNot(
+          const FontFace(
+            url: 'https://example.com/a.ttf',
+            unicodeRange: ['U+0900'],
+          ),
+        ),
+      );
+      expect(
+        font.toString(),
+        'FontFace(url: https://example.com/a.ttf, unicodeRange: [])',
+      );
+    });
+  });
+
   group('CameraPosition', () {
     const camera = CameraPosition(
       center: Geographic(lon: 12, lat: 2),
