@@ -193,15 +193,30 @@
   8192) with an `ArgumentError`, so the mistake shows at the call in
   `main` and not at every map; a registry build that fails anyway throws
   the same error at every later map without building again.
-  `PlatformSourceTypes.loadTile` checks in Dart that the answer fits the
+  `PlatformRegistry.loadTile` checks in Dart that the answer fits the
   kind, for a clear error; the failure goes to the map as a tile error,
   which the map logs. `TileRequest.isCancelled` is only a hint and a
   cancelled request is still answered, because a cancel names no map
   ([ffi-gaps.md](ffi-gaps.md)); a map ignores an answer to a request it
   cancelled.
+- **Engine plugins are `MapLibrePlugin` subclasses that plugin packages
+  ship, added with `MapLibreRegistry.addPlugin` like source types and loaded
+  with `RegistryBuilderHandle.loadPlugin` from their entry point.** The
+  entry point is the address of the plugin's `export_plugin!` function
+  (`Native.addressOf` of an `@Native` declaration of the package's code
+  asset), so apps need no per-platform loading code; null means the app
+  doesn't contain the plugin, and `isAvailable` tells the app so. A plugin
+  that fails to load is logged and left out instead of failing the
+  registry, so the map runs without its layers. `layerTypes` maps the
+  plugin's layer types to `PluginStyleLayer` subclasses, which
+  `StyleLayer.fromJson` uses, so `layers.get<T>` finds them; the subclass
+  reads and writes typed properties through `property` and `setProperty`
+  (`num`, `String`, `bool`, `Color`). First-party mln-rs plugins are not
+  bundled with `maplibre`; each plugin package holds its own crate
+  (`maplibre_debug_overlays` is the first), see `build-ci.md`.
 - **What only platforms need of the registry (`build`, `isBuilt`, the
-  source types, `loadTile`, marking a request cancelled) is on
-  `PlatformSourceTypes`, which `maplibre` doesn't export, so the app API
+  source types, the plugins, the plugin layer types, `loadTile`, marking a
+  request cancelled) is on `PlatformRegistry`, which `maplibre` doesn't export, so the app API
   is `MapLibreRegistry.addSourceType` alone.** `@internal` would warn in
   `maplibre_native`, a different package, and the class shares the
   private state of `MapLibreRegistry` and `TileRequest` as parts of the

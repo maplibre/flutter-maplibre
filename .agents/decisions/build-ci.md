@@ -34,6 +34,17 @@
   plugin is listed in `_pluginPackages` of `tool/check-release.dart`, and
   its pub.dev admin settings take the tag pattern
   `{package}-v{{version}}`.
+- **Engine plugin packages, such as `maplibre_debug_overlays`, build their
+  Rust crate in the app's build with `native_toolchain_rust` from their
+  `hook/build.dart`, and only if rustup is installed; no plugin binary is
+  prebuilt or published.** Without rustup, or when the build fails, the hook
+  writes a message and bundles nothing, so the app still builds and the
+  plugin reports `isAvailable` false. GitHub runners have rustup, so CI
+  builds and tests the plugin. The crate pins the mln-rs revision of the
+  pinned `maplibre_native_ffi` (a plugin built against another revision can
+  fail to load), so raising `maplibre_native_ffi` raises the `rev` in each
+  plugin's `Cargo.toml`. `rust-toolchain.toml` pins the Rust version and
+  lists every target, which `native_toolchain_rust` requires.
 - **Every workflow job runs with an explicit `permissions` block that grants
   only what it needs, at the top of the workflow or on the job.** The default
   `GITHUB_TOKEN` can write to the repository, and CodeQL flags workflows

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/logging.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
@@ -13,9 +15,14 @@ mln.RegistryHandle? _registry;
 /// of [sharedRegistry] throws again.
 (Object, StackTrace)? _failure;
 
-/// The registry of every runtime: the built-in types and the source types
-/// of [MapLibreRegistry], built at the first call. Null when the app added
-/// no source type, so that runtimes use the library's default registry.
+/// The registry of every runtime: the built-in types, the source types of
+/// [MapLibreRegistry] and the layer types, expressions and projections of
+/// its plugins, built at the first call. Null when the app added neither a
+/// source type nor an available plugin, so that runtimes use the library's
+/// default registry.
+///
+/// A plugin that fails to load is logged and left out; the others and the
+/// source types still work.
 ///
 /// If the build fails, this and every later call throw the same error,
 /// without building again: the source types can't change any more.
@@ -28,13 +35,22 @@ mln.RegistryHandle? sharedRegistry() {
     Error.throwWithStackTrace(error, stackTrace);
   }
   if (_built) return _registry;
-  final types = PlatformSourceTypes.build();
-  if (types.isNotEmpty) {
+  final types = PlatformRegistry.build();
+  final plugins = [
+    // Web loads no native library, so an entry point can't exist there.
+    if (!kIsWeb)
+      for (final plugin in PlatformRegistry.plugins)
+        if (plugin.entryPoint case final entryPoint?) (plugin, entryPoint),
+  ];
+  if (types.isNotEmpty || plugins.isNotEmpty) {
     try {
       final builder = mln.RegistryBuilderHandle.create(true);
       try {
         for (final type in types) {
           builder.registerSourceType(type.toMln(), _handlerOf(type));
+        }
+        for (final (plugin, entryPoint) in plugins) {
+          _loadPlugin(builder, plugin, entryPoint);
         }
         _registry = builder.build();
       } finally {
@@ -47,6 +63,31 @@ mln.RegistryHandle? sharedRegistry() {
   }
   _built = true;
   return _registry;
+}
+
+/// Loads [plugin] from its [entryPoint] into [builder], or logs why it
+/// can't, such as a plugin built for another revision of mln-rs.
+void _loadPlugin(
+  mln.RegistryBuilderHandle builder,
+  MapLibrePlugin plugin,
+  int entryPoint,
+) {
+  try {
+    builder.loadPlugin(
+      mln.PluginModule.entryPoint(
+        mln.PluginEntryPointModule(
+          entry: mln.NativePointer(entryPoint),
+          config: plugin.config,
+        ),
+      ),
+    );
+  } on Object catch (error) {
+    logError(
+      MapLogCategory.style,
+      'The plugin "${plugin.name}" failed to load, so maps run without it: '
+      '$error',
+    );
+  }
 }
 
 /// The callbacks of [type], which answer its tile requests on this isolate.
@@ -84,7 +125,7 @@ mln.PluginSourceHandler _handlerOf(SourceType type) {
     },
     cancelTile: (info) {
       final key = (info.sourceId, info.tileId.toTileCoordinates());
-      pending.remove(key)?.forEach(PlatformSourceTypes.markCancelled);
+      pending.remove(key)?.forEach(PlatformRegistry.markCancelled);
     },
   );
 }
@@ -103,7 +144,7 @@ Future<void> _answer(
 ) async {
   mln.PluginTileResponse response;
   try {
-    response = (await PlatformSourceTypes.loadTile(type, request)).toMln();
+    response = (await PlatformRegistry.loadTile(type, request)).toMln();
   } on Object catch (error) {
     // The map logs the failed tile with this message.
     response = mln.PluginTileResponse.error(

@@ -6,7 +6,7 @@ import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 import 'shared/recording_style_backend.dart';
 
 void main() {
-  tearDown(PlatformSourceTypes.reset);
+  tearDown(PlatformRegistry.reset);
 
   TileRequest request({Map<String, Object?> options = const {}}) => TileRequest(
     sourceId: 's',
@@ -23,9 +23,9 @@ void main() {
       final b = SourceType.raster(name: 'b', fetchTile: (_) => const .empty());
       MapLibreRegistry.addSourceType(a);
       MapLibreRegistry.addSourceType(b);
-      expect(PlatformSourceTypes.sourceTypes, [a, b]);
-      expect(PlatformSourceTypes.sourceType('b'), b);
-      expect(PlatformSourceTypes.sourceType('c'), isNull);
+      expect(PlatformRegistry.sourceTypes, [a, b]);
+      expect(PlatformRegistry.sourceType('b'), b);
+      expect(PlatformRegistry.sourceType('c'), isNull);
     });
 
     test('rejects empty, spec and taken names', () {
@@ -68,11 +68,11 @@ void main() {
       ]) {
         expect(() => MapLibreRegistry.addSourceType(bad), throwsArgumentError);
       }
-      expect(PlatformSourceTypes.sourceTypes, isEmpty);
+      expect(PlatformRegistry.sourceTypes, isEmpty);
       MapLibreRegistry.addSourceType(
         type(minZoom: 32, maxZoom: 32, tileSize: 8192),
       );
-      PlatformSourceTypes.reset();
+      PlatformRegistry.reset();
       MapLibreRegistry.addSourceType(type(tileSize: 1, maxZoom: 0));
     });
 
@@ -100,8 +100,8 @@ void main() {
         fetchTile: (_) => const .empty(),
       );
       MapLibreRegistry.addSourceType(a);
-      expect(PlatformSourceTypes.build(), [a]);
-      expect(PlatformSourceTypes.isBuilt, isTrue);
+      expect(PlatformRegistry.build(), [a]);
+      expect(PlatformRegistry.isBuilt, isTrue);
       expect(
         () => MapLibreRegistry.addSourceType(
           SourceType.geometry(name: 'b', fetchTile: (_) => const .empty()),
@@ -118,7 +118,7 @@ void main() {
         fetchTile: (request) async => .mvt(Uint8List(0)),
       );
       expect(
-        await PlatformSourceTypes.loadTile(type, request()),
+        await PlatformRegistry.loadTile(type, request()),
         isA<TileResponseMvt>(),
       );
     });
@@ -129,7 +129,7 @@ void main() {
         fetchTile: (_) => .image(Uint8List(1)),
       );
       await expectLater(
-        PlatformSourceTypes.loadTile(geometry, request()),
+        PlatformRegistry.loadTile(geometry, request()),
         throwsArgumentError,
       );
       final raster = SourceType.raster(
@@ -137,7 +137,7 @@ void main() {
         fetchTile: (_) => const .geoJson(.json({})),
       );
       await expectLater(
-        PlatformSourceTypes.loadTile(raster, request()),
+        PlatformRegistry.loadTile(raster, request()),
         throwsArgumentError,
       );
       final dem = SourceType.rasterDem(
@@ -145,7 +145,7 @@ void main() {
         fetchTile: (_) => .image(Uint8List(1)),
       );
       expect(
-        await PlatformSourceTypes.loadTile(dem, request()),
+        await PlatformRegistry.loadTile(dem, request()),
         isA<TileResponseImage>(),
       );
     });
@@ -156,7 +156,7 @@ void main() {
         TileResponse.missing(),
       ]) {
         final raster = SourceType.raster(name: 'r', fetchTile: (_) => response);
-        expect(await PlatformSourceTypes.loadTile(raster, request()), response);
+        expect(await PlatformRegistry.loadTile(raster, request()), response);
       }
     });
 
@@ -166,7 +166,7 @@ void main() {
         fetchTile: (_) => throw StateError('no data'),
       );
       await expectLater(
-        PlatformSourceTypes.loadTile(type, request()),
+        PlatformRegistry.loadTile(type, request()),
         throwsStateError,
       );
     });

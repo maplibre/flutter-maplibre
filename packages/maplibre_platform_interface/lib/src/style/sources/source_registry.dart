@@ -1,27 +1,32 @@
 part of 'source.dart';
 
-/// The source types of every map, in addition to those of the style spec.
+/// The source types and engine plugins of every map, in addition to what
+/// the style spec defines.
 ///
 /// The registry is built once, when the first map or [OfflineManager]
-/// starts, and every map uses it. Add the source types before that, for
-/// example in `main`:
+/// starts, and every map uses it. Add source types and plugins before that,
+/// for example in `main`:
 ///
 /// ```dart
 /// void main() {
 ///   MapLibreRegistry.addSourceType(
 ///     SourceType.geometry(name: 'tile-grid', fetchTile: fetchGridTile),
 ///   );
+///   MapLibreRegistry.addPlugin(const DebugOverlaysPlugin());
 ///   runApp(const MyApp());
 /// }
 /// ```
 ///
 /// Registrations last as long as the app process. A hot restart builds the
-/// registry again from the source types that `main` adds.
+/// registry again from what `main` adds; a native plugin library stays
+/// loaded.
 ///
 /// {@category Style}
 /// {@subCategory Style Sources}
 abstract final class MapLibreRegistry {
   static final _sourceTypes = <String, SourceType>{};
+  static final _plugins = <MapLibrePlugin>[];
+  static final _layerTypes = <String, PluginLayerFactory>{};
   static var _built = false;
 
   /// The source types of the style spec, which a [SourceType] can't
@@ -108,15 +113,49 @@ abstract final class MapLibreRegistry {
     }
     _sourceTypes[type.name] = type;
   }
+
+  /// Adds the engine [plugin], so that every map has its layer types,
+  /// expressions and projections.
+  ///
+  /// A plugin that is not [MapLibrePlugin.isAvailable] on this platform is
+  /// skipped; its layers are left out of the style, so check
+  /// [MapLibrePlugin.isAvailable] before adding them. A plugin that fails to
+  /// load is logged to [MapLibreLog] and skipped too.
+  ///
+  /// Fails with an [ArgumentError] if [plugin] was added already or one of
+  /// its [MapLibrePlugin.layerTypes] is taken, and with a [StateError] once
+  /// the registry is built.
+  static void addPlugin(MapLibrePlugin plugin) {
+    if (_built) {
+      throw StateError(
+        'The plugin "${plugin.name}" was added after the first map started. '
+        'Add plugins before, for example in main().',
+      );
+    }
+    if (_plugins.contains(plugin)) {
+      throw ArgumentError.value(plugin.name, 'plugin', 'Added already');
+    }
+    for (final type in plugin.layerTypes.keys) {
+      if (_layerTypes.containsKey(type)) {
+        throw ArgumentError.value(
+          type,
+          'plugin',
+          'The layer type of "${plugin.name}" is taken',
+        );
+      }
+    }
+    _plugins.add(plugin);
+    _layerTypes.addAll(plugin.layerTypes);
+  }
 }
 
-/// What a platform needs of [MapLibreRegistry] to serve the tiles of its
-/// source types. Apps don't use it, and `package:maplibre` doesn't export
+/// What a platform needs of [MapLibreRegistry] to load its plugins and to
+/// serve the tiles of its source types. Apps don't use it, and `package:maplibre` doesn't export
 /// it.
 ///
 /// {@category Style}
 /// {@subCategory Style Sources}
-abstract final class PlatformSourceTypes {
+abstract final class PlatformRegistry {
   /// The source types that were added, in the order they were added.
   static Iterable<SourceType> get sourceTypes =>
       MapLibreRegistry._sourceTypes.values;
@@ -125,12 +164,21 @@ abstract final class PlatformSourceTypes {
   static SourceType? sourceType(String name) =>
       MapLibreRegistry._sourceTypes[name];
 
-  /// Whether the registry is built, after which no source type can be
-  /// added.
+  /// The plugins that were added, in the order they were added.
+  static List<MapLibrePlugin> get plugins =>
+      List.unmodifiable(MapLibreRegistry._plugins);
+
+  /// The class of the layer [type] that a plugin adds, or null.
+  static PluginLayerFactory? layerType(String type) =>
+      MapLibreRegistry._layerTypes[type];
+
+  /// Whether the registry is built, after which no source type or plugin
+  /// can be added.
   static bool get isBuilt => MapLibreRegistry._built;
 
-  /// Ends the registrations and returns the source types. Platforms call it
-  /// when they build the registry, before the first map starts.
+  /// Ends the registrations and returns the source types; [plugins] stays
+  /// the same from then on. Platforms call it when they build the registry,
+  /// before the first map starts.
   static List<SourceType> build() {
     MapLibreRegistry._built = true;
     return List.unmodifiable(MapLibreRegistry._sourceTypes.values);
@@ -165,10 +213,13 @@ abstract final class PlatformSourceTypes {
   /// [TileRequest.isCancelled].
   static void markCancelled(TileRequest request) => request._cancelled = true;
 
-  /// Forgets every source type and opens the registry again, for tests.
+  /// Forgets every source type and plugin and opens the registry again, for
+  /// tests.
   @visibleForTesting
   static void reset() {
     MapLibreRegistry._sourceTypes.clear();
+    MapLibreRegistry._plugins.clear();
+    MapLibreRegistry._layerTypes.clear();
     MapLibreRegistry._built = false;
   }
 }

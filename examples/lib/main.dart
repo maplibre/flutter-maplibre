@@ -1,3 +1,5 @@
+import 'package:maplibre/maplibre.dart';
+import 'package:maplibre_debug_overlays/maplibre_debug_overlays.dart';
 import 'package:maplibre_example/animated_markers_page.dart';
 import 'package:maplibre_example/animation_page.dart';
 import 'package:maplibre_example/controller_page.dart';
@@ -50,6 +52,7 @@ void main() {
   // required if using maplibre is embedded in a WebView (windows, macOS)
   WidgetsFlutterBinding.ensureInitialized();
   addTileGridSourceType();
+  MapLibreRegistry.addPlugin(const DebugOverlaysPlugin());
   runApp(const MyApp());
 }
 

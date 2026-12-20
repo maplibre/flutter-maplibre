@@ -41,9 +41,11 @@ together, with diagrams.
   - `lib/src/style/`: `style_owner.dart`, `expressions/`, `layers/` (with
     `style_layers.g.dart`, generated from the style spec), `sources/` (with
     `FeatureRef` and the feature state of `style_sources.dart`;
-    `source_registry.dart` with `MapLibreRegistry`, the source types of
-    every map, and `PlatformSourceTypes`, its platform side; `SourceType`
-    and `PluginSource` in `source_type.dart`),
+    `source_registry.dart` with `MapLibreRegistry`, the source types and
+    engine plugins of every map, and `PlatformRegistry`, its platform side;
+    `SourceType` and `PluginSource` in `source_type.dart`), `plugin.dart`
+    (`MapLibrePlugin`; its layer classes extend `PluginStyleLayer` of
+    `layers/style_layer.dart`),
     `style_state.dart` (global state, and the mixin of the light, sky,
     terrain, global state and transition), the light `style_light.g.dart`
     and the sky `style_sky.g.dart` (generated, on the base class of
@@ -57,6 +59,9 @@ together, with diagrams.
   - `lib/src/logging.dart`: `MapLibreLog`, the map log.
 - `packages/maplibre_geolocator`: adapter from `geolocator` positions to
   `UserLocationLayer`.
+- `packages/maplibre_debug_overlays`: the debug overlay plugins of mln-rs
+  (collision boxes, tile boundaries), built from the crate in `rust/` by
+  `hook/build.dart`.
 - `packages/maplibre_native`: every platform, on the C API of
   `maplibre_native_ffi` from pub.dev, and on web on its WebAssembly build.
   - `lib/src/mln.dart`: the binding of the platform, a conditional export
@@ -74,7 +79,8 @@ together, with diagrams.
     `tool/codegen/mln_web.py`.
   - `lib/src/database.dart` and `lib/src/offline_manager.dart`.
   - `lib/src/registry.dart`: builds the registry of every runtime from
-    `MapLibreRegistry` and answers the tile requests of its source types.
+    `MapLibreRegistry`, loads its plugins and answers the tile requests of
+    its source types.
   - `desktop/`: C++ shared by the Windows and Linux plugins; its C API
     `desktop/include/maplibre_native/maplibre_native_api.h` is bound in
     `lib/src/desktop/bindings.g.dart`.

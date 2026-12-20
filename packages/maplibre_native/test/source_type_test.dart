@@ -138,7 +138,7 @@ void main() {
 
   test('the registry has the source types', () {
     expect(sharedRegistry(), isNotNull);
-    expect(PlatformSourceTypes.isBuilt, isTrue);
+    expect(PlatformRegistry.isBuilt, isTrue);
     expect(
       () => MapLibreRegistry.addSourceType(
         SourceType.raster(name: 'late', fetchTile: (_) => const .empty()),
