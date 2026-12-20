@@ -163,9 +163,12 @@ final class MapRenderer implements FrameTargetHost {
   void Function(RenderFrameResult frame)? onFrameShown;
 
   /// Creates a renderer of [extent] whose map queues the events of
-  /// [eventMask] and draws CJK ideographs, kana and Hangul with the system's
-  /// fonts if [localIdeographs], or the style's glyphs otherwise, in the
-  /// forms of the BCP 47 [textLanguage] where fonts have them, and keeps
+  /// [eventMask] and draws CJK ideographs, kana and Hangul with local fonts
+  /// if [localIdeographs], or the style's glyphs otherwise, draws what the
+  /// style's glyphs can't with the font files of [fallbackFonts] (the JSON
+  /// of `MapCreateOptions.fallbackFontFaces`), then with the system's fonts
+  /// if [systemFonts], in the forms of the BCP 47 [textLanguage] where fonts
+  /// have them, and keeps
   /// tiles that leave the view in memory if [tileCache]. [setUp]
   /// submits the map's first commands, such as its camera and style, which
   /// the map runs once it is created and before it renders its first frame.
@@ -174,6 +177,8 @@ final class MapRenderer implements FrameTargetHost {
   static Future<MapRenderer> create({
     required LogicalExtent extent,
     required bool localIdeographs,
+    String fallbackFonts = '',
+    bool systemFonts = true,
     String textLanguage = '',
     bool tileCache = true,
     RuntimeEventFlag? eventMask,
@@ -207,6 +212,8 @@ final class MapRenderer implements FrameTargetHost {
           initialExtent: extent,
           eventMask: eventMask,
           localIdeographsEnabled: localIdeographs,
+          fallbackFontFaces: fallbackFonts,
+          systemFontsEnabled: systemFonts,
           textLanguage: textLanguage,
           tileCacheEnabled: tileCache,
         ),

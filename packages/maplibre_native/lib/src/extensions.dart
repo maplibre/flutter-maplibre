@@ -36,6 +36,23 @@ extension LocaleExt on Locale {
   String toMln() => languageCode == 'und' ? '' : toLanguageTag();
 }
 
+/// Extension methods for lists of [FontFace]s.
+extension FontFaceListExt on List<FontFace> {
+  /// These font faces as the JSON of `MapCreateOptions.fallbackFontFaces`,
+  /// in the format of a font face of a style's `font-faces`, or empty for
+  /// none.
+  String toMln() => isEmpty
+      ? ''
+      : jsonEncode([
+          for (final face in this)
+            {
+              'url': face.url,
+              if (face.unicodeRange.isNotEmpty)
+                'unicode-range': face.unicodeRange,
+            },
+        ]);
+}
+
 /// Extension methods for [mln.LogSeverity].
 extension MlnLogSeverityExt on mln.LogSeverity {
   /// The [MapLogSeverity] of this severity.

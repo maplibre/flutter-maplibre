@@ -256,6 +256,8 @@ class MapLibreMapStateNative extends MapLibreMapState {
         extent: extent,
         eventMask: _eventMask = effectiveWidget.eventMask,
         localIdeographs: options.localIdeographs,
+        fallbackFonts: options.fallbackFonts.toMln(),
+        systemFonts: options.systemFonts,
         textLanguage: textLanguage,
         tileCache: options.tiles.cache,
         setUp: _setUp,

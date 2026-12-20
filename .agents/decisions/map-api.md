@@ -178,8 +178,15 @@
   MapLibre's iOS and Android SDKs draw CJK locally by default.** It is the
   map option `localIdeographsEnabled`, which draws CJK with the system's
   fonts that the platform's font matcher picks; it takes no font names, as
-  the C API takes font files, not families. Without it, glyphs that fail to load still come from the
-  system's fonts (the map option `systemFontsEnabled`, on by default).
+  the C API takes font files, not families. Without it, glyphs that fail to
+  load still come from the system's fonts.
+- **`MapOptions.fallbackFonts` (a list of `FontFace(url, unicodeRange)`)
+  and `MapOptions.systemFonts` (`bool`, on by default) are the
+  `MapCreateOptions` `fallbackFontFaces` and `systemFontsEnabled`, read once
+  at map creation.** `FontFace` mirrors a font face of the style spec's
+  `font-faces`, with `unicodeRange` as its list of CSS ranges, and is sent as
+  that JSON. They stay flat options next to `localIdeographs` and
+  `textLanguage`, which are read once too.
 - **An app drives the camera through the named constructor
   `MapLibreMap.withCamera(camera: …)`, not an optional `camera` parameter of
   the default constructor.** The user found a parameter too prominent for an
