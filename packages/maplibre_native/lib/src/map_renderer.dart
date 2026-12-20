@@ -507,8 +507,8 @@ final class MapRenderer implements FrameTargetHost {
 
   /// The most frames per second that the map renders, such as the refresh
   /// rate of the display, see [FramePacer].
-  double get frameRate => _pacer.frameRate;
-  set frameRate(double rate) => _pacer.frameRate = rate;
+  double? get frameRate => _pacer.frameRate;
+  set frameRate(double? rate) => _pacer.frameRate = rate;
 
   /// Arms a demand that renders the map's next update, and waits for one
   /// when there is none yet, at most [frameRate] times per second.
@@ -531,6 +531,7 @@ final class MapRenderer implements FrameTargetHost {
           ? FrameDemandFlag.force
           : _target.demandFlags;
       _map.demandFrame(FrameDemand(flags: flags, token: token));
+      _pacer.sent();
     } on MaplibreException catch (error) {
       // Rendering failed before the demand, which the next drain reports.
       _pendingToken = null;

@@ -485,8 +485,8 @@ whether the map renders.
 ## Frame rate
 
 A map renders only while something changes, such as the camera or a
-source, and never more frames than the display shows. `MapOptions.maxFrameRate`
-lowers that, for example for an app that shows a map all day and should save
+source, and about as many frames as the display shows.
+`MapOptions.maxFrameRate` lowers that, for example for an app that shows a map all day and should save
 battery and heat:
 
 ```dart

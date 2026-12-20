@@ -189,8 +189,8 @@ class MapOptions {
   /// The most frames per second that the map renders, for example 30 to
   /// save battery and heat in an app that shows a map all day.
   ///
-  /// The map never renders more frames than the display shows, and renders
-  /// only while something changes. Null renders at the refresh rate of the
+  /// The map renders about as many frames as the display shows, and only
+  /// while something changes. Null renders at the refresh rate of the
   /// display. [MapLibreMap.paused] stops rendering entirely.
   final int? maxFrameRate;
 

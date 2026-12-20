@@ -310,12 +310,18 @@ final class MapRenderer {
   /// on by default.
   var _placementTransitions = true;
 
-  late final _pacer = FramePacer(demandFrame);
+  /// Paces the frames to the browser's animation frames, which follow the
+  /// display, as the web engine always reports a refresh rate of 60.
+  late final _pacer = FramePacer(
+    demandFrame,
+    onDisplayFrame: (callback) =>
+        web.window.requestAnimationFrame(((num _) => callback()).toJS),
+  )..frameRate = null;
 
-  /// The most frames per second that the map renders, such as the refresh
-  /// rate of the display, see [FramePacer].
-  double get frameRate => _pacer.frameRate;
-  set frameRate(double rate) => _pacer.frameRate = rate;
+  /// The most frames per second that the map renders, such as a cap of the
+  /// app, or null for one frame per display refresh, see [FramePacer].
+  double? get frameRate => _pacer.frameRate;
+  set frameRate(double? rate) => _pacer.frameRate = rate;
 
   /// Arms a demand that renders the map's next update, and waits for one
   /// when there is none yet, at most [frameRate] times per second.
@@ -333,6 +339,7 @@ final class MapRenderer {
       _map.demandFrame(
         FrameDemand(flags: FrameDemandFlag.waitForUpdate, token: token),
       );
+      _pacer.sent();
     } on MaplibreException catch (error) {
       _pendingToken = null;
       _recover('a frame demand failed: $error');

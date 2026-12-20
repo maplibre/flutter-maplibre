@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_native/src/extensions.dart';
@@ -243,8 +244,14 @@ class MapLibreMapStateNative extends MapLibreMapState {
   }
 
   /// The most frames per second for the renderer: the refresh rate of the
-  /// display, or the lower [MapOptions.maxFrameRate].
-  double _frameRateOf(BuildContext context) {
+  /// display, or the lower [MapOptions.maxFrameRate]. On web the renderer
+  /// follows the browser's animation frames, so only the cap applies there.
+  ///
+  /// Read on each build: `View.maybeOf` doesn't rebuild the map when the
+  /// rate changes, such as when a window moves to another display, so a new
+  /// rate applies from the next build.
+  double? _frameRateOf(BuildContext context) {
+    if (kIsWeb) return options.maxFrameRate?.toDouble();
     final refreshRate = View.maybeOf(context)?.display.refreshRate ?? 0;
     // Some platforms don't report the rate of their display.
     final displayRate = refreshRate > 0 && refreshRate.isFinite
