@@ -164,19 +164,25 @@ final class MapRenderer implements FrameTargetHost {
   void Function(RenderFrameResult frame)? onFrameShown;
 
   /// Creates a renderer of [extent] whose map queues the events of
-  /// [eventMask] and draws CJK ideographs, kana and Hangul with the system's
-  /// fonts if [localIdeographs], or the style's glyphs otherwise, in the
-  /// forms of the BCP 47 [textLanguage] where fonts have them, and keeps
-  /// tiles that leave the view in memory if [tileCache]. Terrain draws skirts
-  /// between its tiles if [terrainSkirts], and the layers over it take at
-  /// most [terrainDrapeMemoryLimit] bytes of GPU memory. [setUp]
-  /// submits the map's first commands, such as its camera and style, which
-  /// the map runs once it is created and before it renders its first frame.
-  /// Tests can render into the target that [createTarget] creates instead of
-  /// the platform's.
+  /// [eventMask] and draws CJK ideographs, kana and Hangul with local fonts
+  /// if [localIdeographs], or the style's glyphs otherwise. What the style's
+  /// glyphs can't draw comes from the font files of [fallbackFontFaces] (the
+  /// JSON of `MapCreateOptions.fallbackFontFaces`), then from the system's
+  /// fonts if [systemFonts], in the forms of the BCP 47 [textLanguage] where
+  /// fonts have them. The map keeps tiles that leave the view in memory if
+  /// [tileCache]. Terrain draws skirts between its tiles if [terrainSkirts],
+  /// and the layers over it take at most [terrainDrapeMemoryLimit] bytes of
+  /// GPU memory.
+  ///
+  /// [setUp] submits the map's first commands, such as its camera and style,
+  /// which the map runs once it is created and before it renders its first
+  /// frame. Tests can render into the target that [createTarget] creates
+  /// instead of the platform's.
   static Future<MapRenderer> create({
     required LogicalExtent extent,
     required bool localIdeographs,
+    String fallbackFontFaces = '',
+    bool systemFonts = true,
     String textLanguage = '',
     bool tileCache = true,
     bool terrainSkirts = true,
@@ -212,6 +218,8 @@ final class MapRenderer implements FrameTargetHost {
           initialExtent: extent,
           eventMask: eventMask,
           localIdeographsEnabled: localIdeographs,
+          fallbackFontFaces: fallbackFontFaces,
+          systemFontsEnabled: systemFonts,
           textLanguage: textLanguage,
           tileCacheEnabled: tileCache,
           terrainSkirtLength: terrainSkirts

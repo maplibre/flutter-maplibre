@@ -53,8 +53,12 @@
 
 ### Features
 
-- `MapOptions.maxFrameRate` caps the frames per second of a map, and maps
-  no longer render more frames than the display shows
+- `MapOptions.fallbackFonts` (`FontFace`, also from app assets) draws
+  complex scripts such as Devanagari or Myanmar with font files, and
+  `MapOptions.systemFonts` turns the device's fonts off
+  ([#763](https://github.com/maplibre/flutter-maplibre/issues/763)).
+- Maps render about as many frames as the display shows, and
+  `MapOptions.maxFrameRate` caps the frames per second lower
   ([#764](https://github.com/maplibre/flutter-maplibre/issues/764)).
 - `MapOptions.loadColor` shows a color until the map's first frame, and
   `MapOptions.terrainSkirts` and `terrainDrapeMemoryLimit` tune the 3D
