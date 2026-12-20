@@ -135,4 +135,4 @@ MapLibreMap(
 
 ![Zoom Control Buttons](../assets/images/ui/zoom-buttons.jpg)
 
-<a href="../../demo/#/map/controls">Try the toggles in the demo.</a>
+<iframe class="ml-demo" src="../../demo/#/map/controls?embedded=true" title="The map controls example of the demo" loading="lazy" allow="fullscreen"></iframe>

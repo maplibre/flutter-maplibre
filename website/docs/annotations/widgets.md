@@ -9,6 +9,8 @@ icon: lucide/layout-grid
 The `WidgetLayer` jumps a bit out of the row when compared to the other
 annotation layers.
 
+<iframe class="ml-demo" src="../../../demo/#/widgets/widget-layer?embedded=true" title="The widget layer example of the demo" loading="lazy" allow="fullscreen"></iframe>
+
 ## Differences to other Layers
 
 - The `WidgetLayer` is the only built-in map layer that has support for all kind
@@ -162,7 +164,7 @@ box pass through to the map. A widget with a decoration, such as the
 Like every marker, the popup hides while its location lies on the far side
 of a globe.
 
-<a href="../../../demo/#/widgets/popups">Try it in the demo.</a>
+<iframe class="ml-demo" src="../../../demo/#/widgets/popups?embedded=true" title="The popups example of the demo" loading="lazy" allow="fullscreen"></iframe>
 
 ## Update
 

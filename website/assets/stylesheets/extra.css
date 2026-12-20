@@ -140,3 +140,14 @@
   display: table;
   width: 100%;
 }
+
+/* A page of the live demo, embedded in a docs page. */
+iframe.ml-demo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  max-height: 34rem;
+  margin: 1em 0;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.5rem;
+}

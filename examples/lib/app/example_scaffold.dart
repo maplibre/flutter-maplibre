@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:maplibre_example/app/catalog.dart';
 import 'package:maplibre_example/app/shell.dart';
 import 'package:material_ui/material_ui.dart';
@@ -78,7 +79,8 @@ class _ExampleScaffoldState extends State<ExampleScaffold> {
   Widget _build(BuildContext context, Widget body) {
     final example = ExampleScope.maybeOf(context);
     final width = MediaQuery.sizeOf(context).width;
-    final permanent = width >= panelBreakpoint;
+    final embedded = AppShell.isEmbedded(context);
+    final permanent = width >= panelBreakpoint && !embedded;
     final panel = InfoPanel(
       example: example,
       info: widget.info,
@@ -87,20 +89,21 @@ class _ExampleScaffoldState extends State<ExampleScaffold> {
     );
     return Column(
       children: [
-        PageHeader(
-          title: example?.title ?? '',
-          actions: [
-            if (!permanent)
-              IconButton(
-                tooltip: _panelOpen
-                    ? 'Hide info and options'
-                    : 'Info and options',
-                isSelected: _panelOpen,
-                icon: const Icon(Icons.tune),
-                onPressed: () => setState(() => _panelOpen = !_panelOpen),
-              ),
-          ],
-        ),
+        if (!embedded)
+          PageHeader(
+            title: example?.title ?? '',
+            actions: [
+              if (!permanent)
+                IconButton(
+                  tooltip: _panelOpen
+                      ? 'Hide info and options'
+                      : 'Info and options',
+                  isSelected: _panelOpen,
+                  icon: const Icon(Icons.tune),
+                  onPressed: () => setState(() => _panelOpen = !_panelOpen),
+                ),
+            ],
+          ),
         Expanded(
           child: permanent
               ? Row(
@@ -113,6 +116,16 @@ class _ExampleScaffoldState extends State<ExampleScaffold> {
               : Stack(
                   children: [
                     Positioned.fill(child: body),
+                    if (embedded)
+                      Positioned(
+                        top: 8,
+                        left: 8,
+                        child: _EmbeddedActions(
+                          panelOpen: _panelOpen,
+                          onPanel: () =>
+                              setState(() => _panelOpen = !_panelOpen),
+                        ),
+                      ),
                     if (_panelOpen && width < _bottomPanelBreakpoint)
                       Align(
                         alignment: Alignment.bottomCenter,
@@ -141,6 +154,44 @@ class _ExampleScaffoldState extends State<ExampleScaffold> {
       ],
     );
   }
+}
+
+/// The buttons of an embedded page: the info panel, and the page in the
+/// demo.
+class _EmbeddedActions extends StatelessWidget {
+  const _EmbeddedActions({required this.panelOpen, required this.onPanel});
+
+  final bool panelOpen;
+  final VoidCallback onPanel;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: 8,
+    children: [
+      IconButton.filledTonal(
+        tooltip: panelOpen ? 'Hide info and options' : 'Info and options',
+        isSelected: panelOpen,
+        icon: const Icon(Icons.tune),
+        onPressed: onPanel,
+      ),
+      IconButton.filledTonal(
+        tooltip: 'Open in the demo',
+        icon: const Icon(Icons.open_in_new),
+        onPressed: () {
+          // The same page without the embedded parameter, in a new tab.
+          final page = GoRouterState.of(context).uri;
+          final parameters = {...page.queryParameters}..remove('embedded');
+          final uri = Uri.base.replace(
+            fragment: Uri(
+              path: page.path,
+              queryParameters: parameters.isEmpty ? null : parameters,
+            ).toString(),
+          );
+          launchUrl(uri, webOnlyWindowName: '_blank');
+        },
+      ),
+    ],
+  );
 }
 
 class _Sheet extends StatelessWidget {

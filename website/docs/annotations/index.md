@@ -11,6 +11,8 @@ in the `MapLibreMap.layers` list and change them like any other widget
 parameter, with `setState()` or the state management of your choice. The map
 adds, updates and removes only what changed.
 
+<iframe class="ml-demo" src="../../demo/#/annotations/layers?embedded=true" title="The annotation layers example of the demo" loading="lazy" allow="fullscreen"></iframe>
+
 | Layer                         | Geometry       | Built on                                                       |
 |-------------------------------|----------------|----------------------------------------------------------------|
 | [`CircleLayer`](#circles)     | `Point`        | [`CircleStyleLayer`](../style-layers/index.md#circle)          |

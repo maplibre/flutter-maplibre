@@ -16,8 +16,11 @@ final router = GoRouter(
           KioskPage.fromParameters(state.uri.queryParameters),
     ),
     ShellRoute(
-      builder: (context, state, child) =>
-          AppShell(location: state.uri.path, child: child),
+      builder: (context, state, child) => AppShell(
+        location: state.uri.path,
+        embedded: state.uri.queryParameters['embedded'] == 'true',
+        child: child,
+      ),
       routes: [
         GoRoute(
           path: '/',

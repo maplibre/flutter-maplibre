@@ -9,17 +9,34 @@ const menuBreakpoint = 840.0;
 final ValueNotifier<bool> appFullscreen = ValueNotifier(false);
 
 /// The app around every example page: the menu on the left, permanent on
-/// wide windows and a drawer on narrow ones.
+/// wide windows and a drawer on narrow ones. An [embedded] page, e.g. in the
+/// docs, shows no menu.
 class AppShell extends StatelessWidget {
-  const AppShell({required this.location, required this.child, super.key});
+  const AppShell({
+    required this.location,
+    required this.child,
+    this.embedded = false,
+    super.key,
+  });
 
   /// The path of the page that [child] shows, which the menu highlights.
   final String location;
 
   final Widget child;
 
+  /// Whether the page is embedded in another page, from the URL parameter
+  /// `embedded=true`.
+  final bool embedded;
+
   @override
   Widget build(BuildContext context) {
+    if (embedded) {
+      return _MenuScope(
+        permanent: true,
+        embedded: true,
+        child: Scaffold(body: child),
+      );
+    }
     final permanent = MediaQuery.sizeOf(context).width >= menuBreakpoint;
     final menu = ExampleMenu(location: location, inDrawer: !permanent);
     return ValueListenableBuilder(
@@ -49,16 +66,26 @@ class AppShell extends StatelessWidget {
   static bool menuIsPermanent(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_MenuScope>()?.permanent ??
       true;
+
+  /// Whether the page is embedded in another page, see [embedded].
+  static bool isEmbedded(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_MenuScope>()?.embedded ??
+      false;
 }
 
 class _MenuScope extends InheritedWidget {
-  const _MenuScope({required this.permanent, required super.child});
+  const _MenuScope({
+    required this.permanent,
+    required super.child,
+    this.embedded = false,
+  });
 
   final bool permanent;
+  final bool embedded;
 
   @override
   bool updateShouldNotify(_MenuScope oldWidget) =>
-      permanent != oldWidget.permanent;
+      permanent != oldWidget.permanent || embedded != oldWidget.embedded;
 }
 
 /// The bar on top of a page: a button for the menu on narrow windows, the

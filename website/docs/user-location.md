@@ -10,6 +10,8 @@ The `UserLocationLayer` shows the location of the user as a dot with an
 accuracy circle and a heading, and can move the camera with it. It works the
 same on every platform.
 
+<iframe class="ml-demo" src="../../demo/#/location/user-location?embedded=true" title="The user location example of the demo" loading="lazy" allow="fullscreen"></iframe>
+
 The layer takes a `Stream<UserLocation>` and doesn't read the location or ask
 for permissions itself, so you can use any location source. The
 [maplibre_geolocator](https://pub.dev/packages/maplibre_geolocator) package

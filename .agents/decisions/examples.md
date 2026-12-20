@@ -41,6 +41,10 @@
   The docs home page embeds `/kiosk?embedded=true` in an iframe: embedded,
   the maps take cooperative gestures, so that the page still scrolls over
   them.
+- **Docs pages embed example pages with `?embedded=true`** (user decision):
+  the page shows its map without the menu and the header, with buttons for
+  the info panel and for the page in the demo. The iframes have the class
+  `ml-demo` and link the demo relatively, like every link of the site.
 - **The example app has no smoke test of its pages (user decision).**
   `test/app_test.dart` checks the catalog, the redirects, the responsive
   shell and the `ScenePlayer`; the integration tests use their own

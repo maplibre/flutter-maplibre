@@ -96,6 +96,8 @@ MapOptions(
 
 ## Move the camera
 
+<iframe class="ml-demo" src="../../demo/#/map/camera?embedded=true" title="The camera example of the demo" loading="lazy" allow="fullscreen"></iframe>
+
 Use the `MapController` to move the camera after the map was created. Every
 method takes a `CameraUpdate`, and fields of `CameraUpdate.position` that you
 leave out keep their value:
@@ -249,6 +251,8 @@ area that a camera would show without moving the map with
 [3D terrain](styles.md#3d-terrain) with `getTerrainElevation()`.
 
 ## Gestures
+
+<iframe class="ml-demo" src="../../demo/#/map/interaction?embedded=true" title="The interaction example of the demo" loading="lazy" allow="fullscreen"></iframe>
 
 Gestures are the same on every platform: the map's gesture recognizer
 recognizes them from the raw pointers that Flutter hands the map. Two
