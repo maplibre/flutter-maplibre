@@ -19,14 +19,17 @@
   description, the page's `info`, its `options` and a link to its source.**
   The side menu is permanent from 840 dp, a drawer below; the panel is
   permanent from 1200 dp, an overlay below (a bottom sheet below 600 dp).
-- **Pages use keyless data**: OpenFreeMap styles, VersaTiles satellite,
-  Mapterhorn terrain and the GeoJSON assets of the gl-js docs
+- **Pages use keyless data**: OpenFreeMap styles, Mapterhorn satellite
+  imagery and terrain, and the GeoJSON assets of the gl-js docs
   (`lib/shared/data.dart`), and pages take every URL, font and source of
   them from `ExampleData` instead of writing it again; an expression that
   two pages share goes to `lib/shared/expressions.dart`, so that no page
-  imports another. OpenFreeMap glyphs hold only `Noto Sans Regular`,
-  VersaTiles glyphs only `noto_sans_regular`. Style layers are created in `onStyleLoaded`, never as
-  top-level values, because a layer object belongs to one map.
+  imports another. The glyphs of OpenFreeMap, which every style uses, hold
+  only `Noto Sans Regular`. Style layers are created in `onStyleLoaded`,
+  never as top-level values, because a layer object belongs to one map.
+- **Each example shows a place of its own** (user decision), so that the
+  pages show the variety of the world; Lake Constance appears on one page
+  at most.
 - **Showcases are `Showcase`s of scenes (`lib/shared/showcase.dart`): one
   map widget that animates to the camera of each scene.** A showcase page
   lists its scenes to pick from; only the kiosk plays them as a tour

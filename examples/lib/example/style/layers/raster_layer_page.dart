@@ -62,18 +62,7 @@ class _RasterLayerPageState extends State<RasterLayerPage> {
   }
 
   Future<void> _onStyleLoaded(StyleController style) async {
-    await style.sources.add(
-      const RasterSource.tiles(
-        id: 'satellite',
-        tiles: [
-          'https://tiles.versatiles.org/tiles/satellite-raster/{z}/{x}/{y}',
-        ],
-        maxZoom: 19,
-        tileSize: 256,
-        attribution:
-            '<a href="https://versatiles.org/sources/">VersaTiles sources</a>',
-      ),
-    );
+    await style.sources.add(ExampleData.imagery('satellite'));
     final layer = RasterStyleLayer(
       id: 'satellite',
       sourceId: 'satellite',

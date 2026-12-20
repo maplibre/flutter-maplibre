@@ -14,13 +14,11 @@ class StyleSwitchingPage extends StatefulWidget {
   State<StyleSwitchingPage> createState() => _StyleSwitchingPageState();
 }
 
-/// The styles and the font of their glyphs: a label draws only in a font
-/// that the style's glyphs have.
-const Map<String, (MapStyle, List<String>)> _styles = {
-  'Liberty': (ExampleData.liberty, ExampleData.font),
-  'Positron': (ExampleData.positron, ExampleData.font),
-  'Dark': (ExampleData.dark, ExampleData.font),
-  'Satellite': (ExampleData.satellite, ExampleData.satelliteFont),
+const Map<String, MapStyle> _styles = {
+  'Liberty': ExampleData.liberty,
+  'Positron': ExampleData.positron,
+  'Dark': ExampleData.dark,
+  'Satellite': ExampleData.satellite,
 };
 
 class _StyleSwitchingPageState extends State<StyleSwitchingPage> {
@@ -30,7 +28,6 @@ class _StyleSwitchingPageState extends State<StyleSwitchingPage> {
 
   @override
   Widget build(BuildContext context) {
-    final (style, font) = _styles[_style]!;
     return ExampleScaffold(
       info: const Text(
         'A new style replaces every source and layer of the old one. The '
@@ -56,15 +53,15 @@ class _StyleSwitchingPageState extends State<StyleSwitchingPage> {
       ],
       body: MapLibreMap(
         options: MapOptions(
-          style: style,
+          style: _styles[_style]!,
           initCamera: const CameraUpdate.position(
             center: Geographic(lon: 9.3, lat: 47.6),
             zoom: 9.5,
           ),
         ),
         onStyleLoaded: _onStyleLoaded,
-        layers: [
-          const CircleLayer(
+        layers: const [
+          CircleLayer(
             points: [
               Feature(geometry: Point(Geographic(lon: 9.17, lat: 47.66))),
               Feature(geometry: Point(Geographic(lon: 9.48, lat: 47.65))),
@@ -76,19 +73,19 @@ class _StyleSwitchingPageState extends State<StyleSwitchingPage> {
             strokeWidth: .literal(2),
           ),
           MarkerLayer(
-            points: const [
+            points: [
               Feature(
                 geometry: Point(Geographic(lon: 9.68, lat: 47.55)),
                 properties: {'name': 'An annotation'},
               ),
             ],
-            icon: const .iconData(Icons.location_on, color: Brand.blue),
-            iconAnchor: const .literal(IconAnchor.bottom),
-            textField: const .literal('{name}'),
-            textFont: .literal(font),
-            textOffset: const .literal(Offset(0, 1)),
-            textHaloColor: const .literal(Color(0xFFFFFFFF)),
-            textHaloWidth: const .literal(1.5),
+            icon: .iconData(Icons.location_on, color: Brand.blue),
+            iconAnchor: .literal(IconAnchor.bottom),
+            textField: .literal('{name}'),
+            textFont: .literal(ExampleData.font),
+            textOffset: .literal(Offset(0, 1)),
+            textHaloColor: .literal(Color(0xFFFFFFFF)),
+            textHaloWidth: .literal(1.5),
           ),
         ],
         children: const [SourceAttribution()],

@@ -9,15 +9,30 @@ abstract final class ExampleData {
     'https://tiles.openfreemap.org/styles/positron',
   );
   static const dark = MapStyle.url('https://tiles.openfreemap.org/styles/dark');
-  static const satellite = MapStyle.url(
-    'https://tiles.versatiles.org/assets/styles/satellite/style.json',
-  );
 
-  /// The font of the glyphs of the OpenFreeMap styles.
+  /// Mapterhorn's satellite imagery, with the glyphs of OpenFreeMap for
+  /// labels in [font].
+  static const satellite = MapStyle.json('''
+{
+  "version": 8,
+  "glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  "sources": {
+    "imagery": {"type": "raster", "url": "$imageryUrl"}
+  },
+  "layers": [{"id": "imagery", "type": "raster", "source": "imagery"}]
+}
+''');
+
+  /// The TileJSON of Mapterhorn's satellite imagery.
+  static const imageryUrl =
+      'https://tiles.mapterhorn.com/imagery/tilejson.json';
+
+  /// Mapterhorn's satellite imagery, to add to another style.
+  static RasterSource imagery([String id = 'imagery']) =>
+      RasterSource.url(id: id, url: imageryUrl);
+
+  /// The font of the glyphs of the OpenFreeMap styles and [satellite].
   static const font = ['Noto Sans Regular'];
-
-  /// The font of the glyphs of [satellite], which has no [font].
-  static const satelliteFont = ['noto_sans_regular'];
 
   /// The OpenMapTiles vector tiles of the OpenFreeMap styles, e.g. for the
   /// buildings on a style without them.

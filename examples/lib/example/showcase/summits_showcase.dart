@@ -146,9 +146,7 @@ class _SummitsMapState extends State<_SummitsMap> with SceneCamera {
     return MapLibreMap(
       options: MapOptions(
         gestures: ShowcaseGestures.of(context),
-        style: const MapStyle.url(
-          'https://tiles.versatiles.org/assets/styles/satellite/style.json',
-        ),
+        style: ExampleData.satellite,
         maxPitch: const .fixed(80),
         bearingLimit: const .free(),
         initCamera: widget.initCamera,
