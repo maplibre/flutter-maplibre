@@ -65,6 +65,10 @@
   frame or tile. The new `maplibre_debug_overlays` package draws collision
   boxes and tile boundaries with one
   ([#733](https://github.com/maplibre/flutter-maplibre/issues/733)).
+- `MapOptions.fallbackFonts` (`FontFace`, also from app assets) draws
+  complex scripts such as Devanagari or Myanmar with font files, and
+  `MapOptions.systemFonts` turns the device's fonts off
+  ([#763](https://github.com/maplibre/flutter-maplibre/issues/763)).
 - `MapGestures.cooperative()` (`CooperativeGestures`) leaves one-finger
   drags and plain scroll wheel turns to the page around the map, with a hint
   over the map ([#653](https://github.com/maplibre/flutter-maplibre/issues/653)).

@@ -97,3 +97,12 @@
   dropping it would leave the other map without the tile. A request id or
   the runtime in the fetch and cancel info would let a cancel stop exactly
   one request.
+- **A fallback font face that fails to load (a missing file, no network)
+  blanks the characters of its `unicode-range` instead of falling through to
+  the next face that covers them** (0.202612.5). The map takes each
+  character from the first face whose range covers it. The docs of
+  `MapOptions.fallbackFonts` say so. The C library doesn't resolve Flutter
+  assets either (`asset://` reads the runtime's asset path, which the plugin
+  doesn't set, and the assets sit inside the app bundle on Android and
+  iOS), so `FontFace.asset` copies the asset to the app's cache directory
+  and passes its `file://` URL; on web it passes the asset's served URL.
