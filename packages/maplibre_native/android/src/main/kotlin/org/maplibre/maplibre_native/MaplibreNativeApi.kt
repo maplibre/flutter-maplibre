@@ -79,7 +79,8 @@ object MaplibreNativeApi {
     /**
      * Creates a SurfaceProducer texture of [width] x [height] pixels in the
      * registry of the engine [engineId] and returns its texture id. The
-     * engine's [SurfaceListener] hears when its Surface goes and comes back.
+     * engine's [SurfaceListener], which [setSurfaceListener] sets first,
+     * hears when its Surface goes and comes back.
      */
     @JvmStatic
     fun createSurfaceTexture(
@@ -88,6 +89,7 @@ object MaplibreNativeApi {
         height: Int,
     ): Long {
         val engine = engine(engineId)
+        checkNotNull(engine.listener) { "Call setSurfaceListener before createSurfaceTexture." }
         val producer = engine.textures.createSurfaceProducer()
         producer.setSize(width, height)
         val id = producer.id()

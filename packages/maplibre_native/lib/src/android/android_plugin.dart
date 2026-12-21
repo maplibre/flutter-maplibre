@@ -86,12 +86,12 @@ final class AndroidPlugin {
 
   /// The Surface callbacks of each live texture of this engine, by texture
   /// id, until [disposeTexture] removes them.
-  static final _textures = <int, _SurfaceCallbacks>{};
+  static final _surfaceCallbacks = <int, _SurfaceCallbacks>{};
 
   /// The engine's one listener, which finds a texture's callbacks in
-  /// [_textures]. jnigen keeps an implementation, with its receive port,
-  /// until the Java VM collects its proxy, so one that lives as long as the
-  /// isolate leaves nothing behind per texture.
+  /// [_surfaceCallbacks]. jnigen keeps an implementation, with its receive
+  /// port, until the Java VM collects its proxy, so one that lives as long as
+  /// the isolate leaves nothing behind per texture.
   static SurfaceListener? _listener;
 
   /// Sets the engine's listener once per isolate. A hot restart's new isolate
@@ -101,14 +101,19 @@ final class AndroidPlugin {
     final listener = SurfaceListener.implement(
       $SurfaceListener(
         onSurfaceAvailable: (textureId) =>
-            _textures[textureId]?.onSurfaceAvailable(),
+            _surfaceCallbacks[textureId]?.onSurfaceAvailable(),
         onSurfaceAvailable$async: true,
         onSurfaceCleanup: (textureId) =>
-            _textures[textureId]?.onSurfaceCleanup(),
+            _surfaceCallbacks[textureId]?.onSurfaceCleanup(),
         onSurfaceCleanup$async: true,
       ),
     );
-    MaplibreNativeApi.setSurfaceListener(engineId, listener);
+    try {
+      MaplibreNativeApi.setSurfaceListener(engineId, listener);
+    } catch (_) {
+      listener.release();
+      rethrow;
+    }
     _listener = listener;
   }
 
@@ -130,7 +135,7 @@ final class AndroidPlugin {
       width,
       height,
     );
-    _textures[textureId] = (
+    _surfaceCallbacks[textureId] = (
       onSurfaceAvailable: onSurfaceAvailable,
       onSurfaceCleanup: onSurfaceCleanup,
     );
@@ -172,7 +177,7 @@ final class AndroidPlugin {
 
   /// Releases a texture. Its Surface callbacks run no more after this.
   static void disposeTexture(int textureId) {
-    _textures.remove(textureId);
+    _surfaceCallbacks.remove(textureId);
     MaplibreNativeApi.disposeTexture(engineId, textureId);
   }
 }
