@@ -30,6 +30,8 @@ dev_dependencies:
   very_good_analysis: ^10.0.0
 
 flutter:
+  assets:
+    - assets/notices/
   plugin:
     implements: maplibre
     platforms:

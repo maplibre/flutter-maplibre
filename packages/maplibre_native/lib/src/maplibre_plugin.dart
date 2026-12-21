@@ -8,6 +8,7 @@ import 'package:maplibre_native/src/expression_evaluator.dart' as expressions;
 import 'package:maplibre_native/src/map_renderer.dart' show mapGpuDevice;
 import 'package:maplibre_native/src/map_snapshotter.dart' as snapshots;
 import 'package:maplibre_native/src/map_state.dart';
+import 'package:maplibre_native/src/notices.dart';
 import 'package:maplibre_native/src/offline_manager.dart';
 import 'package:maplibre_native_ffi/maplibre_native_ffi.dart'
     show NetworkStatus, getNetworkState;
@@ -17,8 +18,10 @@ import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 /// through the MapLibre Native C API.
 class MapLibrePluginNative extends MapLibrePlatform {
   /// Registers [MapLibrePluginNative] as the MapLibre platform.
-  static void registerWith() =>
-      MapLibrePlatform.instance = MapLibrePluginNative();
+  static void registerWith() {
+    MapLibrePlatform.instance = MapLibrePluginNative();
+    registerNotices(windows: Platform.isWindows);
+  }
 
   /// Whether maplibre_native can render on the current platform.
   static bool get isPlatformSupported =>

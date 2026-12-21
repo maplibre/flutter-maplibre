@@ -92,6 +92,9 @@ covers every API change.
 - Other: `MapSnapshotter.takeSnapshot()` renders a style without a map on
   screen, `OfflineManager.getRegionExpiry` tells when a region goes stale,
   and `MapLibreMap.preload()` loads the map library on web early.
+- Licenses: the license page of an app lists the third-party notices of the
+  bundled map engine (mln-rs, its Rust crates and the Rust standard
+  library).
 
 ### Bug Fixes
 

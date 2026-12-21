@@ -6,6 +6,7 @@ import 'package:maplibre_native/src/expression_evaluator.dart' as expressions;
 import 'package:maplibre_native/src/map_snapshotter.dart' as snapshots;
 import 'package:maplibre_native/src/map_state.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
+import 'package:maplibre_native/src/notices.dart';
 import 'package:maplibre_native/src/web/loader.dart';
 import 'package:maplibre_native/src/web/map_renderer.dart'
     show createWebRuntime;
@@ -16,8 +17,10 @@ import 'package:web/web.dart' as web;
 /// build of maplibre-native-ffi.
 final class MapLibrePluginWeb extends MapLibrePlatform {
   /// Registers [MapLibrePluginWeb] as the MapLibre platform on web.
-  static void registerWith(Registrar registrar) =>
-      MapLibrePlatform.instance = MapLibrePluginWeb();
+  static void registerWith(Registrar registrar) {
+    MapLibrePlatform.instance = MapLibrePluginWeb();
+    registerNotices(windows: false);
+  }
 
   @override
   MapLibreMapState createWidgetState() => MapLibreMapStateNative();

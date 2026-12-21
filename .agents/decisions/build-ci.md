@@ -17,6 +17,19 @@
   The Kotlin API takes and returns only Android types (`Context`,
   `Surface`), which jnigen binds as stubs, so classes compiled against any
   `android.jar` give the same bindings.
+- **`maplibre_native` ships the third-party notices of the C library as
+  assets and adds them to `LicenseRegistry` when the plugin registers.** The
+  `maplibre_native_ffi` package carries only its own `LICENSE`, which Flutter
+  already lists; the notices of mln-rs, its Rust crates and the Rust
+  standard library are only in the release archives.
+  `tool/codegen/ffi_notices.dart` collects them from the archive of every
+  platform the plugin runs on into `assets/notices/NOTICES`, in the format
+  of Flutter's NOTICES file with each license text once, and the notices
+  only Windows needs (the DirectX Shader Compiler) into `NOTICES-windows`.
+  Run it after raising `maplibre_native_ffi`. One file for every platform
+  keeps the plugin simple; a crate that only one platform uses is listed on
+  all of them. The license page loads the files when it opens, so they cost
+  no start-up time.
 - **`package:jni` is also an FFI plugin on Windows and Linux.** It builds
   there but stays unused.
 - **CI builds and tests against the published C library.** No job builds it
