@@ -1,5 +1,5 @@
 site_name: "MapLibre Flutter"
-site_description: "Permissive and performant mapping library that supports Mapbox Vector Tiles (MVT) powered by MapLibre SDKs."
+site_description: "Permissive and performant mapping library with a Rust core that renders vector tile maps on Android, iOS, web, macOS, Windows and Linux."
 site_author: "josxha"
 site_url: "https://maplibre.org/flutter-maplibre/"
 use_directory_urls: true
