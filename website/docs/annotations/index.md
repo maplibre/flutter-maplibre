@@ -11,6 +11,8 @@ in the `MapLibreMap.layers` list and change them like any other widget
 parameter, with `setState()` or the state management of your choice. The map
 adds, updates and removes only what changed.
 
+<iframe class="ml-demo" src="../../demo/#/annotations/layers?embedded=true" title="The annotation layers example of the demo" loading="lazy" allow="fullscreen"></iframe>
+
 | Layer                         | Geometry       | Built on                                                       |
 |-------------------------------|----------------|----------------------------------------------------------------|
 | [`CircleLayer`](#circles)     | `Point`        | [`CircleStyleLayer`](../style-layers/index.md#circle)          |
@@ -24,7 +26,7 @@ frequently changing data, add a [source](../sources/index.md) and a
 
 ## Circles
 
-<a href="../../demo/#/layers/circle">
+<a href="../../demo/#/annotations/layers?type=circle">
 <img src="../../assets/images/annotations/annotations-circles.jpg" alt="Circles" />
 </a>
 
@@ -52,11 +54,11 @@ Widget build(BuildContext context) {
 ```
 
 See the
-[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/layers_circle_page.dart).
+[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/example/annotations/annotation_layers_page.dart).
 
 ## Markers
 
-<a href="../../demo/#/layers/marker">
+<a href="../../demo/#/annotations/layers?type=marker">
 <img src="../../assets/images/annotations/annotations-markers.jpg" alt="Markers" />
 </a>
 
@@ -108,11 +110,11 @@ that `.named()` and `.expression()` refer to come from the style, so add an
 image of your own again with `addImage` after another style loads.
 
 See the
-[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/layers_marker_page.dart).
+[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/example/annotations/annotation_layers_page.dart).
 
 ## Polygons
 
-<a href="../../demo/#/layers/polygon">
+<a href="../../demo/#/annotations/layers?type=polygon">
 <img src="../../assets/images/annotations/annotations-polygon.jpg" alt="Polygons" />
 </a>
 
@@ -146,11 +148,11 @@ Widget build(BuildContext context) {
 ```
 
 See the
-[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/layers_polygon_page.dart).
+[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/example/annotations/annotation_layers_page.dart).
 
 ## Polylines
 
-<a href="../../demo/#/layers/polyline">
+<a href="../../demo/#/annotations/layers?type=polyline">
 <img src="../../assets/images/annotations/annotations-polyline.jpg" alt="Polylines" />
 </a>
 
@@ -181,7 +183,7 @@ Widget build(BuildContext context) {
 ```
 
 See the
-[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/layers_polyline_page.dart).
+[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/example/annotations/annotation_layers_page.dart).
 
 ## Clusters
 
@@ -231,7 +233,7 @@ and draws the clusters with two more style layers on top of the layer (see
 [Ids](#ids)). Markers in a [`WidgetLayer`](widgets.md#clusters) cluster as well.
 
 See the
-[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/layers_cluster_page.dart).
+[example app](https://github.com/maplibre/flutter-maplibre/blob/main/examples/lib/example/annotations/clusters_page.dart).
 
 ## Ids
 
@@ -269,16 +271,19 @@ anchors put them:
 PolylineLayer(
   polylines: routes,
   // below the labels of the style
-  anchor: const .below('road-label'),
+  anchor: const .belowLabels(),
 )
 ```
 
-| Anchor              | Place                                     |
-|---------------------|-------------------------------------------|
-| `.top()`            | Above every layer of the style (default)  |
-| `.bottom()`         | Below every layer of the style            |
-| `.below('layerId')` | Right below the style layer `layerId`     |
-| `.above('layerId')` | Right above the style layer `layerId`     |
+| Anchor              | Place                                                    |
+|---------------------|----------------------------------------------------------|
+| `.top()`            | Above every layer of the style (default)                 |
+| `.bottom()`         | Below every layer of the style                           |
+| `.below('layerId')` | Right below the style layer `layerId`                    |
+| `.above('layerId')` | Right above the style layer `layerId`                    |
+| `.belowLabels()`    | Right below the lowest symbol layer with text, or on top |
+| `.belowWhere(test)` | Right below the lowest style layer that `test` accepts   |
+| `.aboveWhere(test)` | Right above the highest style layer that `test` accepts  |
 
 Layers with the same anchor keep the order of the list among themselves.
 `.below()` and `.above()` name a layer of the style, not one of the list. If
@@ -286,6 +291,29 @@ the current style has no such layer, the layer goes on top and debug builds
 print a warning. The layers keep their place when the app adds, moves or
 removes style layers later, for example once a layer named by an anchor is
 added.
+
+Layer ids differ from style to style. `.belowWhere()` and `.aboveWhere()`
+pick the layer by its type, source or source layer instead, so one anchor
+fits every style the app shows:
+
+```dart
+PolygonLayer(
+  polygons: areas,
+  // above the water of the style
+  anchor: .aboveWhere(
+    (layer) => layer is FillStyleLayer && layer.sourceLayerId == 'water',
+  ),
+)
+```
+
+The test gets the style layers of the current style, not the layers of the
+list, and runs again whenever a style loads or the app adds, moves or
+removes a style layer. Without a match, `.belowWhere()` goes on top and
+`.aboveWhere()` at the bottom, where the style's background usually hides
+it, and debug builds print a warning. `.belowLabels()` goes on top without
+a warning when the style has no labels. A function written inline makes a
+new anchor on every rebuild, which places the layers the same way; a top-level
+function keeps the anchor equal.
 
 The layers, their sources and their icons stay on the map when another style
 loads.

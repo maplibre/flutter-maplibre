@@ -59,8 +59,8 @@
   only its own functions of that header; the bindings look a symbol up on
   first call, so Dart calls only those of its platform. On Android a Kotlin
   `MaplibreNativeApi` object holds each engine's texture registry, and
-  SurfaceProducer callbacks reach Dart through a `SurfaceListener` that Dart
-  implements as async listeners.
+  SurfaceProducer callbacks reach Dart through one `SurfaceListener` per
+  engine that Dart implements as async listeners.
 - **Plugin state is per engine, and every plugin call passes
   `PlatformDispatcher.instance.engineId`.** An app can run more than one
   engine in a process, such as one of a background service, and every engine
@@ -131,6 +131,27 @@
   `onRenderFrame` listens. Runtime events arrive through
   `RuntimeHandle.setEventHandler`, which the binding calls on the isolate.
   Events that arrive before the first frame demand are kept until then.
+- **The renderers pace their own frame demands in Dart (`FramePacer`): the
+  next demand goes out at least 0.9 frame intervals after the last frame's
+  demand, at the display's refresh rate (`View.display.refreshRate`, 60 when
+  unknown) or the lower `MapOptions.maxFrameRate`. On web, where the engine
+  always reports 60, a demand instead waits for the browser's next
+  animation frame after each rendered frame, capped only by
+  `maxFrameRate`.** A demand renders as soon as the map changes, so without
+  it an animation rendered as fast as the GPU could (about 4,800 frames per
+  second offscreen on lavapipe), of which Flutter shows only the newest.
+  Timing from the demand, not from the rendered frame, keeps the render time
+  from lowering the rate; a frame that took longer than an interval may be
+  followed at once, and one that waited for the map to change counts from
+  when it rendered. The 0.9 keeps timer jitter from pushing every frame past
+  a refresh, so the map renders up to about a tenth more frames than the
+  display shows. Waits round up to whole milliseconds, as Dart timers count
+  them; on Windows the Flutter engine sets the system timer to 1 ms
+  (`timeBeginPeriod`), so timers are precise enough there too. mln-rs' own
+  pacing (`setFramePacing`) is not used: it is unsupported on Windows and
+  Linux, and on Android it follows the main thread's looper, which also
+  runs Dart. A demand that waits for an update renders it at once, so
+  pacing adds no latency to the first frame of a change.
 - **A map sleeps while the app is hidden, and only then, and keeps its
   render session.** `MapRenderer.setAsleep` stops rendering and releases
   the target (`MapHandle.releaseTarget`), which frees the textures of an

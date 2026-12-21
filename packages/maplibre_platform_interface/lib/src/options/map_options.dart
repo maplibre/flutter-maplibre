@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, listEquals;
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
+import 'package:maplibre_platform_interface/src/cubic.dart';
 import 'package:maplibre_platform_interface/src/style/expressions/expression_json.dart';
 import 'package:maplibre_platform_interface/src/widget/inherited_model.dart';
 
@@ -8,6 +9,7 @@ part 'camera_feel.dart';
 part 'camera_limits.dart';
 part 'camera_momentum.dart';
 part 'camera_view.dart';
+part 'font_face.dart';
 part 'map_gestures.dart';
 part 'map_movements.dart';
 part 'tile_loading.dart';
@@ -34,6 +36,8 @@ class MapOptions {
     this.northOrientation = NorthOrientation.up,
     this.globePanMode = GlobePanMode.turntable,
     this.cameraProjection = const CameraProjection.perspective(),
+    this.boundsAnimation,
+    this.styleTransitionCurve = const Cubic(0.65, 0, 0.35, 1),
     this.momentum = const CameraMomentum(),
     this.elasticity = const CameraElasticity(),
     this.detents = const CameraDetents(),
@@ -41,10 +45,23 @@ class MapOptions {
     this.movements = const MapMovements(),
     this.gestures = const MapGestures(),
     this.tiles = const TileLoading(),
+    this.maxFrameRate,
+    this.loadColor,
+    this.terrainSkirts = true,
+    this.terrainDrapeMemoryLimit,
     this.localIdeographs = true,
+    this.fallbackFonts = const [],
+    this.systemFonts = true,
     this.textLanguage,
     this.globalState = const {},
-  });
+  }) : assert(
+         maxFrameRate == null || maxFrameRate > 0,
+         'maxFrameRate must be > 0',
+       ),
+       assert(
+         terrainDrapeMemoryLimit == null || terrainDrapeMemoryLimit > 0,
+         'terrainDrapeMemoryLimit must be > 0',
+       );
 
   /// Find the [MapOptions] of the closest [MapLibreMap] in the widget tree.
   /// Returns null if called outside of the [MapLibreMap.children].
@@ -147,6 +164,28 @@ class MapOptions {
   /// [CameraProjection.perspective].
   final CameraProjection cameraProjection;
 
+  /// How the camera moves back inside [maxBounds], the zoom range
+  /// ([minZoom], [maxZoom]) or the pitch limits ([minPitch], [maxPitch]) when
+  /// they get tighter, for example when a new [maxBounds] leaves out the
+  /// camera's center. Null, the default, moves it at once.
+  ///
+  /// ```dart
+  /// MapOptions(
+  ///   maxBounds: city,
+  ///   boundsAnimation: CameraAnimationEase(
+  ///     duration: Duration(milliseconds: 500),
+  ///   ),
+  /// )
+  /// ```
+  final CameraAnimationEase? boundsAnimation;
+
+  /// The progress over time of the style's transitions, such as a layer
+  /// fading to a new color or opacity. The style's `transition` and the
+  /// [StyleTransition] of each property set their duration and delay.
+  ///
+  /// Defaults to `Cubic(0.65, 0, 0.35, 1)`, which eases in and out.
+  final Cubic styleTransitionCurve;
+
   /// How the camera glides on after a drag, pinch or turn is released, per
   /// axis. Defaults to the glide of mln-rs on every axis;
   /// [CameraMomentum.none] stops the camera with the release.
@@ -175,16 +214,81 @@ class MapOptions {
   /// settings of the map engine.
   final TileLoading tiles;
 
-  /// Whether the device's fonts draw CJK ideographs, kana and Hangul
-  /// instead of the style's glyphs. The map then downloads only the glyph
-  /// ranges of other scripts, and shows CJK labels without waiting for them.
-  /// The system's font matcher picks the font for each character and the
-  /// user's preferred languages.
+  /// The most frames per second that the map renders, for example 30 to
+  /// save battery and heat in an app that shows a map all day.
+  ///
+  /// The map renders about as many frames as the display shows, and only
+  /// while something changes. Null renders at the refresh rate of the
+  /// display. [MapLibreMap.paused] stops rendering entirely.
+  final int? maxFrameRate;
+
+  /// The color that the map shows until it has drawn its first frame, such
+  /// as a dark color in a dark app, to avoid a white flash while the style
+  /// loads. Null shows nothing, so the widgets behind the map show through.
+  final Color? loadColor;
+
+  /// Whether 3D terrain draws skirts, which hide the cracks between its
+  /// tiles. Turn them off when translucent layers over the terrain show them.
+  /// Defaults to true.
+  ///
+  /// Read once, when the map is created.
+  final bool terrainSkirts;
+
+  /// The most GPU memory, in bytes, for the layers drawn over the 3D
+  /// terrain. Past it, the terrain farthest from the center of the view
+  /// looks blurrier. Null sets no limit.
+  ///
+  /// Read once, when the map is created.
+  final int? terrainDrapeMemoryLimit;
+
+  /// Whether local fonts draw CJK ideographs, kana and Hangul instead of
+  /// the style's glyphs: the [fallbackFonts], then the device's fonts if
+  /// [systemFonts] is on. The map then downloads only the glyph ranges of
+  /// other scripts, and shows CJK labels without waiting for them. The
+  /// system's font matcher picks the device's font for each character and
+  /// the user's preferred languages.
   ///
   /// Defaults to true. False draws the style's glyphs.
   ///
   /// Read once, when the map is created.
   final bool localIdeographs;
+
+  /// Font files for the text that the style's glyphs can't draw, before the
+  /// device's fonts. Each character comes from the first font whose
+  /// [FontFace.unicodeRange] covers it; if that font fails to load, such as
+  /// on a missing file or without network, the fonts after it don't draw the
+  /// character either.
+  ///
+  /// The style's glyphs can't shape complex scripts such as Devanagari,
+  /// Myanmar or Khmer, so their labels come out broken. The map shapes such
+  /// text with these fonts, and also draws the characters that the style's
+  /// glyphs lack and, with [localIdeographs], CJK with them.
+  ///
+  /// ```dart
+  /// MapOptions(
+  ///   fallbackFonts: [
+  ///     FontFace.asset(
+  ///       'assets/fonts/NotoSansDevanagari-Regular.ttf',
+  ///       unicodeRange: ['U+0900-097F'],
+  ///     ),
+  ///     FontFace(url: 'https://example.com/NotoSansMyanmar-Regular.ttf'),
+  ///   ],
+  /// )
+  /// ```
+  ///
+  /// Defaults to none. Read once, when the map is created.
+  final List<FontFace> fallbackFonts;
+
+  /// Whether the map draws with the device's fonts what the style's glyphs
+  /// and the [fallbackFonts] don't, such as complex scripts and, with
+  /// [localIdeographs], CJK. On web, the browser draws these characters.
+  ///
+  /// Turn it off for the same labels on every device, for example in
+  /// screenshot tests: the map then draws only the style's glyphs and the
+  /// [fallbackFonts].
+  ///
+  /// Defaults to true. Read once, when the map is created.
+  final bool systemFonts;
 
   /// The language of the map's labels, for fonts that draw some letters in
   /// forms of their own for a language, such as Serbian Cyrillic or
@@ -234,6 +338,8 @@ class MapOptions {
           northOrientation == other.northOrientation &&
           globePanMode == other.globePanMode &&
           cameraProjection == other.cameraProjection &&
+          boundsAnimation == other.boundsAnimation &&
+          styleTransitionCurve.equals(other.styleTransitionCurve) &&
           momentum == other.momentum &&
           elasticity == other.elasticity &&
           detents == other.detents &&
@@ -241,7 +347,13 @@ class MapOptions {
           movements == other.movements &&
           gestures == other.gestures &&
           tiles == other.tiles &&
+          maxFrameRate == other.maxFrameRate &&
+          loadColor == other.loadColor &&
+          terrainSkirts == other.terrainSkirts &&
+          terrainDrapeMemoryLimit == other.terrainDrapeMemoryLimit &&
           localIdeographs == other.localIdeographs &&
+          listEquals(fallbackFonts, other.fallbackFonts) &&
+          systemFonts == other.systemFonts &&
           textLanguage == other.textLanguage &&
           jsonEquals(globalState, other.globalState);
 
@@ -261,6 +373,8 @@ class MapOptions {
     northOrientation,
     globePanMode,
     cameraProjection,
+    boundsAnimation,
+    styleTransitionCurve.valueHash,
     momentum,
     elasticity,
     detents,
@@ -268,7 +382,13 @@ class MapOptions {
     movements,
     gestures,
     tiles,
+    maxFrameRate,
+    loadColor,
+    terrainSkirts,
+    terrainDrapeMemoryLimit,
     localIdeographs,
+    Object.hashAll(fallbackFonts),
+    systemFonts,
     textLanguage,
     jsonHash(globalState),
   ]);

@@ -376,6 +376,48 @@ void main() {
       expect(const MapOptions().localIdeographs, isTrue);
     });
 
+    test('compares the style transition curve by its control points', () {
+      // Cubic compares by identity.
+      MapOptions options(double a) =>
+          MapOptions(styleTransitionCurve: Cubic(a, 0, 0.5, 1));
+      expect(options(0.2), options(0.2));
+      expect(options(0.2).hashCode, options(0.2).hashCode);
+      expect(options(0.2), isNot(options(0.3)));
+    });
+
+    test('compares the bounds animation', () {
+      const animated = MapOptions(
+        boundsAnimation: CameraAnimationEase(duration: Duration(seconds: 1)),
+      );
+      expect(
+        animated,
+        const MapOptions(
+          boundsAnimation: CameraAnimationEase(duration: Duration(seconds: 1)),
+        ),
+      );
+      expect(animated, isNot(const MapOptions()));
+    });
+
+    test('compares the rendering options', () {
+      const options = MapOptions(
+        maxFrameRate: 30,
+        loadColor: Color(0xFF000000),
+        terrainSkirts: false,
+        terrainDrapeMemoryLimit: 1 << 26,
+      );
+      expect(
+        options,
+        const MapOptions(
+          maxFrameRate: 30,
+          loadColor: Color(0xFF000000),
+          terrainSkirts: false,
+          terrainDrapeMemoryLimit: 1 << 26,
+        ),
+      );
+      expect(options, isNot(const MapOptions()));
+      expect(() => MapOptions(maxFrameRate: 0), throwsAssertionError);
+    });
+
     test('compares the local ideographs', () {
       const glyphs = MapOptions(localIdeographs: false);
       expect(glyphs, const MapOptions(localIdeographs: false));
@@ -384,6 +426,49 @@ void main() {
         const MapOptions(localIdeographs: false).hashCode,
       );
       expect(glyphs, isNot(const MapOptions()));
+    });
+
+    test('compares the fallback fonts by value', () {
+      // New lists every time, to compare them by value.
+      MapOptions fonts() => MapOptions(
+        fallbackFonts: [
+          const FontFace(url: 'https://example.com/a.ttf'),
+          FontFace(
+            url: 'https://example.com/b.ttf',
+            unicodeRange: List.of(const ['U+0900']),
+          ),
+        ],
+      );
+      expect(fonts(), fonts());
+      expect(fonts().hashCode, fonts().hashCode);
+      expect(fonts(), isNot(const MapOptions()));
+      expect(const MapOptions(systemFonts: false), isNot(const MapOptions()));
+    });
+  });
+
+  group('FontFace', () {
+    test('compares by value', () {
+      const font = FontFace(url: 'https://example.com/a.ttf');
+      expect(font, font);
+      expect(font, const FontFace(url: 'https://example.com/a.ttf'));
+      expect(
+        font,
+        isNot(
+          const FontFace(
+            url: 'https://example.com/a.ttf',
+            unicodeRange: ['U+0900'],
+          ),
+        ),
+      );
+      expect(
+        font.toString(),
+        'FontFace(url: https://example.com/a.ttf, unicodeRange: [])',
+      );
+      const asset = FontFace.asset('fonts/a.ttf');
+      expect(asset, const FontFace.asset('fonts/a.ttf'));
+      expect(asset.hashCode, const FontFace.asset('fonts/a.ttf').hashCode);
+      expect(asset, isNot(const FontFace(url: 'fonts/a.ttf')));
+      expect(asset.toString(), 'FontFace.asset(fonts/a.ttf, unicodeRange: [])');
     });
   });
 
@@ -1341,6 +1426,19 @@ void main() {
       expect(terrain(2), isNot(terrain(3)));
       expect(terrain(2), isNot(const StyleTerrain(sourceId: 'other')));
     });
+  });
+
+  test('OfflineRegionExpiry compares by value', () {
+    OfflineRegionExpiry expiry(int stale) => OfflineRegionExpiry(
+      staleAfter: DateTime.utc(2026),
+      usableOfflineUntil: null,
+      staleResourceCount: stale,
+      unusableResourceCount: 0,
+    );
+    expect(expiry(1), expiry(1));
+    expect(expiry(1).hashCode, expiry(1).hashCode);
+    expect(expiry(1), isNot(expiry(2)));
+    expect(expiry(1).toString(), contains('staleResourceCount: 1'));
   });
 }
 

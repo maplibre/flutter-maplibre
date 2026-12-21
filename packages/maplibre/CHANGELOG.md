@@ -50,6 +50,8 @@
   the `padding` of `CameraPosition` and `CameraUpdate.position`. Camera fits
   take a `margin` instead of `padding`, and an optional `focus`.
 - `MapEventTile.wrap` was removed.
+- `MapPlugin` is renamed to `MapChild`, so that "plugin" means an engine
+  plugin of `MapLibreRegistry`.
 
 ### Features
 
@@ -57,6 +59,39 @@
   sprites and other resources of maps from Dart, by URL prefix, also on
   custom schemes such as `app://`
   ([#610](https://github.com/maplibre/flutter-maplibre/issues/610)).
+- `LayerAnchor.belowLabels()`, `belowWhere` and `aboveWhere` place a layer
+  next to the style layer that a test picks, such as below the labels of
+  whichever style is shown
+  ([#767](https://github.com/maplibre/flutter-maplibre/issues/767)).
+- `MapLibreRegistry.addSourceType` adds source types whose tiles Dart
+  serves per tile as GeoJSON, MVT, MLT or images, shown through a
+  `PluginSource`, and `style.sources.invalidateTiles` makes such a source
+  load its tiles again
+  ([#655](https://github.com/maplibre/flutter-maplibre/issues/655)).
+- `MapLibreRegistry.addPlugin` loads engine plugins written in Rust, which
+  add layer types, expressions and projections without a Dart call per
+  frame or tile. The new `maplibre_debug` package draws collision
+  boxes and tile boundaries with one
+  ([#733](https://github.com/maplibre/flutter-maplibre/issues/733)).
+- `MapOptions.fallbackFonts` (`FontFace`, also from app assets) draws
+  complex scripts such as Devanagari or Myanmar with font files, and
+  `MapOptions.systemFonts` turns the device's fonts off
+  ([#763](https://github.com/maplibre/flutter-maplibre/issues/763)).
+- `OfflineManager.getRegionExpiry` (`OfflineRegionExpiry`) tells when the
+  resources of an offline region go stale and stop being usable offline
+  ([#762](https://github.com/maplibre/flutter-maplibre/issues/762)).
+- `CameraAnimation.fly` takes a `maxDuration`, past which it jumps;
+  `MapOptions.boundsAnimation` eases the camera into limits that get
+  tighter; `MapOptions.styleTransitionCurve` sets the curve of style
+  transitions; and the camera events report the `movements`
+  (`CameraMovement`) of a gesture
+  ([#770](https://github.com/maplibre/flutter-maplibre/issues/770)).
+- Maps render about as many frames as the display shows, and
+  `MapOptions.maxFrameRate` caps the frames per second lower
+  ([#764](https://github.com/maplibre/flutter-maplibre/issues/764)).
+- `MapOptions.loadColor` shows a color until the map's first frame, and
+  `MapOptions.terrainSkirts` and `terrainDrapeMemoryLimit` tune the 3D
+  terrain ([#764](https://github.com/maplibre/flutter-maplibre/issues/764)).
 - `MapGestures.cooperative()` (`CooperativeGestures`) leaves one-finger
   drags and plain scroll wheel turns to the page around the map, with a hint
   over the map ([#653](https://github.com/maplibre/flutter-maplibre/issues/653)).
@@ -143,9 +178,16 @@
   `FillExtrusionStyleLayer`.
 - `MapSnapshotter.takeSnapshot()` renders a style to a PNG image without a
   map on screen, for thumbnails or PDFs.
+- `MapController.isOccluded()` tells whether the globe hides a coordinate,
+  `getVisibleRegion()` returns the corners of a rotated or tilted view,
+  `toWorldPoints()` and `toLngLatsFromWorldPoints()` convert in the map's
+  projection, and `isFullyLoaded` reads the load state.
 
 ### Bug Fixes
 
+- `MapController.getVisibleBounds` of a map pitched past the horizon ends at
+  the horizon instead of including coordinates behind the camera, and holds
+  all of a globe that the map shows.
 - `maplibre_geolocator` shows no heading for a resting device, where it
   pointed north
   ([#603](https://github.com/maplibre/flutter-maplibre/issues/603)).

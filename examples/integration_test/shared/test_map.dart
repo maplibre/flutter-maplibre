@@ -41,6 +41,7 @@ MapOptions offlineOptions({
   CameraProjection cameraProjection = const CameraProjection.perspective(),
   CameraMomentum momentum = const CameraMomentum(),
   NorthOrientation northOrientation = NorthOrientation.up,
+  CameraAnimationEase? boundsAnimation,
 }) => MapOptions(
   style: MapStyle.json(offlineStyle),
   minZoom: minZoom,
@@ -55,6 +56,7 @@ MapOptions offlineOptions({
   cameraProjection: cameraProjection,
   momentum: momentum,
   northOrientation: northOrientation,
+  boundsAnimation: boundsAnimation,
   initCamera: CameraUpdate.position(
     center: center,
     zoom: zoom,
@@ -75,6 +77,19 @@ enum MapLifecycle {
 
 /// The default timeout of the `waitFor…` helpers.
 const Duration defaultTimeout = Duration(seconds: 15);
+
+/// How long the tests named "(network)" wait for remote resources, such as
+/// the style in [pumpMap].
+const Duration networkTimeout = Duration(seconds: 45);
+
+/// How long [pumpMap] waits for the first map of an app launch, which also
+/// starts the runtime and the GPU device, and on a CI simulator that is
+/// still settling after its boot sometimes takes longer than
+/// [defaultTimeout].
+const Duration _firstMapTimeout = Duration(seconds: 60);
+
+/// Whether [pumpMap] showed a map in this app launch.
+var _shownMap = false;
 
 /// A map shown by [pumpMap], with its controller, style and every event it
 /// reported.
@@ -345,7 +360,9 @@ class TestMap {
   }
 }
 
-/// Shows a [MapLibreMap] with [options] and waits until its style has loaded.
+/// Shows a [MapLibreMap] with [options] and waits until its style has
+/// loaded, for up to [timeout], such as [networkTimeout] for a style from
+/// the network.
 Future<TestMap> pumpMap(
   WidgetTester tester, {
   MapOptions? options,
@@ -356,7 +373,12 @@ Future<TestMap> pumpMap(
   StyleImageResolver? resolveStyleImage,
   MapEventCallback<MapEventRenderFrame>? onRenderFrame,
   void Function(MapEvent event)? onEvent,
+  Duration timeout = defaultTimeout,
 }) async {
+  // The first map of a launch waits at least _firstMapTimeout in each step.
+  final wait = !_shownMap && timeout < _firstMapTimeout
+      ? _firstMapTimeout
+      : timeout;
   final events = <MapEvent>[];
   final lifecycle = <MapLifecycle>[];
   final controller = Completer<MapController>();
@@ -386,7 +408,7 @@ Future<TestMap> pumpMap(
   await tester.pumpWidget(app(initialOptions, camera));
   // On web, the first map waits for the runtime to load, and is created
   // in a later frame.
-  final deadline = DateTime.now().add(defaultTimeout);
+  final deadline = DateTime.now().add(wait);
   while (!controller.isCompleted) {
     if (DateTime.now().isAfter(deadline)) {
       fail('Timed out: waiting for the map to be created');
@@ -402,12 +424,14 @@ Future<TestMap> pumpMap(
     initialOptions,
     camera,
   );
-  await style.future.timeout(defaultTimeout);
+  await style.future.timeout(wait);
   // Let the first frame reach Flutter, so projections follow the camera.
   await map.pumpUntil(
     () => map.controller.camera != null,
     reason: () => 'waiting for the first frame',
+    timeout: wait,
   );
+  _shownMap = true;
   // Rebuild the widgets over the map with that camera.
   await tester.pump();
   return map;

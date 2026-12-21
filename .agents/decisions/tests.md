@@ -13,7 +13,11 @@
   events are asynchronous and screen locations follow the frame on screen,
   so the `TestMap` helpers pump until an event, a camera, a shown frame or a
   feature query matches, with a timeout, instead of fixed delays. Styles are
-  inline JSON or assets; only tests named "(network)" load remote styles.
+  inline JSON or assets; only tests named "(network)" load remote styles,
+  and wait longer for them (`networkTimeout`). The first map of an app
+  launch waits up to a minute in each step (created, style loaded, first
+  frame), as it also starts the runtime and the GPU device, which on the
+  CI simulator sometimes takes longer than the default 15 seconds.
 - **CI runs the integration tests on every platform, rendering in software**
   (SwiftShader in the Android emulator, lavapipe on Linux and Windows, the
   macOS VMs' paravirtualized Metal), and uploads their coverage per
@@ -39,7 +43,10 @@
   rendering, on a clock the test moves: double taps, deferred drags and the
   claim against a scroll view, so that an ffi bump that changes them fails
   there. `examples/integration_test/gestures_test.dart` checks each
-  platform's camera end to end.
+  platform's camera end to end. The recognizer stamps pointer events with
+  its own real-time clock, so a test that flings spaces its moves with a
+  busy wait instead of pumping frames, which on a slow runner take longer
+  than the 40 ms the recognizer reads as a stop.
 - **`linux/test/gl_texture_test.cc` checks the Linux zero-copy path without
   Flutter**, against stand-ins for the few Flutter functions the plugin
   calls: the GPU IDs from the EGL probe of a real window, a Vulkan device on

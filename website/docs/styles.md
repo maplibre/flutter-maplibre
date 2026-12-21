@@ -9,6 +9,8 @@ By default, the default MapLibre style gets used which shows only countries.
 To change this use the style of a tile provider or create and use your own map
 style.
 
+<iframe class="ml-demo" src="../../demo/#/map/styles?embedded=true" title="The map styles example of the demo" loading="lazy" allow="fullscreen"></iframe>
+
 Custom map styles can be used by setting the `style` parameter of the map
 options like so:
 
@@ -171,6 +173,14 @@ style.transition = const StyleTransition(duration: Duration(seconds: 1));
 ```
 
 A newly loaded style has its own.
+
+`MapOptions.styleTransitionCurve` sets how every transition progresses over
+its duration, for every style the map loads. It defaults to
+`Cubic(0.65, 0, 0.35, 1)`, which eases in and out:
+
+```dart
+MapOptions(styleTransitionCurve: Curves.easeOut)
+```
 
 ## Label placement transitions
 

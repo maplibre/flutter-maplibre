@@ -9,8 +9,9 @@ description: 'Map options, camera updates and animations, gestures, feature quer
 ## Map options
 
 `MapOptions` configures a `MapLibreMap`. Every option except `initCamera`,
-`localIdeographs`, `textLanguage` and `tiles.cache` can change at any time,
-for example with `setState()`, and the map follows:
+`localIdeographs`, `fallbackFonts`, `systemFonts`, `textLanguage`,
+`tiles.cache`, `terrainSkirts` and `terrainDrapeMemoryLimit` can change at
+any time, for example with `setState()`, and the map follows:
 
 ```dart
 MapLibreMap(
@@ -43,10 +44,18 @@ MapLibreMap(
 | `northOrientation`      | Where north points at a bearing of 0, such as `.right` on a display mounted on its side. Gestures and the bearing turn with it. |
 | `globePanMode`          | How gestures turn a globe, see [below](#globe-panning-and-oblique-views).       |
 | `cameraProjection`      | How heights draw, see [below](#globe-panning-and-oblique-views).                |
+| `boundsAnimation`       | How the camera moves inside tighter limits, see [Camera limits](#camera-limits). |
+| `styleTransitionCurve`  | The curve of the style's transitions, see [Default transition](styles.md#default-transition). |
 | `movements`             | What the user may change, see [Gestures](#gestures).                            |
 | `gestures`              | Which gestures move the map, see [Gestures](#gestures).                         |
 | `tiles`                 | Which tiles the map loads and keeps, see [Tiles and memory](#tiles-and-memory). |
-| `localIdeographs` | Draw CJK ideographs, kana and Hangul with the device's fonts instead of downloading the style's glyphs. Defaults to `true`; `false` draws the style's glyphs. Only read once. |
+| `maxFrameRate`          | The most frames per second the map renders, see [Frame rate](#frame-rate).      |
+| `loadColor`             | The color the map shows until its first frame, such as a dark color in a dark app. |
+| `terrainSkirts`         | Whether 3D terrain hides the cracks between its tiles with skirts. Defaults to `true`; turn it off when translucent layers show them. Only read once. |
+| `terrainDrapeMemoryLimit` | The most GPU memory in bytes for the layers drawn over 3D terrain; past it, far terrain looks blurrier. No limit by default. Only read once. |
+| `localIdeographs` | Draw CJK ideographs, kana and Hangul with local fonts instead of downloading the style's glyphs. Defaults to `true`; `false` draws the style's glyphs. Only read once. |
+| `fallbackFonts` | Font files for the text the style's glyphs can't draw, such as Devanagari or Myanmar, see [Fonts](#fonts). Only read once. |
+| `systemFonts` | Whether the device's fonts draw what the style's glyphs and `fallbackFonts` don't. Defaults to `true`. Only read once. |
 | `textLanguage` | The language whose letter forms the fonts draw labels in, such as Serbian Cyrillic or Traditional Chinese. Defaults to the app's locale. Only read once. |
 
 ### Camera limits
@@ -73,6 +82,17 @@ MapOptions(
 )
 ```
 
+When the limits get tighter, such as a new `maxBounds` that leaves out the
+center, the camera jumps inside them. `MapOptions.boundsAnimation` eases it
+there instead:
+
+```dart
+MapOptions(
+  maxBounds: city,
+  boundsAnimation: CameraAnimationEase(duration: Duration(milliseconds: 500)),
+)
+```
+
 ## Initial camera
 
 `initCamera` sets where the map starts. It takes a `CameraUpdate`, like the
@@ -95,6 +115,8 @@ MapOptions(
 ```
 
 ## Move the camera
+
+<iframe class="ml-demo" src="../../demo/#/map/camera?embedded=true" title="The camera example of the demo" loading="lazy" allow="fullscreen"></iframe>
 
 Use the `MapController` to move the camera after the map was created. Every
 method takes a `CameraUpdate`, and fields of `CameraUpdate.position` that you
@@ -202,7 +224,15 @@ MapOptions(
 `CameraAnimation.ease` interpolates the camera over a `duration` along a
 `curve`. `CameraAnimation.fly` zooms out and in again like a flight, which
 suits far targets; without a `duration`, it takes as long as its `speed`
-needs.
+needs. A flight that would take longer than its `maxDuration`, such as one
+across the world, jumps instead:
+
+```dart
+controller.animateCamera(
+  .position(center: result.location, zoom: 14),
+  animation: const .fly(maxDuration: Duration(seconds: 3)),
+);
+```
 
 `animateCamera` completes when the animation ends, with
 `CameraAnimationResult.completed`, or with `CameraAnimationResult.cancelled`
@@ -241,14 +271,22 @@ Widgets in `MapLibreMap.children` can read the camera with
 `CameraPosition.of(context)` and rebuild when it changes.
 
 The controller also converts between coordinates and screen positions with
-`toScreenLocation`, `toLngLat` and their list variants, returns the
-visible area with `getVisibleBounds()`, the
-area that a camera would show without moving the map with
-`visibleBoundsFor()`, the scale with
-`getMetersPerPixelAtLatitude()` and the height of the
-[3D terrain](styles.md#3d-terrain) with `getTerrainElevation()`.
+`toScreenLocation`, `toLngLat` and their list variants, and between
+coordinates and points in the world square of the map's projection with
+`toWorldPoints` and `toLngLatsFromWorldPoints`. `isOccluded()` tells
+whether the far side of the globe hides a coordinate, for example to hide a
+widget that you place yourself. The controller returns the visible area
+with `getVisibleBounds()`, a box around it, and `getVisibleRegion()`, the
+coordinates at the four corners of the map, which follow a rotated or tilted
+map. `visibleBoundsFor()` returns the area that a camera would show without
+moving the map, `getMetersPerPixelAtLatitude()` the scale and
+`getTerrainElevation()` the height of the [3D terrain](styles.md#3d-terrain).
+`isFullyLoaded` tells whether the style and every tile of the view have
+loaded, without waiting for `onIdle`.
 
 ## Gestures
+
+<iframe class="ml-demo" src="../../demo/#/map/interaction?embedded=true" title="The interaction example of the demo" loading="lazy" allow="fullscreen"></iframe>
 
 Gestures are the same on every platform: the map's gesture recognizer
 recognizes them from the raw pointers that Flutter hands the map. Two
@@ -476,6 +514,57 @@ MapLibreMap(
 
 `MapController.isRenderingPaused` and the `onRenderingChanged` callback tell
 whether the map renders.
+
+## Frame rate
+
+A map renders only while something changes, such as the camera or a
+source, and about as many frames as the display shows.
+`MapOptions.maxFrameRate` lowers that, for example for an app that shows a
+map all day and should save battery and heat:
+
+```dart
+MapOptions(maxFrameRate: 30)
+```
+
+Animations and gestures then move in fewer, larger steps.
+
+## Fonts
+
+The map draws labels with the style's glyphs, which it downloads from the
+style's `glyphs` URL. Those can't shape complex scripts such as Devanagari,
+Myanmar or Khmer, and leave out characters they don't have. The map draws
+such text with local fonts instead: the font files of
+`MapOptions.fallbackFonts`, then the device's fonts. On web, the browser
+draws what the fallback fonts don't.
+
+```dart
+MapOptions(
+  fallbackFonts: [
+    // A font that the app bundles, listed under `flutter: assets:` in its
+    // pubspec.yaml.
+    FontFace.asset(
+      'assets/fonts/NotoSansDevanagari-Regular.ttf',
+      unicodeRange: ['U+0900-097F'],
+    ),
+    FontFace(url: 'https://example.com/NotoSansMyanmar-Regular.ttf'),
+  ],
+  // The same labels on every device, for example in screenshot tests.
+  systemFonts: false,
+)
+```
+
+`FontFace(url:)` takes a URL with its scheme, such as `https://`, or
+`file://` except on web. `unicodeRange` takes CSS `unicode-range` values,
+such as `U+0900-097F`, and defaults to every character of the font. Each
+character comes from the first font whose range covers it. If that font
+fails to load, for example from a wrong URL or without network, the fonts
+after it don't draw the character either, so give a downloaded font a
+narrow range or list it after the bundled ones.
+
+With `localIdeographs` (on by default), local fonts also draw CJK
+ideographs, kana and Hangul. `systemFonts: false` leaves out the device's
+fonts, so labels look the same everywhere but text that no glyph or
+fallback font has stays empty.
 
 ## Tiles and memory
 

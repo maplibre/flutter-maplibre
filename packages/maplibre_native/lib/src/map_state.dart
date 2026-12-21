@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_native/src/extensions.dart';
@@ -72,6 +73,14 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// The [MapOptions.notches] that the map has, see [_applyOptions].
   CameraNotches _notches = const CameraNotches();
 
+  /// Whether the map got its camera limits, after which it eases into new
+  /// ones with [MapOptions.boundsAnimation], see [_applyOptions].
+  var _limitsApplied = false;
+
+  /// The [MapOptions.styleTransitionCurve] that the map has, as a
+  /// [mln.UnitBezier], which compares by value. See [_applyOptions].
+  mln.UnitBezier? _styleTransitionCurve;
+
   /// The view of the map frame on screen. The map image trails the latest
   /// camera by a frame or two, so [camera] and screen locations follow this
   /// one, and widgets over the map stay on what they mark. Null before the
@@ -120,6 +129,22 @@ class MapLibreMapStateNative extends MapLibreMapState {
 
   /// Why the camera moves, from the start of the move on.
   CameraChangeReason _moveReason = CameraChangeReason.map;
+
+  /// What the gesture of the current move changed of the camera so far,
+  /// see [MapEventCameraMove.movements].
+  mln.CameraChangePartFlag _moveParts = mln.CameraChangePartFlag.none;
+
+  /// [_moveParts] as [CameraMovement]s, converted once per change.
+  Set<CameraMovement> _movements = const {};
+
+  /// Adds the gesture parts of a camera change [event] to [_moveParts].
+  void _addMoveParts(mln.RuntimeEvent event) {
+    if (event.payload case mln.RuntimeEventPayloadCameraChange(:final value)
+        when !_moveParts.contains(value.parts)) {
+      _moveParts = _moveParts | value.parts;
+      _movements = Set.unmodifiable(_moveParts.toCameraMovements());
+    }
+  }
 
   /// Whether the app is hidden, which puts the renderer to sleep, see
   /// [MapRenderer.setAsleep].
@@ -208,16 +233,24 @@ class MapLibreMapStateNative extends MapLibreMapState {
             extent,
             pixelRatio,
             textLanguage: _textLanguageOf(context),
+            assets: DefaultAssetBundle.of(context),
           );
-          return const SizedBox.expand();
+          return switch (options.loadColor) {
+            final color? => ColoredBox(color: color),
+            null => const SizedBox.expand(),
+          };
         }
         if (renderer.extent != extent) {
           renderer.resize(extent);
         }
+        renderer.frameRate = _frameRateOf(context);
+        final loadColor = options.loadColor;
         return Listener(
           behavior: HitTestBehavior.opaque,
           onPointerDown: (_) => _map?.discarding.cancelCameraTransitions(),
-          child: renderer.buildView(),
+          child: loadColor != null && !_frameShown
+              ? ColoredBox(color: loadColor)
+              : renderer.buildView(),
         );
       },
     );
@@ -235,6 +268,30 @@ class MapLibreMapStateNative extends MapLibreMapState {
     );
   }
 
+  /// The most frames per second for the renderer: the refresh rate of the
+  /// display, or the lower [MapOptions.maxFrameRate]. On web the renderer
+  /// follows the browser's animation frames, so only the cap applies there.
+  ///
+  /// Read on each build: `View.maybeOf` doesn't rebuild the map when the
+  /// rate changes, such as when a window moves to another display, so a new
+  /// rate applies from the next build.
+  double? _frameRateOf(BuildContext context) {
+    if (kIsWeb) return options.maxFrameRate?.toDouble();
+    final refreshRate = View.maybeOf(context)?.display.refreshRate ?? 0;
+    // Some platforms don't report the rate of their display.
+    final displayRate = refreshRate > 0 && refreshRate.isFinite
+        ? refreshRate
+        : 60.0;
+    return switch (options.maxFrameRate) {
+      final max? when max < displayRate => max.toDouble(),
+      _ => displayRate,
+    };
+  }
+
+  /// Whether the map showed its first frame, after which it shows its
+  /// frames instead of [MapOptions.loadColor].
+  var _frameShown = false;
+
   /// The BCP 47 tag of [MapOptions.textLanguage], or of the app's locale.
   String _textLanguageOf(BuildContext context) {
     final locale =
@@ -248,16 +305,23 @@ class MapLibreMapStateNative extends MapLibreMapState {
     mln.LogicalExtent extent,
     double pixelRatio, {
     required String textLanguage,
+    required AssetBundle assets,
   }) async {
     try {
+      final fallbackFontFaces = await options.fallbackFonts.toMln(assets);
+      if (_disposed) return;
       // The map takes its options, camera, and style before the session
       // renders, so its first frame shows them.
       final renderer = await MapRenderer.create(
         extent: extent,
         eventMask: _eventMask = effectiveWidget.eventMask,
         localIdeographs: options.localIdeographs,
+        fallbackFontFaces: fallbackFontFaces,
+        systemFonts: options.systemFonts,
         textLanguage: textLanguage,
         tileCache: options.tiles.cache,
+        terrainSkirts: options.terrainSkirts,
+        terrainDrapeMemoryLimit: options.terrainDrapeMemoryLimit,
         setUp: _setUp,
         onEvent: _onRuntimeEvent,
         onFrameShown: _onFrameShown,
@@ -371,6 +435,9 @@ class MapLibreMapStateNative extends MapLibreMapState {
     _elasticity = options.elasticity;
     _detents = options.detents;
     _notches = options.notches;
+    final styleTransitionCurve = _styleTransitionCurve = options
+        .styleTransitionCurve
+        .toMln();
     if (_isFinite(options.cameraProjection)) {
       _cameraProjection = options.cameraProjection;
     }
@@ -390,6 +457,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
         elasticity: _elasticity.toMln(),
         detents: _detents.toMln(),
         notches: _notches.toMln(),
+        transitionEasing: styleTransitionCurve,
       ),
     );
     final initCamera = initialCamera;
@@ -426,6 +494,13 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final constrainScreen = maxBounds != null;
     final constrainChanged = constrainScreen != _constrainScreen;
     _constrainScreen = constrainScreen;
+    // mln-rs eases into new limits only with the animation of the same call,
+    // so it goes with every call. The first limits apply at once, so that a
+    // new map doesn't ease into them.
+    final boundsAnimation = _limitsApplied
+        ? options.boundsAnimation.toMlnBoundsAnimation()
+        : const mln.AnimationOptions(durationMs: 0);
+    _limitsApplied = true;
     await map.setOptions(
       (view ?? const mln.MapOptions()).copyWith(
         constrainMode: constrainChanged
@@ -440,6 +515,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
         minPitch: options.minPitch,
         maxPitch: options.maxPitch.toMln(),
         bearingLimit: options.bearingLimit.toMln(),
+        boundsAnimation: boundsAnimation,
       ),
     );
   }
@@ -448,8 +524,9 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// since the map got them, or null when none changed. They apply at once,
   /// also before the first style: only a terrain, which comes with a style,
   /// clamps the center, and the visible area, north orientation, globe
-  /// panning, projection, tile loading and the gesture feel (momentum,
-  /// elasticity, detents, notches) limit no camera.
+  /// panning, projection, tile loading, the gesture feel (momentum,
+  /// elasticity, detents, notches) and the style transition curve limit no
+  /// camera.
   mln.MapOptions? _takeViewChanges(MapOptions options) {
     final clamped = options.centerClampedToGround;
     final clampedChanged = clamped != _centerClampedToGround;
@@ -491,6 +568,10 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final notches = options.notches;
     final notchesChanged = notches != _notches;
     _notches = notches;
+    final styleTransitionCurve = options.styleTransitionCurve.toMln();
+    final styleTransitionCurveChanged =
+        styleTransitionCurve != _styleTransitionCurve;
+    _styleTransitionCurve = styleTransitionCurve;
     if (!clampedChanged &&
         !paddingChanged &&
         !globePanModeChanged &&
@@ -500,7 +581,8 @@ class MapLibreMapStateNative extends MapLibreMapState {
         !momentumChanged &&
         !elasticityChanged &&
         !detentsChanged &&
-        !notchesChanged) {
+        !notchesChanged &&
+        !styleTransitionCurveChanged) {
       return null;
     }
     return mln.MapOptions(
@@ -521,6 +603,9 @@ class MapLibreMapStateNative extends MapLibreMapState {
       elasticity: elasticityChanged ? elasticity.toMln() : null,
       detents: detentsChanged ? detents.toMln() : null,
       notches: notchesChanged ? notches.toMln() : null,
+      transitionEasing: styleTransitionCurveChanged
+          ? styleTransitionCurve
+          : null,
     );
   }
 
@@ -634,8 +719,14 @@ class MapLibreMapStateNative extends MapLibreMapState {
     if (_disposed) return;
     switch (event.type) {
       case mln.RuntimeEventType.mapCameraWillChange:
-        if (_cameraMoving) return;
+        if (_cameraMoving) {
+          _addMoveParts(event);
+          return;
+        }
         _cameraMoving = true;
+        _moveParts = mln.CameraChangePartFlag.none;
+        _movements = const {};
+        _addMoveParts(event);
         final reason =
             _nextChangeReason ??
             (_gestureActive
@@ -644,11 +735,12 @@ class MapLibreMapStateNative extends MapLibreMapState {
         _nextChangeReason = null;
         _moveReason = reason;
         effectiveWidget.onCameraMoveStart?.call(
-          MapEventCameraMoveStart(reason: reason),
+          MapEventCameraMoveStart(reason: reason, movements: _movements),
         );
       case mln.RuntimeEventType.mapCameraIsChanging:
         _onCameraChanged();
       case mln.RuntimeEventType.mapCameraDidChange:
+        _addMoveParts(event);
         _onCameraChanged();
         // A gesture publishes one change per pointer update and ends with
         // the gesture instead, and an animation changes the camera once per
@@ -823,7 +915,11 @@ class MapLibreMapStateNative extends MapLibreMapState {
     if (newCamera == null || newCamera == _eventCamera) return;
     _eventCamera = newCamera;
     effectiveWidget.onCameraMove?.call(
-      MapEventCameraMove(camera: newCamera, reason: _moveReason),
+      MapEventCameraMove(
+        camera: newCamera,
+        reason: _moveReason,
+        movements: _movements,
+      ),
     );
   }
 
@@ -831,6 +927,10 @@ class MapLibreMapStateNative extends MapLibreMapState {
   /// next, so widgets over the map rebuild in the same frame as the map.
   void _onFrameShown(mln.RenderFrameResult frame) {
     if (_disposed) return;
+    if (!_frameShown) {
+      _frameShown = true;
+      if (options.loadColor != null) setState(() {});
+    }
     _shownView = frame.view;
     final shown = frame.view.camera.toCameraPosition();
     final terrain = style?.terrain;
@@ -873,7 +973,13 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final onCameraMoveEnd = effectiveWidget.onCameraMoveEnd;
     final camera = _readCamera();
     if (onCameraMoveEnd == null || camera == null) return;
-    onCameraMoveEnd(MapEventCameraMoveEnd(camera: camera, reason: _moveReason));
+    onCameraMoveEnd(
+      MapEventCameraMoveEnd(
+        camera: camera,
+        reason: _moveReason,
+        movements: _movements,
+      ),
+    );
   }
 
   /// Submits [update] and waits until its transitions end: they complete,
@@ -1147,33 +1253,211 @@ class MapLibreMapStateNative extends MapLibreMapState {
 
   @override
   GeoBox getVisibleBounds() {
-    final size = context.size ?? Size.zero;
-    // Unwrapped, so that the corners of a view across the antimeridian keep
+    final area = _visibleArea(outline: true);
+    final points = [...area.corners, ...area.outline];
+    // Unwrapped, so that the points of a view across the antimeridian keep
     // their order; toGeoBox wraps them as visibleBoundsFor does.
-    final corners = _viewMap().latLngsForPixels(
-      [
-        for (final corner in [
-          Offset.zero,
-          Offset(size.width, 0),
-          Offset(0, size.height),
-          Offset(size.width, size.height),
-        ])
-          corner.toMln(),
-      ],
-      false,
-      view: _shownView,
-    );
     return mln.LatLngBounds(
       southwest: mln.LatLng(
-        latitude: corners.map((c) => c.latitude).reduce(min),
-        longitude: corners.map((c) => c.longitude).reduce(min),
+        latitude: points.map((p) => p.latitude).reduce(min),
+        longitude: points.map((p) => p.longitude).reduce(min),
       ),
       northeast: mln.LatLng(
-        latitude: corners.map((c) => c.latitude).reduce(max),
-        longitude: corners.map((c) => c.longitude).reduce(max),
+        latitude: points.map((p) => p.latitude).reduce(max),
+        longitude: points.map((p) => p.longitude).reduce(max),
       ),
     ).toGeoBox();
   }
+
+  @override
+  VisibleRegion getVisibleRegion() {
+    final [farLeft, farRight, nearLeft, nearRight] = [
+      for (final corner in _visibleArea(outline: false).corners)
+        corner.toGeographic(),
+    ];
+    return VisibleRegion(
+      farLeft: farLeft,
+      farRight: farRight,
+      nearLeft: nearLeft,
+      nearRight: nearRight,
+    );
+  }
+
+  /// The number of points on each side of the map widget, its corners
+  /// included, that [_visibleArea] checks for an outline.
+  static const _outlineSamples = 9;
+
+  /// What the map widget shows of the map, as unwrapped coordinates.
+  ///
+  /// `corners` are the coordinates at the top-left, top-right, bottom-left
+  /// and bottom-right corners. With [outline] set, `outline` holds the edge
+  /// of the map along rays from the center of the widget to points around its
+  /// border, which reaches the farthest part of a pitched globe that the
+  /// corners miss.
+  ///
+  /// The map converts a pixel that shows no map, such as the sky above the
+  /// horizon or the space around a globe, to a coordinate that it doesn't
+  /// draw there, which shows as a pixel that doesn't round-trip. Such a
+  /// corner moves along its side of the widget, else along the top or bottom
+  /// edge, else towards the center, to the nearest pixel that shows the map.
+  ({List<mln.LatLng> corners, List<mln.LatLng> outline}) _visibleArea({
+    required bool outline,
+  }) {
+    final map = _viewMap();
+    final view = _shownView;
+    final size = context.size ?? Size.zero;
+    final center = size.center(Offset.zero);
+
+    // One conversion each way for every batch of pixels.
+    (List<mln.LatLng>, List<bool>) check(List<Offset> pixels) {
+      final lngLats = map.latLngsForPixels(
+        [for (final pixel in pixels) pixel.toMln()],
+        false,
+        view: view,
+      );
+      final back = map.pixelsForLatLngs(lngLats, view: view);
+      return (
+        lngLats,
+        [
+          for (final (i, pixel) in pixels.indexed)
+            (back[i].toOffset() - pixel).distance < 1,
+        ],
+      );
+    }
+
+    final cornerPixels = [
+      Offset.zero,
+      Offset(size.width, 0),
+      Offset(0, size.height),
+      Offset(size.width, size.height),
+    ];
+    final (cornerLngLats, cornerOnMap) = check(cornerPixels);
+    // A flat map, or a globe, that fills every corner fills the widget.
+    if (cornerOnMap.every((on) => on)) {
+      return (corners: cornerLngLats, outline: const []);
+    }
+
+    final centerOnMap = check([center]).$2.single;
+    // The corner beside each corner along its side, then along the top or
+    // bottom edge.
+    const sides = [2, 3, 0, 1];
+    const edges = [1, 0, 3, 2];
+    // Each segment runs from a pixel without map to one with map, and is
+    // bisected to the edge of the map.
+    final segments = <(int, Offset, Offset)>[];
+    final corners = [...cornerLngLats];
+    for (final (i, pixel) in cornerPixels.indexed) {
+      if (cornerOnMap[i]) continue;
+      final target = cornerOnMap[sides[i]]
+          ? cornerPixels[sides[i]]
+          : cornerOnMap[edges[i]]
+          ? cornerPixels[edges[i]]
+          : centerOnMap
+          ? center
+          : null;
+      if (target != null) segments.add((i, pixel, target));
+    }
+    final outlinePixels = !outline || !centerOnMap
+        ? const <Offset>[]
+        : [
+            for (var i = 0; i < _outlineSamples - 1; i++) ...[
+              Offset(size.width * i / (_outlineSamples - 1), 0),
+              Offset(size.width, size.height * i / (_outlineSamples - 1)),
+              Offset(size.width * (1 - i / (_outlineSamples - 1)), size.height),
+              Offset(0, size.height * (1 - i / (_outlineSamples - 1))),
+            ],
+          ];
+    final (outlineLngLats, outlineOnMap) = outlinePixels.isEmpty
+        ? (const <mln.LatLng>[], const <bool>[])
+        : check(outlinePixels);
+    final outlineResult = [...outlineLngLats];
+    for (final (i, pixel) in outlinePixels.indexed) {
+      if (!outlineOnMap[i]) segments.add((corners.length + i, pixel, center));
+    }
+
+    final results = _bisectToMap(check, segments);
+    for (final (index, lngLat) in results) {
+      if (index < corners.length) {
+        corners[index] = lngLat;
+      } else {
+        outlineResult[index - corners.length] = lngLat;
+      }
+    }
+    return (corners: corners, outline: outlineResult);
+  }
+
+  /// Moves the start of each segment, which shows no map, towards its end,
+  /// which does, until it is within half a pixel of the edge of the map.
+  /// Every step checks all segments in one batch.
+  static List<(int, mln.LatLng)> _bisectToMap(
+    (List<mln.LatLng>, List<bool>) Function(List<Offset> pixels) check,
+    List<(int, Offset, Offset)> segments,
+  ) {
+    if (segments.isEmpty) return const [];
+    final off = [for (final (_, start, _) in segments) start];
+    final on = [for (final (_, _, end) in segments) end];
+    final lngLats = [...check(on).$1];
+    bool unsettled() {
+      for (var i = 0; i < segments.length; i++) {
+        if ((on[i] - off[i]).distance > 0.5) return true;
+      }
+      return false;
+    }
+
+    while (unsettled()) {
+      final middles = [
+        for (var i = 0; i < segments.length; i++)
+          Offset.lerp(off[i], on[i], 0.5)!,
+      ];
+      final (middleLngLats, middleOnMap) = check(middles);
+      for (var i = 0; i < segments.length; i++) {
+        if (middleOnMap[i]) {
+          on[i] = middles[i];
+          lngLats[i] = middleLngLats[i];
+        } else {
+          off[i] = middles[i];
+        }
+      }
+    }
+    return [
+      for (final (i, (index, _, _)) in segments.indexed) (index, lngLats[i]),
+    ];
+  }
+
+  @override
+  bool isOccluded(Geographic lngLat) =>
+      _viewMap()
+          .getLocationInfo(
+            mln.ViewLocationInfoField.occluded,
+            view: _shownView,
+            coordinate: lngLat.toMln(),
+          )
+          .occluded ??
+      false;
+
+  @override
+  List<Offset> toWorldPoints(List<Geographic> lngLats) => [
+    for (final point in _viewMap().worldPointsForLatLngs([
+      for (final lngLat in lngLats) lngLat.toMln(),
+    ], view: _shownView))
+      Offset(point.x, point.y),
+  ];
+
+  @override
+  List<Geographic> toLngLatsFromWorldPoints(List<Offset> worldPoints) => [
+    for (final lngLat in _viewMap().latLngsForWorldPoints(
+      [
+        for (final point in worldPoints)
+          mln.WorldPoint(x: point.dx, y: point.dy),
+      ],
+      true,
+      view: _shownView,
+    ))
+      lngLat.toGeographic(),
+  ];
+
+  @override
+  bool get isFullyLoaded => _map?.getSnapshot().fullyLoaded ?? false;
 
   @override
   Future<void> moveCamera(CameraUpdate update) async {
@@ -1483,10 +1767,15 @@ class _NativeGestures implements MapGestureTarget {
   /// A discrete step starts: the recognizer eases it, merged with the steps
   /// that follow quickly, as of a scroll wheel.
   void _beginStep() {
+    // Ends a running camera animation as its own move, as [_syncGesture]
+    // does, so that the step starts a move with the reason gesture. Steps
+    // that follow each other stay one move.
+    final animating = _state._animation != null;
     _state
       .._cancelAnimation()
-      .._endFling()
-      .._nextChangeReason = CameraChangeReason.gesture;
+      .._endFling();
+    if (animating) _state._onCameraIdle();
+    _state._nextChangeReason = CameraChangeReason.gesture;
     _easing = true;
   }
 

@@ -89,6 +89,19 @@ void main() {
     });
   });
 
+  group('VisibleRegion', () {
+    VisibleRegion region({Geographic nearRight = lonLat}) => VisibleRegion(
+      farLeft: const Geographic(lon: -1, lat: 1),
+      farRight: const Geographic(lon: 1, lat: 1),
+      nearLeft: const Geographic(lon: -1, lat: -1),
+      nearRight: nearRight,
+    );
+
+    test('is a value', () {
+      _expectValue(region(), region(), [region(nearRight: otherLonLat)]);
+    });
+  });
+
   group('CameraAnimation', () {
     test('an ease is a value of its duration and curve', () {
       _expectValue(
@@ -102,6 +115,21 @@ void main() {
           ),
           CameraAnimation.fly(duration: const Duration(seconds: 1)),
         ],
+      );
+    });
+
+    test('curves compare by their control points', () {
+      // Cubic compares by identity, so these curves are not const.
+      Cubic curve(double b) => Cubic(0.25, b, 0.25, 1);
+      _expectValue(
+        CameraAnimation.ease(curve: curve(0.1)),
+        CameraAnimation.ease(curve: curve(0.1)),
+        [CameraAnimation.ease(curve: curve(0.2))],
+      );
+      _expectValue(
+        CameraAnimation.fly(curve: curve(0.1)),
+        CameraAnimation.fly(curve: curve(0.1)),
+        [CameraAnimation.fly(curve: curve(0.2))],
       );
     });
 
@@ -306,6 +334,31 @@ void main() {
       expect(
         const LayerAnchor.below('a').hashCode,
         isNot(const LayerAnchor.above('a').hashCode),
+      );
+    });
+
+    test('anchors with a test are equal by their test', () {
+      _expectValue(
+        LayerAnchor.belowWhere(_isFill),
+        LayerAnchor.belowWhere(_isFill),
+        [
+          LayerAnchor.aboveWhere(_isFill),
+          LayerAnchor.belowWhere(_isLine),
+          LayerAnchor.belowLabels(),
+        ],
+      );
+      _expectValue(
+        LayerAnchor.aboveWhere(_isFill),
+        LayerAnchor.aboveWhere(_isFill),
+        [LayerAnchor.belowWhere(_isFill), LayerAnchor.aboveWhere(_isLine)],
+      );
+      _expectValue(LayerAnchor.belowLabels(), LayerAnchor.belowLabels(), [
+        LayerAnchor.belowWhere(_isFill),
+        LayerAnchor.top(),
+      ]);
+      expect(
+        const LayerAnchor.belowLabels().toString(),
+        'LayerAnchor.belowLabels()',
       );
     });
   });
@@ -737,3 +790,7 @@ void main() {
     });
   });
 }
+
+bool _isFill(StyleLayer layer) => layer is FillStyleLayer;
+
+bool _isLine(StyleLayer layer) => layer is LineStyleLayer;

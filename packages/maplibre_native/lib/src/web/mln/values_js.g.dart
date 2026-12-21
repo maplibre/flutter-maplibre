@@ -2631,7 +2631,12 @@ PluginRasterDemSourceOptions decodePluginRasterDemSourceOptions(JSAny? a) {
   );
 }
 
-JSObject encodePluginSourceHandler(PluginSourceHandler v) => _object({});
+JSObject encodePluginSourceHandler(PluginSourceHandler v) => _object({
+  'fetchTile': _encodePluginSourceFetchTileCallback(v.fetchTile),
+  'cancelTile': v.cancelTile == null
+      ? null
+      : _encodePluginSourceCancelTileCallback(v.cancelTile!),
+});
 
 JSObject encodePluginSourceTypeOptions(PluginSourceTypeOptions v) => _object({
   'name': v.name.toJS,
@@ -3438,6 +3443,7 @@ RuntimeEventTileAction decodeRuntimeEventTileAction(JSAny? a) {
 JSObject encodeRuntimeOptions(RuntimeOptions v) => _object({
   'assetPath': v.assetPath.toJS,
   'cachePath': v.cachePath.toJS,
+  'registry': v.registry == null ? null : v.registry!.js,
   'userAgent': v.userAgent.toJS,
 });
 
@@ -3624,6 +3630,7 @@ JSObject encodeStyleExpressionOptions(StyleExpressionOptions v) => _object({
   'expectedType': v.expectedType == null
       ? null
       : encodeStyleExpressionType(v.expectedType!),
+  'registry': v.registry == null ? null : v.registry!.js,
 });
 
 StyleExpressionOptions decodeStyleExpressionOptions(JSAny? a) {

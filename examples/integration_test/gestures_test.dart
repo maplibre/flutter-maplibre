@@ -45,6 +45,15 @@ Future<void> _mouseDrag(
   await gesture.up();
 }
 
+/// Waits [duration] of real time without giving up the thread, so that no
+/// frame comes in between. It busy-waits rather than calling `sleep`, which
+/// `dart:io` lacks on web, where this file compiles too, and which on
+/// Windows rounds up to the 15.6 ms timer tick.
+void _spin(Duration duration) {
+  final clock = Stopwatch()..start();
+  while (clock.elapsed < duration) {}
+}
+
 /// Expects [actual] at the camera [expected].
 void _expectCamera(CameraPosition actual, CameraPosition expected) {
   expect(actual.center.lon, closeTo(expected.center.lon, 1e-6));
@@ -75,6 +84,12 @@ void runTests() {
         since: since,
       );
       expect(start.reason, CameraChangeReason.gesture);
+      final end = await map.waitForEvent<MapEventCameraMoveEnd>(since: since);
+      expect(end.movements, {CameraMovement.pan});
+      expect(
+        map.events.skip(since).whereType<MapEventCameraMove>().last.movements,
+        {CameraMovement.pan},
+      );
     });
 
     testWidgets('a drag during a camera animation reports a gesture start', (
@@ -228,37 +243,38 @@ void runTests() {
       // Away from the center, where the previous test tapped, so that the
       // first finger isn't a double tap.
       final center = map.toGlobal(map.center - const Offset(0, 150));
-      var time = Duration.zero;
       var radius = 40.0;
       var angle = 0.0;
       Offset finger(double sign) =>
           center + Offset(cos(angle), sin(angle)) * radius * sign;
       final a = await tester.createGesture();
       final b = await tester.createGesture();
-      await a.down(finger(-1), timeStamp: time);
-      await b.down(finger(1), timeStamp: time);
+      await a.down(finger(-1));
+      await b.down(finger(1));
       // Enough steps that the fling speed is measured after the recognizer
-      // has accepted the gesture, which takes a few moves. The fingers lift
-      // right after their last move: a velocity tracker reads a pause of more
-      // than 40 ms of real time as a stop.
+      // has accepted the gesture, which takes a few moves. The recognizer
+      // stamps each pointer event with its own clock, not the event's
+      // timeStamp, and reads a pause of more than 40 ms between moves as a
+      // stop. A slow runner can take longer than that to pump a frame, so
+      // the moves come 16 ms of real time apart without a frame between
+      // them, and the fingers lift right after the last one.
       const steps = 20;
       const grow = 1.04;
       const turn = 0.05;
       for (var i = 0; i < steps; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
-        time += const Duration(milliseconds: 16);
+        _spin(const Duration(milliseconds: 16));
         radius *= grow;
         angle += turn;
-        await a.moveTo(finger(-1), timeStamp: time);
-        await b.moveTo(finger(1), timeStamp: time);
+        await a.moveTo(finger(-1));
+        await b.moveTo(finger(1));
       }
-      await a.up(timeStamp: time);
-      await b.up(timeStamp: time);
+      await a.up();
+      await b.up();
 
       // Past what the fingers did themselves, less the twist below the
       // rotation threshold: 25 px along a circle of at least 40 px. The
-      // recognizer measures the fling speed in real time, which a slow
-      // runner stretches, so the margins past the fingers are small.
+      // moves come at a fixed real-time pace, so the fling speed doesn't
+      // depend on the runner.
       final pinched = steps * log(grow) / ln2;
       final twisted =
           steps * turn * 180 / pi -
@@ -270,6 +286,11 @@ void runTests() {
       );
       final end = await map.waitForEvent<MapEventCameraMoveEnd>(since: since);
       expect(end.camera.zoom, greaterThanOrEqualTo(flung.zoom));
+      expect(
+        end.movements,
+        containsAll([CameraMovement.zoom, CameraMovement.rotate]),
+      );
+      expect(end.movements, isNot(contains(CameraMovement.pitch)));
       // The pinch and its fling are one move, which ends where the camera
       // stays.
       await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -443,6 +464,39 @@ void runTests() {
       expect(after.zoom, closeTo(before.zoom + levels, 0.05));
     });
 
+    testWidgets('a scroll step during an animation starts its own move', (
+      tester,
+    ) async {
+      final map = await pumpMap(tester, options: _options());
+      final since = map.events.length;
+      final animation = map.controller.animateCamera(
+        const CameraUpdate.position(center: Geographic(lon: 20, lat: 50)),
+        animation: const CameraAnimation.ease(duration: Duration(seconds: 5)),
+      );
+      final appStart = await map.waitForEvent<MapEventCameraMoveStart>(
+        since: since,
+      );
+      expect(appStart.reason, CameraChangeReason.programmatic);
+      final pointer = TestPointer(1, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(pointer.hover(map.toGlobal(map.center)));
+      await tester.sendEventToBinding(pointer.scroll(const Offset(0, -450)));
+      expect(await animation, CameraAnimationResult.cancelled);
+      final appEnd = await map.waitForEvent<MapEventCameraMoveEnd>(
+        since: since,
+      );
+      expect(appEnd.reason, CameraChangeReason.programmatic);
+      expect(appEnd.movements, isNot(contains(CameraMovement.zoom)));
+      final afterAppEnd = map.events.indexOf(appEnd) + 1;
+      final stepStart = await map.waitForEvent<MapEventCameraMoveStart>(
+        since: afterAppEnd,
+      );
+      expect(stepStart.reason, CameraChangeReason.gesture);
+      final stepEnd = await map.waitForEvent<MapEventCameraMoveEnd>(
+        since: afterAppEnd,
+      );
+      expect(stepEnd.movements, contains(CameraMovement.zoom));
+    });
+
     testWidgets('double tap zooms in and is reported', (tester) async {
       final map = await pumpMap(tester, options: _options());
       final before = map.controller.getCamera();
@@ -507,6 +561,9 @@ void runTests() {
         (camera) => (_turned(before, camera) - 25).abs() < 2,
       );
       expect(after.pitch, closeTo(before.pitch, 0.01));
+      final move = map.events.whereType<MapEventCameraMove>().last;
+      expect(move.reason, CameraChangeReason.gesture);
+      expect(move.movements, {CameraMovement.rotate});
     });
 
     testWidgets('a slow turn that ends close to north snaps to north', (
