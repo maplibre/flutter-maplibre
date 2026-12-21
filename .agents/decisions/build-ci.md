@@ -44,10 +44,12 @@
 - **Pull requests get a preview of the website and demo on Cloudflare Pages
   (`pr-<N>.flutter-maplibre.pages.dev`), deployed by `preview.yml` with
   Direct Upload.** `docs.yml` builds both and uploads them as artifacts;
-  `preview.yml` runs from main on `workflow_run`, so forks get previews too,
-  and only uploads the built files, never running pull request code next to
-  the Cloudflare token of the `cloudflare-pages` environment. It checks that
-  the pull request number from the artifact names a pull request at the
-  built commit. The Cloudflare Git integration isn't used: it needs the
-  Cloudflare GitHub app on the organization and skips forks. The site
+  `preview.yml` runs from main on `workflow_run`, so forks get previews too.
+  A pull request can change `docs.yml`, so its artifacts are untrusted:
+  `preview.yml` never runs pull request code next to the Cloudflare token of
+  the `cloudflare-pages` environment, deletes `_worker.js` and the routing
+  files so only static files go live, checks that the pull request number
+  from the artifact names a pull request at the built commit, and pins its
+  actions to commits. The Cloudflare Git integration isn't used: it needs
+  the Cloudflare GitHub app on the organization and skips forks. The site
   itself stays on GitHub Pages.
