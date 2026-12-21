@@ -45,6 +45,13 @@ Future<void> _mouseDrag(
   await gesture.up();
 }
 
+/// Waits [duration] of real time without giving up the thread, so that no
+/// frame comes in between.
+void _spin(Duration duration) {
+  final clock = Stopwatch()..start();
+  while (clock.elapsed < duration) {}
+}
+
 /// Expects [actual] at the camera [expected].
 void _expectCamera(CameraPosition actual, CameraPosition expected) {
   expect(actual.center.lon, closeTo(expected.center.lon, 1e-6));
@@ -244,14 +251,21 @@ void runTests() {
       await a.down(finger(-1), timeStamp: time);
       await b.down(finger(1), timeStamp: time);
       // Enough steps that the fling speed is measured after the recognizer
-      // has accepted the gesture, which takes a few moves. The fingers lift
-      // right after their last move: a velocity tracker reads a pause of more
-      // than 40 ms of real time as a stop.
+      // has accepted the gesture, which takes a few moves. The recognizer
+      // measures the speed in real time and reads a pause of more than 40 ms
+      // between moves as a stop, and a slow runner can take longer than that
+      // to pump a frame. So the last moves come 16 ms of real time apart
+      // without a frame between them, and the fingers lift right after.
       const steps = 20;
+      const lastSteps = 5;
       const grow = 1.04;
       const turn = 0.05;
       for (var i = 0; i < steps; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        if (i < steps - lastSteps) {
+          await tester.pump(const Duration(milliseconds: 16));
+        } else {
+          _spin(const Duration(milliseconds: 16));
+        }
         time += const Duration(milliseconds: 16);
         radius *= grow;
         angle += turn;

@@ -249,7 +249,10 @@ void runTests() {
     });
 
     test('reports when the tiles of a region expire', () async {
-      server.cacheControl = 'max-age=2, must-revalidate';
+      const maxAge = 8;
+      // Long enough that no resource is stale yet when a slow runner ends
+      // the download.
+      server.cacheControl = 'max-age=$maxAge, must-revalidate';
       // HTTP dates count whole seconds.
       final before = DateTime.now().subtract(const Duration(seconds: 1));
       final updates = await _download(manager, server);
@@ -260,7 +263,9 @@ void runTests() {
       final staleAfter = fresh.staleAfter!;
       expect(staleAfter.isAfter(before), isTrue);
       expect(
-        staleAfter.isBefore(DateTime.now().add(const Duration(seconds: 3))),
+        staleAfter.isBefore(
+          DateTime.now().add(const Duration(seconds: maxAge + 1)),
+        ),
         isTrue,
       );
       // must-revalidate keeps a stale tile from being used offline.
@@ -271,7 +276,8 @@ void runTests() {
       // Every resource is stale by max-age plus the whole second of its
       // date after the download ended.
       await Future<void>.delayed(
-        downloaded.difference(DateTime.now()) + const Duration(seconds: 3),
+        downloaded.difference(DateTime.now()) +
+            const Duration(seconds: maxAge + 1),
       );
       final stale = await manager.getRegionExpiry(regionId: regionId);
       // The style, the glyphs and the four tiles.
