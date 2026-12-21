@@ -241,8 +241,8 @@
   at map creation.** `FontFace` mirrors a font face of the style spec's
   `font-faces`, with `unicodeRange` as its list of CSS ranges, and is sent as
   that JSON. `FontFace.asset(key)` names a Flutter asset, sent as its
-  `asset://` URL, as shipping a font with the app is the main use. The conversion splits comma lists, as a CSS value is one,
-  and throws an `ArgumentError` for a value that is no range, as the C API
+  `asset://` URL, as shipping a font with the app is the main use. The
+  conversion splits comma lists, as a CSS value is one, and throws an `ArgumentError` for a value that is no range, as the C API
   fails the whole map creation with a vaguer error; the constructors stay
   `const`, so they can't check it. They stay flat options next to
   `localIdeographs` and `textLanguage`, which are read once too.

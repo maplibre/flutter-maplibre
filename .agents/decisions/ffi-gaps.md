@@ -107,8 +107,12 @@
   network URLs). So on web, the URLs that Dart hands the map, in style
   JSON, sources, image sources and fallback fonts, are rewritten to the
   URLs the app serves its assets at (`resolveAssetUrl`), and an `asset://`
-  style URL loads through the asset bundle. A remote style's own
-  `asset://` URLs stay unresolved there.
+  style URL loads through the asset bundle (`style_document.dart`, shared
+  with `MapSnapshotter`). Only the keys that hold URLs are rewritten
+  (`mapStyleUrls`, `mapSourceUrls`), so inline GeoJSON isn't copied, and
+  the path is appended to the asset base as written, as
+  `assetManager.getAssetUrl` would encode the `{z}` and `{fontstack}`
+  templates. A remote style's own `asset://` URLs stay unresolved there.
 - **`MapHandle.detachTarget` can complete, or fail with "not attached",
   while `getRenderSnapshot()` still reports `RenderState.detaching`** (seen
   in about one of a hundred recoveries on Linux with 0.202612.5). An attach

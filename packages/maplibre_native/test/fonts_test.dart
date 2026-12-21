@@ -128,6 +128,20 @@ void main() {
     );
   });
 
+  test('asset fonts load from keys with spaces', () async {
+    final assets = Directory('${cache.path}/spaced_assets');
+    File('${assets.path}/my fonts/My Roboto.ttf')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(
+        File(Uri.parse(_roboto).toFilePath()).readAsBytesSync(),
+      );
+    debugAssetPath = assets.path;
+    expect(
+      await placesLabel(const [FontFace.asset('my fonts/My Roboto.ttf')]),
+      isTrue,
+    );
+  });
+
   test('a unicode range takes CSS comma lists', () async {
     final json = [
       const FontFace(

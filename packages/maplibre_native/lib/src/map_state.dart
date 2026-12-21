@@ -1,13 +1,10 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/widgets.dart';
-import 'package:maplibre_native/src/asset_key.dart';
-import 'package:maplibre_native/src/asset_url.dart';
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/gestures/map_gesture_detector.dart';
 import 'package:maplibre_native/src/logging.dart';
@@ -15,6 +12,7 @@ import 'package:maplibre_native/src/map_renderer.dart'
     if (dart.library.js_interop) 'package:maplibre_native/src/web/map_renderer.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
 import 'package:maplibre_native/src/style_controller.dart';
+import 'package:maplibre_native/src/style_document.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
 /// A map of mln-rs, through the C API of maplibre-native-ffi, shown in a
@@ -1559,32 +1557,12 @@ class MapLibreMapStateNative extends MapLibreMapState {
     unawaited(_setPlacementTransitions(enabled: true));
     _styleLoading();
     detachAnnotations();
-    final Future<mln.CommandCompletion> load;
-    switch (style) {
-      case MapStyleJson(:final json):
-        load = map.setStyle(
-          mln.JsonDocument.text(resolveAssetUrls(jsonDecode(json))),
-        );
-      case MapStyleUrl(:final url) when kIsWeb && assetKeyOf(url) != null:
-        // A browser map loads no asset URLs, so this loads the style as an
-        // asset style, whose own asset URLs are resolved.
-        final key = assetKeyOf(url)!;
-        final json = await DefaultAssetBundle.of(context).loadString(key);
-        if (stale()) return;
-        load = map.setStyle(
-          mln.JsonDocument.text(resolveAssetUrls(jsonDecode(json))),
-        );
-      case MapStyleUrl(:final url):
-        load = map.setStyle(mln.JsonDocument.url(url));
-      case MapStyleFile(:final path):
-        load = map.setStyle(mln.JsonDocument.url(Uri.file(path).toString()));
-      case MapStyleAsset(:final asset):
-        final json = await DefaultAssetBundle.of(context).loadString(asset);
-        if (stale()) return;
-        load = map.setStyle(
-          mln.JsonDocument.text(resolveAssetUrls(jsonDecode(json))),
-        );
+    var document = styleDocumentNow(style);
+    if (document == null) {
+      document = await styleDocument(style, DefaultAssetBundle.of(context));
+      if (stale()) return;
     }
+    final load = map.setStyle(document);
     // A style that fails to load is reported by the map's loading failed
     // event, and a newer style cancels this one.
     load.ignore();

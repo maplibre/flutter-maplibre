@@ -226,6 +226,47 @@ void runTests() {
       );
     });
 
+    testWidgets('loads tile templates from asset URLs', (tester) async {
+      final map = await pumpMap(
+        tester,
+        options: MapOptions(
+          style: MapStyle.json(
+            jsonEncode({
+              'version': 8,
+              'sources': {
+                'points': {
+                  'type': 'vector',
+                  // The FastPFOR MLT tile of the MLT tests, as an app asset.
+                  'tiles': ['asset://assets/tiles/points/{z}/{x}/{y}.mlt'],
+                  'maxzoom': 0,
+                  'encoding': 'mlt',
+                },
+              },
+              'layers': [
+                {
+                  'id': 'points',
+                  'type': 'circle',
+                  'source': 'points',
+                  'source-layer': 'points',
+                },
+              ],
+            }),
+          ),
+          initCamera: const CameraUpdate.position(zoom: 0.5),
+        ),
+      );
+      final deadline = DateTime.now().add(defaultTimeout);
+      var features = <RenderedFeature>[];
+      while (features.isEmpty && DateTime.now().isBefore(deadline)) {
+        await tester.pump(const Duration(milliseconds: 100));
+        features = await map.controller.queryRenderedFeatures(
+          const .viewport(),
+          layerIds: ['points'],
+        );
+      }
+      expect(features, isNotEmpty);
+    });
+
     test('reports whether the device is online', () {
       // A map of an earlier test started the network state.
       expect(MapLibreNetwork.deviceOnline, isTrue);

@@ -20,5 +20,9 @@ String flutterAssetPath() {
 /// URLs from [flutterAssetPath] itself.
 String resolveAssetUrl(String url) => url;
 
-/// [json] as the map loads it: unchanged, see [resolveAssetUrl].
-Object? resolveAssetUrls(Object? json) => json;
+/// [style] as the map loads it: unchanged, see [resolveAssetUrl].
+Object? resolveStyleAssetUrls(Object? style) => style;
+
+/// [source] as the map loads it: unchanged, see [resolveAssetUrl].
+Map<String, Object?> resolveSourceAssetUrls(Map<String, Object?> source) =>
+    source;

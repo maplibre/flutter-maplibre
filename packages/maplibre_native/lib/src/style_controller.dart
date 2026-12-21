@@ -112,10 +112,7 @@ class StyleControllerNative extends StyleController
         'The source is not supported: ${source.runtimeType}',
       );
     }
-    await _map.addStyleSourceJson(
-      source.id,
-      resolveAssetUrls(json)! as Map<String, Object?>,
-    );
+    await _map.addStyleSourceJson(source.id, resolveSourceAssetUrls(json));
     if (source case GeoJsonSource(synchronousTiling: true)) {
       try {
         await _map.setStyleSourceOptions(
@@ -337,7 +334,7 @@ class StyleControllerNative extends StyleController
       _send(_map.removeStyleSource(id), 'Removing the source "$id"');
       added = _map.addStyleSourceJson(
         id,
-        resolveAssetUrls(specification)! as Map<String, Object?>,
+        resolveSourceAssetUrls(specification),
       );
       // From the top, so that the layer above each one is already back.
       for (var index = all.length - 1; index >= 0; index--) {
