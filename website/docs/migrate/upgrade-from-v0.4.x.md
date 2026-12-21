@@ -170,3 +170,12 @@ fit to the middle of that frame.
   rejects, such as a layer property, now goes to `MapLibreLog`.
 - `MapOptions.minPitch` and `maxPitch` accept up to 180° on every platform,
   not only up to 60° off web and 85° on web.
+- On Android, `asset://` URLs load the app's Flutter assets, as on every
+  other platform, instead of the APK's own `assets` folder. Drop a
+  `flutter_assets/` prefix from such URLs, or they no longer load.
+- `UserLocationTracking` has a new value, `positionNorthUp`, which keeps
+  the map north up while it follows the location. A `switch` over
+  `UserLocationTracking` needs a case for it.
+- `WidgetLayer` builds only the markers that show on the map. A marker that
+  leaves the map loses its `State`, so keep state that must survive outside
+  the marker widget.

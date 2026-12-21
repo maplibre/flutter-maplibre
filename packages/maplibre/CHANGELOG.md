@@ -15,9 +15,8 @@ covers every API change.
   discontinued. The `maplibre_native_ffi` backend user define is gone. On
   web, the `window.flutterMapLibre` options changed and the first map
   downloads about 2.8 MB.
-- Removed: `VideoSource`, `MapOptions.debugOverlays` (see the new
-  `maplibre_debug` package), `MapDebugOverlays.renderingStats`,
-  `OfflineTileCountLimitException`, `MapLibreNativeView`,
+- Removed: `VideoSource`, `MapOptions.debugOverlays` and `MapDebugOverlays`
+  (see the new `maplibre_debug` package), `OfflineTileCountLimitException`, `MapLibreNativeView`,
   `MapOptions.fastPforEnabled`, `MapController.dumpDebugLogs()`,
   `MapEventTile.wrap`, the web-only `onContextLost`, `onContextRestored` and
   `onProjectionChanged`, and the `shader`, `jni` and `android` values of
@@ -47,11 +46,15 @@ covers every API change.
   the display's frame rate (`MapOptions.maxFrameRate`), show a `loadColor`
   until their first frame, draw labels in the app's language
   (`textLanguage`), draw complex scripts with `fallbackFonts`, and free
-  memory when the system runs low (`MapOptions.tiles`).
+  memory when the system runs low. `MapOptions.tiles` tunes which tiles load
+  and stay, and `terrainSkirts` and `terrainDrapeMemoryLimit` the 3D
+  terrain.
 - Camera: field of view, center altitude, `CameraUpdate.lookAt`,
   `northOrientation`, `paddingKeep`, `globePanMode`, `cameraProjection`,
-  `CameraAnimation.fly` with `maxDuration`, `boundsAnimation` and
-  `styleTransitionCurve`. Queries: `isCameraMoving`, `visibleBoundsFor`,
+  `centerClampedToGround`, `CameraAnimation.fly` with `maxDuration`,
+  `boundsAnimation`, `styleTransitionCurve`, and the `movements`
+  (`CameraMovement`) of a gesture in the camera events. Queries:
+  `QueryGeometry.line`, `isCameraMoving`, `visibleBoundsFor`,
   `getVisibleRegion`, `isOccluded`, world points, `isFullyLoaded`,
   `getTerrainElevation` and `getNorthDirection`.
 - Gestures: box zoom, keyboard navigation, two-finger tap, cooperative
@@ -59,13 +62,14 @@ covers every API change.
   and notches (`onCameraNotch`), rubber-banding at `maxBounds`, the same
   fling, wheel and double tap feel on every platform, grab cursors, and maps
   in a scroll view that keep their drags.
-- Style: `Expression.evaluate`, the expressions and properties of the mln-rs
-  style spec, typed `layers.get<T>()` and `sources.get<T>()`,
-  `LayerAnchor.belowLabels()`, `belowWhere` and `aboveWhere`, more
-  `GeoJsonSource` options (`minZoom`, `filter`, `generateId`, `promoteId`,
-  `synchronousTiling`), replaceable image source images, `asset://` URLs on
-  every platform, `MapErrorKind.styleParse`, and rejected style changes
-  logged to `MapLibreLog`.
+- Style: `Expression.evaluate`, `Expression.distanceFromCamera()`, the
+  expressions and properties of the mln-rs style spec, typed
+  `layers.get<T>()` and `sources.get<T>()`, `LayerAnchor.belowLabels()`,
+  `belowWhere` and `aboveWhere`, more `GeoJsonSource` options (`minZoom`,
+  `filter`, `generateId`, `promoteId`, `synchronousTiling`), replaceable
+  image source images, `asset://` URLs on every platform,
+  `MapErrorKind.styleParse`, and rejected style changes logged to
+  `MapLibreLog`.
 - Annotations: clusters for `MarkerLayer`, `CircleLayer` and `WidgetLayer`;
   `onDoubleClick`, `onLongClick`, `stopPropagation()` and `hitTolerance` on
   layers; `WidgetLayer` markers that follow the roll and the globe and are
