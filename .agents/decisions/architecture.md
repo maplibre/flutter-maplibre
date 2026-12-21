@@ -139,7 +139,11 @@
   that follow it (issue 604). The redraw wake demands a frame (no flags) at
   once, so that the library has the frame's work ready by the next Flutter
   frame; while a demand is pending, the driver work wake schedules that
-  frame instead of servicing. Work outside a demand (attach, resize,
+  frame instead of servicing. If that Flutter frame hasn't run by the
+  second browser frame, the service runs from an animation frame of the
+  browser: the binding of integration tests draws only the frames that a
+  test pumps, and a test that awaits a map command without pumping hung.
+  Work outside a demand (attach, resize,
   release) is serviced from the wake, and a release or a detach services
   once itself, as a deferred wake isn't called again and a hidden page has
   no Flutter frames. The frame's result is drained right after the service,

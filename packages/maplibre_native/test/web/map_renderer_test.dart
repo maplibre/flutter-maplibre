@@ -37,10 +37,12 @@ void main() {
       ),
     ))!;
     addTearDown(() => tester.runAsync(renderer.dispose));
-    for (var i = 0; i < 500 && phases.length < 2; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+    // Pumps far more often than the browser's animation frames, so that
+    // the Flutter frame runs before the renderer's fallback to them would.
+    final stopwatch = Stopwatch()..start();
+    while (phases.length < 2 &&
+        stopwatch.elapsed < const Duration(minutes: 1)) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump();
     }
     expect(phases, isNotEmpty);

@@ -396,12 +396,30 @@ final class MapRenderer {
   /// Whether a Flutter frame is scheduled to service the map.
   var _frameScheduled = false;
 
+  /// Counts the services of [_serviceFrame], so that a fallback of an
+  /// earlier [_scheduleFrame] does not run for a later one.
+  var _frameServices = 0;
+
   /// Schedules a Flutter frame that services the map's driver work, see
   /// [_serviceFrame].
+  ///
+  /// The map keeps rendering when Flutter draws no frame, as on the other
+  /// platforms: a binding may skip the frames that the engine asks for,
+  /// such as the one of integration tests, which draws only the frames that
+  /// a test pumps. So if the Flutter frame hasn't run by the second browser
+  /// frame, the service runs from the browser's animation frame.
   void _scheduleFrame() {
     if (_frameScheduled) return;
     _frameScheduled = true;
     SchedulerBinding.instance.scheduleFrameCallback(_serviceFrame);
+    final services = _frameServices;
+    void fallback({required bool last}) => web.window.requestAnimationFrame(
+      ((num _) {
+        if (!_frameScheduled || services != _frameServices) return;
+        last ? _serviceFrame(Duration.zero) : fallback(last: true);
+      }).toJS,
+    );
+    fallback(last: false);
   }
 
   /// Services the map's driver work at the start of a Flutter frame, which
@@ -413,7 +431,10 @@ final class MapRenderer {
   /// single-threaded skwasm, and one browser frame later with multi-threaded
   /// skwasm (wasm on a cross-origin isolated page).
   void _serviceFrame(Duration _) {
+    // The fallback of [_scheduleFrame] ran first.
+    if (!_frameScheduled) return;
     _frameScheduled = false;
+    _frameServices++;
     _driver.service();
     _drainFrames();
   }
