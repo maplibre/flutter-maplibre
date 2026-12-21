@@ -1,8 +1,7 @@
 ## 0.2.0
 
 - Works with `maplibre` 0.5.0.
-- A resting device shows no heading, where it pointed north
-  ([#603](https://github.com/maplibre/flutter-maplibre/issues/603)).
+- A resting device shows no heading, where it pointed north.
 
 ## 0.1.0
 

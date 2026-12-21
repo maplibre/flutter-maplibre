@@ -96,13 +96,10 @@ covers every API change.
 
 ### Bug Fixes
 
-- On web, widgets over the map move in the same frame as the map
-  ([#604](https://github.com/maplibre/flutter-maplibre/issues/604)).
+- On web, widgets over the map move in the same frame as the map.
 - A map fills its whole area after the pixel ratio changes, such as the
-  first map of an Android app
-  ([#726](https://github.com/maplibre/flutter-maplibre/issues/726)), and
-  shows its tiles and labels at once when it comes back from the background
-  ([#727](https://github.com/maplibre/flutter-maplibre/issues/727)).
+  first map of an Android app, and shows its tiles and labels at once when
+  it comes back from the background.
 - `MapController.getVisibleBounds` is right across the antimeridian, past
   the horizon and on the globe.
 - A map whose renderer fails, such as after a GPU reset, recovers instead of
