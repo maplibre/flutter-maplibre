@@ -3,7 +3,8 @@
 The implementation of [maplibre](https://pub.dev/packages/maplibre) for
 Android, iOS, macOS, Windows, Linux and web.
 
-It renders with [mln-rs](https://github.com/maplibre/mln-rs) through the
+It renders with [mln-rs](https://github.com/maplibre/mln-rs), a MapLibre map
+engine written in Rust, through the
 [maplibre-native-ffi C API](https://github.com/maplibre/maplibre-native-ffi)
 and its Dart binding
 [maplibre_native_ffi](https://pub.dev/packages/maplibre_native_ffi), whose

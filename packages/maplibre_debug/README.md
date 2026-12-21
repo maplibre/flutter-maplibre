@@ -2,7 +2,8 @@
 
 Draws the collision boxes of labels and the tile boundaries of sources on a
 [maplibre](https://pub.dev/packages/maplibre) map, with the debug overlay
-plugins of [mln-rs](https://github.com/maplibre/mln-rs).
+plugins of [mln-rs](https://github.com/maplibre/mln-rs), the map engine of
+`maplibre`, written in Rust.
 
 ```dart
 void main() {
