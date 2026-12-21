@@ -19,8 +19,8 @@ no API key of its own; keys and fees depend only on the tile provider you
 choose.
 
 <p align="center">
-  <a href="https://maplibre.org/flutter-maplibre/demo/#/showcase/flights">
-    <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/5b06d72ec71ca6eb1907b0e252d8f43e109e5c5f/website/assets/images/showcase-flights.jpg" alt="Planes as Flutter widgets flying around a globe" width="49%" />
+  <a href="https://maplibre.org/flutter-maplibre/demo/#/showcase/globe">
+    <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/5b06d72ec71ca6eb1907b0e252d8f43e109e5c5f/website/assets/images/showcase-globe.jpg" alt="Satellite imagery on a globe in front of the stars" width="49%" />
   </a>
   <a href="https://maplibre.org/flutter-maplibre/demo/#/showcase/3d-city">
     <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/5b06d72ec71ca6eb1907b0e252d8f43e109e5c5f/website/assets/images/showcase-london.jpg" alt="Tower Bridge and the Shard in London as 3D buildings" width="49%" />
@@ -79,14 +79,11 @@ for the steps each platform needs.
 
 ## Platforms
 
-| Platform | Rendering                              |
-|----------|----------------------------------------|
-| Android  | OpenGL ES 3.0                          |
-| iOS      | Metal                                  |
-| macOS    | Metal                                  |
-| Windows  | Vulkan, shared with Flutter via D3D11  |
-| Linux    | Vulkan, shared with Flutter via OpenGL |
-| Web      | WebGL 2, mln-rs in WebAssembly         |
+- **Android**: OpenGL ES 3.0
+- **iOS** and **macOS**: Metal
+- **Windows**: Vulkan, shared with Flutter via D3D11
+- **Linux**: Vulkan, shared with Flutter via OpenGL
+- **Web**: WebGL 2, mln-rs in WebAssembly
 
 ## 👀 Preview
 
@@ -94,8 +91,8 @@ for the steps each platform needs.
   <tbody>
     <tr>
       <td align="center" width="50%">
-        <strong>Fill extrusions</strong>
-        <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/fill-extrusion"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/5b06d72ec71ca6eb1907b0e252d8f43e109e5c5f/website/assets/images/layers/fill_extrusion_layer.jpg" alt="Fill extrusions" /></a>
+        <strong>Widgets on the globe</strong>
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/showcase/flights"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/5b06d72ec71ca6eb1907b0e252d8f43e109e5c5f/website/assets/images/showcase-flights.jpg" alt="Planes as Flutter widgets flying around a globe" /></a>
       </td>
       <td align="center" width="50%">
         <strong>Mountains with widgets</strong>
@@ -104,18 +101,18 @@ for the steps each platform needs.
     </tr>
     <tr>
       <td align="center" width="50%">
-        <strong>Satellite imagery</strong>
-        <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/raster"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/5b06d72ec71ca6eb1907b0e252d8f43e109e5c5f/website/assets/images/layers/raster_layer.jpg" alt="Satellite imagery" /></a>
+        <strong>Fill extrusions</strong>
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/fill-extrusion"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/5b06d72ec71ca6eb1907b0e252d8f43e109e5c5f/website/assets/images/layers/fill_extrusion_layer.jpg" alt="Fill extrusions" /></a>
       </td>
       <td align="center" width="50%">
-        <strong>Hillshade</strong>
-        <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/hillshade"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/5b06d72ec71ca6eb1907b0e252d8f43e109e5c5f/website/assets/images/layers/hillshade_layer.jpg" alt="Hillshade" /></a>
+        <strong>Satellite imagery</strong>
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/raster"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/5b06d72ec71ca6eb1907b0e252d8f43e109e5c5f/website/assets/images/layers/raster_layer.jpg" alt="Satellite imagery" /></a>
       </td>
     </tr>
     <tr>
       <td align="center" width="50%">
-        <strong>Heatmaps</strong>
-        <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/heatmap"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/5b06d72ec71ca6eb1907b0e252d8f43e109e5c5f/website/assets/images/layers/heatmap_layer.jpg" alt="Heatmaps" /></a>
+        <strong>Hillshade</strong>
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/hillshade"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/5b06d72ec71ca6eb1907b0e252d8f43e109e5c5f/website/assets/images/layers/hillshade_layer.jpg" alt="Hillshade" /></a>
       </td>
       <td align="center" width="50%">
         <strong>Color relief</strong>
@@ -124,12 +121,22 @@ for the steps each platform needs.
     </tr>
     <tr>
       <td align="center" width="50%">
+        <strong>Heatmaps</strong>
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/heatmap"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/5b06d72ec71ca6eb1907b0e252d8f43e109e5c5f/website/assets/images/layers/heatmap_layer.jpg" alt="Heatmaps" /></a>
+      </td>
+      <td align="center" width="50%">
         <strong>Lines from vector tiles</strong>
         <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/line"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/5b06d72ec71ca6eb1907b0e252d8f43e109e5c5f/website/assets/images/layers/line_layer.jpg" alt="Lines from vector tiles" /></a>
       </td>
+    </tr>
+    <tr>
       <td align="center" width="50%">
         <strong>Annotations</strong>
         <a href="https://maplibre.org/flutter-maplibre/demo/#/annotations/layers"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/5b06d72ec71ca6eb1907b0e252d8f43e109e5c5f/website/assets/images/annotations/annotations.jpg" alt="Annotations" /></a>
+      </td>
+      <td align="center" width="50%">
+        <strong>Symbols</strong>
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/symbol"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/5b06d72ec71ca6eb1907b0e252d8f43e109e5c5f/website/assets/images/layers/symbol_layer.jpg" alt="Symbols" /></a>
       </td>
     </tr>
   </tbody>

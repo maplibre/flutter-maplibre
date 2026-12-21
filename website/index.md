@@ -151,18 +151,11 @@ Every example runs in the <a href="demo/">live demo</a>, and its code is in the
 
 ## Platforms { .ml-section-title }
 
-<div class="ml-platforms" markdown>
-
-| Platform | Rendering                              |
-|----------|----------------------------------------|
-| Android  | OpenGL ES 3.0                          |
-| iOS      | Metal                                  |
-| macOS    | Metal                                  |
-| Windows  | Vulkan, shared with Flutter via D3D11  |
-| Linux    | Vulkan, shared with Flutter via OpenGL |
-| Web      | WebGL 2, mln-rs in WebAssembly         |
-
-</div>
+- **Android**: OpenGL ES 3.0
+- **iOS** and **macOS**: Metal
+- **Windows**: Vulkan, shared with Flutter via D3D11
+- **Linux**: Vulkan, shared with Flutter via OpenGL
+- **Web**: WebGL 2, mln-rs in WebAssembly
 
 See [Features](features/index.md) for what each platform supports.
 

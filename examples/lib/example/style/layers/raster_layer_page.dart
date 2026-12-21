@@ -103,9 +103,9 @@ class _RasterLayerPageState extends State<RasterLayerPage> {
         options: const MapOptions(
           style: ExampleData.liberty,
           initCamera: CameraUpdate.position(
-            // The caldera of Santorini.
-            center: Geographic(lon: 25.4, lat: 36.41),
-            zoom: 11.5,
+            // The caldera of Santorini, from Fira to the volcano.
+            center: Geographic(lon: 25.415, lat: 36.415),
+            zoom: 12.6,
           ),
         ),
         onStyleLoaded: _onStyleLoaded,
