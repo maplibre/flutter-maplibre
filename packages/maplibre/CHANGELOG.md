@@ -241,9 +241,9 @@
   menu, and a disposed map frees its WebGL context at once.
 - A camera update with a value that isn't finite, or a negative fit margin,
   throws an `ArgumentError` that names it, and stops no running animation.
-- Headers that the HTTP client manages, such as `Host`, are left out of a
-  `RequestChange` with a `MapLibreLog` warning, instead of dropping the
-  whole change.
+- Headers that can't be sent, such as `Host` or a value with a line break,
+  are left out of a `RequestChange` with a `MapLibreLog` warning, instead of
+  dropping the whole change.
 - The finger left after a pinch keeps panning while the map reports drags.
 - Render failures and the CPU fallback of Windows and Linux go to
   `MapLibreLog`, and the fallback no longer logs an error after a resize.

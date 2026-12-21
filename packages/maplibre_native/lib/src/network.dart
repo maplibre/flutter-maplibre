@@ -187,7 +187,7 @@ Future<void> _answer(
     url,
     kind.toMapResourceKind(),
   );
-  if (change != null) _warnAboutManagedHeaders(change);
+  if (change != null) _warnAboutRejectedHeaders(change);
   try {
     request.complete(response: change?.toMln());
   } on MaplibreException catch (error) {
@@ -239,14 +239,15 @@ void _applyNetworkMode() {
 final _warnedHeaders = <String>{};
 
 /// Logs a warning to [MapLibreLog] the first time [change] sets a header
-/// that the library manages, which is left out of the request.
-void _warnAboutManagedHeaders(RequestChange change) {
-  for (final name in change.managedHeaderNames) {
+/// that the library rejects, which is left out of the request.
+void _warnAboutRejectedHeaders(RequestChange change) {
+  for (final MapEntry(key: name, value: problem)
+      in change.rejectedHeaders.entries) {
     if (_warnedHeaders.add(name.toLowerCase())) {
       logWarning(
         MapLogCategory.httpRequest,
-        'MapLibreNetwork.requestTransform set the header $name, which the '
-        'HTTP client manages, so the request is sent without it.',
+        'MapLibreNetwork.requestTransform set the header "$name", which '
+        '$problem, so the request is sent without it.',
       );
     }
   }

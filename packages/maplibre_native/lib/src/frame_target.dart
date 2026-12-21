@@ -1,9 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:maplibre_native/src/logging.dart';
 import 'package:maplibre_native_ffi/maplibre_native_ffi.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
-    show MapLogCategory;
+    show MapLibreLog, MapLogCategory;
 
 /// Ring depth of a zero-copy texture: one slot Flutter shows, one MapLibre
 /// renders into, and one spare.
@@ -32,16 +33,42 @@ const _detachSettlePoll = Duration(milliseconds: 1);
 LogicalSize logicalSize(LogicalExtent extent) =>
     LogicalSize(width: extent.width, height: extent.height);
 
-/// The pixels of the frame that [map] rendered last into its offscreen
-/// target, or null when it has none: a resize or an attach after the frame
-/// was rendered leaves none until the next one, which the renderer demands
-/// anyway.
-Future<TextureReadbackResult?> readLatestFrame(MapHandle map) async {
-  try {
-    return await map.readTexture();
-  } on MaplibreException catch (error) {
-    if (error.status == Status.invalidState) return null;
-    rethrow;
+/// Reads back the frames of a map's offscreen target, and logs a warning
+/// once the map had no frame to read many times in a row.
+final class FrameReader {
+  /// How many reads in a row may find no frame before the warning.
+  static const skipsBeforeWarning = 60;
+
+  int _skips = 0;
+
+  /// The pixels of the frame that [map] rendered last into its offscreen
+  /// target, or null when it has none: a resize or an attach after the
+  /// frame was rendered leaves none until the next one, which the renderer
+  /// demands anyway. A map that never has one, such as one that fails to
+  /// render, is logged to [MapLibreLog] after [skipsBeforeWarning] reads.
+  Future<TextureReadbackResult?> read(MapHandle map) =>
+      readWith(map.readTexture);
+
+  /// [read] with [readTexture] in place of the map's.
+  @visibleForTesting
+  Future<TextureReadbackResult?> readWith(
+    Future<TextureReadbackResult> Function() readTexture,
+  ) async {
+    try {
+      final image = await readTexture();
+      _skips = 0;
+      return image;
+    } on MaplibreException catch (error) {
+      if (error.status != Status.invalidState) rethrow;
+      if (++_skips == skipsBeforeWarning) {
+        logWarning(
+          MapLogCategory.render,
+          'the map had no frame to read back $skipsBeforeWarning times in a '
+          'row ($error).',
+        );
+      }
+      return null;
+    }
   }
 }
 

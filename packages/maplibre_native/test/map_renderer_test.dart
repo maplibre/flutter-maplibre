@@ -26,6 +26,7 @@ final class _OffscreenTarget extends FrameTarget {
   /// Whether [present] reads each frame back, as the CPU fallback of
   /// desktop does, into [widths].
   bool readsBack = false;
+  final frames = FrameReader();
   final widths = <int>[];
 
   @override
@@ -48,7 +49,7 @@ final class _OffscreenTarget extends FrameTarget {
   @override
   Future<bool> present(MapHandle map) async {
     if (!readsBack) return true;
-    final image = await readLatestFrame(map);
+    final image = await frames.read(map);
     if (image == null) return false;
     widths.add(image.info.width);
     return true;
@@ -168,6 +169,29 @@ void main() {
     expect(
       messages.map((m) => m.message),
       isNot(contains(startsWith('presenting a frame failed'))),
+    );
+  });
+
+  test('a map with no frame to read back is logged once', () async {
+    final messages = <MapLogMessage>[];
+    MapLibreLog.onMessage = messages.add;
+    addTearDown(() => MapLibreLog.onMessage = null);
+    final frames = FrameReader();
+    Future<TextureReadbackResult> noFrame() async =>
+        throw const MaplibreException(Status.invalidState, 'no frame');
+    for (var i = 0; i < FrameReader.skipsBeforeWarning * 2; i++) {
+      expect(await frames.readWith(noFrame), isNull);
+    }
+    final warnings = messages.where(
+      (m) => m.message.startsWith('the map had no frame to read back'),
+    );
+    expect(warnings, hasLength(1));
+    // Another error is not a missing frame.
+    await expectLater(
+      frames.readWith(
+        () async => throw const MaplibreException(Status.invalidArgument, ''),
+      ),
+      throwsA(isA<MaplibreException>()),
     );
   });
 

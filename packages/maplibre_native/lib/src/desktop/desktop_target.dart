@@ -162,6 +162,8 @@ final class _PixelBufferTarget extends FrameTarget {
   @override
   final int textureId;
 
+  final _frames = FrameReader();
+
   @override
   bool get isZeroCopy => false;
 
@@ -181,7 +183,7 @@ final class _PixelBufferTarget extends FrameTarget {
 
   @override
   Future<bool> present(MapHandle map) async {
-    final image = await readLatestFrame(map);
+    final image = await _frames.read(map);
     if (image == null) return false;
     DesktopPlugin.updatePixelTexture(
       textureId,

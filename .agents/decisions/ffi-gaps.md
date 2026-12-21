@@ -127,3 +127,11 @@
   (north = 47.0 at zoom 6, pitch 85, center 47°N) instead of the far edge
   of the map, so `visibleBoundsFor` is smaller than `getVisibleBounds`
   there. On a globe, without pitch and across the antimeridian it matches.
+- **The C API can't tell which HTTP headers a resource transform may set.**
+  mln-rs has `is_managed_http_header` (the list `MANAGED_HEADERS` of
+  `crates/core/engine/src/resources.rs`), and its Rust path strips those
+  headers with a warning (`sanitize_headers`), but the C path
+  (`ffi/c/src/transforms.rs`) rejects the whole response for one of them,
+  for a name that isn't a token or for a value with a control byte.
+  `RequestChangeExt` therefore copies the list and the checks, and leaves
+  such headers out in Dart.
