@@ -707,21 +707,18 @@ class AnnotationManager implements StyleOwner {
     final steps = placeLayers(
       [for (final layer in style.layers) layer.id],
       [
-        for (final entry in onStyle.values) ...[
-          (
-            id: entry.id,
-            anchor: _anchorOf(entry, style, own),
-            added: entry._styleLayer != null,
-          ),
-          // The clusters draw right above the points of their layer.
-          if (entry.layer.cluster != null)
-            for (final id in entry.clusterLayerIds)
-              (
-                id: id,
-                anchor: _anchorOf(entry, style, own),
-                added: entry._clusterLayers.containsKey(id),
-              ),
-        ],
+        for (final entry in onStyle.values)
+          if (_anchorOf(entry, style, own) case final anchor) ...[
+            (id: entry.id, anchor: anchor, added: entry._styleLayer != null),
+            // The clusters draw right above the points of their layer.
+            if (entry.layer.cluster != null)
+              for (final id in entry.clusterLayerIds)
+                (
+                  id: id,
+                  anchor: anchor,
+                  added: entry._clusterLayers.containsKey(id),
+                ),
+          ],
       ],
       overlay: drag == null
           ? null
@@ -749,23 +746,26 @@ class AnnotationManager implements StyleOwner {
     }
   }
 
-  /// The anchor of [entry], or [LayerAnchor.top] if the layer it names is not
-  /// a layer of the style.
+  /// The anchor of [entry] for [placeLayers]: an anchor with a test
+  /// resolved to the style layer it picks, or [LayerAnchor.top] if the layer
+  /// it names is not a layer of the style.
   LayerAnchor _anchorOf(
     AnnotationEntry entry,
     StyleController style,
     Set<String> own,
   ) {
+    bool candidate(StyleLayer layer) =>
+        !own.contains(layer.id) && layer.id != _FeatureDrag.layerId;
     final anchor = entry.layer.anchor;
     final layerId = switch (anchor) {
       LayerAnchorBelow(:final layerId) ||
       LayerAnchorAbove(:final layerId) => layerId,
-      _ => null,
+      LayerAnchorBelowWhere() || LayerAnchorAboveWhere() => null,
+      LayerAnchorTop() || LayerAnchorBottom() => null,
     };
-    if (layerId == null) return anchor;
-    if (style.layers[layerId] != null &&
-        !own.contains(layerId) &&
-        layerId != _FeatureDrag.layerId) {
+    if (layerId == null) return _resolve(entry, anchor, style, candidate);
+    final styleLayer = style.layers[layerId];
+    if (styleLayer != null && candidate(styleLayer)) {
       entry._warnedAnchor = null;
       return anchor;
     }
@@ -778,6 +778,45 @@ class AnnotationManager implements StyleOwner {
     }
     entry._warnedAnchor = layerId;
     return const LayerAnchor.top();
+  }
+
+  /// [anchor] with the style layer that its test picks among the layers that
+  /// are a [candidate], or [anchor] itself if it has no test. A test that
+  /// throws is reported, and the layer goes on top.
+  LayerAnchor _resolve(
+    AnnotationEntry entry,
+    LayerAnchor anchor,
+    StyleController style,
+    bool Function(StyleLayer layer) candidate,
+  ) {
+    try {
+      switch (anchor) {
+        case LayerAnchorBelowWhere(:final test):
+          for (final layer in style.layers) {
+            if (candidate(layer) && test(layer)) return .below(layer.id);
+          }
+          return const LayerAnchor.top();
+        case LayerAnchorAboveWhere(:final test):
+          String? last;
+          for (final layer in style.layers) {
+            if (candidate(layer) && test(layer)) last = layer.id;
+          }
+          return last == null ? const LayerAnchor.bottom() : .above(last);
+        case LayerAnchorTop() ||
+            LayerAnchorBottom() ||
+            LayerAnchorBelow() ||
+            LayerAnchorAbove():
+          return anchor;
+      }
+    } on Object catch (error, stack) {
+      _report(
+        error,
+        stack,
+        'while testing the style layers for the anchor of the layer '
+        '"${entry.id}"',
+      );
+      return const LayerAnchor.top();
+    }
   }
 
   /// Adds [styleLayer] of [entry] to [style]. If the map rejects it, the

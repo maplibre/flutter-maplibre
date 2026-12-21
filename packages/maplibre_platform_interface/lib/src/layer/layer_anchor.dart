@@ -24,7 +24,44 @@ sealed class LayerAnchor {
 
   /// Right above the style layer [layerId].
   const factory LayerAnchor.above(String layerId) = LayerAnchorAbove;
+
+  /// Right below the lowest layer of the style that [test] accepts, or on
+  /// top of every layer if it accepts none.
+  ///
+  /// [test] can check the type, source or source layer of a layer, as ids
+  /// differ from style to style. The layer is picked again whenever a style
+  /// loads or the app adds, moves or removes a style layer, so one anchor
+  /// fits every style, for example below the roads:
+  ///
+  /// ```dart
+  /// anchor: .belowWhere(
+  ///   (layer) =>
+  ///       layer is LineStyleLayer && layer.sourceLayerId == 'transportation',
+  /// ),
+  /// ```
+  ///
+  /// [test] gets the layers of the style, not those of
+  /// [MapLibreMap.layers]. It must be fast and free of side effects. Anchors
+  /// with a [test] are equal only if their tests are, so a function
+  /// expression written in `build` makes a new anchor on every rebuild,
+  /// which still places the layers the same way.
+  const factory LayerAnchor.belowWhere(LayerTest test) = LayerAnchorBelowWhere;
+
+  /// Right above the highest layer of the style that [test] accepts, or below
+  /// every layer if it accepts none. See [LayerAnchor.belowWhere].
+  const factory LayerAnchor.aboveWhere(LayerTest test) = LayerAnchorAboveWhere;
+
+  /// Right below the labels of the style, its lowest [SymbolStyleLayer], or
+  /// on top if the style has no labels. Lines, areas and heat maps here stay
+  /// under the names of streets and places in every style.
+  const factory LayerAnchor.belowLabels() = _LayerAnchorBelowLabels;
 }
+
+/// Whether a style layer is the one a [LayerAnchor.belowWhere] or
+/// [LayerAnchor.aboveWhere] anchor picks.
+///
+/// {@category Layers}
+typedef LayerTest = bool Function(StyleLayer layer);
 
 /// See [LayerAnchor.top].
 ///
@@ -100,4 +137,56 @@ final class LayerAnchorAbove extends LayerAnchor {
 
   @override
   String toString() => 'LayerAnchor.above($layerId)';
+}
+
+/// See [LayerAnchor.belowWhere].
+///
+/// {@category Layers}
+final class LayerAnchorBelowWhere extends LayerAnchor {
+  /// See [LayerAnchor.belowWhere].
+  const LayerAnchorBelowWhere(this.test) : super._();
+
+  /// Whether to go below a style layer, see [LayerAnchor.belowWhere].
+  final LayerTest test;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LayerAnchorBelowWhere && test == other.test;
+
+  @override
+  int get hashCode => Object.hash(LayerAnchorBelowWhere, test);
+
+  @override
+  String toString() => 'LayerAnchor.belowWhere($test)';
+}
+
+/// See [LayerAnchor.belowLabels].
+final class _LayerAnchorBelowLabels extends LayerAnchorBelowWhere {
+  const _LayerAnchorBelowLabels() : super(_isLabel);
+
+  @override
+  String toString() => 'LayerAnchor.belowLabels()';
+}
+
+bool _isLabel(StyleLayer layer) => layer is SymbolStyleLayer;
+
+/// See [LayerAnchor.aboveWhere].
+///
+/// {@category Layers}
+final class LayerAnchorAboveWhere extends LayerAnchor {
+  /// See [LayerAnchor.aboveWhere].
+  const LayerAnchorAboveWhere(this.test) : super._();
+
+  /// Whether to go above a style layer, see [LayerAnchor.aboveWhere].
+  final LayerTest test;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LayerAnchorAboveWhere && test == other.test;
+
+  @override
+  int get hashCode => Object.hash(LayerAnchorAboveWhere, test);
+
+  @override
+  String toString() => 'LayerAnchor.aboveWhere($test)';
 }

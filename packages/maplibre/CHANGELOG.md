@@ -53,6 +53,10 @@
 
 ### Features
 
+- `LayerAnchor.belowLabels()`, `belowWhere` and `aboveWhere` place a layer
+  next to the style layer that a test picks, such as below the labels of
+  whichever style is shown
+  ([#767](https://github.com/maplibre/flutter-maplibre/issues/767)).
 - `MapOptions.fallbackFonts` (`FontFace`, also from app assets) draws
   complex scripts such as Devanagari or Myanmar with font files, and
   `MapOptions.systemFonts` turns the device's fonts off

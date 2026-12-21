@@ -51,6 +51,8 @@ class _LayersPolylinePageState extends State<LayersPolylinePage> {
             width: const .literal(4),
             blur: const .literal(3),
             dashArray: const .literal([5, 5]),
+            // under the names of streets and places, whatever the style
+            anchor: const .belowLabels(),
           ),
         ],
       ),
