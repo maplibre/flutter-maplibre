@@ -57,6 +57,7 @@
 
 ### Features
 
+- `GeoJsonSource.minZoom`: no tiles, and no features, below a zoom level.
 - `UserLocationLayer` takes compass headings (`headings`, `UserHeading`,
   `headingSource`), tracks north up, lets the location glide between fixes
   (`animationDuration`) and widens the heading cone to the compass
@@ -188,6 +189,8 @@
 
 ### Bug Fixes
 
+- Flings keep their speed after a janky frame: gestures measure pointer
+  moves by the time of their events, not their arrival.
 - `MapController.getVisibleBounds` of a map pitched past the horizon ends at
   the horizon instead of including coordinates behind the camera, and holds
   all of a globe that the map shows.
