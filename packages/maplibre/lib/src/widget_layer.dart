@@ -84,6 +84,9 @@ class WidgetLayer extends StatelessWidget {
       ],
     ];
     final offsets = controller.toScreenLocations(points);
+    // On terrain, the steps follow the slopes, so they turn over on ground
+    // that slopes away from the camera, such as behind a summit.
+    final terrain = controller.style?.terrain != null;
 
     final matrices = <Matrix4?>[
       for (final (i, m) in markers.indexed)
@@ -94,6 +97,7 @@ class WidgetLayer extends StatelessWidget {
               _northStep(_stepLatitude(m.point.lat), step).sign,
           flat: m.flat,
           rotate: m.rotate,
+          hidden: terrain ? controller.isOccluded(m.point) : null,
         ),
     ];
 
@@ -264,17 +268,22 @@ double _northStep(double lat, double east) {
 /// marker lies on the ground, at the size it has on a map that isn't
 /// tilted. A marker that doesn't [rotate] keeps its top towards the top of
 /// the screen, otherwise towards north.
+///
+/// [hidden] decides whether the marker hides where the steps can't tell,
+/// on terrain; a flat marker stands upright where they turn over there.
 Matrix4? _markerMatrix(
   Offset east,
   Offset north, {
   required bool flat,
   required bool rotate,
+  bool? hidden,
 }) {
   // The far side of a globe shows mirrored: its east is left of north. So
   // does the ground behind the camera, which a perspective turns over.
   final det = east.dx * north.dy - east.dy * north.dx;
-  if (!(det < 0)) return null;
-  if (!flat) {
+  final mirrored = !(det < 0);
+  if (hidden ?? mirrored) return null;
+  if (!flat || mirrored) {
     if (!rotate) return Matrix4.identity();
     return Matrix4.rotationZ(atan2(north.dx, -north.dy));
   }

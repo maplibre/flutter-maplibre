@@ -89,7 +89,9 @@
   it,** instead of from the camera's bearing and pitch. The steps give the
   bearing, pitch, roll and the curve of a globe on every platform, and a
   mirrored pair (east left of north) marks the far side of a globe and
-  ground behind the camera. Platforms raise `viewRevision` when screen
+  ground behind the camera. On terrain the steps follow the slopes and turn
+  over behind a summit, so there `isOccluded` decides instead, and a flat
+  marker on such a slope stands upright. Platforms raise `viewRevision` when screen
   locations move while the camera stays (a new projection or size), so
   widgets that depend on the camera rebuild.
 - **`WidgetLayer` builds only the markers that show: it leaves out a marker
