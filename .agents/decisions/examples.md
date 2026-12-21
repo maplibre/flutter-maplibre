@@ -49,6 +49,10 @@
   them, never to a branch, so that the links don't break. Every link names
   the same full commit; `tool/check-release.dart` fails on another ref, a
   second commit or a file that isn't in it.
+- **The README opens with the banner `social-preview.jpg`** (user
+  decision), the GitHub social preview image, which shows the globe, 3D
+  terrain and 3D buildings together; the screenshots follow in the preview
+  grid.
 - **Docs pages embed example pages with `?embedded=true`** (user decision):
   the page shows its map without the menu and the header, below a slim bar
   with the title and buttons for the info panel and for the page in the
