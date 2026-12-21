@@ -181,6 +181,8 @@
 
 ### Bug Fixes
 
+- Flings keep their speed after a janky frame: gestures measure pointer
+  moves by the time of their events, not their arrival.
 - `MapController.getVisibleBounds` of a map pitched past the horizon ends at
   the horizon instead of including coordinates behind the camera, and holds
   all of a globe that the map shows.

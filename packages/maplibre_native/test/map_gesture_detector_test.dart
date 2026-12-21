@@ -15,6 +15,9 @@ import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 /// [respond], like the map's recognizer.
 class _Target implements MapGestureTarget {
   final inputs = <mln.GestureInput>[];
+
+  /// The time stamp and gesture start of each of [inputs].
+  final stamps = <(Duration?, bool)>[];
   mln.GestureOptions? options;
   mln.GestureResult Function(mln.GestureInput input)? respond;
 
@@ -25,8 +28,13 @@ class _Target implements MapGestureTarget {
   ValueSetter<mln.GestureResult>? onResult;
 
   @override
-  void handle(mln.GestureInput input) {
+  void handle(
+    mln.GestureInput input, {
+    Duration? timeStamp,
+    bool startsGesture = false,
+  }) {
     inputs.add(input);
+    stamps.add((timeStamp, startsGesture));
     onResult?.call(respond?.call(input) ?? mln.GestureResult());
   }
 
@@ -113,6 +121,34 @@ void main() {
         const Offset(420, 300).toMln(),
       );
       expect(target.of<mln.GestureInputPointerUp>(), hasLength(1));
+    });
+
+    testWidgets('pointer inputs carry the time stamps of their events', (
+      tester,
+    ) async {
+      await pumpMap(tester);
+      final a = await tester.createGesture();
+      await a.down(_center, timeStamp: const Duration(milliseconds: 100));
+      await a.moveBy(
+        const Offset(20, 0),
+        timeStamp: const Duration(milliseconds: 116),
+      );
+      final b = await tester.createGesture();
+      await b.down(_center, timeStamp: const Duration(milliseconds: 120));
+      await b.up(timeStamp: const Duration(milliseconds: 130));
+      await a.up(timeStamp: const Duration(milliseconds: 132));
+      final pointers = [
+        for (final (i, input) in target.inputs.indexed)
+          if (input is! mln.GestureInputModes) target.stamps[i],
+      ];
+      expect(pointers, [
+        (const Duration(milliseconds: 100), true),
+        (const Duration(milliseconds: 116), false),
+        // A second finger joins the gesture of the first.
+        (const Duration(milliseconds: 120), false),
+        (const Duration(milliseconds: 130), false),
+        (const Duration(milliseconds: 132), false),
+      ]);
     });
 
     testWidgets('the right mouse button rotates, the middle one is left out', (

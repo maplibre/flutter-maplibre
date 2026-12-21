@@ -16,7 +16,17 @@ abstract interface class MapGestureTarget {
 
   /// Hands [input] to the recognizer. Its result, and those of the ticks
   /// that follow it, go to [onResult].
-  void handle(mln.GestureInput input);
+  ///
+  /// [timeStamp] is the [PointerEvent.timeStamp] of the event that [input]
+  /// comes from, so that the recognizer measures the speed of a burst of
+  /// events that a janky frame held back from when they happened, or null
+  /// for an input of no event. [startsGesture] marks the first pointer
+  /// down while no other pointer is down.
+  void handle(
+    mln.GestureInput input, {
+    Duration? timeStamp,
+    bool startsGesture = false,
+  });
 
   /// Sets the recognizer's options, from the next input on.
   void setOptions(mln.GestureOptions options);
@@ -390,7 +400,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     if (mouse && _gestures.keyboard != null) _focusNode.requestFocus();
     // A second pointer ends the drag, and the pinch that it starts.
     _endDrag();
-    _syncModes();
+    _syncModes(event.timeStamp);
     final secondary = mouse && event.buttons == kSecondaryMouseButton;
     final gestures = _gestures;
     final movements = _movements;
@@ -399,6 +409,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     final cooperative =
         gestures is CooperativeGestures && !mouse && _pointers.isEmpty;
     if (!mouse && _pointers.isNotEmpty) _hideHint();
+    final startsGesture = _pointers.isEmpty;
     final mln.GestureDragAction dragAction;
     var flags = mln.GesturePointerFlag.none;
     if (_held) {
@@ -446,6 +457,8 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
           flags: flags,
         ),
       ),
+      timeStamp: event.timeStamp,
+      startsGesture: startsGesture,
     );
   }
 
@@ -453,7 +466,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     final pointer = _pointers[event.pointer];
     if (pointer == null) return;
     pointer.position = event.localPosition;
-    _syncModes();
+    _syncModes(event.timeStamp);
     widget.target.handle(
       mln.GestureInput.pointerMove(
         mln.GesturePointer(
@@ -461,6 +474,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
           position: event.localPosition.toMln(),
         ),
       ),
+      timeStamp: event.timeStamp,
     );
     _hintBlocked(pointer);
     if (event.pointer != _dragPointer) return;
@@ -485,6 +499,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
           position: event.localPosition.toMln(),
         ),
       ),
+      timeStamp: event.timeStamp,
     );
   }
 
@@ -511,7 +526,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
 
   /// Tells the recognizer of the held Shift and Ctrl keys, which make a
   /// primary drag draw a box or rotate.
-  void _syncModes() {
+  void _syncModes([Duration? timeStamp]) {
     final keyboard = HardwareKeyboard.instance;
     var modes = mln.GestureMode.none;
     if (_gestures.secondaryDrag != null && keyboard.isControlPressed) {
@@ -524,7 +539,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     }
     if (modes == _modes) return;
     _modes = modes;
-    widget.target.handle(mln.GestureInput.modes(modes));
+    widget.target.handle(mln.GestureInput.modes(modes), timeStamp: timeStamp);
   }
 
   // Results
@@ -792,6 +807,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     double pitch = 0,
     Offset? anchor,
     bool discrete = true,
+    Duration? timeStamp,
   }) => widget.target.handle(
     mln.GestureInput.delta(
       mln.GestureDelta(
@@ -804,6 +820,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
         pitch: pitch,
       ),
     ),
+    timeStamp: timeStamp,
   );
 
   void _onPointerSignal(PointerSignalEvent event) {
@@ -884,6 +901,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
       bearing: bearing,
       anchor: event.localPosition,
       discrete: false,
+      timeStamp: event.timeStamp,
     );
   }
 
@@ -891,6 +909,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     if (!widget.target.ready) return;
     widget.target.handle(
       const mln.GestureInput.deltaEnd(mln.GestureDeltaEnd()),
+      timeStamp: event.timeStamp,
     );
   }
 
