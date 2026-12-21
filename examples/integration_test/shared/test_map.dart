@@ -76,8 +76,8 @@ enum MapLifecycle {
 /// The default timeout of the `waitFor…` helpers.
 const Duration defaultTimeout = Duration(seconds: 15);
 
-/// How long [pumpMap] waits for a style from the network, see the tests
-/// named "(network)".
+/// How long the tests named "(network)" wait for remote resources, such as
+/// the style in [pumpMap].
 const Duration networkTimeout = Duration(seconds: 45);
 
 /// How long [pumpMap] waits for the first map of an app launch, which also
@@ -373,9 +373,10 @@ Future<TestMap> pumpMap(
   void Function(MapEvent event)? onEvent,
   Duration timeout = defaultTimeout,
 }) async {
-  final wait = _shownMap || timeout > _firstMapTimeout
-      ? timeout
-      : _firstMapTimeout;
+  // The first map of a launch waits at least _firstMapTimeout in each step.
+  final wait = !_shownMap && timeout < _firstMapTimeout
+      ? _firstMapTimeout
+      : timeout;
   final events = <MapEvent>[];
   final lifecycle = <MapLifecycle>[];
   final controller = Completer<MapController>();

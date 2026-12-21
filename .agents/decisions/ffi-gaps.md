@@ -90,4 +90,5 @@
   in about one of a hundred recoveries on Linux with 0.202612.5). An attach
   then fails as the map "already has an attached render target".
   `FrameTarget.detach` therefore waits, up to two seconds, until the state
-  leaves `detaching`.
+  leaves `detaching`, and logs a detach that takes longer. Drop the wait
+  once `detachTarget` completes only after the state left `detaching`.
