@@ -139,14 +139,14 @@ Every example runs in the <a href="demo/">live demo</a>, and its code is in the
 </p>
 
 <div class="ml-gallery">
-  <a href="demo/#/showcase/globe"><img src="assets/images/showcase-globe.jpg" alt="" loading="lazy"><span>Globe with atmosphere</span></a>
-  <a href="demo/#/showcase/3d-city"><img src="assets/images/showcase-map.jpg" alt="" loading="lazy"><span>3D city</span></a>
-  <a href="demo/#/showcase/mountains"><img src="assets/images/showcase-mountains.jpg" alt="" loading="lazy"><span>Mountains in 3D</span></a>
-  <a href="demo/#/showcase/summits"><img src="assets/images/showcase-tilt.jpg" alt="" loading="lazy"><span>Widgets on 3D terrain</span></a>
+  <a href="demo/#/showcase/flights"><img src="assets/images/showcase-flights.jpg" alt="" loading="lazy"><span>Widgets on the globe</span></a>
+  <a href="demo/#/showcase/3d-city"><img src="assets/images/showcase-london.jpg" alt="" loading="lazy"><span>3D buildings</span></a>
+  <a href="demo/#/showcase/summits"><img src="assets/images/showcase-tilt.jpg" alt="" loading="lazy"><span>Mountains with widgets</span></a>
   <a href="demo/#/style/layers/heatmap"><img src="assets/images/layers/heatmap_layer.jpg" alt="" loading="lazy"><span>Heatmaps</span></a>
   <a href="demo/#/style/layers/hillshade"><img src="assets/images/layers/hillshade_layer.jpg" alt="" loading="lazy"><span>Hillshading</span></a>
   <a href="demo/#/style/layers/raster"><img src="assets/images/layers/raster_layer.jpg" alt="" loading="lazy"><span>Satellite imagery</span></a>
   <a href="demo/#/style/layers/color-relief"><img src="assets/images/layers/color_relief_layer.jpg" alt="" loading="lazy"><span>Color relief</span></a>
+  <a href="demo/#/annotations/layers"><img src="assets/images/annotations/annotations.jpg" alt="" loading="lazy"><span>Annotations</span></a>
 </div>
 
 ## Platforms { .ml-section-title }

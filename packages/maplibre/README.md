@@ -19,11 +19,11 @@ no API key of its own; keys and fees depend only on the tile provider you
 choose.
 
 <p align="center">
-  <a href="https://maplibre.org/flutter-maplibre/demo/#/showcase/globe">
-    <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/32754d7f1f58bd71600ca1dfa67fe1ffa36ed644/website/assets/images/showcase-globe.jpg" alt="A globe with an atmosphere in front of the stars" width="49%" />
+  <a href="https://maplibre.org/flutter-maplibre/demo/#/showcase/flights">
+    <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/32754d7f1f58bd71600ca1dfa67fe1ffa36ed644/website/assets/images/showcase-flights.jpg" alt="Planes as Flutter widgets flying around a globe" width="49%" />
   </a>
   <a href="https://maplibre.org/flutter-maplibre/demo/#/showcase/3d-city">
-    <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/32754d7f1f58bd71600ca1dfa67fe1ffa36ed644/website/assets/images/showcase-map.jpg" alt="Midtown Manhattan in 3D, colored by building height" width="49%" />
+    <img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/32754d7f1f58bd71600ca1dfa67fe1ffa36ed644/website/assets/images/showcase-london.jpg" alt="Tower Bridge and the Shard in London as 3D buildings" width="49%" />
   </a>
 </p>
 
@@ -94,12 +94,12 @@ for the steps each platform needs.
   <tbody>
     <tr>
       <td align="center" width="50%">
-        <strong>Mountains in 3D</strong>
-        <a href="https://maplibre.org/flutter-maplibre/demo/#/showcase/mountains"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/32754d7f1f58bd71600ca1dfa67fe1ffa36ed644/website/assets/images/showcase-mountains.jpg" alt="Mountains in 3D" /></a>
+        <strong>Fill extrusions</strong>
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/style/layers/fill-extrusion"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/32754d7f1f58bd71600ca1dfa67fe1ffa36ed644/website/assets/images/layers/fill_extrusion_layer.jpg" alt="Fill extrusions" /></a>
       </td>
       <td align="center" width="50%">
-        <strong>Widgets on 3D terrain</strong>
-        <a href="https://maplibre.org/flutter-maplibre/demo/#/showcase/summits"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/32754d7f1f58bd71600ca1dfa67fe1ffa36ed644/website/assets/images/showcase-tilt.jpg" alt="Widgets on 3D terrain" /></a>
+        <strong>Mountains with widgets</strong>
+        <a href="https://maplibre.org/flutter-maplibre/demo/#/showcase/summits"><img src="https://raw.githubusercontent.com/maplibre/flutter-maplibre/32754d7f1f58bd71600ca1dfa67fe1ffa36ed644/website/assets/images/showcase-tilt.jpg" alt="Peaks labeled by Flutter widgets on 3D terrain" /></a>
       </td>
     </tr>
     <tr>
