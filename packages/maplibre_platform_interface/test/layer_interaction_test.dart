@@ -208,8 +208,10 @@ class _PointLayer extends Layer<Feature<Point>> {
     super.onDrag,
     super.onDragEnd,
     super.onClick,
+    super.onDoubleClick,
     super.onEnter,
     super.onLeave,
+    super.hitTolerance,
     this.cluster,
   });
 
@@ -237,7 +239,13 @@ void main() {
     mapEvents = [];
   });
 
-  Future<void> pumpMap(WidgetTester tester, List<Layer> layers) async {
+  Future<void> pumpMap(
+    WidgetTester tester,
+    List<Layer> layers, {
+    MapEventCallback<MapEventClick>? onClick,
+    MapEventCallback<MapEventDoubleClick>? onDoubleClick,
+    MapEventCallback<MapEventLongClick>? onLongClick,
+  }) async {
     tester.view
       ..physicalSize = _size
       ..devicePixelRatio = 1;
@@ -247,6 +255,9 @@ void main() {
         textDirection: TextDirection.ltr,
         child: MapLibreMap(
           layers: layers,
+          onClick: onClick,
+          onDoubleClick: onDoubleClick,
+          onLongClick: onLongClick,
           onDragStart: mapEvents.add,
           onDrag: mapEvents.add,
           onDragEnd: mapEvents.add,
@@ -595,6 +606,58 @@ void main() {
       expect(moves.last, isA<MapEventPointerLeave>());
     });
 
+    testWidgets('a double click on a feature can keep the map from zooming', (
+      tester,
+    ) async {
+      final doubleClicks = <MapEventDoubleClick>[];
+      var stop = false;
+      await pumpMap(tester, [
+        _PointLayer(
+          list: [_point(0, 0)],
+          onDoubleClick: (event) {
+            drags.add(('double click', event));
+            if (stop) event.stopPropagation();
+          },
+        ),
+      ], onDoubleClick: doubleClicks.add);
+      Future<void> doubleTap(Offset position) async {
+        await tester.tapAt(position);
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.tapAt(position);
+        await tester.pumpAndSettle();
+      }
+
+      await doubleTap(const Offset(402, 300));
+      expect(drags.map((d) => d.$1), ['double click']);
+      expect(doubleClicks, hasLength(1));
+      expect(platform.camera.zoomed, 1);
+
+      stop = true;
+      await doubleTap(const Offset(402, 300));
+      expect(drags.map((d) => d.$1), ['double click', 'double click']);
+      expect(doubleClicks, hasLength(1));
+      expect(platform.camera.zoomed, 1);
+    });
+
+    testWidgets('a layer without hit tolerance takes only taps on its '
+        'features', (tester) async {
+      await pumpMap(tester, [
+        _PointLayer(
+          list: [_point(0, 0)],
+          hitTolerance: 0,
+          onClick: (event) => drags.add(('click', event)),
+        ),
+      ]);
+      await tester.tapAt(const Offset(406, 300));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(drags, isEmpty);
+      await tester.tapAt(_center);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(drags.map((d) => d.$1), ['click']);
+    });
+
     testWidgets('a layer gets the feature index property once it has a '
         'callback', (tester) async {
       final layer = _PointLayer(list: [_point(0, 0)]);
@@ -675,7 +738,73 @@ void main() {
       await tester.tapAt(const Offset(510, 300));
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
-      expect(events, ['click annotation 0', 'click a 1']);
+      // Style layers draw above the annotation layers here.
+      expect(events, ['click a 1', 'click annotation 0']);
+    });
+
+    testWidgets('a style layer takes taps within its hit tolerance', (
+      tester,
+    ) async {
+      await pumpMap(tester, []);
+      await loadLayers(tester, ['a']);
+      platform.state.styleFeatures['a'] = [(const Offset(406, 300), 1)];
+      await tester.tapAt(_center);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(events, isEmpty);
+
+      style.layers.get('a')!.hitTolerance = 8;
+      await tester.tapAt(_center);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(events, ['click a 1']);
+    });
+
+    testWidgets('a stopped click reaches no layer below and not the map', (
+      tester,
+    ) async {
+      final clicks = <MapEventClick>[];
+      await pumpMap(tester, [], onClick: clicks.add);
+      await loadLayers(tester, ['a', 'b']);
+      platform.state.styleFeatures.addAll({
+        'a': [(_center, 1)],
+        'b': [(_center, 2)],
+      });
+      await tester.tapAt(_center);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(events, ['click b 2', 'click a 1']);
+      expect(clicks, hasLength(1));
+
+      events.clear();
+      style.layers.get('b')!.onClick = (event) {
+        events.add('click b ${event.feature.id}');
+        event.stopPropagation();
+      };
+      await tester.pump();
+      await tester.tapAt(_center);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(events, ['click b 2']);
+      expect(clicks, hasLength(1));
+    });
+
+    testWidgets('style layers report long clicks before the map', (
+      tester,
+    ) async {
+      await pumpMap(
+        tester,
+        [],
+        onLongClick: (event) => events.add('map long click'),
+      );
+      await loadLayers(tester, ['a']);
+      style.layers.get('a')!.onLongClick = (event) =>
+          events.add('long click a ${event.feature.id}');
+      await tester.pump();
+      platform.state.styleFeatures['a'] = [(_center, 1)];
+      await tester.longPressAt(_center);
+      await tester.pumpAndSettle();
+      expect(events, ['long click a 1', 'map long click']);
     });
 
     testWidgets('the mouse enters and leaves features by id, and layers of '

@@ -367,72 +367,190 @@ abstract class MapLibreMapState extends State<MapLibreMap>
     return nearest;
   }
 
-  /// Whether a layer of [MapLibreMap.layers] reports taps on its features
-  /// or clusters.
-  bool get _layersClickable => effectiveWidget.layers.any(
-    (layer) => layer.onClick != null || layer.cluster != null,
+  /// The callback of [layer] for [press].
+  static LayerFeatureCallback? _layerCallback(Layer layer, _Press press) =>
+      switch (press) {
+        _Press.click => layer.onClick,
+        _Press.doubleClick => layer.onDoubleClick,
+        _Press.longClick => layer.onLongClick,
+      };
+
+  /// The callback of the style layer [layer] for [press].
+  static StyleLayerFeatureCallback? _styleCallback(
+    StyleLayer layer,
+    _Press press,
+  ) => switch (press) {
+    _Press.click => layer.onClick,
+    _Press.doubleClick => layer.onDoubleClick,
+    _Press.longClick => layer.onLongClick,
+  };
+
+  /// Whether a layer of [MapLibreMap.layers] reports [press] on its
+  /// features, or a tap on its clusters.
+  bool _layersPressable(_Press press) => effectiveWidget.layers.any(
+    (layer) =>
+        _layerCallback(layer, press) != null ||
+        (press == _Press.click && layer.cluster != null),
   );
 
-  /// Whether a layer of [StyleController.layers] reports taps on its
+  /// Whether a layer of [StyleController.layers] reports [press] on its
   /// features.
-  bool get _styleLayersClickable => style?.layers.any(_styleClickable) ?? false;
+  bool _styleLayersPressable(_Press press) =>
+      style?.layers.any((layer) => _styleCallback(layer, press) != null) ??
+      false;
 
-  static bool _styleClickable(StyleLayer layer) => layer.onClick != null;
+  /// Whether a layer of either kind reports [press].
+  bool _pressable(_Press press) =>
+      _layersPressable(press) || _styleLayersPressable(press);
 
   void _onClick(MapEventClick event) {
-    effectiveWidget.onClick?.call(event);
-    if (_layersClickable || _styleLayersClickable) {
-      unawaited(_clickFeature(event));
+    final onClick = effectiveWidget.onClick;
+    if (!_pressable(_Press.click)) {
+      onClick?.call(event);
+      return;
     }
+    unawaited(
+      _pressFeatures(event, _Press.click).then((stopped) {
+        if (!stopped && mounted) onClick?.call(event);
+      }),
+    );
   }
 
-  /// Reports a tap to [Layer.onClick] of the topmost feature under it, or,
-  /// if none is right under it, next to it, and to [StyleLayer.onClick] of
-  /// every style layer with a feature right under it.
-  Future<void> _clickFeature(MapEventClick event) async {
-    bool clickable(Layer layer) => layer.onClick != null;
+  Future<void> _onDoubleClick(MapEventDoubleClick event) async {
+    if (await _pressFeatures(event, _Press.doubleClick)) {
+      // A layer took the double click, so the map doesn't zoom either.
+      event.preventDefault();
+      return;
+    }
+    if (!mounted) return;
+    await effectiveWidget.onDoubleClick?.call(event);
+  }
+
+  void _onLongClick(MapEventLongClick event) => unawaited(
+    _pressFeatures(event, _Press.longClick).then((stopped) {
+      if (!stopped && mounted) effectiveWidget.onLongClick?.call(event);
+    }),
+  );
+
+  /// Reports [press] at [event] to the layers of [MapLibreMap.layers] and
+  /// of [StyleController.layers] that have a feature at it, from the
+  /// topmost down: of the annotation layers, the topmost feature or
+  /// cluster, and of each style layer, its topmost feature. Features
+  /// within a layer's hit tolerance count when the layer has none right at
+  /// [event]. Returns whether a callback stopped the propagation, so that
+  /// the layers below and the map don't report [press].
+  Future<bool> _pressFeatures(MapEventUserInput event, _Press press) async {
+    bool includes(Layer layer) => _layerCallback(layer, press) != null;
+    bool includesStyle(StyleLayer layer) =>
+        _styleCallback(layer, press) != null;
+    final clusters = press == _Press.click;
     const context = 'while finding the clicked feature';
+    final center = event.screenPoint;
     final hits = await _queryLayers(
-      .point(event.screenPoint),
-      clickable,
+      .point(center),
+      includes,
       context,
-      includeStyle: _styleClickable,
-      clusters: true,
+      includeStyle: includesStyle,
+      clusters: clusters,
     );
-    if (hits == null) return;
+    if (hits == null) return false;
     var layerHits = hits.layers;
     var clusterHits = hits.clusters;
-    // Only annotation layers take taps next to their features, like drags.
-    if (layerHits.isEmpty && clusterHits.isEmpty && _layersClickable) {
+    final styleHits = [...hits.styleLayers];
+    final hitStyleLayers = {for (final f in styleHits) f.layerId};
+    // Layers without a feature right at the pointer take one within their
+    // hit tolerance, a query per tolerance.
+    final searchLayers = layerHits.isEmpty && clusterHits.isEmpty;
+    final tolerances = {
+      if (searchLayers)
+        for (final layer in effectiveWidget.layers)
+          if (includes(layer) || (clusters && layer.cluster != null))
+            if (layer.hitTolerance > 0) layer.hitTolerance,
+      for (final layer in style?.layers ?? const <StyleLayer>[])
+        if (includesStyle(layer) &&
+            layer.hitTolerance > 0 &&
+            !hitStyleLayers.contains(layer.id))
+          layer.hitTolerance,
+    };
+    for (final tolerance in tolerances) {
       final near = await _queryLayers(
         .rect(
           Rect.fromCenter(
-            center: event.screenPoint,
-            width: _grabSize,
-            height: _grabSize,
+            center: center,
+            width: tolerance * 2,
+            height: tolerance * 2,
           ),
         ),
-        clickable,
+        (layer) =>
+            searchLayers &&
+            layer.hitTolerance == tolerance &&
+            (includes(layer) || (clusters && layer.cluster != null)),
         context,
-        clusters: true,
+        includeStyle: (layer) =>
+            includesStyle(layer) &&
+            layer.hitTolerance == tolerance &&
+            !hitStyleLayers.contains(layer.id),
+        clusters: clusters && searchLayers,
       );
-      layerHits = near?.layers ?? const [];
-      clusterHits = near?.clusters ?? const [];
+      if (near == null) return false;
+      if (layerHits.isEmpty && clusterHits.isEmpty) {
+        layerHits = near.layers;
+        clusterHits = near.clusters;
+      } else if (near.layers.isNotEmpty || near.clusters.isNotEmpty) {
+        layerHits = [...layerHits, ...near.layers];
+        clusterHits = [...clusterHits, ...near.clusters];
+      }
+      styleHits.addAll(near.styleLayers);
     }
-    final hit = _topmost(layerHits, event.screenPoint);
-    final cluster = _topmostCluster(clusterHits);
+    // The draw order of the style layers, from the bottom.
+    final order = <String, int>{
+      for (final (index, layer)
+          in (style?.layers ?? const <StyleLayer>[]).indexed)
+        layer.id: index,
+    };
+    final calls = <(int, FutureOr<bool> Function())>[];
+    final hit = _topmost(layerHits, center);
+    final cluster = clusters ? _topmostCluster(clusterHits) : null;
     // A cluster draws above the points of its layer.
     if (cluster != null && (hit == null || cluster.drawIndex > hit.drawIndex)) {
-      await _emitClusterClick(cluster, event);
+      calls.add((
+        cluster.drawIndex,
+        () async {
+          await _emitClusterClick(cluster, event);
+          return false;
+        },
+      ));
     } else if (hit != null) {
-      _emitLayerEvent(hit, event, _layerOf(hit.entry)?.onClick);
+      calls.add((
+        hit.drawIndex,
+        () => _emitLayerEvent(hit, event, switch (_layerOf(hit.entry)) {
+          final layer? => _layerCallback(layer, press),
+          null => null,
+        }),
+      ));
     }
     for (final (layer, feature) in _topmostPerStyleLayer(
-      hits.styleLayers,
-      _styleClickable,
+      styleHits,
+      includesStyle,
     )) {
-      _emitStyleLayerEvent(layer, layer.onClick, feature, event);
+      calls.add((
+        order[layer.id] ?? -1,
+        () => _emitStyleLayerEvent(
+          layer,
+          _styleCallback(layer, press),
+          feature,
+          event,
+        ),
+      ));
     }
+    // Topmost first; a sort that keeps the order of equal draw indices.
+    final sorted = calls.indexed.toList()
+      ..sort((a, b) => a.$2.$1 != b.$2.$1 ? b.$2.$1 - a.$2.$1 : a.$1 - b.$1);
+    for (final (_, (_, call)) in sorted) {
+      if (!mounted) return true;
+      if (await call()) return true;
+    }
+    return false;
   }
 
   /// Of [hits], the cluster drawn on top.
@@ -499,46 +617,52 @@ abstract class MapLibreMapState extends State<MapLibreMap>
     return topmost.values.toList();
   }
 
-  void _emitStyleLayerEvent(
+  /// Calls [callback] of [layer] with [feature] at [input]. Returns
+  /// whether the callback stopped the propagation of the event.
+  bool _emitStyleLayerEvent(
     StyleLayer layer,
     StyleLayerFeatureCallback? callback,
     RenderedFeature feature,
     MapEventUserInput input,
   ) {
     // Removing the layer or loading another style ends its calls.
-    if (callback == null || !identical(style?.layers[layer.id], layer)) return;
+    if (callback == null || !identical(style?.layers[layer.id], layer)) {
+      return false;
+    }
+    final event = StyleLayerFeatureEvent(
+      feature: feature,
+      point: input.point,
+      screenPoint: input.screenPoint,
+    );
     try {
-      callback(
-        StyleLayerFeatureEvent(
-          feature: feature,
-          point: input.point,
-          screenPoint: input.screenPoint,
-        ),
-      );
+      callback(event);
     } on Object catch (error, stack) {
       _reportError(error, stack, 'while handling a style layer event');
     }
+    return event.propagationStopped;
   }
 
-  void _emitLayerEvent(
+  /// Calls [callback] with the feature of [hit] at [input]. Returns
+  /// whether the callback stopped the propagation of the event.
+  bool _emitLayerEvent(
     _LayerHit hit,
     MapEventUserInput input,
     LayerFeatureCallback? callback,
   ) {
-    if (callback == null) return;
+    if (callback == null) return false;
+    final event = LayerFeatureEvent(
+      index: hit.featureIndex,
+      feature: hit.feature,
+      geometry: hit.geometry,
+      point: input.point,
+      screenPoint: input.screenPoint,
+    );
     try {
-      callback(
-        LayerFeatureEvent(
-          index: hit.featureIndex,
-          feature: hit.feature,
-          geometry: hit.geometry,
-          point: input.point,
-          screenPoint: input.screenPoint,
-        ),
-      );
+      callback(event);
     } on Object catch (error, stack) {
       _reportError(error, stack, 'while handling a layer event');
     }
+    return event.propagationStopped;
   }
 
   /// Whether a layer of [MapLibreMap.layers] reports the mouse over its
@@ -823,8 +947,13 @@ abstract class MapLibreMapState extends State<MapLibreMap>
   }
 
   /// What the layers need from the gesture detector, which [build] reads.
-  (bool, bool, bool) get _layerFlags =>
-      (_layersDraggable, _layersClickable, _layersHoverable);
+  (bool, bool, bool, bool, bool) get _layerFlags => (
+    _layersDraggable,
+    _layersPressable(_Press.click),
+    _layersPressable(_Press.doubleClick),
+    _layersPressable(_Press.longClick),
+    _layersHoverable,
+  );
 
   List<MapChildEntry> _mapChildrenInTreeOrder() {
     final registered = _mapChildren.entries;
@@ -1151,9 +1280,9 @@ abstract class MapLibreMapState extends State<MapLibreMap>
     _listenToStyle();
     final clicks =
         recognizesGestures &&
-        (_layersClickable ||
-            _styleLayersClickable ||
-            effectiveWidget.onClick != null);
+        (_pressable(_Press.click) || effectiveWidget.onClick != null);
+    final doubleClicks = recognizesGestures && _pressable(_Press.doubleClick);
+    final longClicks = recognizesGestures && _pressable(_Press.longClick);
     // Hovered features are left once the last hoverable layer is gone.
     final hovers =
         recognizesGestures &&
@@ -1176,9 +1305,13 @@ abstract class MapLibreMapState extends State<MapLibreMap>
                   gestures: _gestures,
                   toLngLat: (point) => isInitialized ? toLngLat(point) : null,
                   onClick: clicks ? _onClick : null,
-                  onDoubleClick: effectiveWidget.onDoubleClick,
+                  onDoubleClick: doubleClicks
+                      ? _onDoubleClick
+                      : effectiveWidget.onDoubleClick,
                   onSecondaryClick: effectiveWidget.onSecondaryClick,
-                  onLongClick: effectiveWidget.onLongClick,
+                  onLongClick: longClicks
+                      ? _onLongClick
+                      : effectiveWidget.onLongClick,
                   onDragStart:
                       layersDraggable || effectiveWidget.onDragStart != null
                       ? _onDragStart
@@ -1235,6 +1368,9 @@ abstract class MapLibreMapState extends State<MapLibreMap>
 const _grabSize = 24.0;
 
 /// What a query found.
+/// A press of a pointer that the layers report.
+enum _Press { click, doubleClick, longClick }
+
 class _Hits {
   const _Hits({
     this.layers = const [],

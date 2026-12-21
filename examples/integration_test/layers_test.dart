@@ -190,6 +190,44 @@ void runTests() {
       );
     });
 
+    testWidgets('a layer keeps a stopped click from the map', (tester) async {
+      final options = offlineOptions(zoom: 10);
+      final clicks = <LayerFeatureEvent>[];
+      final mapClicks = <MapEventClick>[];
+      final map = await pumpMap(
+        tester,
+        options: options,
+        layers: [
+          CircleLayer(
+            points: const [Feature(geometry: Point(_point))],
+            radius: const .literal(4),
+            onClick: (event) {
+              clicks.add(event);
+              event.stopPropagation();
+            },
+          ),
+        ],
+        onEvent: (event) {
+          if (event is MapEventClick) mapClicks.add(event);
+        },
+      );
+      await map.waitForFeatures(map.center, (features) => features.isNotEmpty);
+
+      // Within the hit tolerance of the circle.
+      await tester.tapAt(map.toGlobal(map.center + const Offset(12, 0)));
+      await map.pumpUntil(
+        () => clicks.isNotEmpty,
+        reason: () => 'the layer click was never reported',
+      );
+      await tester.tapAt(map.toGlobal(map.center + const Offset(200, 0)));
+      await map.pumpUntil(
+        () => mapClicks.isNotEmpty,
+        reason: () => 'the map click was never reported',
+      );
+      expect(clicks, hasLength(1));
+      expect(mapClicks.single.screenPoint, map.center + const Offset(200, 0));
+    });
+
     testWidgets('clusters the points of a layer and zooms in on a tap', (
       tester,
     ) async {

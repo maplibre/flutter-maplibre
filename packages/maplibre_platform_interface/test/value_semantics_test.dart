@@ -629,29 +629,19 @@ void main() {
   });
 
   group('LayerFeatureEvent', () {
-    test('differs in each of its values', () {
-      const feature = Feature(geometry: Point(lonLat));
-      LayerFeatureEvent event({
-        int index = 0,
-        Feature feature = feature,
-        Geometry geometry = const Point(lonLat),
-        Geographic point = lonLat,
-        Offset screenPoint = Offset.zero,
-      }) => LayerFeatureEvent(
-        index: index,
-        feature: feature,
-        geometry: geometry,
-        point: point,
-        screenPoint: screenPoint,
+    test('describes its feature and is no value', () {
+      LayerFeatureEvent event() => LayerFeatureEvent(
+        index: 2,
+        feature: const Feature(geometry: Point(lonLat)),
+        geometry: const Point(lonLat),
+        point: lonLat,
+        screenPoint: Offset.zero,
       );
-      _expectValue(event(), event(), [
-        event(index: 1),
-        event(feature: const Feature(id: 1, geometry: Point(lonLat))),
-        event(geometry: const Point(otherLonLat)),
-        event(point: otherLonLat),
-        event(screenPoint: const Offset(1, 1)),
-      ], describes: false);
-      expect(event(index: 2).toString(), contains('index: 2'));
+      expect(event().toString(), contains('index: 2'));
+      // An event has a propagation state of its own.
+      expect(event(), isNot(event()));
+      expect(event().propagationStopped, isFalse);
+      expect((event()..stopPropagation()).propagationStopped, isTrue);
     });
   });
 
