@@ -60,6 +60,12 @@
 - `OfflineManager.getRegionExpiry` (`OfflineRegionExpiry`) tells when the
   resources of an offline region go stale and stop being usable offline
   ([#762](https://github.com/maplibre/flutter-maplibre/issues/762)).
+- Maps render about as many frames as the display shows, and
+  `MapOptions.maxFrameRate` caps the frames per second lower
+  ([#764](https://github.com/maplibre/flutter-maplibre/issues/764)).
+- `MapOptions.loadColor` shows a color until the map's first frame, and
+  `MapOptions.terrainSkirts` and `terrainDrapeMemoryLimit` tune the 3D
+  terrain ([#764](https://github.com/maplibre/flutter-maplibre/issues/764)).
 - `MapGestures.cooperative()` (`CooperativeGestures`) leaves one-finger
   drags and plain scroll wheel turns to the page around the map, with a hint
   over the map ([#653](https://github.com/maplibre/flutter-maplibre/issues/653)).
