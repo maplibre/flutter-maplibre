@@ -22,7 +22,10 @@ sealed class GeoJsonSource extends Source {
     this.generateId = false,
     this.promoteId,
     this.synchronousTiling = false,
-  });
+  }) : assert(
+         minZoom >= 0 && minZoom <= maxZoom,
+         'minZoom must be from 0 to maxZoom',
+       );
 
   factory GeoJsonSource._fromJson(String id, Map<String, Object?> json) {
     final minZoom = _doubleOf(json['minzoom']) ?? 0;
@@ -114,7 +117,11 @@ sealed class GeoJsonSource extends Source {
   }) = GeoJsonSourceData;
 
   /// The lowest zoom level at which the source has tiles: below it, its
-  /// layers show nothing.
+  /// layers show nothing. Only whole zoom levels count: a fraction is
+  /// dropped, so 5.5 acts as 5.
+  ///
+  /// The style spec has no `minzoom` for GeoJSON sources; the map engine
+  /// reads it as an extension.
   ///
   /// Defaults to 0.
   final double minZoom;
@@ -185,6 +192,7 @@ sealed class GeoJsonSource extends Source {
 
   /// The source JSON without its `type` and `data`.
   Map<String, Object?> _optionsJson() => {
+    // Not in the style spec, so a style keeps the key only when it is set.
     if (minZoom != 0) 'minzoom': minZoom,
     'maxzoom': maxZoom,
     'buffer': buffer,

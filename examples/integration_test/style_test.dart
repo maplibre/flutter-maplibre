@@ -1265,12 +1265,18 @@ void runTests() {
         (found) => found.isNotEmpty,
         layerIds: ['points'],
       );
+      final since = map.events.length;
       await map.controller.moveCamera(const .position(zoom: 5));
-      await map.waitForFeatures(
-        map.center,
-        (found) => found.isEmpty,
-        layerIds: ['points'],
-      );
+      await map.waitForEvent<MapEventIdle>(since: since);
+      // Settled at zoom 5, the source stays empty.
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final found = await map.controller.queryRenderedFeatures(
+          QueryGeometry.point(map.center),
+          layerIds: ['points'],
+        );
+        expect(found, isEmpty);
+      }
     });
 
     testWidgets('updates tiles and keeps the layers of the source in place', (
