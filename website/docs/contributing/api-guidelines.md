@@ -207,7 +207,8 @@ mln.LatLng _latLngOf(Geographic position) => ...;
   counterpart on the others, such as how a map handles the app going to the
   background: say what it improves instead.
 - Don't mark features as experimental, and don't add status columns. A
-  feature is either part of the API or not.
+  feature is either part of the API or not; API that can still change goes
+  into the [unstable API](#unstable-api).
 - Show new features in the example app and document them on this website.
 
 ## Compatibility
@@ -221,3 +222,22 @@ release.
   replacement of every removed or changed API.
 - Every user-facing change gets one short bullet in the changelog of
   `packages/maplibre`.
+
+## Unstable API
+
+`package:maplibre/unstable.dart` holds the API whose users depend on the C
+API or ABI of `maplibre_native_ffi`, such as `NativeRegistrationPlugin`,
+whose native code calls the C API itself. That API changes between
+`maplibre_native_ffi` versions, which semantic versioning of `maplibre`
+can't cover, so the unstable API can change in any release, also in one
+that is not a breaking release; such a change gets a changelog bullet but
+no migration guide.
+
+- Put API there only when its users build against the C API or ABI of
+  `maplibre_native_ffi`. A Dart API that follows mln-rs, such as source
+  types or plugin modules, is stable: `maplibre_native` absorbs the changes
+  of mln-rs, and a rename goes through a deprecation or a breaking release.
+- Unstable API may work on fewer platforms than the rest; document where it
+  doesn't work.
+- Remove unstable API once mln-rs offers a stable way, such as source types
+  in its plugin module ABI.

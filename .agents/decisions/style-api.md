@@ -184,7 +184,7 @@
   `.raster`, `.rasterDem`, its `PluginSourceTypeOptions`), `PluginSource`
   for a source of such a type, `TileRequest` and `TileResponse` (its
   `PluginTileResponse`, with `.image` for `encodedImage`), and
-  `StyleSources.invalidateTiles` with a `SourceTileSelection`
+  `invalidateTiles` on `StyleSources` with a `SourceTileSelection`
   (`MapHandle.invalidateSourceTiles`). A `PluginSource` keeps the rest of
   its source JSON in `options`, which each `TileRequest` carries, so one
   type serves sources with different settings. `addSourceType` checks
@@ -214,6 +214,36 @@
   (`num`, `String`, `bool`, `Color`). First-party mln-rs plugins are not
   bundled with `maplibre`; each plugin package holds its own crate
   (`maplibre_debug` is the first), see `build-ci.md`.
+- **Only `NativeRegistrationPlugin` is unstable API
+  (`package:maplibre/unstable.dart`, rule in
+  `api-guidelines.md#unstable-api`); the registry, plugins, source types and
+  `PluginStyleLayer` are stable.** A plugin's native code depends on the C
+  API of the pinned `maplibre_native_ffi`, which semver can't cover; the
+  Dart API of the rest is ours, `maplibre_native` absorbs mln-rs changes,
+  and a breaking release every few months is acceptable to the maintainer.
+- **`NativeRegistrationPlugin.registerNative` hands the plugin a
+  `NativeRegistration` while the registry is built, after its module
+  loaded: `builder`, the value of the C `mln_registry_builder` handle, and
+  `lookup`, the address of a C API function, so that its native code
+  registers source types (or anything else of the C API) itself.** The
+  plugin module ABI of mln-rs has no source types
+  ([ffi-gaps.md](ffi-gaps.md)), and a Dart source type sends every tile
+  through the UI isolate. The native code gets the C functions by address
+  instead of linking the `maplibre_native_ffi` library, whose file name and
+  loading differ per platform (`lookup` opens it by name on Linux and
+  Android, and searches the process elsewhere); it is built against the
+  headers of the release archives of the pinned version, and the plugin
+  pins `maplibre_native_ffi` exactly (pinning `maplibre` doesn't: it
+  depends on `maplibre_native` with `^`). The API is unstable for that
+  reason, and a parameter object lets it grow without changing the
+  signature. `isIncluded`
+  (default: `entryPoint != null`) tells whether the app contains the
+  plugin, so a plugin with only native registration overrides it, and
+  `sourceTypes` names its source types so that `Source.fromJson` reads them
+  as `PluginSource` and names don't collide with `addSourceType`. A
+  `registerNative` that throws is logged and marks the plugin failed; what
+  it registered stays. On web it is never called: there is no native code,
+  and plugins don't load there ([ffi-gaps.md](ffi-gaps.md)).
 - **What only platforms need of the registry (`build`, `isBuilt`, the
   source types, the plugins, the plugin layer types, marking a plugin that
   failed to load, `loadTile`, marking a request cancelled) is on

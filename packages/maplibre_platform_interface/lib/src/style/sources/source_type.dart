@@ -413,7 +413,8 @@ final class TileResponseMissing extends TileResponse {
 }
 
 /// A source of a [SourceType] that the app registered with
-/// [MapLibreRegistry.addSourceType].
+/// [MapLibreRegistry.addSourceType], or of a source type that a
+/// [MapLibrePlugin] registers, see [MapLibrePlugin.sourceTypes].
 ///
 /// ```dart
 /// await style.sources.add(
@@ -431,7 +432,7 @@ final class PluginSource extends Source {
     this.options = const {},
   });
 
-  /// The [SourceType.name] of the source type.
+  /// The name of the source type, its `type` in the style.
   final String type;
 
   /// The other members of the source JSON, which the [TileProvider] reads

@@ -5,6 +5,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:maplibre/maplibre.dart';
+import 'package:maplibre/unstable.dart';
 import 'package:maplibre_debug/maplibre_debug.dart';
 
 import 'shared/test_map.dart';
@@ -21,12 +22,37 @@ const _requirePlugins = bool.fromEnvironment('REQUIRE_PLUGINS');
 /// Whether [runTests] added the plugin and the source type.
 var _added = false;
 
+/// A plugin that only records what native registration gets.
+final class _LookupPlugin extends MapLibrePlugin with NativeRegistrationPlugin {
+  /// The address of `mln_registry_builder_register_source_type`, once the
+  /// registry is built.
+  static int? registerSourceType;
+
+  /// The registry builder, once the registry is built.
+  static int? builder;
+
+  @override
+  String get name => 'lookup test';
+
+  @override
+  bool get isIncluded => !kIsWeb;
+
+  @override
+  void registerNative(NativeRegistration registration) {
+    builder = registration.builder;
+    registerSourceType = registration.lookup(
+      'mln_registry_builder_register_source_type',
+    );
+  }
+}
+
 void runTests() {
   // The registry is built by the first map of the app, so the plugin and
   // the source type of the tile boundaries are added before any test runs.
   if (!_added) {
     _added = true;
     MapLibreRegistry.addPlugin(const DebugOverlaysPlugin());
+    MapLibreRegistry.addPlugin(_LookupPlugin());
     MapLibreRegistry.addSourceType(
       SourceType.geometry(
         name: 'plugin-test-empty',
@@ -36,6 +62,14 @@ void runTests() {
   }
 
   group('Plugins', () {
+    testWidgets('hand native registration the C API', skip: kIsWeb, (
+      tester,
+    ) async {
+      await pumpMap(tester);
+      expect(_LookupPlugin.builder, isNot(0));
+      expect(_LookupPlugin.registerSourceType, isNotNull);
+    });
+
     testWidgets(
       'draw the layer types of a plugin',
       skip: !_requirePlugins && !const DebugOverlaysPlugin().isAvailable,

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/logging.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
+import 'package:maplibre_native/src/registry_builder.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
 /// Whether [sharedRegistry] built the registry.
@@ -16,10 +17,9 @@ mln.RegistryHandle? _registry;
 (Object, StackTrace)? _failure;
 
 /// The registry of every runtime: the built-in types, the source types of
-/// [MapLibreRegistry] and the layer types, expressions and projections of
-/// its plugins, built at the first call. Null when the app added neither a
-/// source type nor an available plugin, so that runtimes use the library's
-/// default registry.
+/// [MapLibreRegistry] and what its plugins add, built at the first call.
+/// Null when the app added neither a source type nor a plugin that the app
+/// contains, so that runtimes use the library's default registry.
 ///
 /// A plugin that fails to load is logged and left out; the others and the
 /// source types still work.
@@ -37,10 +37,10 @@ mln.RegistryHandle? sharedRegistry() {
   if (_built) return _registry;
   final types = PlatformRegistry.build();
   final plugins = [
-    // Web loads no native library, so an entry point can't exist there.
+    // Web loads no native library, so a plugin can't exist there.
     if (!kIsWeb)
       for (final plugin in PlatformRegistry.plugins)
-        if (plugin.entryPoint case final entryPoint?) (plugin, entryPoint),
+        if (plugin.isIncluded) plugin,
   ];
   if (types.isNotEmpty || plugins.isNotEmpty) {
     try {
@@ -49,8 +49,8 @@ mln.RegistryHandle? sharedRegistry() {
         for (final type in types) {
           builder.registerSourceType(type.toMln(), _handlerOf(type));
         }
-        for (final (plugin, entryPoint) in plugins) {
-          _loadPlugin(builder, plugin, entryPoint);
+        for (final plugin in plugins) {
+          _loadPlugin(builder, plugin);
         }
         _registry = builder.build();
       } finally {
@@ -65,28 +65,39 @@ mln.RegistryHandle? sharedRegistry() {
   return _registry;
 }
 
-/// Loads [plugin] from its [entryPoint] into [builder], or logs why it
-/// can't, such as a plugin built for another revision of mln-rs.
-void _loadPlugin(
-  mln.RegistryBuilderHandle builder,
-  MapLibrePlugin plugin,
-  int entryPoint,
-) {
+/// Loads the module of [plugin] into [builder] and lets it register its
+/// native code, or logs why it can't, such as a plugin built for another
+/// revision of mln-rs.
+void _loadPlugin(mln.RegistryBuilderHandle builder, MapLibrePlugin plugin) {
   try {
-    builder.loadPlugin(
-      mln.PluginModule.entryPoint(
-        mln.PluginEntryPointModule(
-          entry: mln.NativePointer(entryPoint),
-          config: plugin.config,
+    if (plugin.entryPoint case final entryPoint?) {
+      builder.loadPlugin(
+        mln.PluginModule.entryPoint(
+          mln.PluginEntryPointModule(
+            entry: mln.NativePointer(entryPoint),
+            config: plugin.config,
+          ),
         ),
-      ),
-    );
+      );
+    }
   } on Object catch (error) {
     PlatformRegistry.markFailed(plugin);
     logError(
       MapLogCategory.style,
       'The plugin "${plugin.name}" failed to load, so maps run without it: '
       '$error',
+    );
+    return;
+  }
+  if (plugin is! NativeRegistrationPlugin) return;
+  try {
+    plugin.registerNative(builder.toNativeRegistration());
+  } on Object catch (error) {
+    PlatformRegistry.markFailed(plugin);
+    logError(
+      MapLogCategory.style,
+      'The native registration of the plugin "${plugin.name}" failed; what '
+      'it registered before the error stays: $error',
     );
   }
 }

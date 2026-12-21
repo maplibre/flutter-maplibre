@@ -27,6 +27,7 @@ abstract final class MapLibreRegistry {
   static final _sourceTypes = <String, SourceType>{};
   static final _plugins = <MapLibrePlugin>[];
   static final _layerTypes = <String, PluginLayerFactory>{};
+  static final _pluginSourceTypes = <String>{};
   static final _failedPlugins = <MapLibrePlugin>{};
   static var _built = false;
 
@@ -72,7 +73,8 @@ abstract final class MapLibreRegistry {
         'The name is a source type of the style spec',
       );
     }
-    if (_sourceTypes.containsKey(type.name)) {
+    if (_sourceTypes.containsKey(type.name) ||
+        _pluginSourceTypes.contains(type.name)) {
       throw ArgumentError.value(type.name, 'type', 'The name is taken');
     }
     for (final (zoom, name) in [
@@ -116,16 +118,16 @@ abstract final class MapLibreRegistry {
   }
 
   /// Adds the engine [plugin], so that every map has its layer types,
-  /// expressions and projections.
+  /// expressions, projections and source types.
   ///
-  /// A plugin that is not [MapLibrePlugin.isAvailable] on this platform is
+  /// A plugin that is not [MapLibrePlugin.isIncluded] on this platform is
   /// skipped; its layers are left out of the style, so check
   /// [MapLibrePlugin.isAvailable] before adding them. A plugin that fails to
   /// load is logged to [MapLibreLog] and skipped too.
   ///
   /// Fails with an [ArgumentError] if [plugin] was added already or one of
-  /// its [MapLibrePlugin.layerTypes] is taken, and with a [StateError] once
-  /// the registry is built.
+  /// its [MapLibrePlugin.layerTypes] or [MapLibrePlugin.sourceTypes] is
+  /// taken, and with a [StateError] once the registry is built.
   static void addPlugin(MapLibrePlugin plugin) {
     if (_built) {
       throw StateError(
@@ -145,8 +147,27 @@ abstract final class MapLibreRegistry {
         );
       }
     }
+    for (final type in plugin.sourceTypes) {
+      if (_specTypes.contains(type) ||
+          _sourceTypes.containsKey(type) ||
+          _pluginSourceTypes.contains(type)) {
+        throw ArgumentError.value(
+          type,
+          'plugin',
+          'The source type of "${plugin.name}" is taken',
+        );
+      }
+    }
+    assert(
+      !plugin.isIncluded ||
+          plugin.entryPoint != null ||
+          plugin is NativeRegistrationPlugin,
+      'The plugin "${plugin.name}" is included but adds nothing: it has '
+      'neither an entryPoint nor native registration.',
+    );
     _plugins.add(plugin);
     _layerTypes.addAll(plugin.layerTypes);
+    _pluginSourceTypes.addAll(plugin.sourceTypes);
   }
 }
 
@@ -230,6 +251,7 @@ abstract final class PlatformRegistry {
     MapLibreRegistry._sourceTypes.clear();
     MapLibreRegistry._plugins.clear();
     MapLibreRegistry._layerTypes.clear();
+    MapLibreRegistry._pluginSourceTypes.clear();
     MapLibreRegistry._failedPlugins.clear();
     MapLibreRegistry._built = false;
   }

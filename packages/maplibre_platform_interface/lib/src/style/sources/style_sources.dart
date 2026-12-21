@@ -278,8 +278,8 @@ final class StyleSources extends Iterable<Source> implements Listenable {
   }
 
   /// Makes the [PluginSource] [id] load [tiles] again, every tile by
-  /// default: its [TileProvider] gets new requests for the selected tiles
-  /// that the map shows. [SourceTileSelection.all] also drops the tiles that
+  /// default: its source type gets new requests for the selected tiles that
+  /// the map shows. [SourceTileSelection.all] also drops the tiles that
   /// the map keeps for later.
   ///
   /// Call it when the data behind a source changed, such as a setting that
