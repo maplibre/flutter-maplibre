@@ -101,11 +101,18 @@
   blanks the characters of its `unicode-range` instead of falling through to
   the next face that covers them** (0.202612.5). The map takes each
   character from the first face whose range covers it. The docs of
-  `MapOptions.fallbackFonts` say so. The C library doesn't resolve Flutter
-  assets either (`asset://` reads the runtime's asset path, which the plugin
-  doesn't set, and the assets sit inside the app bundle on Android and
-  iOS), so `FontFace.asset` copies the asset to the app's cache directory
-  and passes its `file://` URL; on web it passes the asset's served URL.
+  `MapOptions.fallbackFonts` say so.
+- **The web build loads no `asset://` URLs** (0.202612.5: "Asset URLs are
+  unavailable in the browser", and the resource transform only sees
+  network URLs). So on web, the URLs that Dart hands the map, in style
+  JSON, sources, image sources and fallback fonts, are rewritten to the
+  URLs the app serves its assets at (`resolveAssetUrl`), and an `asset://`
+  style URL loads through the asset bundle (`style_document.dart`, shared
+  with `MapSnapshotter`). Only the keys that hold URLs are rewritten
+  (`mapStyleUrls`, `mapSourceUrls`), so inline GeoJSON isn't copied, and
+  the path is appended to the asset base as written, as
+  `assetManager.getAssetUrl` would encode the `{z}` and `{fontstack}`
+  templates. A remote style's own `asset://` URLs stay unresolved there.
 - **`MapHandle.detachTarget` can complete, or fail with "not attached",
   while `getRenderSnapshot()` still reports `RenderState.detaching`** (seen
   in about one of a hundred recoveries on Linux with 0.202612.5). An attach

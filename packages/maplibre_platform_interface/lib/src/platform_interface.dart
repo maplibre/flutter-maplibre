@@ -45,6 +45,10 @@ abstract class MapLibrePlatform extends PlatformInterface {
   /// Return whether offline manager is supported on the current platform.
   bool get offlineManagerIsSupported => false;
 
+  /// Whether the device has a network connection, see
+  /// [MapLibreNetwork.deviceOnline].
+  bool? get deviceOnline => null;
+
   /// Evaluates the style expression [json] with the given inputs, and
   /// returns the result as JSON: colors as `["rgba", r, g, b, a]`. The
   /// expression must result in a value of [type], unless it is null: for an

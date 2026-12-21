@@ -2,6 +2,9 @@
 
 ### Breaking Changes
 
+- On Android, `asset://` URLs load Flutter assets (`flutter_assets` in
+  the APK) instead of the APK's own `assets` folder: drop a
+  `flutter_assets/` prefix from such URLs.
 - Android, iOS, macOS, Windows and Linux render with mln-rs through
   maplibre-native-ffi 0.202612.5. The `maplibre_native_ffi` backend user
   define is gone. See the
@@ -56,6 +59,12 @@
 ### Features
 
 - `GeoJsonSource.minZoom`: no tiles, and no features, below a zoom level.
+- `asset://` URLs in styles, sources and image sources load the app's
+  Flutter assets on every platform.
+- `MapLibreNetwork.userAgent` sets the `User-Agent` of every request, and
+  `MapLibreNetwork.deviceOnline` tells whether the device has a network.
+- `MapErrorKind.styleParse` tells a style that isn't valid from one that
+  failed to load.
 - `LayerAnchor.belowLabels()`, `belowWhere` and `aboveWhere` place a layer
   next to the style layer that a test picks, such as below the labels of
   whichever style is shown

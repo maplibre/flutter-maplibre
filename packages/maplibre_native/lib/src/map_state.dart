@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -14,6 +13,7 @@ import 'package:maplibre_native/src/map_renderer.dart'
     if (dart.library.js_interop) 'package:maplibre_native/src/web/map_renderer.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
 import 'package:maplibre_native/src/style_controller.dart';
+import 'package:maplibre_native/src/style_document.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
 /// A map of mln-rs, through the C API of maplibre-native-ffi, shown in a
@@ -234,7 +234,6 @@ class MapLibreMapStateNative extends MapLibreMapState {
             extent,
             pixelRatio,
             textLanguage: _textLanguageOf(context),
-            assets: DefaultAssetBundle.of(context),
           );
           return switch (options.loadColor) {
             final color? => ColoredBox(color: color),
@@ -306,11 +305,9 @@ class MapLibreMapStateNative extends MapLibreMapState {
     mln.LogicalExtent extent,
     double pixelRatio, {
     required String textLanguage,
-    required AssetBundle assets,
   }) async {
     try {
-      final fallbackFontFaces = await options.fallbackFonts.toMln(assets);
-      if (_disposed) return;
+      final fallbackFontFaces = options.fallbackFonts.toMln();
       // The map takes its options, camera, and style before the session
       // renders, so its first frame shows them.
       final renderer = await MapRenderer.create(
@@ -784,7 +781,12 @@ class MapLibreMapStateNative extends MapLibreMapState {
           onSourceChanged(MapEventSourceChanged(sourceId: value.sourceId));
         }
       case mln.RuntimeEventType.mapLoadingFailed:
-        _onError(MapErrorKind.style, event.message);
+        _onError(switch (event.payload) {
+          mln.RuntimeEventPayloadLoadingFailed(:final value)
+              when value.error == mln.MapLoadError.styleParse =>
+            MapErrorKind.styleParse,
+          _ => MapErrorKind.style,
+        }, event.message);
       case mln.RuntimeEventType.mapRenderError:
         _onError(MapErrorKind.render, event.message);
       case mln.RuntimeEventType.mapGlyphsError:
@@ -1556,19 +1558,12 @@ class MapLibreMapStateNative extends MapLibreMapState {
     unawaited(_setPlacementTransitions(enabled: true));
     _styleLoading();
     detachAnnotations();
-    final Future<mln.CommandCompletion> load;
-    switch (style) {
-      case MapStyleJson(:final json):
-        load = map.setStyle(mln.JsonDocument.text(jsonDecode(json)));
-      case MapStyleUrl(:final url):
-        load = map.setStyle(mln.JsonDocument.url(url));
-      case MapStyleFile(:final path):
-        load = map.setStyle(mln.JsonDocument.url(Uri.file(path).toString()));
-      case MapStyleAsset(:final asset):
-        final json = await DefaultAssetBundle.of(context).loadString(asset);
-        if (stale()) return;
-        load = map.setStyle(mln.JsonDocument.text(jsonDecode(json)));
+    var document = styleDocumentNow(style);
+    if (document == null) {
+      document = await styleDocument(style, DefaultAssetBundle.of(context));
+      if (stale()) return;
     }
+    final load = map.setStyle(document);
     // A style that fails to load is reported by the map's loading failed
     // event, and a newer style cancels this one.
     load.ignore();

@@ -37,6 +37,19 @@ browser sets it. Headers that the HTTP client manages, such as `Host` or
 `Range`, can't be set. On web, a cross-origin request with custom headers
 needs the server to allow them (a CORS preflight).
 
+## User agent
+
+`userAgent` sets the `User-Agent` header of every request, which some tile
+servers, such as the ones of OpenStreetMap, ask to name the app:
+
+```dart
+MapLibreNetwork.userAgent = 'MyApp/1.0 (contact@example.com)';
+```
+
+Maps and the `OfflineManager` take it when they start, so set it before the
+first map, for example in `main`. A `User-Agent` of the request transform
+replaces it. On web, the browser sends its own.
+
 ## Offline
 
 `offline` keeps maps and the `OfflineManager` from using the network, for
@@ -55,4 +68,9 @@ also to the maps of other Flutter engines, and outlives a hot restart: when
 the first map or `OfflineManager` of an engine starts while the process is
 offline, `offline` turns true to match.
 
-`MapLibreNetwork.reset()` removes the transform and goes online again.
+`deviceOnline` tells whether the operating system reports a network
+connection, or null where that is unknown, such as before the first map
+starts. Maps request nothing while it is false.
+
+`MapLibreNetwork.reset()` removes the transform and the user agent, and goes
+online again.

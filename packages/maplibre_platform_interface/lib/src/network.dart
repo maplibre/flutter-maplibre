@@ -103,6 +103,7 @@ class RequestChange {
 abstract final class MapLibreNetwork {
   static RequestTransform? _requestTransform;
   static var _offline = false;
+  static String? _userAgent;
   static final _changes = _Changes();
 
   /// Changes the URL and headers of every request, or null to send every
@@ -140,6 +141,28 @@ abstract final class MapLibreNetwork {
     _changes.notify();
   }
 
+  /// The `User-Agent` header of every request, or null for the default of
+  /// the map library. Some tile servers, such as the ones of OpenStreetMap,
+  /// ask for one that names the app. A [requestTransform] that sets the
+  /// header overrides it for its requests.
+  ///
+  /// Maps and the [OfflineManager] take the setting when they start, so set
+  /// it before the first one. Browsers send their own header, so it changes
+  /// nothing on web.
+  static String? get userAgent => _userAgent;
+
+  static set userAgent(String? value) {
+    if (value == _userAgent) return;
+    _userAgent = value;
+    _changes.notify();
+  }
+
+  /// Whether the device has a network connection, as the operating system
+  /// reports it, or null where it is unknown, such as before the first map
+  /// or [OfflineManager] starts. Maps request nothing from the network
+  /// while it is false, as while [offline] is true.
+  static bool? get deviceOnline => MapLibrePlatform.instance.deviceOnline;
+
   /// Notifies the platform implementations when a setting changes.
   static Listenable get changes => _changes;
 
@@ -166,9 +189,11 @@ abstract final class MapLibreNetwork {
     }
   }
 
-  /// Restores the defaults: no request transform and online.
+  /// Restores the defaults: no request transform, the default user agent
+  /// and online.
   static void reset() {
     requestTransform = null;
+    userAgent = null;
     offline = false;
   }
 }

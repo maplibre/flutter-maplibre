@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:maplibre_native/src/database.dart';
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/map_renderer.dart';
 import 'package:maplibre_native_ffi/maplibre_native_ffi.dart' as mln;
@@ -30,20 +31,25 @@ void main() {
           (call) async => cache.path,
         );
   });
-  tearDownAll(() => cache.deleteSync(recursive: true));
+  tearDownAll(() {
+    debugAssetPath = null;
+    cache.deleteSync(recursive: true);
+  });
 
   test('converts fallback fonts', () async {
-    expect(await const <FontFace>[].toMln(_RobotoBundle()), isEmpty);
+    expect(const <FontFace>[].toMln(), isEmpty);
     expect(
-      await const [
+      const [
         FontFace(url: 'https://example.com/a.ttf'),
         FontFace(
           url: 'https://example.com/b.ttf',
           unicodeRange: ['U+0900-097F'],
         ),
-      ].toMln(_RobotoBundle()),
+        FontFace.asset('fonts/My Font.ttf'),
+      ].toMln(),
       '[{"url":"https://example.com/a.ttf"},'
-      '{"url":"https://example.com/b.ttf","unicode-range":["U+0900-097F"]}]',
+      '{"url":"https://example.com/b.ttf","unicode-range":["U+0900-097F"]},'
+      '{"url":"asset://fonts/My%20Font.ttf"}]',
     );
   });
 
@@ -54,7 +60,7 @@ void main() {
     final renderer = await MapRenderer.create(
       extent: const mln.LogicalExtent(width: 128, height: 64, scaleFactor: 1),
       localIdeographs: false,
-      fallbackFontFaces: await fallbackFonts.toMln(_RobotoBundle()),
+      fallbackFontFaces: fallbackFonts.toMln(),
       systemFonts: false,
       setUp: (map) => map.setStyle(
         const mln.JsonDocument.text({
@@ -107,25 +113,42 @@ void main() {
     expect(await placesLabel(const []), isFalse);
   });
 
-  test('asset fonts draw labels from a copy in the cache', () async {
+  test('asset fonts draw labels from the app assets', () async {
+    // The assets of an app bundle.
+    final assets = Directory('${cache.path}/flutter_assets');
+    File('${assets.path}/fonts/Roboto-Regular.ttf')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(
+        File(Uri.parse(_roboto).toFilePath()).readAsBytesSync(),
+      );
+    debugAssetPath = assets.path;
     expect(
       await placesLabel(const [FontFace.asset('fonts/Roboto-Regular.ttf')]),
       isTrue,
     );
+  });
+
+  test('asset fonts load from keys with spaces', () async {
+    final assets = Directory('${cache.path}/spaced_assets');
+    File('${assets.path}/my fonts/My Roboto.ttf')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(
+        File(Uri.parse(_roboto).toFilePath()).readAsBytesSync(),
+      );
+    debugAssetPath = assets.path;
     expect(
-      File('${cache.path}/maplibre_fonts/fonts_Roboto-Regular.ttf')
-          .existsSync(),
+      await placesLabel(const [FontFace.asset('my fonts/My Roboto.ttf')]),
       isTrue,
     );
   });
 
   test('a unicode range takes CSS comma lists', () async {
-    final json = await [
+    final json = [
       const FontFace(
         url: 'https://example.com/a.ttf',
         unicodeRange: ['U+0000-00FF, U+0900-097F', 'U+09??'],
       ),
-    ].toMln(_RobotoBundle());
+    ].toMln();
     expect(jsonDecode(json), [
       {
         'url': 'https://example.com/a.ttf',
@@ -135,21 +158,11 @@ void main() {
   });
 
   test('a unicode range that is no range throws', () async {
-    await expectLater(
-      [
+    expect(
+      () => [
         const FontFace(url: 'https://example.com/a.ttf', unicodeRange: ['abc']),
-      ].toMln(_RobotoBundle()),
+      ].toMln(),
       throwsArgumentError,
     );
   });
-}
-
-/// An asset bundle that holds Roboto as `fonts/Roboto-Regular.ttf`.
-class _RobotoBundle extends CachingAssetBundle {
-  @override
-  Future<ByteData> load(String key) async {
-    if (key != 'fonts/Roboto-Regular.ttf') throw StateError('No $key');
-    final bytes = File(Uri.parse(_roboto).toFilePath()).readAsBytesSync();
-    return ByteData.sublistView(bytes);
-  }
 }
