@@ -6,7 +6,7 @@ Run after `zensical build` from the repository root. It reads the nav of
 
 - `<page>.md`: the Markdown source of each page, with relative links made
   absolute, at the URL of its HTML page with `.md` for the trailing `/`.
-- `llms.txt`: the "Writing code for 0.4" section of the AI tools page and an
+- `llms.txt`: the "Writing code for …" section of the AI tools page and an
   index of the docs with a link to each Markdown copy, as proposed on
   https://llmstxt.org.
 - `skills/<name>/SKILL.md`: the agent skills of the repository's `skills/`.
@@ -34,9 +34,10 @@ OPTIONAL_PAGES = {"compare/index.md"}
 EXCLUDED_PAGES = {"index.md"}
 
 # The page and section that llms.txt starts with: what to know before writing
-# code with the current API. It is kept on the docs site, not here.
+# code with the current API. It is kept on the docs site, not here. The
+# heading names the current version, so only its start is matched.
 INTRO_PAGE = "docs/getting-started/ai-tools.md"
-INTRO_HEADING = "## Writing code for 0.4"
+INTRO_HEADING = "## Writing code for "
 
 
 @dataclass
@@ -149,11 +150,14 @@ def _absolute_links(body: str, page_path: str, site_url: str) -> str:
     return "".join(parts)
 
 
-def _section(body: str, heading: str) -> str:
-    """The text below a `## ` heading, up to the next one."""
-    start = body.index(heading + "\n") + len(heading) + 1
-    end = body.find("\n## ", start)
-    return body[start : end if end != -1 else None].strip()
+def _section(body: str, prefix: str) -> tuple[str, str]:
+    """The first `## ` heading that starts with [prefix], and the text below
+    it up to the next heading."""
+    match = re.search(f"^{re.escape(prefix)}.*$", body, re.MULTILINE)
+    if match is None:
+        raise ValueError(f"No heading starts with {prefix!r}")
+    end = body.find("\n## ", match.end())
+    return match.group(0), body[match.end() : end if end != -1 else None].strip()
 
 
 def _description(meta: dict) -> str:
@@ -170,9 +174,10 @@ def main() -> None:
     _walk(config["nav"], "", pages)
 
     _, intro_body = _split_front_matter((docs_dir / INTRO_PAGE).read_text())
-    intro = _absolute_links(_section(intro_body, INTRO_HEADING), INTRO_PAGE, site_url)
+    intro_heading, intro_text = _section(intro_body, INTRO_HEADING)
+    intro = _absolute_links(intro_text, INTRO_PAGE, site_url)
     header = [f"# {config['site_name']}", "", f"> {config['site_description']}", ""]
-    index = [*header, INTRO_HEADING, "", intro, ""]
+    index = [*header, intro_heading, "", intro, ""]
     full = list(header)
     sections: dict[str, list[str]] = {}
     optional: list[str] = []

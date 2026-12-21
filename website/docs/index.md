@@ -10,10 +10,10 @@ MapLibre Flutter. It renders maps with
 [mln-rs](https://github.com/maplibre/mln-rs) on every platform: Android,
 iOS, macOS, Windows, Linux and, built for WebAssembly, web.
 
-!!! info "Version 0.4"
+!!! info "Version 0.5"
 
-    These docs describe the 0.4 series. If you upgrade from 0.3.x, read the
-    [migration guide](migrate/upgrade-from-v0.3.x.md).
+    These docs describe the 0.5 series. If you upgrade from 0.4.x, read the
+    [migration guide](migrate/upgrade-from-v0.4.x.md).
 
 ## Getting started
 

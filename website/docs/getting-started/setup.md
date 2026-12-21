@@ -8,10 +8,10 @@ description: 'Add maplibre to a Flutter app and check the supported platforms an
 
 ## Add the dependency
 
-!!! info "Upgrading from 0.3.x"
+!!! info "Upgrading from 0.4.x"
 
-    Version 0.4 changes much of the API. Read the
-    [migration guide](../migrate/upgrade-from-v0.3.x.md) when you upgrade.
+    Version 0.5 changes part of the API. Read the
+    [migration guide](../migrate/upgrade-from-v0.4.x.md) when you upgrade.
 
 === "Run command"
 
