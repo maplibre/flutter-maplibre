@@ -82,7 +82,7 @@ class _HeatmapLayerPageState extends State<HeatmapLayerPage> {
       ],
       body: MapLibreMap(
         options: const MapOptions(
-          style: ExampleData.dark,
+          style: ExampleData.positron,
           initCamera: CameraUpdate.position(
             center: Geographic(lon: 165, lat: 10),
             zoom: 1.8,
