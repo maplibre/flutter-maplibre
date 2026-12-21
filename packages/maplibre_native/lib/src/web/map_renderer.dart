@@ -282,7 +282,7 @@ final class MapRenderer {
         await _map.resize(extent);
       }
     } on Object catch (error) {
-      debugPrint('maplibre_native: resize failed: $error');
+      logError(MapLogCategory.render, 'resizing the map failed: $error');
     } finally {
       _resizing = false;
     }

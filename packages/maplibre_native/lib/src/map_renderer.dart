@@ -299,7 +299,7 @@ final class MapRenderer implements FrameTargetHost {
         });
       }
     } on Object catch (error) {
-      debugPrint('maplibre_native: resize failed: $error');
+      logError(MapLogCategory.render, 'resizing the map failed: $error');
     } finally {
       _resizing = false;
     }
@@ -636,7 +636,7 @@ final class MapRenderer implements FrameTargetHost {
       _recovery.succeeded();
       _showFrame(result);
     } on Object catch (error) {
-      debugPrint('maplibre_native: present failed: $error');
+      logError(MapLogCategory.render, 'presenting a frame failed: $error');
     } finally {
       demandFrame();
     }
