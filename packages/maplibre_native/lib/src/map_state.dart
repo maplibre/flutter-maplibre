@@ -6,6 +6,8 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/widgets.dart';
+import 'package:maplibre_native/src/asset_key.dart';
+import 'package:maplibre_native/src/asset_url.dart';
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/gestures/map_gesture_detector.dart';
 import 'package:maplibre_native/src/logging.dart';
@@ -233,7 +235,6 @@ class MapLibreMapStateNative extends MapLibreMapState {
             extent,
             pixelRatio,
             textLanguage: _textLanguageOf(context),
-            assets: DefaultAssetBundle.of(context),
           );
           return switch (options.loadColor) {
             final color? => ColoredBox(color: color),
@@ -305,11 +306,9 @@ class MapLibreMapStateNative extends MapLibreMapState {
     mln.LogicalExtent extent,
     double pixelRatio, {
     required String textLanguage,
-    required AssetBundle assets,
   }) async {
     try {
-      final fallbackFontFaces = await options.fallbackFonts.toMln(assets);
-      if (_disposed) return;
+      final fallbackFontFaces = options.fallbackFonts.toMln();
       // The map takes its options, camera, and style before the session
       // renders, so its first frame shows them.
       final renderer = await MapRenderer.create(
@@ -783,7 +782,12 @@ class MapLibreMapStateNative extends MapLibreMapState {
           onSourceChanged(MapEventSourceChanged(sourceId: value.sourceId));
         }
       case mln.RuntimeEventType.mapLoadingFailed:
-        _onError(MapErrorKind.style, event.message);
+        _onError(switch (event.payload) {
+          mln.RuntimeEventPayloadLoadingFailed(:final value)
+              when value.error == mln.MapLoadError.styleParse =>
+            MapErrorKind.styleParse,
+          _ => MapErrorKind.style,
+        }, event.message);
       case mln.RuntimeEventType.mapRenderError:
         _onError(MapErrorKind.render, event.message);
       case mln.RuntimeEventType.mapGlyphsError:
@@ -1558,7 +1562,18 @@ class MapLibreMapStateNative extends MapLibreMapState {
     final Future<mln.CommandCompletion> load;
     switch (style) {
       case MapStyleJson(:final json):
-        load = map.setStyle(mln.JsonDocument.text(jsonDecode(json)));
+        load = map.setStyle(
+          mln.JsonDocument.text(resolveAssetUrls(jsonDecode(json))),
+        );
+      case MapStyleUrl(:final url) when kIsWeb && assetKeyOf(url) != null:
+        // A browser map loads no asset URLs, so this loads the style as an
+        // asset style, whose own asset URLs are resolved.
+        final key = assetKeyOf(url)!;
+        final json = await DefaultAssetBundle.of(context).loadString(key);
+        if (stale()) return;
+        load = map.setStyle(
+          mln.JsonDocument.text(resolveAssetUrls(jsonDecode(json))),
+        );
       case MapStyleUrl(:final url):
         load = map.setStyle(mln.JsonDocument.url(url));
       case MapStyleFile(:final path):
@@ -1566,7 +1581,9 @@ class MapLibreMapStateNative extends MapLibreMapState {
       case MapStyleAsset(:final asset):
         final json = await DefaultAssetBundle.of(context).loadString(asset);
         if (stale()) return;
-        load = map.setStyle(mln.JsonDocument.text(jsonDecode(json)));
+        load = map.setStyle(
+          mln.JsonDocument.text(resolveAssetUrls(jsonDecode(json))),
+        );
     }
     // A style that fails to load is reported by the map's loading failed
     // event, and a newer style cancels this one.

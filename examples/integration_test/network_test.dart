@@ -176,6 +176,61 @@ void runTests() {
       expect(server.requests.map((r) => r.$2), everyElement(isNull));
     }, skip: kIsWeb);
 
+    testWidgets('send the user agent to maps created after it', (tester) async {
+      final server = await _StyleServer.start();
+      addTearDown(server.close);
+      MapLibreNetwork.userAgent = 'maplibre-agent';
+      final map = await pumpMap(
+        tester,
+        options: MapOptions(style: MapStyle.url('${server.origin}/style.json')),
+      );
+      await map.waitForFeatures(
+        map.center,
+        (features) => features.isNotEmpty,
+        layerIds: ['points'],
+      );
+      expect(server.userAgents, contains(('/style.json', 'maplibre-agent')));
+      expect(
+        server.userAgents,
+        contains(('/points.geojson', 'maplibre-agent')),
+      );
+    }, skip: kIsWeb);
+
+    testWidgets('loads Flutter assets from asset URLs', (tester) async {
+      final map = await pumpMap(
+        tester,
+        options: const MapOptions(
+          style: MapStyle.url('asset://assets/styles/test_style.json'),
+          initCamera: CameraUpdate.position(zoom: 4),
+        ),
+      );
+      await map.waitForFeatures(
+        map.center,
+        (features) => features.isNotEmpty,
+        layerIds: ['points'],
+      );
+      await map.style.sources.add(
+        const GeoJsonSource.url(
+          id: 'lake',
+          url: 'asset://assets/geojson/lake-constance.json',
+        ),
+      );
+      await map.style.layers.add(FillStyleLayer(id: 'lake', sourceId: 'lake'));
+      await map.controller.moveCamera(
+        const .position(center: Geographic(lon: 9.4, lat: 47.6), zoom: 8),
+      );
+      await map.waitForFeatures(
+        map.center,
+        (features) => features.isNotEmpty,
+        layerIds: ['lake'],
+      );
+    });
+
+    test('reports whether the device is online', () {
+      // A map of an earlier test started the network state.
+      expect(MapLibreNetwork.deviceOnline, isTrue);
+    });
+
     testWidgets('requests nothing while offline', (tester) async {
       final server = await _StyleServer.start();
       addTearDown(server.close);

@@ -55,6 +55,12 @@
 
 ### Features
 
+- `asset://` URLs in styles, sources and image sources load the app's
+  Flutter assets on every platform.
+- `MapLibreNetwork.userAgent` sets the `User-Agent` of every request, and
+  `MapLibreNetwork.deviceOnline` tells whether the device has a network.
+- `MapErrorKind.styleParse` tells a style that isn't valid from one that
+  failed to load.
 - `LayerAnchor.belowLabels()`, `belowWhere` and `aboveWhere` place a layer
   next to the style layer that a test picks, such as below the labels of
   whichever style is shown

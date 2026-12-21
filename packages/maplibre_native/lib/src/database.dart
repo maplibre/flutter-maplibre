@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:maplibre_native/src/android/android_plugin.dart';
+import 'package:maplibre_native/src/asset_url.dart';
 import 'package:maplibre_native/src/logging.dart';
 import 'package:maplibre_native/src/network.dart';
 import 'package:maplibre_native/src/registry.dart';
@@ -30,19 +32,31 @@ Future<String> _createDatabasePath() async {
   return '${directory.path}${Platform.pathSeparator}maplibre_native.db';
 }
 
+/// The directory that `asset://` URLs load from instead of the app's
+/// Flutter assets, for tests, whose assets aren't in an app bundle.
+@visibleForTesting
+String? debugAssetPath;
+
 /// Creates a runtime on the shared database. Runtimes on one database share
 /// its resource cache and offline regions.
 ///
 /// The runtime requests its resources with the settings of
-/// [MapLibreNetwork], also after they change, and its log reaches
-/// `MapLibreLog.onMessage`. It has the source types of `MapLibreRegistry`.
+/// [MapLibreNetwork], also after they change, and with its
+/// [MapLibreNetwork.userAgent] at creation. Its `asset://` URLs load the
+/// app's Flutter assets, and its log reaches `MapLibreLog.onMessage`. It has
+/// the source types of `MapLibreRegistry`.
 Future<RuntimeHandle> createRuntime() async {
   final path = await databasePath();
   // Android needs the C library initialized before its first use.
   if (Platform.isAndroid) AndroidPlugin.initialize();
   listenToLog();
   final runtime = RuntimeHandle.create(
-    options: RuntimeOptions(cachePath: path, registry: sharedRegistry()),
+    options: RuntimeOptions(
+      cachePath: path,
+      registry: sharedRegistry(),
+      assetPath: debugAssetPath ?? flutterAssetPath(),
+      userAgent: MapLibreNetwork.userAgent ?? '',
+    ),
   );
   try {
     await useNetworkSettings(runtime);

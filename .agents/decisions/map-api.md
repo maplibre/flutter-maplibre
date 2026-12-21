@@ -15,7 +15,20 @@
   process is offline, so neither a second engine's default nor a hot
   restart leaves the setting and the process apart; later only changes are
   set. A change of one setting doesn't send the other to the runtimes
-  again. Resource providers are not exposed yet.
+  again. Resource providers are not exposed yet. `userAgent` is the
+  runtime's `RuntimeOptions.userAgent`, which only a new runtime takes, so
+  it reaches maps created after a change; a header per request would make
+  every request wait for Dart. `deviceOnline` is the library's
+  `getNetworkState().status`, on web `navigator.onLine`.
+- **`asset://` URLs load the app's Flutter assets on every platform
+  (#771).** Each runtime's `RuntimeOptions.assetPath` is the
+  `flutter_assets` directory of the app bundle, found from
+  `Platform.resolvedExecutable` (`asset_url_io.dart`), and
+  `/android_asset/flutter_assets` on Android, where the library reads the
+  APK. The key after `asset://` is the asset key, as Flutter writes it. On
+  web, see `ffi-gaps.md`. Styles that ship with the app and their sprites,
+  glyphs and data then load offline without a local server or inlined
+  JSON.
 - **Events follow the "Events" rules of the [API guidelines](../../website/docs/contributing/api-guidelines.md).** The
   former `onEvent` took a sealed event, so every new event broke the
   exhaustive switches of apps. An unsubscribed callback costs nothing:
@@ -227,9 +240,8 @@
   `MapCreateOptions` `fallbackFontFaces` and `systemFontsEnabled`, read once
   at map creation.** `FontFace` mirrors a font face of the style spec's
   `font-faces`, with `unicodeRange` as its list of CSS ranges, and is sent as
-  that JSON. `FontFace.asset(key)` names a Flutter asset, which the plugin
-  turns into a URL (see `ffi-gaps.md`), as shipping a font with the app is
-  the main use. The conversion splits comma lists, as a CSS value is one,
+  that JSON. `FontFace.asset(key)` names a Flutter asset, sent as its
+  `asset://` URL, as shipping a font with the app is the main use. The conversion splits comma lists, as a CSS value is one,
   and throws an `ArgumentError` for a value that is no range, as the C API
   fails the whole map creation with a vaguer error; the constructors stay
   `const`, so they can't check it. They stay flat options next to
