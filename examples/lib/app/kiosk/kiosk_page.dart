@@ -89,6 +89,8 @@ class _KioskPageState extends State<KioskPage> {
           listenable: _player,
           builder: (context, _) {
             final showcase = kioskShowcases[_player.showcase];
+            final menuButton =
+                widget.inShell && !AppShell.menuIsPermanent(context);
             return Material(
               color: Brand.darkBackground,
               child: Stack(
@@ -102,12 +104,19 @@ class _KioskPageState extends State<KioskPage> {
                           gestures: widget.embedded
                               ? const MapGestures.cooperative()
                               : const MapGestures(),
-                          child: showcase.map(_player.scene, _player.revision),
+                          child: ShowcaseInset(
+                            // Below the menu button.
+                            top: menuButton ? 56 : 0,
+                            child: showcase.map(
+                              _player.scene,
+                              _player.revision,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                  if (widget.inShell && !AppShell.menuIsPermanent(context))
+                  if (menuButton)
                     Positioned(
                       left: 12,
                       top: 12,

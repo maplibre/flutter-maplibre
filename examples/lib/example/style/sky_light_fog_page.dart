@@ -14,21 +14,55 @@ class SkyLightFogPage extends StatefulWidget {
 }
 
 /// A look of the sky, the fog and the light: what the sliders show.
-typedef _Look = ({
-  Color sky,
-  Color horizon,
-  Color fog,
-  Color light,
-  double skyHorizonBlend,
-  double horizonFogBlend,
-  double fogGroundBlend,
-  double azimuth,
-  double polar,
-  double intensity,
-});
+@immutable
+class _Look {
+  const _Look({
+    required this.sky,
+    required this.horizon,
+    required this.fog,
+    required this.light,
+    required this.skyHorizonBlend,
+    required this.horizonFogBlend,
+    required this.fogGroundBlend,
+    required this.azimuth,
+    required this.polar,
+    required this.intensity,
+  });
+
+  final Color sky;
+  final Color horizon;
+  final Color fog;
+  final Color light;
+  final double skyHorizonBlend;
+  final double horizonFogBlend;
+  final double fogGroundBlend;
+  final double azimuth;
+  final double polar;
+  final double intensity;
+
+  _Look copyWith({
+    double? skyHorizonBlend,
+    double? horizonFogBlend,
+    double? fogGroundBlend,
+    double? azimuth,
+    double? polar,
+    double? intensity,
+  }) => _Look(
+    sky: sky,
+    horizon: horizon,
+    fog: fog,
+    light: light,
+    skyHorizonBlend: skyHorizonBlend ?? this.skyHorizonBlend,
+    horizonFogBlend: horizonFogBlend ?? this.horizonFogBlend,
+    fogGroundBlend: fogGroundBlend ?? this.fogGroundBlend,
+    azimuth: azimuth ?? this.azimuth,
+    polar: polar ?? this.polar,
+    intensity: intensity ?? this.intensity,
+  );
+}
 
 const _presets = <String, _Look>{
-  'Day': (
+  'Day': _Look(
     sky: Color(0xFF5E93D1),
     horizon: Color(0xFFE3ECF6),
     fog: Color(0xFFE3ECF6),
@@ -40,7 +74,7 @@ const _presets = <String, _Look>{
     polar: 30,
     intensity: 0.5,
   ),
-  'Sunset': (
+  'Sunset': _Look(
     sky: Color(0xFF3B4A8C),
     horizon: Color(0xFFF2A65A),
     fog: Color(0xFFF6C99B),
@@ -52,7 +86,7 @@ const _presets = <String, _Look>{
     polar: 75,
     intensity: 0.7,
   ),
-  'Night': (
+  'Night': _Look(
     sky: Color(0xFF111725),
     horizon: Color(0xFF285DAA),
     fog: Color(0xFF1B2333),
@@ -100,54 +134,21 @@ class _SkyLightFogPageState extends State<SkyLightFogPage> {
           value: _look.skyHorizonBlend,
           min: 0,
           max: 1,
-          onChanged: (value) => _update((
-            sky: _look.sky,
-            horizon: _look.horizon,
-            fog: _look.fog,
-            light: _look.light,
-            skyHorizonBlend: value,
-            horizonFogBlend: _look.horizonFogBlend,
-            fogGroundBlend: _look.fogGroundBlend,
-            azimuth: _look.azimuth,
-            polar: _look.polar,
-            intensity: _look.intensity,
-          )),
+          onChanged: (value) => _update(_look.copyWith(skyHorizonBlend: value)),
         ),
         OptionSlider(
           label: 'Horizon fog blend',
           value: _look.horizonFogBlend,
           min: 0,
           max: 1,
-          onChanged: (value) => _update((
-            sky: _look.sky,
-            horizon: _look.horizon,
-            fog: _look.fog,
-            light: _look.light,
-            skyHorizonBlend: _look.skyHorizonBlend,
-            horizonFogBlend: value,
-            fogGroundBlend: _look.fogGroundBlend,
-            azimuth: _look.azimuth,
-            polar: _look.polar,
-            intensity: _look.intensity,
-          )),
+          onChanged: (value) => _update(_look.copyWith(horizonFogBlend: value)),
         ),
         OptionSlider(
           label: 'Fog ground blend',
           value: _look.fogGroundBlend,
           min: 0,
           max: 1,
-          onChanged: (value) => _update((
-            sky: _look.sky,
-            horizon: _look.horizon,
-            fog: _look.fog,
-            light: _look.light,
-            skyHorizonBlend: _look.skyHorizonBlend,
-            horizonFogBlend: _look.horizonFogBlend,
-            fogGroundBlend: value,
-            azimuth: _look.azimuth,
-            polar: _look.polar,
-            intensity: _look.intensity,
-          )),
+          onChanged: (value) => _update(_look.copyWith(fogGroundBlend: value)),
         ),
         const OptionHeading('Light'),
         OptionSlider(
@@ -156,18 +157,7 @@ class _SkyLightFogPageState extends State<SkyLightFogPage> {
           min: 0,
           max: 360,
           format: (value) => '${value.round()}°',
-          onChanged: (value) => _update((
-            sky: _look.sky,
-            horizon: _look.horizon,
-            fog: _look.fog,
-            light: _look.light,
-            skyHorizonBlend: _look.skyHorizonBlend,
-            horizonFogBlend: _look.horizonFogBlend,
-            fogGroundBlend: _look.fogGroundBlend,
-            azimuth: value,
-            polar: _look.polar,
-            intensity: _look.intensity,
-          )),
+          onChanged: (value) => _update(_look.copyWith(azimuth: value)),
         ),
         OptionSlider(
           label: 'Polar angle',
@@ -175,36 +165,14 @@ class _SkyLightFogPageState extends State<SkyLightFogPage> {
           min: 0,
           max: 90,
           format: (value) => '${value.round()}°',
-          onChanged: (value) => _update((
-            sky: _look.sky,
-            horizon: _look.horizon,
-            fog: _look.fog,
-            light: _look.light,
-            skyHorizonBlend: _look.skyHorizonBlend,
-            horizonFogBlend: _look.horizonFogBlend,
-            fogGroundBlend: _look.fogGroundBlend,
-            azimuth: _look.azimuth,
-            polar: value,
-            intensity: _look.intensity,
-          )),
+          onChanged: (value) => _update(_look.copyWith(polar: value)),
         ),
         OptionSlider(
           label: 'Intensity',
           value: _look.intensity,
           min: 0,
           max: 1,
-          onChanged: (value) => _update((
-            sky: _look.sky,
-            horizon: _look.horizon,
-            fog: _look.fog,
-            light: _look.light,
-            skyHorizonBlend: _look.skyHorizonBlend,
-            horizonFogBlend: _look.horizonFogBlend,
-            fogGroundBlend: _look.fogGroundBlend,
-            azimuth: _look.azimuth,
-            polar: _look.polar,
-            intensity: value,
-          )),
+          onChanged: (value) => _update(_look.copyWith(intensity: value)),
         ),
       ],
       body: MapLibreMap(

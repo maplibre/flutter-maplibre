@@ -49,8 +49,19 @@ class _Region {
   bool complete;
   StreamSubscription<DownloadProgress>? download;
 
+  /// Counts the downloads, so that the end of a stopped one is ignored.
+  int downloads = 0;
+
+  /// Whether the region is downloading now. A region that isn't complete and
+  /// doesn't download is paused: it stopped when the page closed, or failed.
+  bool get downloading => download != null;
+
   /// Stops the download, if any.
-  Future<void> cancel() async => download?.cancel();
+  Future<void> cancel() async {
+    final cancelled = download?.cancel();
+    download = null;
+    await cancelled;
+  }
 }
 
 class _OfflinePageState extends State<OfflinePage> {
@@ -68,14 +79,20 @@ class _OfflinePageState extends State<OfflinePage> {
   /// The space between the edge of the map and the frame of the download.
   static const _inset = 40.0;
 
+  /// Whether maps were offline before the page opened. The offline mode
+  /// applies to the whole app, so the page restores it when it closes.
+  late final bool _wasOffline;
+
   @override
   void initState() {
     super.initState();
+    _wasOffline = MapLibreNetwork.offline;
     unawaited(_load());
   }
 
   @override
   void dispose() {
+    MapLibreNetwork.offline = _wasOffline;
     for (final region in _regions) {
       unawaited(region.cancel());
     }
@@ -115,7 +132,9 @@ class _OfflinePageState extends State<OfflinePage> {
       options: [
         OptionSwitch(
           label: 'Offline mode',
-          subtitle: 'Maps use only the cache and the downloaded regions',
+          subtitle:
+              'Every map of the app uses only the cache and the downloaded '
+              'regions, until this page closes',
           value: MapLibreNetwork.offline,
           onChanged: (value) => setState(() => MapLibreNetwork.offline = value),
         ),
@@ -179,6 +198,9 @@ class _OfflinePageState extends State<OfflinePage> {
                   MapLibreMap(
                     options: const MapOptions(
                       style: ExampleData.liberty,
+                      // North up and flat, so that the frame is the box of
+                      // the download.
+                      movements: MapMovements(rotate: false, pitch: false),
                       // Porto and the mouth of the Douro.
                       initCamera: CameraUpdate.position(
                         center: Geographic(lon: -8.62, lat: 41.15),
@@ -266,13 +288,14 @@ class _OfflinePageState extends State<OfflinePage> {
   }
 
   Widget _tile(_Region region) {
-    final downloading = !region.complete;
     final percent = ((region.progress ?? 0) * 100).round();
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: Brand.lightBlue,
         foregroundColor: Brand.blue,
-        child: downloading
+        child: region.complete
+            ? const Icon(Icons.offline_pin)
+            : region.downloading
             ? Padding(
                 padding: const EdgeInsets.all(8),
                 child: CircularProgressIndicator(
@@ -280,28 +303,32 @@ class _OfflinePageState extends State<OfflinePage> {
                   strokeWidth: 3,
                 ),
               )
-            : const Icon(Icons.offline_pin),
+            : const Icon(Icons.pause),
       ),
       title: Text(region.name),
       subtitle: Text(
-        downloading
-            ? 'Downloading, $percent %'
-            : '${_megabytes(region.bytes)} · '
+        region.complete
+            ? '${_megabytes(region.bytes)} · '
                   'zoom ${region.definition.minZoom.round()} to '
-                  '${region.definition.maxZoom.round()}',
+                  '${region.definition.maxZoom.round()}'
+            : region.downloading
+            ? 'Downloading, $percent %'
+            : 'Paused, $percent %',
       ),
       onTap: region.complete ? () => _open(region) : null,
       trailing: PopupMenuButton<String>(
         onSelected: (action) => switch (action) {
           'open' => _open(region),
           'update' => _update(region),
+          'resume' => _resume(region),
           _ => _delete(region),
         },
         itemBuilder: (context) => [
           if (region.complete) ...[
             const PopupMenuItem(value: 'open', child: Text('Open offline')),
             const PopupMenuItem(value: 'update', child: Text('Update')),
-          ],
+          ] else if (!region.downloading)
+            const PopupMenuItem(value: 'resume', child: Text('Resume')),
           const PopupMenuItem(value: 'delete', child: Text('Delete')),
         ],
       ),
@@ -390,18 +417,45 @@ class _OfflinePageState extends State<OfflinePage> {
     _listen(region, manager.resumeDownload(regionId: id));
   }
 
+  /// Continues a paused download.
+  Future<void> _resume(_Region region) async {
+    final id = region.region?.id;
+    if (id == null) return;
+    final manager = await _manager;
+    _listen(region, manager.resumeDownload(regionId: id));
+  }
+
   void _listen(_Region region, Stream<DownloadProgress> stream) {
     unawaited(region.cancel());
-    region.download = stream.listen((update) {
-      if (!mounted) return;
-      setState(() {
-        region
-          ..region = update.region
-          ..progress = update.progress ?? region.progress
-          ..bytes = update.status.completedResourceSize
-          ..complete = update.downloadCompleted;
-      });
-    }, onError: (Object error) => _message('The download failed: $error'));
+    final run = ++region.downloads;
+    void stopped() {
+      if (region.downloads != run) return;
+      region.download = null;
+      if (mounted) setState(() {});
+    }
+
+    region.download = stream.listen(
+      (update) {
+        if (!mounted) return;
+        setState(() {
+          region
+            ..region = update.region
+            ..progress = update.progress ?? region.progress
+            ..bytes = update.status.completedResourceSize
+            ..complete = update.downloadCompleted;
+        });
+      },
+      onError: (Object error) {
+        stopped();
+        _message('The download failed: $error');
+      },
+      onDone: stopped,
+    );
+    if (mounted) {
+      setState(() {});
+    } else {
+      unawaited(region.cancel());
+    }
   }
 
   Future<void> _delete(_Region region) async {
@@ -411,12 +465,16 @@ class _OfflinePageState extends State<OfflinePage> {
     if (mounted) setState(() => _regions.remove(region));
   }
 
-  Future<void> _open(_Region region) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (context) =>
-          _OfflineMapPage(name: region.name, definition: region.definition),
-    ),
-  );
+  Future<void> _open(_Region region) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) =>
+            _OfflineMapPage(name: region.name, definition: region.definition),
+      ),
+    );
+    // The region page restores the offline mode: show it in the switch.
+    if (mounted) setState(() {});
+  }
 
   Future<String?> _askName(String suggestion) {
     final text = TextEditingController(text: suggestion);
@@ -482,11 +540,12 @@ class _OfflineMapPage extends StatefulWidget {
 
 class _OfflineMapPageState extends State<_OfflineMapPage> {
   /// Whether maps were offline before the page opened.
-  late final bool _wasOffline = MapLibreNetwork.offline;
+  late final bool _wasOffline;
 
   @override
   void initState() {
     super.initState();
+    _wasOffline = MapLibreNetwork.offline;
     // Offline like an app without a connection: only the downloaded region
     // and the cache show.
     MapLibreNetwork.offline = true;

@@ -118,3 +118,20 @@ class ShowcaseGestures extends InheritedWidget {
   bool updateShouldNotify(ShowcaseGestures oldWidget) =>
       gestures != oldWidget.gestures;
 }
+
+/// The space that the page keeps for its own buttons over a showcase map,
+/// e.g. the menu button of the home page, so that the cards of a showcase
+/// don't sit below them.
+class ShowcaseInset extends InheritedWidget {
+  const ShowcaseInset({required this.top, required super.child, super.key});
+
+  /// The space at the top left.
+  final double top;
+
+  /// The space at [context]: none without a [ShowcaseInset] above it.
+  static double topOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ShowcaseInset>()?.top ?? 0;
+
+  @override
+  bool updateShouldNotify(ShowcaseInset oldWidget) => top != oldWidget.top;
+}

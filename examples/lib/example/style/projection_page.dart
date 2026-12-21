@@ -43,12 +43,15 @@ class _ProjectionPageState extends State<ProjectionPage> {
   StyleController? _style;
   MapController? _controller;
   _Projection _projection = .mercator;
-  double _zoom = _initZoom;
+
+  /// The zoom of the camera, for the slider. A notifier, so that a moving
+  /// camera rebuilds only the slider.
+  final _zoom = ValueNotifier<double>(_initZoom);
 
   static const _initZoom = 1.4;
 
-  /// Circles with a radius of 800 km, along the meridian of Greenland and
-  /// Africa.
+  /// Circles with a radius of 800 km on three meridians: through Greenland,
+  /// through Europe and Africa, and through India.
   static final List<Feature<Polygon>> _circles = [
     for (final lat in [-60.0, -30.0, 0.0, 30.0, 60.0, 75.0])
       for (final lon in [-40.0, 20.0, 80.0])
@@ -56,6 +59,35 @@ class _ProjectionPageState extends State<ProjectionPage> {
           geometry: _circle(Geographic(lon: lon, lat: lat), 800000),
         ),
   ];
+
+  /// The circles and the equator.
+  static final List<Layer> _layers = [
+    PolygonLayer(
+      polygons: _circles,
+      color: .literal(const Color(0xFFE53935).withValues(alpha: 0.35)),
+      outlineColor: const .literal(Color(0xFFB71C1C)),
+    ),
+    PolylineLayer(
+      polylines: [
+        Feature(
+          geometry: LineString.from(const [
+            Geographic(lon: -180, lat: 0),
+            Geographic(lon: 0, lat: 0),
+            Geographic(lon: 180, lat: 0),
+          ]),
+        ),
+      ],
+      color: const .literal(Brand.blue),
+      width: const .literal(1.5),
+      dashArray: const .literal([3, 2]),
+    ),
+  ];
+
+  @override
+  void dispose() {
+    _zoom.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,12 +111,15 @@ class _ProjectionPageState extends State<ProjectionPage> {
           },
         ),
         OptionStatus(_projection.description),
-        OptionSlider(
-          label: 'Zoom',
-          value: _zoom.clamp(0, 8),
-          min: 0,
-          max: 8,
-          onChanged: _setZoom,
+        ValueListenableBuilder(
+          valueListenable: _zoom,
+          builder: (context, zoom, _) => OptionSlider(
+            label: 'Zoom',
+            value: zoom.clamp(0, 8),
+            min: 0,
+            max: 8,
+            onChanged: _setZoom,
+          ),
         ),
       ],
       body: MapLibreMap(
@@ -100,35 +135,15 @@ class _ProjectionPageState extends State<ProjectionPage> {
           _style = style;
           style.setProjection(_expression(_projection));
         },
-        onCameraMove: (event) => setState(() => _zoom = event.camera.zoom),
-        layers: [
-          PolygonLayer(
-            polygons: _circles,
-            color: .literal(const Color(0xFFE53935).withValues(alpha: 0.35)),
-            outlineColor: const .literal(Color(0xFFB71C1C)),
-          ),
-          PolylineLayer(
-            polylines: [
-              Feature(
-                geometry: LineString.from(const [
-                  Geographic(lon: -180, lat: 0),
-                  Geographic(lon: 0, lat: 0),
-                  Geographic(lon: 180, lat: 0),
-                ]),
-              ),
-            ],
-            color: const .literal(Brand.blue),
-            width: const .literal(1.5),
-            dashArray: const .literal([3, 2]),
-          ),
-        ],
+        onCameraMove: (event) => _zoom.value = event.camera.zoom,
+        layers: _layers,
         children: const [MapScalebar(), SourceAttribution(), MapCompass()],
       ),
     );
   }
 
   void _setZoom(double zoom) {
-    setState(() => _zoom = zoom);
+    _zoom.value = zoom;
     _controller?.moveCamera(CameraUpdate.position(zoom: zoom));
   }
 

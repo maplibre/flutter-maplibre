@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_example/app/example_scaffold.dart';
 import 'package:maplibre_example/shared/map_styles.dart';
@@ -17,6 +19,7 @@ class _MapStylesPageState extends State<MapStylesPage> {
   SchemaStyle _style = tileSchemas.first.styles.first;
   var _globe = false;
   StyleController? _controller;
+  MapController? _map;
 
   @override
   Widget build(BuildContext context) {
@@ -31,10 +34,19 @@ class _MapStylesPageState extends State<MapStylesPage> {
       options: [
         OptionSwitch(
           label: 'Globe',
+          subtitle: 'Zooms out to show it: the globe turns flat around zoom 12',
           value: _globe,
           onChanged: (value) {
             setState(() => _globe = value);
             _applyProjection();
+            if (value) {
+              unawaited(
+                _map?.animateCamera(
+                  const CameraUpdate.position(zoom: 3),
+                  animation: const CameraAnimation.fly(),
+                ),
+              );
+            }
           },
         ),
         for (final schema in tileSchemas) ...[
@@ -69,6 +81,7 @@ class _MapStylesPageState extends State<MapStylesPage> {
             zoom: 12.5,
           ),
         ),
+        onMapCreated: (controller) => _map = controller,
         onStyleLoaded: (style) {
           _controller = style;
           _applyProjection();

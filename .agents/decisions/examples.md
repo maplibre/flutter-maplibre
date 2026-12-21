@@ -46,12 +46,19 @@
   JPEGs in `website/assets/images/`. The README and the dartdoc (also the
   style layer classes, through `_screenshots` of `tool/codegen/style_layers.dart`)
   link them on raw.githubusercontent.com pinned to the commit that added
-  them, never to a branch, so that the links don't break.
+  them, never to a branch, so that the links don't break. Every link names
+  the same full commit; `tool/check-release.dart` fails on another ref, a
+  second commit or a file that isn't in it.
 - **Docs pages embed example pages with `?embedded=true`** (user decision):
-  the page shows its map without the menu and the header, with buttons for
-  the info panel and for the page in the demo. The iframes have the class
-  `ml-demo` and link the demo relatively, like every link of the site.
+  the page shows its map without the menu and the header, below a slim bar
+  with the title and buttons for the info panel and for the page in the
+  demo, so that the bar covers none of the page. The map takes pointers only
+  after a click ("Click to use the map") until the mouse leaves it, because
+  Flutter web in an iframe lets the docs page scroll only while no widget
+  registers the wheel; pages keep their own `MapOptions`. The iframes have
+  the class `ml-demo` and link the demo relatively, like every link of the
+  site.
 - **The example app has no smoke test of its pages (user decision).**
   `test/app_test.dart` checks the catalog, the redirects, the responsive
-  shell and the `ScenePlayer`; the integration tests use their own
+  and the embedded shell and the `ScenePlayer`; the integration tests use their own
   `TestMap` and never import pages.

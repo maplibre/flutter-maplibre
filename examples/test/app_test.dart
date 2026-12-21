@@ -121,6 +121,43 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('An option'), findsOneWidget);
     });
+
+    testWidgets('embedded, shows a bar and lets the map be used on a click', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 500);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var taps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AppShell(
+            location: '/',
+            embedded: true,
+            child: ExampleScaffold(
+              body: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => taps++,
+                child: const SizedBox.expand(),
+              ),
+              options: const [Text('An option')],
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(ExampleMenu), findsNothing);
+      expect(find.byType(PageHeader), findsNothing);
+      expect(find.byIcon(Icons.tune), findsOneWidget);
+      expect(find.byIcon(Icons.open_in_new), findsOneWidget);
+
+      // The first click only activates the map.
+      await tester.tapAt(const Offset(400, 300));
+      await tester.pump();
+      expect(taps, 0);
+      await tester.tapAt(const Offset(400, 300));
+      await tester.pump();
+      expect(taps, 1);
+    });
   });
 
   group('ScenePlayer', () {

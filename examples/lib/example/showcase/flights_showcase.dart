@@ -152,7 +152,7 @@ class _FlightsMapState extends State<_FlightsMap>
         ),
         if (selected != null)
           Positioned(
-            top: 12,
+            top: 12 + ShowcaseInset.topOf(context),
             left: 12,
             child: AnimatedBuilder(
               animation: _clock,

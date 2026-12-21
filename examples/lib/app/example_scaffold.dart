@@ -89,7 +89,13 @@ class _ExampleScaffoldState extends State<ExampleScaffold> {
     );
     return Column(
       children: [
-        if (!embedded)
+        if (embedded)
+          _EmbeddedBar(
+            title: example?.title ?? '',
+            panelOpen: _panelOpen,
+            onPanel: () => setState(() => _panelOpen = !_panelOpen),
+          )
+        else
           PageHeader(
             title: example?.title ?? '',
             actions: [
@@ -115,17 +121,9 @@ class _ExampleScaffoldState extends State<ExampleScaffold> {
                 )
               : Stack(
                   children: [
-                    Positioned.fill(child: body),
-                    if (embedded)
-                      Positioned(
-                        top: 8,
-                        left: 8,
-                        child: _EmbeddedActions(
-                          panelOpen: _panelOpen,
-                          onPanel: () =>
-                              setState(() => _panelOpen = !_panelOpen),
-                        ),
-                      ),
+                    Positioned.fill(
+                      child: embedded ? _ClickToUse(child: body) : body,
+                    ),
                     if (_panelOpen && width < _bottomPanelBreakpoint)
                       Align(
                         alignment: Alignment.bottomCenter,
@@ -156,42 +154,134 @@ class _ExampleScaffoldState extends State<ExampleScaffold> {
   }
 }
 
-/// The buttons of an embedded page: the info panel, and the page in the
-/// demo.
-class _EmbeddedActions extends StatelessWidget {
-  const _EmbeddedActions({required this.panelOpen, required this.onPanel});
+/// The bar of an embedded page: the title, the info panel, and the page in
+/// the demo. It sits above the map, so that it covers none of the page.
+class _EmbeddedBar extends StatelessWidget {
+  const _EmbeddedBar({
+    required this.title,
+    required this.panelOpen,
+    required this.onPanel,
+  });
 
+  final String title;
   final bool panelOpen;
   final VoidCallback onPanel;
 
   @override
-  Widget build(BuildContext context) => Row(
-    spacing: 8,
-    children: [
-      IconButton.filledTonal(
-        tooltip: panelOpen ? 'Hide info and options' : 'Info and options',
-        isSelected: panelOpen,
-        icon: const Icon(Icons.tune),
-        onPressed: onPanel,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surfaceContainerLow,
+      child: SizedBox(
+        height: 44,
+        child: Row(
+          children: [
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                title,
+                style: theme.textTheme.titleSmall,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            IconButton(
+              tooltip: panelOpen ? 'Hide info and options' : 'Info and options',
+              isSelected: panelOpen,
+              icon: const Icon(Icons.tune),
+              onPressed: onPanel,
+            ),
+            IconButton(
+              tooltip: 'Open in the demo',
+              icon: const Icon(Icons.open_in_new),
+              onPressed: () {
+                // The same page without the embedded parameter, in a new tab.
+                final page = GoRouterState.of(context).uri;
+                final parameters = {...page.queryParameters}
+                  ..remove('embedded');
+                final uri = Uri.base.replace(
+                  fragment: Uri(
+                    path: page.path,
+                    queryParameters: parameters.isEmpty ? null : parameters,
+                  ).toString(),
+                );
+                launchUrl(uri, webOnlyWindowName: '_blank');
+              },
+            ),
+            const SizedBox(width: 4),
+          ],
+        ),
       ),
-      IconButton.filledTonal(
-        tooltip: 'Open in the demo',
-        icon: const Icon(Icons.open_in_new),
-        onPressed: () {
-          // The same page without the embedded parameter, in a new tab.
-          final page = GoRouterState.of(context).uri;
-          final parameters = {...page.queryParameters}..remove('embedded');
-          final uri = Uri.base.replace(
-            fragment: Uri(
-              path: page.path,
-              queryParameters: parameters.isEmpty ? null : parameters,
-            ).toString(),
-          );
-          launchUrl(uri, webOnlyWindowName: '_blank');
-        },
+    );
+  }
+}
+
+/// Lets the pointer through to [child] only after a click, so that a page
+/// embedded in the docs doesn't take the scroll wheel or a finger that
+/// scrolls the docs. The map turns inactive again when the mouse leaves it.
+class _ClickToUse extends StatefulWidget {
+  const _ClickToUse({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_ClickToUse> createState() => _ClickToUseState();
+}
+
+class _ClickToUseState extends State<_ClickToUse> {
+  var _active = false;
+
+  /// Whether the pointer is over the inactive map, to show the hint.
+  var _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return MouseRegion(
+      onExit: (_) => setState(() => _active = _hover = false),
+      child: Stack(
+        children: [
+          Positioned.fill(child: widget.child),
+          if (!_active)
+            // Takes the taps and drags, but registers no scroll wheel signal,
+            // so that the wheel scrolls the docs page.
+            Positioned.fill(
+              child: MouseRegion(
+                onHover: (_) {
+                  if (!_hover) setState(() => _hover = true);
+                },
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: (_) => setState(() => _hover = true),
+                  onTap: () => setState(() => _active = true),
+                  child: AnimatedOpacity(
+                    opacity: _hover ? 1 : 0,
+                    duration: const Duration(milliseconds: 150),
+                    child: Center(
+                      child: Material(
+                        color: theme.colorScheme.inverseSurface,
+                        shape: const StadiumBorder(),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          child: Text(
+                            'Click to use the map',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: theme.colorScheme.onInverseSurface,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
-    ],
-  );
+    );
+  }
 }
 
 class _Sheet extends StatelessWidget {

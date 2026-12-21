@@ -63,9 +63,10 @@ class _StyleSwitchingPageState extends State<StyleSwitchingPage> {
         layers: const [
           CircleLayer(
             points: [
-              Feature(geometry: Point(Geographic(lon: 9.17, lat: 47.66))),
-              Feature(geometry: Point(Geographic(lon: 9.48, lat: 47.65))),
-              Feature(geometry: Point(Geographic(lon: 9.75, lat: 47.5))),
+              // Edinburgh Castle, Arthur's Seat and Leith.
+              Feature(geometry: Point(Geographic(lon: -3.2008, lat: 55.9486))),
+              Feature(geometry: Point(Geographic(lon: -3.1617, lat: 55.9441))),
+              Feature(geometry: Point(Geographic(lon: -3.172, lat: 55.975))),
             ],
             radius: .literal(10),
             color: .literal(Color(0xFFF2B33D)),
@@ -75,7 +76,8 @@ class _StyleSwitchingPageState extends State<StyleSwitchingPage> {
           MarkerLayer(
             points: [
               Feature(
-                geometry: Point(Geographic(lon: 9.68, lat: 47.55)),
+                // Calton Hill.
+                geometry: Point(Geographic(lon: -3.1826, lat: 55.9553)),
                 properties: {'name': 'An annotation'},
               ),
             ],
@@ -102,12 +104,15 @@ class _StyleSwitchingPageState extends State<StyleSwitchingPage> {
         data: .json({
           'type': 'Polygon',
           'coordinates': [
+            // Holyrood Park.
             [
-              [9.0, 47.75],
-              [9.3, 47.75],
-              [9.3, 47.68],
-              [9.0, 47.68],
-              [9.0, 47.75],
+              [-3.1735, 55.952],
+              [-3.156, 55.9505],
+              [-3.146, 55.942],
+              [-3.153, 55.935],
+              [-3.17, 55.937],
+              [-3.178, 55.945],
+              [-3.1735, 55.952],
             ],
           ],
         }),

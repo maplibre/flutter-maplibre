@@ -102,7 +102,7 @@ class _EarthquakesMapState extends State<_EarthquakesMap> with SceneCamera {
       children: [
         if (selected != null)
           Positioned(
-            top: 12,
+            top: 12 + ShowcaseInset.topOf(context),
             left: 12,
             child: _QuakeCard(
               properties: selected,
