@@ -206,6 +206,115 @@ void runTests() {
       expect(planned.east, closeTo(shown.east, 0.05));
     });
 
+    testWidgets('getVisibleRegion follows a rotated, tilted map', (
+      tester,
+    ) async {
+      final map = await pumpMap(
+        tester,
+        options: offlineOptions(
+          center: const Geographic(lon: 8, lat: 47),
+          zoom: 6,
+          bearing: 40,
+          pitch: 30,
+        ),
+      );
+      final size = map.size;
+      final region = map.controller.getVisibleRegion();
+      final corners = {
+        Offset.zero: region.farLeft,
+        Offset(size.width, 0): region.farRight,
+        Offset(0, size.height): region.nearLeft,
+        Offset(size.width, size.height): region.nearRight,
+      };
+      for (final MapEntry(key: screen, value: lngLat) in corners.entries) {
+        final offset = map.controller.toScreenLocation(lngLat);
+        expect(offset.dx, closeTo(screen.dx, 1), reason: '$lngLat');
+        expect(offset.dy, closeTo(screen.dy, 1), reason: '$lngLat');
+      }
+      // The far edge of a tilted map is wider than the near one.
+      expect(
+        _distance(region.farLeft, region.farRight),
+        greaterThan(_distance(region.nearLeft, region.nearRight)),
+      );
+      expect(region.ring, hasLength(5));
+      expect(region.ring.first, region.ring.last);
+      // The axis-aligned bounds hold every corner.
+      final bounds = map.controller.getVisibleBounds();
+      for (final corner in corners.values) {
+        expect(corner.lon, inInclusiveRange(bounds.west - 1e-6, bounds.east));
+        expect(corner.lat, inInclusiveRange(bounds.south - 1e-6, bounds.north));
+      }
+    });
+
+    testWidgets('getVisibleRegion ends at the horizon', (tester) async {
+      final map = await pumpMap(
+        tester,
+        options: offlineOptions(zoom: 6, pitch: 85, maxPitch: const .fixed(85)),
+      );
+      final size = map.size;
+      final region = map.controller.getVisibleRegion();
+      // The top corners show the sky, so the far corners sit on the left and
+      // right sides of the map, at the horizon, north of the near ones.
+      final [farLeft, farRight] = map.controller.toScreenLocations([
+        region.farLeft,
+        region.farRight,
+      ]);
+      expect(farLeft.dx, closeTo(0, 1));
+      expect(farRight.dx, closeTo(size.width, 1));
+      expect(farLeft.dy, inExclusiveRange(0, size.height));
+      expect(farRight.dy, closeTo(farLeft.dy, 1));
+      expect(region.farLeft.lat, greaterThan(region.nearLeft.lat));
+      expect(map.controller.getVisibleBounds().north, region.farLeft.lat);
+    });
+
+    testWidgets('the far side of the globe is occluded', (tester) async {
+      final map = await pumpMap(tester, options: offlineOptions(zoom: 1));
+      const front = Geographic(lon: 10, lat: 0);
+      const back = Geographic(lon: 180, lat: 0);
+      // A flat map hides nothing.
+      expect(map.controller.isOccluded(front), isFalse);
+      expect(map.controller.isOccluded(back), isFalse);
+
+      map.style.setProjection(const .literal(.globe));
+      await map.pumpUntil(
+        () => map.controller.isOccluded(back),
+        reason: () => 'the back of the globe never got occluded',
+      );
+      expect(map.controller.isOccluded(front), isFalse);
+    });
+
+    testWidgets('world points round-trip in the projection', (tester) async {
+      final map = await pumpMap(tester, options: _options());
+      final points = map.controller.toWorldPoints(const [
+        Geographic(lon: -180, lat: 0),
+        Geographic(lon: 0, lat: 0),
+        Geographic(lon: 90, lat: 45),
+      ]);
+      expect(points[0].dx, closeTo(0, 1e-9));
+      expect(points[1].dx, closeTo(0.5, 1e-9));
+      expect(points[1].dy, closeTo(0.5, 1e-9));
+      // Web Mercator: y = (1 - ln(tan(lat) + sec(lat)) / pi) / 2.
+      const lat = 45 * pi / 180;
+      expect(points[2].dx, closeTo(0.75, 1e-9));
+      expect(
+        points[2].dy,
+        closeTo((1 - log(tan(lat) + 1 / cos(lat)) / pi) / 2, 1e-9),
+      );
+      final back = map.controller.toLngLatsFromWorldPoints(points.sublist(1));
+      expect(back[0].lon, closeTo(0, 1e-9));
+      expect(back[0].lat, closeTo(0, 1e-9));
+      expect(back[1].lon, closeTo(90, 1e-9));
+      expect(back[1].lat, closeTo(45, 1e-9));
+    });
+
+    testWidgets('isFullyLoaded turns true once the map is idle', (
+      tester,
+    ) async {
+      final map = await pumpMap(tester, options: _options());
+      await map.waitForEvent<MapEventIdle>();
+      expect(map.controller.isFullyLoaded, isTrue);
+    });
+
     testWidgets(
       'getTerrainElevation reads the height of the terrain',
       (tester) async {
@@ -295,4 +404,14 @@ Future<Uint8List> _demTile(ui.Color color) async {
   final png = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
   return png!.buffer.asUint8List();
+}
+
+/// The angle in degrees between [a] and [b] seen from the center of the
+/// earth.
+double _distance(Geographic a, Geographic b) {
+  double rad(double deg) => deg * pi / 180;
+  final c =
+      sin(rad(a.lat)) * sin(rad(b.lat)) +
+      cos(rad(a.lat)) * cos(rad(b.lat)) * cos(rad(b.lon - a.lon));
+  return acos(c.clamp(-1, 1)) * 180 / pi;
 }

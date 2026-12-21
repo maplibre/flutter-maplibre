@@ -280,6 +280,7 @@ export 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
         VectorSource,
         VectorSourceTiles,
         VectorSourceUrl,
+        VisibleRegion,
         degree2Radian,
         htmlColorNames;
 

@@ -159,6 +159,11 @@
 - `MapSnapshotter.takeSnapshot()` renders a style to a PNG image without a
   map on screen, for thumbnails or PDFs.
 
+- `MapController.isOccluded()` tells whether the globe hides a coordinate,
+  `getVisibleRegion()` returns the corners of a rotated or tilted view,
+  `toWorldPoints()` and `toLngLatsFromWorldPoints()` convert in the map's
+  projection, and `isFullyLoaded` reads the load state.
+
 ### Bug Fixes
 
 - `maplibre_geolocator` shows no heading for a resting device, where it

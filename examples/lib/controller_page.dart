@@ -149,6 +149,22 @@ pitch: ${camera.pitch}'''),
                     }
                   },
                   child: const Text(
+                    'Visible\nbounds',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                OutlinedButton(
+                  onPressed: () async {
+                    final region = _controller.getVisibleRegion();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(content: Text(region.toString())),
+                        );
+                    }
+                  },
+                  child: const Text(
                     'Visible\nregion',
                     textAlign: TextAlign.center,
                   ),

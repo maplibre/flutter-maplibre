@@ -1253,22 +1253,9 @@ class MapLibreMapStateNative extends MapLibreMapState {
 
   @override
   GeoBox getVisibleBounds() {
-    final size = context.size ?? Size.zero;
     // Unwrapped, so that the corners of a view across the antimeridian keep
     // their order; toGeoBox wraps them as visibleBoundsFor does.
-    final corners = _viewMap().latLngsForPixels(
-      [
-        for (final corner in [
-          Offset.zero,
-          Offset(size.width, 0),
-          Offset(0, size.height),
-          Offset(size.width, size.height),
-        ])
-          corner.toMln(),
-      ],
-      false,
-      view: _shownView,
-    );
+    final corners = _viewCorners(wrapped: false);
     return mln.LatLngBounds(
       southwest: mln.LatLng(
         latitude: corners.map((c) => c.latitude).reduce(min),
@@ -1280,6 +1267,110 @@ class MapLibreMapStateNative extends MapLibreMapState {
       ),
     ).toGeoBox();
   }
+
+  @override
+  VisibleRegion getVisibleRegion() {
+    final [farLeft, farRight, nearLeft, nearRight] = [
+      for (final corner in _viewCorners(wrapped: true)) corner.toGeographic(),
+    ];
+    return VisibleRegion(
+      farLeft: farLeft,
+      farRight: farRight,
+      nearLeft: nearLeft,
+      nearRight: nearRight,
+    );
+  }
+
+  /// The coordinates at the top-left, top-right, bottom-left and
+  /// bottom-right corners of the map widget.
+  ///
+  /// A corner that shows no map, such as the sky above the horizon of a
+  /// tilted map, moves along its side of the widget to the nearest pixel
+  /// that shows the map, since the map converts such a pixel to a
+  /// coordinate that it doesn't draw there.
+  List<mln.LatLng> _viewCorners({required bool wrapped}) {
+    final map = _viewMap();
+    final view = _shownView;
+    final size = context.size ?? Size.zero;
+    mln.LatLng lngLatAt(Offset pixel) =>
+        map.latLngsForPixels([pixel.toMln()], false, view: view).single;
+    bool showsMap(Offset pixel) {
+      final back = map
+          .pixelsForLatLngs([lngLatAt(pixel)], view: view)
+          .single
+          .toOffset();
+      return (back - pixel).distance < 1;
+    }
+
+    Offset onMap(Offset corner, Offset opposite) {
+      if (showsMap(corner) || !showsMap(opposite)) return corner;
+      // The pixels between the corner and [opposite] that show the map lie
+      // on the side of [opposite], up to the horizon.
+      var (off, on) = (corner, opposite);
+      while ((on - off).distance > 0.5) {
+        final middle = Offset.lerp(off, on, 0.5)!;
+        if (showsMap(middle)) {
+          on = middle;
+        } else {
+          off = middle;
+        }
+      }
+      return on;
+    }
+
+    const topLeft = Offset.zero;
+    final topRight = Offset(size.width, 0);
+    final bottomLeft = Offset(0, size.height);
+    final bottomRight = Offset(size.width, size.height);
+    return map.latLngsForPixels(
+      [
+        for (final corner in [
+          onMap(topLeft, bottomLeft),
+          onMap(topRight, bottomRight),
+          onMap(bottomLeft, topLeft),
+          onMap(bottomRight, topRight),
+        ])
+          corner.toMln(),
+      ],
+      wrapped,
+      view: view,
+    );
+  }
+
+  @override
+  bool isOccluded(Geographic lngLat) =>
+      _viewMap()
+          .getLocationInfo(
+            mln.ViewLocationInfoField.occluded,
+            view: _shownView,
+            coordinate: lngLat.toMln(),
+          )
+          .occluded ??
+      false;
+
+  @override
+  List<Offset> toWorldPoints(List<Geographic> lngLats) => [
+    for (final point in _viewMap().worldPointsForLatLngs([
+      for (final lngLat in lngLats) lngLat.toMln(),
+    ], view: _shownView))
+      Offset(point.x, point.y),
+  ];
+
+  @override
+  List<Geographic> toLngLatsFromWorldPoints(List<Offset> worldPoints) => [
+    for (final lngLat in _viewMap().latLngsForWorldPoints(
+      [
+        for (final point in worldPoints)
+          mln.WorldPoint(x: point.dx, y: point.dy),
+      ],
+      true,
+      view: _shownView,
+    ))
+      lngLat.toGeographic(),
+  ];
+
+  @override
+  bool get isFullyLoaded => _map?.getSnapshot().fullyLoaded ?? false;
 
   @override
   Future<void> moveCamera(CameraUpdate update) async {

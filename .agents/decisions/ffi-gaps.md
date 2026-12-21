@@ -92,3 +92,6 @@
   `FrameTarget.detach` therefore waits, up to two seconds, until the state
   leaves `detaching`, and logs a detach that takes longer. Drop the wait
   once `detachTarget` completes only after the state left `detaching`.
+- `ViewLocationInfo.occluded` covers only the far side of the globe, not
+  3D terrain in front of a location, so `MapController.isOccluded` ignores
+  terrain.

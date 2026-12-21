@@ -146,6 +146,18 @@
   the antimeridian follow `GeoBox.spansAntimeridian` instead: both
   `getVisibleBounds` (from the unwrapped corners) and `visibleBoundsFor`
   (`latLngBoundsForCamera`) go through `MlnLatLngBoundsExt.toGeoBox`.
+- **The view queries of `getLocationInfo`, `worldPointsForLatLngs` and the
+  map snapshot are synchronous controller members for the frame on screen:**
+  `isOccluded` (the `occluded` field, globe only, false on a flat map),
+  `toWorldPoints`/`toLngLatsFromWorldPoints` (world square as an `Offset`,
+  wrapped back like `toLngLats`) and `isFullyLoaded` (the snapshot's
+  `fullyLoaded`). `getVisibleRegion` returns the wrapped corners as
+  `VisibleRegion` with the far/near names of the Android SDK, next to
+  `getVisibleBounds`, which keeps its `GeoBox` from the unwrapped corners.
+  **A corner that shows sky moves along its side of the widget to the
+  horizon** (bisection on whether pixel → coordinate → pixel round-trips
+  within 1 px), since mln-rs converts a pixel above the horizon to a
+  coordinate behind the camera.
 - **`isCameraMoving` is the state between `onCameraMoveStart` and
   `onCameraMoveEnd`, not the map snapshot's flags,** so both always agree.
 - **The camera events carry `movements`, the union of the
