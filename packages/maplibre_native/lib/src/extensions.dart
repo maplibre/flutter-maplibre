@@ -12,6 +12,7 @@ import 'package:flutter/widgets.dart' show Alignment, Cubic, EdgeInsets;
 import 'package:geobase/geobase.dart' show GeometryBuilder, WGS84;
 import 'package:maplibre_native/src/asset_key.dart';
 import 'package:maplibre_native/src/asset_url.dart';
+import 'package:maplibre_native/src/camera_check.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
@@ -603,116 +604,6 @@ extension CameraUpdateExt on CameraUpdate {
   }
 }
 
-/// Checks the values of a [CameraUpdate] before they reach the map.
-extension CameraUpdateCheckExt on CameraUpdate {
-  /// Throws an [ArgumentError] that names the value the map can't take: a
-  /// number that isn't finite or a negative fit margin. The map rejects these too, but checked here first, a rejected
-  /// update stops nothing that runs, such as an animation or a fling.
-  void check() {
-    switch (this) {
-      case CameraUpdatePosition(
-        :final center,
-        :final zoom,
-        :final bearing,
-        :final pitch,
-        :final roll,
-        :final focus,
-        :final anchor,
-        :final fieldOfView,
-        :final centerAltitude,
-      ):
-        center?._check('center');
-        zoom?._checkFinite('zoom');
-        bearing?._checkFinite('bearing');
-        pitch?._checkFinite('pitch');
-        roll?._checkFinite('roll');
-        focus?._check('focus');
-        if (anchor != null && !anchor.isFinite) {
-          throw ArgumentError.value(anchor, 'anchor', 'must be finite');
-        }
-        fieldOfView?._checkFinite('fieldOfView');
-        centerAltitude?._checkFinite('centerAltitude');
-      case CameraUpdateLookAt(:final target, :final from):
-        target._check('target', altitude: true);
-        from._check('from', altitude: true);
-      case final CameraUpdateFit update:
-        final margin = update.margin;
-        if (![
-          margin.left,
-          margin.top,
-          margin.right,
-          margin.bottom,
-        ].every((value) => value.isFinite && value >= 0)) {
-          throw ArgumentError.value(
-            margin,
-            'margin',
-            'must be finite and not negative',
-          );
-        }
-        update.focus?._check('focus');
-        update.center?._check('center');
-        update.bearing?._checkFinite('bearing');
-        update.pitch?._checkFinite('pitch');
-        update.maxZoom?._checkFinite('maxZoom');
-        switch (update) {
-          case CameraUpdateBounds(:final bounds):
-            bounds._check();
-          case CameraUpdatePoints(:final points):
-            for (final point in points) {
-              point._check('points');
-            }
-          case CameraUpdateGeometry():
-            // The map checks the coordinates of the GeoJSON.
-            break;
-        }
-    }
-  }
-}
-
-extension on double {
-  void _checkFinite(String name) {
-    if (!isFinite) throw ArgumentError.value(this, name, 'must be finite');
-  }
-}
-
-extension on Geographic {
-  /// Checks a position the map takes: a finite longitude and latitude, and
-  /// with [altitude] a finite altitude. Geographic clamps the latitude to
-  /// ±90 itself.
-  void _check(String name, {bool altitude = false}) {
-    if (!lon.isFinite || !lat.isFinite) {
-      throw ArgumentError.value(
-        this,
-        name,
-        'must have a finite longitude and latitude',
-      );
-    }
-    if (altitude && !elev.isFinite) {
-      throw ArgumentError.value(this, name, 'must have a finite altitude');
-    }
-  }
-}
-
-extension on Alignment {
-  void _check(String name) {
-    if (!x.isFinite || !y.isFinite) {
-      throw ArgumentError.value(this, name, 'must be finite');
-    }
-  }
-}
-
-extension on GeoBox {
-  void _check() {
-    if (![west, south, east, north].every((value) => value.isFinite)) {
-      throw ArgumentError.value(
-        this,
-        'bounds',
-        'must have finite longitudes and latitudes',
-      );
-    }
-  }
-}
-
 /// Extension methods for the [CameraUpdatePosition] class.
 extension CameraUpdatePositionExt on CameraUpdatePosition {
   /// This update as the camera options of the C API. Values that are null
@@ -790,32 +681,6 @@ extension on Geographic {
 
 /// Extension methods for the [CameraAnimation] class.
 extension CameraAnimationExt on CameraAnimation {
-  /// Throws an [ArgumentError] for a value that the map can't take: a
-  /// negative duration, a fly speed that isn't positive and finite, or a
-  /// peak zoom that isn't finite. See [CameraUpdateCheckExt.check].
-  void check() {
-    switch (this) {
-      case CameraAnimationEase(:final duration):
-        duration._check('duration');
-      case CameraAnimationFly(
-        :final duration,
-        :final speed,
-        :final peakZoom,
-        :final maxDuration,
-      ):
-        duration?._check('duration');
-        maxDuration?._check('maxDuration');
-        if (duration == null && !(speed.isFinite && speed > 0)) {
-          throw ArgumentError.value(
-            speed,
-            'speed',
-            'must be positive and finite',
-          );
-        }
-        peakZoom?._checkFinite('peakZoom');
-    }
-  }
-
   /// This animation in the C API.
   mln.AnimationOptions toMln() {
     final easing = curve.toMln();
@@ -840,14 +705,6 @@ extension CameraAnimationExt on CameraAnimation {
           easing: easing,
         ),
     };
-  }
-}
-
-extension on Duration {
-  void _check(String name) {
-    if (isNegative) {
-      throw ArgumentError.value(this, name, 'must not be negative');
-    }
   }
 }
 
@@ -1137,7 +994,8 @@ extension MlnResourceRangeExt on mln.ResourceRange {
 extension RequestChangeExt on RequestChange {
   /// The headers that the C library or the platform manages, in lower case,
   /// which a resource transform can't set: one of them makes the library
-  /// reject the whole response.
+  /// reject the whole response. The list of mln-rs, `MANAGED_HEADERS` in
+  /// `crates/core/engine/src/resources.rs`, which the C API doesn't expose.
   static const managedHeaders = {
     'accept-encoding',
     'connection',
@@ -1155,21 +1013,49 @@ extension RequestChangeExt on RequestChange {
     'upgrade',
   };
 
-  /// The names of [RequestChange.headers] that are [managedHeaders], which
-  /// [toMln] leaves out.
-  Iterable<String> get managedHeaderNames =>
-      headers.keys.where((name) => managedHeaders.contains(name.toLowerCase()));
+  /// The headers of [RequestChange.headers] that [toMln] leaves out, by
+  /// name, each with why the library would reject it: a name that isn't an
+  /// HTTP token, a value with a control character, or one of the
+  /// [managedHeaders]. Never names the value, which may be a secret.
+  Map<String, String> get rejectedHeaders => {
+    for (final MapEntry(:key, :value) in headers.entries)
+      key: ?_headerProblem(key, value),
+  };
 
   /// The response of a resource transform that makes this change, without
-  /// the [managedHeaders], so the URL and the other headers still apply.
+  /// the [rejectedHeaders], so the URL and the other headers still apply.
   mln.ResourceTransformResponse toMln() => mln.ResourceTransformResponse(
     url: url ?? '',
     headers: [
       for (final MapEntry(:key, :value) in headers.entries)
-        if (!managedHeaders.contains(key.toLowerCase()))
+        if (_headerProblem(key, value) == null)
           mln.HttpHeader(name: key, value: value),
     ],
   );
+
+  /// Why the library rejects the header [name] with [value], or null if it
+  /// takes it, as `http_header` of mln-rs `ffi/c/src/transforms.rs` checks.
+  static String? _headerProblem(String name, String value) {
+    if (name.isEmpty || !name.codeUnits.every(_isTokenCharacter)) {
+      return 'is not a valid header name';
+    }
+    if (!value.codeUnits.every(
+      (unit) => unit == 0x09 || (unit >= 0x20 && unit != 0x7F),
+    )) {
+      return 'has a control character in its value';
+    }
+    if (managedHeaders.contains(name.toLowerCase())) {
+      return 'is managed by the HTTP client';
+    }
+    return null;
+  }
+
+  /// Whether [unit] may be part of a header name: an RFC 9110 `tchar`.
+  static bool _isTokenCharacter(int unit) =>
+      (unit >= 0x30 && unit <= 0x39) ||
+      (unit >= 0x41 && unit <= 0x5A) ||
+      (unit >= 0x61 && unit <= 0x7A) ||
+      r"!#$%&'*+-.^_`|~".codeUnits.contains(unit);
 }
 
 /// Extension methods for [PointerDeviceKind].

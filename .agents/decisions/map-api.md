@@ -8,11 +8,12 @@
   `requestTransform` is one asynchronous Dart callback that may change the
   URL and add headers, because the C API's resource transform waits for an
   answer to each request; it is set only while there is a callback, as each
-  request then waits for Dart. Headers that the library manages (`Host`,
-  `Range`, ...) are left out in Dart with one `MapLibreLog` warning per
+  request then waits for Dart. Headers that the library rejects (a managed
+  one such as `Host` or `Range`, a name that isn't a token, a value with a
+  control byte) are left out in Dart with one `MapLibreLog` warning per
   name, since one of them makes the library reject the whole answer, URL
-  included. `offline` picks the C library's network mode
-  (`offline`, otherwise `automatic`, which follows the system's
+  included (see `ffi-gaps.md`). `offline` picks the C library's network
+  mode (`offline`, otherwise `automatic`, which follows the system's
   reachability). The mode is process-wide and outlives the isolate: the
   first runtime of an isolate reads it and turns `offline` true if the
   process is offline, so neither a second engine's default nor a hot
@@ -135,13 +136,12 @@
   `cameraForGeometry`. The ffi `CameraFitOptions` has no max zoom, so the
   fitted zoom is clamped in Dart.
 - **Camera updates and animations are checked in Dart before they reach
-  mln-rs (`CameraUpdateCheckExt.check`, `CameraAnimationExt.check`).** mln-rs
+  mln-rs (`camera_check.dart`).** mln-rs
   rejects a value that isn't finite, a negative fit margin, a negative
   duration or a fly speed that isn't positive, but by then `moveCamera` has
   stopped the running animation and a fling. The Dart check throws an
   `ArgumentError` that names the parameter first, so a rejected update
-  changes nothing; a rejection that still comes from mln-rs restores the
-  running animation. Latitudes need no range check: geobase clamps them.
+  changes nothing. Latitudes need no range check: geobase clamps them.
 - **Padding is the map's visible area, `MapOptions.padding`, and the
   camera has a `focus` instead, as in mln-rs.** The host's layout (sheets,
   the keyboard, safe areas) and the app's focal point (a location low on the

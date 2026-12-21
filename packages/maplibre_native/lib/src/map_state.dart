@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/widgets.dart';
+import 'package:maplibre_native/src/camera_check.dart';
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/gestures/gesture_clock.dart';
 import 'package:maplibre_native/src/gestures/map_gesture_detector.dart';
@@ -992,50 +993,32 @@ class MapLibreMapStateNative extends MapLibreMapState {
     mln.CameraUpdate update,
   ) async {
     _endGestureMotion();
-    final reason = _nextChangeReason;
     _nextChangeReason = CameraChangeReason.programmatic;
     final animates =
         update.mode != mln.CameraUpdateMode.jump && !isRenderingPaused;
     // A later camera write replaces the animation, whether or not it animates.
-    final previous = _animation;
     final run = _CameraAnimationRun(update.camera);
     _animation = animates ? run : null;
-    try {
-      await _updateCamera(map, update, run);
-    } on Object {
-      // The map kept its camera and any animation that runs, so the next
-      // change is not this one.
-      if (identical(_animation, animates ? run : null)) _animation = previous;
-      if (_nextChangeReason == CameraChangeReason.programmatic) {
-        _nextChangeReason = reason;
-      }
-      rethrow;
-    }
-    return run.result;
-  }
-
-  Future<void> _updateCamera(
-    mln.MapHandle map,
-    mln.CameraUpdate update,
-    _CameraAnimationRun run,
-  ) => map.updateCamera(
-    update.copyWith(
-      // A paused map does not advance animations, so it jumps.
-      mode: isRenderingPaused ? mln.CameraUpdateMode.jump : null,
-      animation: update.animation.copyWith(
-        endHandler: mln.CameraTransitionHandler(
-          callback: (end) {
-            if (identical(_animation, run)) _animation = null;
-            run.end(
-              end.outcome == mln.CameraTransitionOutcome.completed
-                  ? CameraAnimationResult.completed
-                  : CameraAnimationResult.cancelled,
-            );
-          },
+    await map.updateCamera(
+      update.copyWith(
+        // A paused map does not advance animations, so it jumps.
+        mode: isRenderingPaused ? mln.CameraUpdateMode.jump : null,
+        animation: update.animation.copyWith(
+          endHandler: mln.CameraTransitionHandler(
+            callback: (end) {
+              if (identical(_animation, run)) _animation = null;
+              run.end(
+                end.outcome == mln.CameraTransitionOutcome.completed
+                    ? CameraAnimationResult.completed
+                    : CameraAnimationResult.cancelled,
+              );
+            },
+          ),
         ),
       ),
-    ),
-  );
+    );
+    return run.result;
+  }
 
   /// Cancels the running camera animation, for a gesture or [stopCamera].
   void _cancelAnimation() {
@@ -1482,6 +1465,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
 
   @override
   Future<void> moveCamera(CameraUpdate update) async {
+    update.check();
     final map = _map;
     if (map == null) return;
     final camera = await update.toMlnOn(map);
@@ -1497,6 +1481,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
     CameraUpdate update, {
     CameraAnimation animation = const CameraAnimation.ease(),
   }) async {
+    update.check();
     animation.check();
     final map = _map;
     if (map == null) return CameraAnimationResult.cancelled;

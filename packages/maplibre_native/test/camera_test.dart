@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart'
     show Alignment, Curves, EdgeInsets, Offset;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:maplibre_native/src/camera_check.dart';
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/map_renderer.dart';
 import 'package:maplibre_native/src/map_state.dart';
