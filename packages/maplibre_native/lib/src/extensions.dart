@@ -8,8 +8,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:flutter/widgets.dart' show Alignment, EdgeInsets;
+import 'package:flutter/services.dart' show AssetBundle;
+import 'package:flutter/widgets.dart' show Alignment, Cubic, EdgeInsets;
 import 'package:geobase/geobase.dart' show GeometryBuilder, WGS84;
+import 'package:maplibre_native/src/font_asset.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
@@ -34,6 +36,52 @@ extension LocaleExt on Locale {
   /// The BCP 47 tag of this locale for the `textLanguage` of a map, or an
   /// empty string for `und`, which keeps the style's own label forms.
   String toMln() => languageCode == 'und' ? '' : toLanguageTag();
+}
+
+/// Extension methods for lists of [FontFace]s.
+extension FontFaceListExt on List<FontFace> {
+  /// These font faces as the JSON of `MapCreateOptions.fallbackFontFaces`,
+  /// in the format of a font face of a style's `font-faces`, or empty for
+  /// none. The URLs of asset fonts come from [bundle].
+  ///
+  /// Throws an [ArgumentError] for a `unicodeRange` value that is no range,
+  /// which would fail the map's creation with a less specific error. A
+  /// comma list is split into its ranges, as the C API takes one per entry.
+  Future<String> toMln(AssetBundle bundle) async {
+    if (isEmpty) return '';
+    return jsonEncode([
+      for (final face in this)
+        {
+          'url': switch (face) {
+            FontFace(:final String url) => url,
+            FontFace(:final String asset) => await fontAssetUrl(bundle, asset),
+            _ => throw StateError('$face has neither a URL nor an asset'),
+          },
+          if (face.unicodeRange.isNotEmpty)
+            'unicode-range': [
+              for (final value in face.unicodeRange)
+                for (final range in value.split(','))
+                  _unicodeRange(range.trim(), face),
+            ],
+        },
+    ]);
+  }
+
+  static final _unicodeRangePattern = RegExp(
+    r'^U\+(?:[0-9A-F]{1,6}(?:-[0-9A-F]{1,6})?|[0-9A-F]{0,5}\?{1,6})$',
+    caseSensitive: false,
+  );
+
+  static String _unicodeRange(String range, FontFace face) {
+    if (!_unicodeRangePattern.hasMatch(range)) {
+      throw ArgumentError.value(
+        range,
+        'unicodeRange',
+        'not a unicode-range such as U+0900-097F in $face',
+      );
+    }
+    return range;
+  }
 }
 
 /// Extension methods for [mln.LogSeverity].
@@ -630,26 +678,54 @@ extension on Geographic {
 extension CameraAnimationExt on CameraAnimation {
   /// This animation in the C API.
   mln.AnimationOptions toMln() {
-    final easing = mln.UnitBezier(
-      x1: curve.a,
-      y1: curve.b,
-      x2: curve.c,
-      y2: curve.d,
-    );
+    final easing = curve.toMln();
     return switch (this) {
       CameraAnimationEase(:final duration) => mln.AnimationOptions(
         durationMs: duration.inMicroseconds / 1000,
         easing: easing,
       ),
-      CameraAnimationFly(:final duration, :final speed, :final peakZoom) =>
+      CameraAnimationFly(
+        :final duration,
+        :final speed,
+        :final peakZoom,
+        :final maxDuration,
+      ) =>
         mln.AnimationOptions(
           durationMs: duration == null ? null : duration.inMicroseconds / 1000,
           velocity: duration == null ? speed : null,
           minZoom: peakZoom,
+          maxDurationMs: maxDuration == null
+              ? null
+              : maxDuration.inMicroseconds / 1000,
           easing: easing,
         ),
     };
   }
+}
+
+/// Extension methods for a [MapOptions.boundsAnimation].
+extension BoundsAnimationExt on CameraAnimationEase? {
+  /// This animation as the `boundsAnimation` of the C API's map options,
+  /// which a duration of 0 turns off.
+  mln.AnimationOptions toMlnBoundsAnimation() =>
+      this?.toMln() ?? const mln.AnimationOptions(durationMs: 0);
+}
+
+/// Extension methods for the [Cubic] class.
+extension CubicExt on Cubic {
+  /// This curve as a unit bezier of the C API.
+  mln.UnitBezier toMln() => mln.UnitBezier(x1: a, y1: b, x2: c, y2: d);
+}
+
+/// Extension methods for the [mln.CameraChangePartFlag] class.
+extension MlnCameraChangePartFlagExt on mln.CameraChangePartFlag {
+  /// The parts of these flags as [CameraMovement]s.
+  Set<CameraMovement> toCameraMovements() => {
+    if (contains(mln.CameraChangePartFlag.pan)) CameraMovement.pan,
+    if (contains(mln.CameraChangePartFlag.zoom)) CameraMovement.zoom,
+    if (contains(mln.CameraChangePartFlag.bearing)) CameraMovement.rotate,
+    if (contains(mln.CameraChangePartFlag.pitch)) CameraMovement.pitch,
+  };
 }
 
 /// Extension methods for the [OfflineRegionDefinition] class.
@@ -761,6 +837,23 @@ extension MlnOfflineRegionStatusExt on mln.OfflineRegionStatus {
     requiredTileCount: requiredTileCount,
     requiredResourceCountIsPrecise: requiredResourceCountIsPrecise,
     complete: complete,
+  );
+}
+
+/// Extension methods for the [mln.OfflineRegionExpiry] class.
+extension MlnOfflineRegionExpiryExt on mln.OfflineRegionExpiry {
+  /// This expiry as an [OfflineRegionExpiry].
+  OfflineRegionExpiry toOfflineRegionExpiry() => OfflineRegionExpiry(
+    staleAfter: switch (staleAfterUnixMs) {
+      final ms? => DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true),
+      null => null,
+    },
+    usableOfflineUntil: switch (usableOfflineUntilUnixMs) {
+      final ms? => DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true),
+      null => null,
+    },
+    staleResourceCount: staleResourceCount,
+    unusableResourceCount: unusableResourceCount,
   );
 }
 
@@ -964,4 +1057,102 @@ Map<String, Object?> decodeRegionMetadata(Uint8List bytes) {
     // Not JSON.
   }
   return const {};
+}
+
+/// Extension methods for [TileCoordinates].
+extension TileCoordinatesExt on TileCoordinates {
+  /// This tile in the C API.
+  mln.CanonicalTileId toMln() => mln.CanonicalTileId(z: z, x: x, y: y);
+}
+
+/// Extension methods for the [mln.CanonicalTileId] class.
+extension MlnCanonicalTileIdExt on mln.CanonicalTileId {
+  /// This tile as [TileCoordinates].
+  TileCoordinates toTileCoordinates() => TileCoordinates(z: z, x: x, y: y);
+}
+
+/// Extension methods for [SourceTileSelection].
+extension SourceTileSelectionExt on SourceTileSelection {
+  /// This selection in the C API.
+  mln.SourceTileSelection toMln() => switch (this) {
+    SourceTileSelectionAll() => const mln.SourceTileSelection.all(),
+    SourceTileSelectionTile(:final tile) => mln.SourceTileSelection.tile(
+      tile.toMln(),
+    ),
+    SourceTileSelectionRegion(:final region) => mln.SourceTileSelection.region(
+      region.toMln(),
+    ),
+  };
+}
+
+/// Extension methods for [TileScheme].
+extension TileSchemeExt on TileScheme {
+  /// This scheme in the C API.
+  mln.StyleTileScheme toMln() => switch (this) {
+    TileScheme.xyz => mln.StyleTileScheme.xyz,
+    TileScheme.tms => mln.StyleTileScheme.tms,
+  };
+}
+
+/// Extension methods for [SourceType].
+extension SourceTypeExt on SourceType {
+  /// The options of this source type in the C API.
+  mln.PluginSourceTypeOptions toMln() => mln.PluginSourceTypeOptions(
+    name: name,
+    minZoom: minZoom.toDouble(),
+    maxZoom: maxZoom.toDouble(),
+    tileSize: tileSize,
+    scheme: scheme.toMln(),
+    bounds: bounds?.toMln(),
+    attribution: attribution,
+    kindOptions: switch (this) {
+      GeometrySourceType(
+        :final buffer,
+        :final tolerance,
+        :final clip,
+        :final wrap,
+      ) =>
+        mln.PluginSourceTypeOptionsKindOptionsGeometry(
+          mln.PluginGeometrySourceOptions(
+            buffer: buffer,
+            tolerance: tolerance,
+            clip: clip,
+            wrap: wrap,
+          ),
+        ),
+      RasterSourceType() =>
+        const mln.PluginSourceTypeOptionsKindOptionsRaster(),
+      RasterDemSourceType(:final encoding) =>
+        mln.PluginSourceTypeOptionsKindOptionsRasterDem(
+          mln.PluginRasterDemSourceOptions(
+            encoding: encoding is RasterDemTerrariumEncoding
+                ? mln.StyleRasterDemEncoding.terrarium
+                : mln.StyleRasterDemEncoding.mapbox,
+          ),
+        ),
+    },
+  );
+}
+
+/// Extension methods for [TileResponse].
+extension TileResponseExt on TileResponse {
+  /// This answer in the C API.
+  mln.PluginTileResponse toMln() => switch (this) {
+    TileResponseGeoJson(:final data) => mln.PluginTileResponse.geojson(
+      mln.PluginTileJson(json: data.toJson()),
+    ),
+    TileResponseMvt(:final bytes) => mln.PluginTileResponse.mvt(
+      mln.PluginTileBytes(bytes: bytes),
+    ),
+    TileResponseMlt(:final bytes) => mln.PluginTileResponse.mlt(
+      mln.PluginTileBytes(bytes: bytes),
+    ),
+    TileResponseImage(:final bytes) => mln.PluginTileResponse.encodedImage(
+      mln.PluginTileBytes(bytes: bytes),
+    ),
+    TileResponseEmpty() => const mln.PluginTileResponse.empty(
+      mln.PluginTileTimes(),
+    ),
+    TileResponseMissing() => const mln.PluginTileResponse.missing(),
+  };
 }

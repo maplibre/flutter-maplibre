@@ -30,6 +30,7 @@ import 'package:maplibre_example/example/showcase/mountains_showcase.dart';
 import 'package:maplibre_example/example/showcase/summits_showcase.dart';
 import 'package:maplibre_example/example/sources/geojson_page.dart';
 import 'package:maplibre_example/example/sources/image_source_page.dart';
+import 'package:maplibre_example/example/sources/source_type_page.dart';
 import 'package:maplibre_example/example/sources/tile_sources_page.dart';
 import 'package:maplibre_example/example/style/expressions_page.dart';
 import 'package:maplibre_example/example/style/feature_state_page.dart';
@@ -387,6 +388,15 @@ final List<Example> examples = [
     icon: Icons.photo,
     source: 'sources/image_source_page.dart',
     builder: ImageSourcePage.new,
+  ),
+  const Example(
+    category: Category.sources,
+    path: '/sources/type',
+    title: 'Source type',
+    description: 'A source type of the app whose tiles come from Dart.',
+    icon: Icons.grid_on,
+    source: 'sources/source_type_page.dart',
+    builder: SourceTypePage.new,
   ),
   const Example(
     category: Category.data,

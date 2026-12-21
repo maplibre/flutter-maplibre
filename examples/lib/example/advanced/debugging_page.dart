@@ -1,10 +1,12 @@
 import 'package:maplibre/maplibre.dart';
+import 'package:maplibre_debug/maplibre_debug.dart';
 import 'package:maplibre_example/app/example_scaffold.dart';
 import 'package:maplibre_example/shared/data.dart';
 import 'package:maplibre_example/shared/options.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Shows the messages of the map log, [MapLibreLog].
+/// Shows the messages of the map log, [MapLibreLog], and the debug overlays
+/// of `maplibre_debug` when the app was built with the plugin.
 @immutable
 class DebuggingPage extends StatefulWidget {
   const DebuggingPage({super.key});
@@ -14,8 +16,14 @@ class DebuggingPage extends StatefulWidget {
 }
 
 class _DebuggingPageState extends State<DebuggingPage> {
+  static const _collisionBoxesId = 'debug-collision-boxes';
+  static const _tileBoundariesId = 'debug-tile-boundaries';
+
   final _messages = <MapLogMessage>[];
   var _brokenSource = false;
+  StyleController? _style;
+  var _collisionBoxes = false;
+  var _tileBoundaries = false;
 
   @override
   void initState() {
@@ -41,9 +49,32 @@ class _DebuggingPageState extends State<DebuggingPage> {
       info: const Text(
         'MapLibreLog.onMessage receives the warnings and errors of the map, '
         'such as tiles that fail to load or style changes that the map '
-        'rejects. Add a source with a broken URL to see one.',
+        'rejects. Add a source with a broken URL to see one. The '
+        'maplibre_debug plugin draws collision boxes and tile boundaries.',
       ),
       options: [
+        if (const DebugOverlaysPlugin().isAvailable) ...[
+          OptionSwitch(
+            label: 'Collision boxes',
+            value: _collisionBoxes,
+            onChanged: (value) {
+              setState(() => _collisionBoxes = value);
+              _showOverlays();
+            },
+          ),
+          OptionSwitch(
+            label: 'Tile boundaries',
+            value: _tileBoundaries,
+            onChanged: (value) {
+              setState(() => _tileBoundaries = value);
+              _showOverlays();
+            },
+          ),
+        ] else
+          const OptionStatus(
+            'Debug overlays are not available: build the app with rustup '
+            'installed to include the plugin. Not available on web.',
+          ),
         OptionSwitch(
           label: 'Broken source',
           subtitle: 'Tiles from a host that does not exist',
@@ -74,6 +105,10 @@ class _DebuggingPageState extends State<DebuggingPage> {
           ),
         ),
         onStyleLoaded: (style) async {
+          // The plugin has loaded or failed by now, which decides whether
+          // the switches show.
+          setState(() => _style = style);
+          _showOverlays();
           if (!_brokenSource) return;
           await style.sources.add(
             const RasterSource.tiles(
@@ -88,5 +123,32 @@ class _DebuggingPageState extends State<DebuggingPage> {
         children: const [SourceAttribution()],
       ),
     );
+  }
+
+  /// Adds or removes the overlay layers to match the switches.
+  void _showOverlays() {
+    final style = _style;
+    if (style == null || !const DebugOverlaysPlugin().isAvailable) return;
+    final layers = style.layers;
+    final collisionBoxes = layers.get<CollisionBoxesStyleLayer>(
+      _collisionBoxesId,
+    );
+    if (_collisionBoxes && collisionBoxes == null) {
+      layers.add(CollisionBoxesStyleLayer(id: _collisionBoxesId));
+    } else if (!_collisionBoxes && collisionBoxes != null) {
+      layers.remove(_collisionBoxesId);
+    }
+    final tileBoundaries = layers.get<TileBoundariesStyleLayer>(
+      _tileBoundariesId,
+    );
+    // The first source of the style, usually its base map tiles.
+    final sourceId = style.sources.firstOrNull?.id;
+    if (_tileBoundaries && tileBoundaries == null && sourceId != null) {
+      layers.add(
+        TileBoundariesStyleLayer(id: _tileBoundariesId, sourceId: sourceId),
+      );
+    } else if (!_tileBoundaries && tileBoundaries != null) {
+      layers.remove(_tileBoundariesId);
+    }
   }
 }

@@ -1,4 +1,4 @@
-# Map API: options, events, plugins, camera and queries
+# Map API: options, events, map children, camera and queries
 
 - **Network settings are static, on `MapLibreNetwork`, not in
   `MapOptions`.** The request transform and `offline` belong to a runtime,
@@ -24,20 +24,23 @@
   events (`zoomstart`, `rotate` … in gl-js), raw
   pointer events, box zoom, `styledata` and `dataabort` are left out on
   purpose, and offline events stay on `OfflineManager`.
-- **Plugins are widgets in `MapLibreMap.children`; `MapPlugin` gives them
-  the declarative parameters of `MapLibreMap`.** Layers, `on…` callbacks,
-  `movements` and `gestures` of every `MapPlugin` are combined into one
+- **Map features are widgets in `MapLibreMap.children`; `MapChild` gives
+  them the declarative parameters of `MapLibreMap`.** It is named `MapChild`
+  and not plugin because "plugin" means an engine plugin of the registry
+  (see `style-api.md`), which changes the engine before a map exists, while
+  a `MapChild` adds to one mounted map. Layers, `on…` callbacks,
+  `movements` and `gestures` of every `MapChild` are combined into one
   `MapLibreMap` (`MapLibreMapState.effectiveWidget`), which platforms read instead of
-  `widget` and follow in `didUpdateCallbacks`. Plugin layers go after
-  `MapLibreMap.layers` in tree order; input events go to the plugins in
-  hit-test order at the pointer (a drag to the plugins at its start), then
-  to the app; other events go to every plugin in tree order, then the app.
-  No plugin can keep an event from others (no stop-propagation, as in
+  `widget` and follow in `didUpdateCallbacks`. Their layers go after
+  `MapLibreMap.layers` in tree order; input events go to the map children
+  in hit-test order at the pointer (a drag to those at its start), then to
+  the app; other events go to every map child in tree order, then the app.
+  No map child can keep an event from others (no stop-propagation, as in
   gl-js); `preventDefault` stays on double click and drag start. Movements
-  and gestures are ANDed. Plugins register after a frame (post-frame), so
-  their changes show one frame late. A controller-based `on<T>()` and plugin
-  objects were rejected as imperative; slots by kind (`controls:`,
-  `plugins:`) because one plugin can have layers, events and UI.
+  and gestures are ANDed. Map children register after a frame (post-frame),
+  so their changes show one frame late. A controller-based `on<T>()` and
+  feature objects were rejected as imperative; slots by kind (`controls:`,
+  `plugins:`) because one feature can have layers, events and UI.
 - **Popups are markers of a `WidgetLayer` with `allowInteraction`, opened
   by a layer's `onClick` and closed by `MapLibreMap.onClick`; there is no
   popup widget.** The map's `onClick` fires before the feature query of a
@@ -148,6 +151,22 @@
   (`latLngBoundsForCamera`) go through `MlnLatLngBoundsExt.toGeoBox`.
 - **`isCameraMoving` is the state between `onCameraMoveStart` and
   `onCameraMoveEnd`, not the map snapshot's flags,** so both always agree.
+- **The camera events carry `movements`, the union of the
+  `CameraChangePartFlag` parts of the move's `mapCameraWillChange` and
+  `mapCameraDidChange` events,** so `onCameraMove` and `onCameraMoveEnd`
+  tell what the gesture changed so far rather than in that one step (a
+  pinch reports zoom in one step and rotate in the next). They stay a field
+  next to `reason`, not a payload of a sealed reason, so code that reads only
+  the reason is unaffected. Commands report no parts, so the set is empty
+  unless the reason is a gesture.
+- **`MapOptions.boundsAnimation` is a `CameraAnimationEase?`, and null
+  sends a duration of 0 to turn mln-rs' bounds animation off.**
+  `MapOptions.styleTransitionCurve` is a Flutter `Cubic`, sent as the
+  `transitionEasing` unit bezier. mln-rs eases only into the limits of the
+  `setOptions` call that carries the animation, so the bounds animation goes
+  with every call that sets the limits, except the first, which sends 0 so
+  that a new map doesn't ease into its initial limits. Curves of both
+  compare by control points (`Cubic` has no `==`), see `CameraAnimation`.
 - **`animateCamera` returns `completed` or `cancelled`.** The outcome comes
   from the ffi `endHandler`, but a gesture, `moveCamera` or `stopCamera` is
   marked as cancelled in Dart, since the ffi counts a later camera write as
@@ -177,9 +196,22 @@
 - **`MapOptions.localIdeographs` is a `bool`, on by default, as gl-js and
   MapLibre's iOS and Android SDKs draw CJK locally by default.** It is the
   map option `localIdeographsEnabled`, which draws CJK with the system's
-  fonts that the platform's font matcher picks; it takes no font names, as
-  the C API takes font files, not families. Without it, glyphs that fail to load still come from the
-  system's fonts (the map option `systemFontsEnabled`, on by default).
+  fonts that the platform's font matcher picks (after the `fallbackFonts`,
+  and only with `systemFonts`); it takes no font names, as
+  the C API takes font files, not families. Without it, glyphs that fail to
+  load still come from the system's fonts.
+- **`MapOptions.fallbackFonts` (a list of `FontFace(url, unicodeRange)`)
+  and `MapOptions.systemFonts` (`bool`, on by default) are the
+  `MapCreateOptions` `fallbackFontFaces` and `systemFontsEnabled`, read once
+  at map creation.** `FontFace` mirrors a font face of the style spec's
+  `font-faces`, with `unicodeRange` as its list of CSS ranges, and is sent as
+  that JSON. `FontFace.asset(key)` names a Flutter asset, which the plugin
+  turns into a URL (see `ffi-gaps.md`), as shipping a font with the app is
+  the main use. The conversion splits comma lists, as a CSS value is one,
+  and throws an `ArgumentError` for a value that is no range, as the C API
+  fails the whole map creation with a vaguer error; the constructors stay
+  `const`, so they can't check it. They stay flat options next to
+  `localIdeographs` and `textLanguage`, which are read once too.
 - **An app drives the camera through the named constructor
   `MapLibreMap.withCamera(camera: …)`, not an optional `camera` parameter of
   the default constructor.** The user found a parameter too prominent for an

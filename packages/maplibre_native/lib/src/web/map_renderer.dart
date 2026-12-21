@@ -8,9 +8,11 @@ import 'package:flutter/gestures.dart'
 import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
 import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter/widgets.dart';
+import 'package:maplibre_native/src/frame_pacer.dart';
 import 'package:maplibre_native/src/logging.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
 import 'package:maplibre_native/src/network.dart';
+import 'package:maplibre_native/src/registry.dart';
 import 'package:maplibre_native/src/render_recovery.dart';
 import 'package:maplibre_native/src/web/loader.dart';
 import 'package:maplibre_native/src/web/mln/runtime.dart';
@@ -19,17 +21,19 @@ import 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
 import 'package:web/web.dart' as web;
 
 /// Loads the runtime of [loadNativeFfi] and creates a runtime that requests
-/// its resources with the settings of `MapLibreNetwork` and logs to
-/// `MapLibreLog`, for the map of a [MapRenderer] and for the ones of
-/// `MapSnapshotter`, as `createRuntime` of `database.dart` does on the
-/// other platforms.
+/// its resources with the settings of `MapLibreNetwork`, knows the source
+/// types of `MapLibreRegistry` and logs to `MapLibreLog`, for the map of a
+/// [MapRenderer] and for the ones of `MapSnapshotter`, as `createRuntime` of
+/// `database.dart` does on the other platforms.
 Future<RuntimeHandle> createWebRuntime() async {
   await loadNativeFfi();
   listenToLog();
-  final runtime = createRuntime();
+  // `mln` is this binding on web; the casts only satisfy the analyzer,
+  // which resolves `mln` to the `dart:ffi` binding.
+  final runtime = createRuntime(
+    options: RuntimeOptions(registry: sharedRegistry() as RegistryHandle?),
+  );
   try {
-    // `mln` is this binding on web; the cast only satisfies the analyzer,
-    // which resolves `mln` to the `dart:ffi` binding.
     await useNetworkSettings(runtime as mln.RuntimeHandle);
   } on Object {
     await runtime.release();
@@ -129,13 +133,19 @@ final class MapRenderer {
 
   /// Creates a renderer of [extent] whose map queues the events of
   /// [eventMask], and keeps tiles that leave the view in memory if
-  /// [tileCache]. [setUp] submits the map's first commands, such as its
+  /// [tileCache]. Terrain draws skirts between its tiles if [terrainSkirts],
+  /// and the layers over it take at most [terrainDrapeMemoryLimit] bytes of
+  /// GPU memory. [setUp] submits the map's first commands, such as its
   /// camera and style, before the map renders its first frame.
   static Future<MapRenderer> create({
     required LogicalExtent extent,
     required bool localIdeographs,
+    String fallbackFontFaces = '',
+    bool systemFonts = true,
     String textLanguage = '',
     bool tileCache = true,
+    bool terrainSkirts = true,
+    int? terrainDrapeMemoryLimit,
     RuntimeEventFlag? eventMask,
     Future<void> Function(MapHandle map)? setUp,
     void Function(RuntimeEvent event)? onEvent,
@@ -168,8 +178,14 @@ final class MapRenderer {
           initialExtent: extent,
           eventMask: eventMask,
           localIdeographsEnabled: localIdeographs,
+          fallbackFontFaces: fallbackFontFaces,
+          systemFontsEnabled: systemFonts,
           textLanguage: textLanguage,
           tileCacheEnabled: tileCache,
+          terrainSkirtLength: terrainSkirts
+              ? TerrainSkirtLength.auto
+              : TerrainSkirtLength.none,
+          terrainDrapeMemoryLimit: terrainDrapeMemoryLimit,
         ),
       );
       await Future.wait([map.ready, ?setUp?.call(map)]);
@@ -301,16 +317,36 @@ final class MapRenderer {
   /// on by default.
   var _placementTransitions = true;
 
+  /// Paces the frames to the browser's animation frames, which follow the
+  /// display, as the web engine always reports a refresh rate of 60.
+  late final _pacer = FramePacer(
+    demandFrame,
+    onDisplayFrame: (callback) =>
+        web.window.requestAnimationFrame(((num _) => callback()).toJS),
+  )..frameRate = null;
+
+  /// The most frames per second that the map renders, such as a cap of the
+  /// app, or null for one frame per display refresh, see [FramePacer].
+  double? get frameRate => _pacer.frameRate;
+  set frameRate(double? rate) => _pacer.frameRate = rate;
+
   /// Arms a demand that renders the map's next update, and waits for one
-  /// when there is none yet.
+  /// when there is none yet, at most [frameRate] times per second.
   void demandFrame() {
-    if (_disposed || _detached || _paused || _pendingToken != null) return;
+    if (_disposed ||
+        _detached ||
+        _paused ||
+        _pendingToken != null ||
+        !_pacer.ready()) {
+      return;
+    }
     final token = _nextToken++;
     _pendingToken = token;
     try {
       _map.demandFrame(
         FrameDemand(flags: FrameDemandFlag.waitForUpdate, token: token),
       );
+      _pacer.sent();
     } on MaplibreException catch (error) {
       _pendingToken = null;
       _recover('a frame demand failed: $error');
@@ -326,6 +362,7 @@ final class MapRenderer {
     if (result == null) return;
     _pendingToken = null;
     if (result.disposition == RenderResult.rendered) {
+      _pacer.rendered();
       _recovery.succeeded();
       _completeCaptures();
       _showFrame(result);
@@ -520,6 +557,7 @@ final class MapRenderer {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    _pacer.dispose();
     for (final capture in _captures) {
       capture.complete(null);
     }
