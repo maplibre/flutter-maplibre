@@ -32,6 +32,9 @@ class _SvgPathParser {
         _i++;
       } else if (command == null) {
         throw FormatException('Path data must start with a command', _data, _i);
+      } else if (command == 'Z' || command == 'z') {
+        // Close takes no numbers, so nothing would read this one.
+        throw FormatException('Expected a command after a close', _data, _i);
       }
       _command(command);
       // Numbers after a move are lines.

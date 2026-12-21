@@ -69,12 +69,18 @@
   fullscreen icon also shows what a press does.
 - **Each map control takes its colors as parameters; there is no shared
   control theme.** The packages have no Material dependency, and a theme
-  object is not a goal for now. `MapPointerPin` slides along the edges of
-  the padded map (not on an oval, as in maplibre-compose) and moves the
-  camera to its position unless `onPressed` is set; a position on the far
-  side of a globe counts as off screen. `MapLibreLogo` draws the SVG paths
-  of the gl-js logo with a small parser in `ui/svg_path.dart`, so that no
-  SVG package or asset is needed.
+  object is not a goal for now.
+- **`MapPointerPin` slides along the edges of the visible map, a rectangle,
+  and not on an oval as in maplibre-compose.** On a rectangle the pin sits
+  at the very edge that the position lies beyond, which reads as "over
+  there", and the visible part of the map (inside `MapOptions.padding`) is
+  a rectangle too. A press moves the camera to the position unless
+  `onPressed` is set, as the compass turns the map north by default; a
+  position on the far side of a globe counts as off screen.
+- **`MapLibreLogo` draws the SVG paths of the gl-js logo with the small
+  parser of `ui/svg_path.dart`.** It stays sharp at every size without an
+  SVG package or image assets in every app, and a new logo is a paste of
+  its path data instead of regenerated `Path` calls.
 - **`MapLibreInheritedModel` has aspects.** `MapController.of` and
   `MapOptions.of` rebuild on a new controller, options or style, or when
   rendering pauses or resumes; `CameraPosition.of` on every camera change;

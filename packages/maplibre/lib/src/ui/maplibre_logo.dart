@@ -11,6 +11,20 @@ import 'package:maplibre/src/ui/svg_path.dart';
 /// that MapLibre GL JS shows: white letters with a dark outline, readable
 /// on light and dark maps.
 ///
+/// [MapScalebar] also goes to the bottom left by default; stack both in a
+/// [MapAlign] so that they don't overlap:
+///
+/// ```dart
+/// MapLibreMap(
+///   children: const [
+///     MapAlign(
+///       alignment: Alignment.bottomLeft,
+///       children: [MapScalebar(), MapLibreLogo()],
+///     ),
+///   ],
+/// )
+/// ```
+///
 /// {@category UI}
 @immutable
 class MapLibreLogo extends StatelessWidget {

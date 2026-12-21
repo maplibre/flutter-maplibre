@@ -110,14 +110,23 @@ MapScalebar(hideAfter: Duration(seconds: 2))
 
 The `MapLibreLogo` widget shows the MapLibre logo, by default in the bottom
 left corner. Its white letters with a dark outline are readable on light
-and dark maps; `height` sets its size.
+and dark maps; `height` sets its size. The scale bar goes to the same
+corner, so stack both in a `MapAlign`:
+
+```dart
+MapAlign(
+  alignment: Alignment.bottomLeft,
+  children: [MapScalebar(), MapLibreLogo()],
+)
+```
 
 ## Off-screen Pin
 
 The `MapPointerPin` widget points towards a position outside the view, such
 as the location of the user after they moved the map away from it. It sits
 at the edge of the map, in the direction of the position, and hides while
-the map shows the position. A press moves the camera to the position, or
+the position is in the visible part of the map, which leaves out
+`MapOptions.padding`. A press moves the camera to the position, or
 calls `onPressed` instead. `child` replaces the dot in the pin, such as
 with an icon.
 

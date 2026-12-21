@@ -39,6 +39,7 @@ void main() {
 
     test('rejects data without a command', () {
       expect(() => parseSvgPath('10 10'), throwsFormatException);
+      expect(() => parseSvgPath('M0 0Z5 5'), throwsFormatException);
     });
   });
 }

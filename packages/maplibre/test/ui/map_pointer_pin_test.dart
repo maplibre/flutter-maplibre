@@ -92,6 +92,7 @@ void main() {
       controller = MockMapController();
       when(controller.getCamera).thenReturn(_camera);
       when(() => controller.isOccluded(any())).thenReturn(false);
+      when(() => controller.options).thenReturn(const MapOptions());
       when(
         () =>
             controller.animateCamera(any(), animation: any(named: 'animation')),
@@ -111,7 +112,20 @@ void main() {
       when(() => controller.toScreenLocation(_target))
           .thenReturn(const Offset(200, 150));
       await pump(tester, const MapPointerPin(position: _target));
-      expect(find.byType(CustomPaint).evaluate().where(_isPin), isEmpty);
+      expect(find.bySemanticsLabel('Show the position'), findsNothing);
+    });
+
+    testWidgets('leaves out MapOptions.padding', (tester) async {
+      // Behind a bottom sheet of 100 px.
+      when(() => controller.toScreenLocation(_target))
+          .thenReturn(const Offset(200, 250));
+      when(() => controller.options)
+          .thenReturn(const MapOptions(padding: EdgeInsets.only(bottom: 100)));
+      await pump(tester, const MapPointerPin(position: _target));
+      final pin = find.bySemanticsLabel('Show the position');
+      expect(pin, findsOneWidget);
+      // At the bottom of the visible part, 10 px padding and the tip inside.
+      expect(tester.getCenter(pin), const Offset(200, 160));
     });
 
     testWidgets('moves the camera to the position when pressed', (
@@ -160,7 +174,3 @@ void main() {
     });
   });
 }
-
-bool _isPin(Element element) =>
-    (element.widget as CustomPaint).painter.runtimeType.toString() ==
-    '_PinPainter';

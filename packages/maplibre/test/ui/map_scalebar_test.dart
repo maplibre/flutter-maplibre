@@ -92,7 +92,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 900));
       expect(opacity(), 1);
 
-      // The same scale, such as after a rotation, keeps the timer.
+      // A camera change that keeps the scale, such as a pan along the
+      // latitude of the bar, keeps the timer.
       await pumpCamera(6);
       await tester.pump(const Duration(milliseconds: 200));
       expect(opacity(), 0);

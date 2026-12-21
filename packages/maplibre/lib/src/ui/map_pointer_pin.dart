@@ -8,9 +8,10 @@ import 'package:maplibre/src/ui/map_button.dart';
 /// the view, such as the location of the user after they moved the map
 /// away from it.
 ///
-/// Use it in [MapLibreMap.children]. The pin hides while the map shows
-/// [position] inside [padding], and slides along the edges of the map
-/// while the camera moves. A press moves the camera to [position], or
+/// Use it in [MapLibreMap.children]. The pin hides while [position] lies
+/// in the visible part of the map: inside [MapOptions.padding] and
+/// [padding]. It slides along the edges of that part while the camera
+/// moves, pointing from its middle. A press moves the camera to [position], or
 /// calls [onPressed] instead.
 ///
 /// ```dart
@@ -62,7 +63,8 @@ class MapPointerPin extends StatelessWidget {
   final String label;
 
   /// The space between the pin and the edges of the map, inside the safe
-  /// area of the screen. The pin also hides while [position] lies in it.
+  /// area of the screen and [MapOptions.padding]. The pin shows until
+  /// [position] is inside the map minus this padding.
   final EdgeInsets padding;
 
   /// The radius of the round part of the pin. Its tip reaches half of this
@@ -85,9 +87,13 @@ class MapPointerPin extends StatelessWidget {
       builder: (context, constraints) {
         final size = constraints.biggest;
         if (!size.isFinite) return const SizedBox.shrink();
-        final area = (padding + MediaQuery.paddingOf(context)).deflateRect(
-          Offset.zero & size,
-        );
+        // The part of the map that the user sees, such as above a bottom
+        // sheet that MapOptions.padding leaves out.
+        final insets =
+            padding +
+            MediaQuery.paddingOf(context) +
+            (MapOptions.maybeOf(context)?.padding ?? EdgeInsets.zero);
+        final area = insets.deflateRect(Offset.zero & size);
         final placement = pointerPinPlacement(
           area: area,
           target: controller.toScreenLocation(position),
