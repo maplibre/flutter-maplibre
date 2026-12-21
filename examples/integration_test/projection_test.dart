@@ -236,8 +236,6 @@ void runTests() {
         _distance(region.farLeft, region.farRight),
         greaterThan(_distance(region.nearLeft, region.nearRight)),
       );
-      expect(region.ring, hasLength(5));
-      expect(region.ring.first, region.ring.last);
       // The axis-aligned bounds hold every corner.
       final bounds = map.controller.getVisibleBounds();
       for (final corner in corners.values) {
@@ -264,7 +262,90 @@ void runTests() {
       expect(farLeft.dy, inExclusiveRange(0, size.height));
       expect(farRight.dy, closeTo(farLeft.dy, 1));
       expect(region.farLeft.lat, greaterThan(region.nearLeft.lat));
-      expect(map.controller.getVisibleBounds().north, region.farLeft.lat);
+      // Near the horizon, half a pixel spans degrees, so the bounds, which
+      // also check the middle of the top edge, can reach further north.
+      expect(
+        map.controller.getVisibleBounds().north,
+        greaterThanOrEqualTo(max(region.farLeft.lat, region.farRight.lat)),
+      );
+    });
+
+    testWidgets('getVisibleRegion keeps a rolled map off the sky', (
+      tester,
+    ) async {
+      final map = await pumpMap(
+        tester,
+        options: offlineOptions(
+          zoom: 6,
+          pitch: 85,
+          roll: 90,
+          maxPitch: const .fixed(85),
+        ),
+      );
+      final size = map.size;
+      final region = map.controller.getVisibleRegion();
+      // The roll turns the horizon upright, so a whole side shows sky. Each
+      // corner still names a coordinate that the map draws on its border.
+      final corners = [
+        region.farLeft,
+        region.farRight,
+        region.nearLeft,
+        region.nearRight,
+      ];
+      for (final (i, screen)
+          in map.controller.toScreenLocations(corners).indexed) {
+        final reason = '${corners[i]} at $screen';
+        expect(screen.dx, inInclusiveRange(-1, size.width + 1), reason: reason);
+        expect(
+          screen.dy,
+          inInclusiveRange(-1, size.height + 1),
+          reason: reason,
+        );
+        final onBorder = [
+          screen.dx,
+          size.width - screen.dx,
+          screen.dy,
+          size.height - screen.dy,
+        ].any((distance) => distance.abs() < 1);
+        expect(onBorder, isTrue, reason: reason);
+      }
+      final center = map.controller.toLngLat(map.center);
+      final bounds = map.controller.getVisibleBounds();
+      expect(center.lat, inInclusiveRange(bounds.south, bounds.north));
+      expect(center.lon, inInclusiveRange(bounds.west, bounds.east));
+    });
+
+    testWidgets('getVisibleBounds holds the far side of a pitched globe', (
+      tester,
+    ) async {
+      final map = await pumpMap(
+        tester,
+        options: offlineOptions(
+          center: const Geographic(lon: 0, lat: 30),
+          zoom: 2,
+          pitch: 60,
+        ),
+      );
+      map.style.setProjection(const .literal(.globe));
+      await map.pumpUntil(
+        () => map.controller.isOccluded(const Geographic(lon: 180, lat: 0)),
+        reason: () => 'the globe never showed',
+      );
+      await map.waitForLatestFrame();
+      // The topmost pixel of the middle column that shows the globe.
+      final x = map.size.width / 2;
+      Geographic? farthest;
+      for (var y = 0.0; y < map.size.height; y++) {
+        final lngLat = map.controller.toLngLat(Offset(x, y));
+        final back = map.controller.toScreenLocation(lngLat);
+        if ((back - Offset(x, y)).distance < 1) {
+          farthest = lngLat;
+          break;
+        }
+      }
+      expect(farthest, isNotNull);
+      final bounds = map.controller.getVisibleBounds();
+      expect(bounds.north, greaterThanOrEqualTo(farthest!.lat - 0.5));
     });
 
     testWidgets('the far side of the globe is occluded', (tester) async {
@@ -314,6 +395,45 @@ void runTests() {
       await map.waitForEvent<MapEventIdle>();
       expect(map.controller.isFullyLoaded, isTrue);
     });
+
+    testWidgets(
+      'isFullyLoaded is false while a tile loads',
+      (tester) async {
+        final map = await pumpMap(tester, options: _options());
+        await map.pumpUntil(
+          () => map.controller.isFullyLoaded,
+          reason: () => 'the map never loaded',
+        );
+        final release = Completer<void>();
+        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(() => server.close(force: true));
+        server.listen((request) async {
+          await release.future;
+          request.response.statusCode = HttpStatus.notFound;
+          await request.response.close();
+        });
+        await map.style.sources.add(
+          RasterSource.tiles(
+            id: 'held',
+            tiles: ['http://127.0.0.1:${server.port}/{z}/{x}/{y}.png'],
+          ),
+        );
+        await map.style.layers.add(
+          RasterStyleLayer(id: 'held', sourceId: 'held'),
+        );
+        await map.pumpUntil(
+          () => !map.controller.isFullyLoaded,
+          reason: () => 'the held tiles never counted',
+        );
+        release.complete();
+        await map.pumpUntil(
+          () => map.controller.isFullyLoaded,
+          reason: () => 'the map never loaded the tiles',
+        );
+      },
+      // A browser can't serve the tiles.
+      skip: kIsWeb,
+    );
 
     testWidgets(
       'getTerrainElevation reads the height of the terrain',

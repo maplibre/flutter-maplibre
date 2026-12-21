@@ -100,17 +100,6 @@ void main() {
     test('is a value', () {
       _expectValue(region(), region(), [region(nearRight: otherLonLat)]);
     });
-
-    test('ring closes clockwise from farLeft', () {
-      final value = region();
-      expect(value.ring, [
-        value.farLeft,
-        value.farRight,
-        value.nearRight,
-        value.nearLeft,
-        value.farLeft,
-      ]);
-    });
   });
 
   group('CameraAnimation', () {

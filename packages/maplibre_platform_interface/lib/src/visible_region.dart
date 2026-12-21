@@ -33,16 +33,6 @@ final class VisibleRegion {
   /// The coordinate at the bottom-right corner of the map widget.
   final Geographic nearRight;
 
-  /// The corners as a closed ring, clockwise from [farLeft], for a
-  /// [Polygon] or a filter of app data.
-  List<Geographic> get ring => [
-    farLeft,
-    farRight,
-    nearRight,
-    nearLeft,
-    farLeft,
-  ];
-
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

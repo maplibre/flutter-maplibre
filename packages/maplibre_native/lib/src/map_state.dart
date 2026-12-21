@@ -1253,17 +1253,18 @@ class MapLibreMapStateNative extends MapLibreMapState {
 
   @override
   GeoBox getVisibleBounds() {
-    // Unwrapped, so that the corners of a view across the antimeridian keep
+    final area = _visibleArea(outline: true);
+    final points = [...area.corners, ...area.outline];
+    // Unwrapped, so that the points of a view across the antimeridian keep
     // their order; toGeoBox wraps them as visibleBoundsFor does.
-    final corners = _viewCorners(wrapped: false);
     return mln.LatLngBounds(
       southwest: mln.LatLng(
-        latitude: corners.map((c) => c.latitude).reduce(min),
-        longitude: corners.map((c) => c.longitude).reduce(min),
+        latitude: points.map((p) => p.latitude).reduce(min),
+        longitude: points.map((p) => p.longitude).reduce(min),
       ),
       northeast: mln.LatLng(
-        latitude: corners.map((c) => c.latitude).reduce(max),
-        longitude: corners.map((c) => c.longitude).reduce(max),
+        latitude: points.map((p) => p.latitude).reduce(max),
+        longitude: points.map((p) => p.longitude).reduce(max),
       ),
     ).toGeoBox();
   }
@@ -1271,7 +1272,8 @@ class MapLibreMapStateNative extends MapLibreMapState {
   @override
   VisibleRegion getVisibleRegion() {
     final [farLeft, farRight, nearLeft, nearRight] = [
-      for (final corner in _viewCorners(wrapped: true)) corner.toGeographic(),
+      for (final corner in _visibleArea(outline: false).corners)
+        corner.toGeographic(),
     ];
     return VisibleRegion(
       farLeft: farLeft,
@@ -1281,60 +1283,145 @@ class MapLibreMapStateNative extends MapLibreMapState {
     );
   }
 
-  /// The coordinates at the top-left, top-right, bottom-left and
-  /// bottom-right corners of the map widget.
+  /// The number of points on each side of the map widget, its corners
+  /// included, that [_visibleArea] checks for an outline.
+  static const _outlineSamples = 9;
+
+  /// What the map widget shows of the map, as unwrapped coordinates.
   ///
-  /// A corner that shows no map, such as the sky above the horizon of a
-  /// tilted map, moves along its side of the widget to the nearest pixel
-  /// that shows the map, since the map converts such a pixel to a
-  /// coordinate that it doesn't draw there.
-  List<mln.LatLng> _viewCorners({required bool wrapped}) {
+  /// `corners` are the coordinates at the top-left, top-right, bottom-left
+  /// and bottom-right corners. With [outline] set, `outline` holds the edge
+  /// of the map along rays from the center of the widget to points around its
+  /// border, which reaches the farthest part of a pitched globe that the
+  /// corners miss.
+  ///
+  /// The map converts a pixel that shows no map, such as the sky above the
+  /// horizon or the space around a globe, to a coordinate that it doesn't
+  /// draw there, which shows as a pixel that doesn't round-trip. Such a
+  /// corner moves along its side of the widget, else along the top or bottom
+  /// edge, else towards the center, to the nearest pixel that shows the map.
+  ({List<mln.LatLng> corners, List<mln.LatLng> outline}) _visibleArea({
+    required bool outline,
+  }) {
     final map = _viewMap();
     final view = _shownView;
     final size = context.size ?? Size.zero;
-    mln.LatLng lngLatAt(Offset pixel) =>
-        map.latLngsForPixels([pixel.toMln()], false, view: view).single;
-    bool showsMap(Offset pixel) {
-      final back = map
-          .pixelsForLatLngs([lngLatAt(pixel)], view: view)
-          .single
-          .toOffset();
-      return (back - pixel).distance < 1;
+    final center = size.center(Offset.zero);
+
+    // One conversion each way for every batch of pixels.
+    (List<mln.LatLng>, List<bool>) check(List<Offset> pixels) {
+      final lngLats = map.latLngsForPixels(
+        [for (final pixel in pixels) pixel.toMln()],
+        false,
+        view: view,
+      );
+      final back = map.pixelsForLatLngs(lngLats, view: view);
+      return (
+        lngLats,
+        [
+          for (final (i, pixel) in pixels.indexed)
+            (back[i].toOffset() - pixel).distance < 1,
+        ],
+      );
     }
 
-    Offset onMap(Offset corner, Offset opposite) {
-      if (showsMap(corner) || !showsMap(opposite)) return corner;
-      // The pixels between the corner and [opposite] that show the map lie
-      // on the side of [opposite], up to the horizon.
-      var (off, on) = (corner, opposite);
-      while ((on - off).distance > 0.5) {
-        final middle = Offset.lerp(off, on, 0.5)!;
-        if (showsMap(middle)) {
-          on = middle;
+    final cornerPixels = [
+      Offset.zero,
+      Offset(size.width, 0),
+      Offset(0, size.height),
+      Offset(size.width, size.height),
+    ];
+    final (cornerLngLats, cornerOnMap) = check(cornerPixels);
+    // A flat map, or a globe, that fills every corner fills the widget.
+    if (cornerOnMap.every((on) => on)) {
+      return (corners: cornerLngLats, outline: const []);
+    }
+
+    final centerOnMap = check([center]).$2.single;
+    // The corner beside each corner along its side, then along the top or
+    // bottom edge.
+    const sides = [2, 3, 0, 1];
+    const edges = [1, 0, 3, 2];
+    // Each segment runs from a pixel without map to one with map, and is
+    // bisected to the edge of the map.
+    final segments = <(int, Offset, Offset)>[];
+    final corners = [...cornerLngLats];
+    for (final (i, pixel) in cornerPixels.indexed) {
+      if (cornerOnMap[i]) continue;
+      final target = cornerOnMap[sides[i]]
+          ? cornerPixels[sides[i]]
+          : cornerOnMap[edges[i]]
+          ? cornerPixels[edges[i]]
+          : centerOnMap
+          ? center
+          : null;
+      if (target != null) segments.add((i, pixel, target));
+    }
+    final outlinePixels = !outline || !centerOnMap
+        ? const <Offset>[]
+        : [
+            for (var i = 0; i < _outlineSamples - 1; i++) ...[
+              Offset(size.width * i / (_outlineSamples - 1), 0),
+              Offset(size.width, size.height * i / (_outlineSamples - 1)),
+              Offset(size.width * (1 - i / (_outlineSamples - 1)), size.height),
+              Offset(0, size.height * (1 - i / (_outlineSamples - 1))),
+            ],
+          ];
+    final (outlineLngLats, outlineOnMap) = outlinePixels.isEmpty
+        ? (const <mln.LatLng>[], const <bool>[])
+        : check(outlinePixels);
+    final outlineResult = [...outlineLngLats];
+    for (final (i, pixel) in outlinePixels.indexed) {
+      if (!outlineOnMap[i]) segments.add((corners.length + i, pixel, center));
+    }
+
+    final results = _bisectToMap(check, segments);
+    for (final (index, lngLat) in results) {
+      if (index < corners.length) {
+        corners[index] = lngLat;
+      } else {
+        outlineResult[index - corners.length] = lngLat;
+      }
+    }
+    return (corners: corners, outline: outlineResult);
+  }
+
+  /// Moves the start of each segment, which shows no map, towards its end,
+  /// which does, until it is within half a pixel of the edge of the map.
+  /// Every step checks all segments in one batch.
+  static List<(int, mln.LatLng)> _bisectToMap(
+    (List<mln.LatLng>, List<bool>) Function(List<Offset> pixels) check,
+    List<(int, Offset, Offset)> segments,
+  ) {
+    if (segments.isEmpty) return const [];
+    final off = [for (final (_, start, _) in segments) start];
+    final on = [for (final (_, _, end) in segments) end];
+    final lngLats = [...check(on).$1];
+    bool unsettled() {
+      for (var i = 0; i < segments.length; i++) {
+        if ((on[i] - off[i]).distance > 0.5) return true;
+      }
+      return false;
+    }
+
+    while (unsettled()) {
+      final middles = [
+        for (var i = 0; i < segments.length; i++)
+          Offset.lerp(off[i], on[i], 0.5)!,
+      ];
+      final (middleLngLats, middleOnMap) = check(middles);
+      for (var i = 0; i < segments.length; i++) {
+        if (middleOnMap[i]) {
+          on[i] = middles[i];
+          lngLats[i] = middleLngLats[i];
         } else {
-          off = middle;
+          off[i] = middles[i];
         }
       }
-      return on;
     }
-
-    const topLeft = Offset.zero;
-    final topRight = Offset(size.width, 0);
-    final bottomLeft = Offset(0, size.height);
-    final bottomRight = Offset(size.width, size.height);
-    return map.latLngsForPixels(
-      [
-        for (final corner in [
-          onMap(topLeft, bottomLeft),
-          onMap(topRight, bottomRight),
-          onMap(bottomLeft, topLeft),
-          onMap(bottomRight, topRight),
-        ])
-          corner.toMln(),
-      ],
-      wrapped,
-      view: view,
-    );
+    return [
+      for (final (i, (index, _, _)) in segments.indexed) (index, lngLats[i]),
+    ];
   }
 
   @override

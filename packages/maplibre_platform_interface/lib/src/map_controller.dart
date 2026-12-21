@@ -98,7 +98,10 @@ abstract interface class MapController {
 
   /// The bounds that the map would show with the camera of [update], without
   /// moving the map; [getVisibleBounds] for the camera that [update] gives,
-  /// also across the antimeridian.
+  /// also across the antimeridian and on a globe.
+  ///
+  /// On a flat map with pitch, the bounds end at the center of the camera
+  /// instead of the far edge of the map.
   Future<GeoBox> visibleBoundsFor(CameraUpdate update);
 
   /// Get the current camera position on the map.
@@ -151,23 +154,24 @@ abstract interface class MapController {
   ///
   /// With a bearing or pitch, the visible part is not an axis-aligned
   /// rectangle, and the box is larger than it; [getVisibleRegion] gives its
-  /// corners. The box surrounds those corners, so it ends at the horizon of a
-  /// pitched map.
+  /// corners. The box ends at the horizon of a pitched map and holds all of
+  /// a globe that the map shows.
   GeoBox getVisibleBounds();
 
   /// The coordinates at the four corners of the map widget, the part behind
   /// [MapOptions.padding] included. Unlike [getVisibleBounds], they stay
   /// correct when the map is rotated or pitched.
   ///
-  /// Where a corner shows the sky above the horizon of a pitched map, the
-  /// coordinate is the one at the horizon on that side of the map. On a
-  /// globe that doesn't reach a corner, the coordinate is not where the
-  /// corner is.
+  /// A corner that shows no map, such as the sky above the horizon of a
+  /// pitched map or the space around a globe, moves to the nearest edge of
+  /// the map: along its side of the widget, else along the top or bottom
+  /// edge, else towards the center. The four corners then don't hold all of
+  /// a globe that the map shows, see [getVisibleBounds].
   VisibleRegion getVisibleRegion();
 
-  /// Whether the style and every resource that the current view needs have
-  /// loaded, the state that [MapLibreMap.onIdle] waits for. False before the
-  /// map is created.
+  /// Whether the style and every resource of the current view have loaded.
+  /// Unlike [MapLibreMap.onIdle], it doesn't wait for the camera and
+  /// transitions to stop. False before the map is created.
   bool get isFullyLoaded;
 
   /// The features that the map draws in [geometry], topmost first.
