@@ -55,16 +55,20 @@ void _onLog(
 
 /// Logs the error [message] of this package to [MapLibreLog.onMessage], or
 /// prints it while no callback is set, so that it is never lost.
-void logError(MapLogCategory category, String message) {
+void logError(MapLogCategory category, String message) =>
+    _log(MapLogSeverity.error, category, message);
+
+/// Logs the warning [message] of this package to [MapLibreLog.onMessage], or
+/// prints it while no callback is set, so that it is never lost.
+void logWarning(MapLogCategory category, String message) =>
+    _log(MapLogSeverity.warning, category, message);
+
+void _log(MapLogSeverity severity, MapLogCategory category, String message) {
   if (MapLibreLog.onMessage == null) {
     debugPrint('maplibre_native: $message');
     return;
   }
   MapLibreLog.log(
-    MapLogMessage(
-      severity: MapLogSeverity.error,
-      category: category,
-      message: message,
-    ),
+    MapLogMessage(severity: severity, category: category, message: message),
   );
 }

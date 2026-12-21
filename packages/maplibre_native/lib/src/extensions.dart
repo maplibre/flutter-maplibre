@@ -1135,12 +1135,39 @@ extension MlnResourceRangeExt on mln.ResourceRange {
 
 /// Converts a request change to the C API.
 extension RequestChangeExt on RequestChange {
-  /// The response of a resource transform that makes this change.
+  /// The headers that the C library or the platform manages, in lower case,
+  /// which a resource transform can't set: one of them makes the library
+  /// reject the whole response.
+  static const managedHeaders = {
+    'accept-encoding',
+    'connection',
+    'content-length',
+    'host',
+    'if-modified-since',
+    'if-none-match',
+    'keep-alive',
+    'proxy-authorization',
+    'proxy-connection',
+    'range',
+    'te',
+    'trailer',
+    'transfer-encoding',
+    'upgrade',
+  };
+
+  /// The names of [RequestChange.headers] that are [managedHeaders], which
+  /// [toMln] leaves out.
+  Iterable<String> get managedHeaderNames =>
+      headers.keys.where((name) => managedHeaders.contains(name.toLowerCase()));
+
+  /// The response of a resource transform that makes this change, without
+  /// the [managedHeaders], so the URL and the other headers still apply.
   mln.ResourceTransformResponse toMln() => mln.ResourceTransformResponse(
     url: url ?? '',
     headers: [
       for (final MapEntry(:key, :value) in headers.entries)
-        mln.HttpHeader(name: key, value: value),
+        if (!managedHeaders.contains(key.toLowerCase()))
+          mln.HttpHeader(name: key, value: value),
     ],
   );
 }

@@ -8,7 +8,10 @@
   `requestTransform` is one asynchronous Dart callback that may change the
   URL and add headers, because the C API's resource transform waits for an
   answer to each request; it is set only while there is a callback, as each
-  request then waits for Dart. `offline` picks the C library's network mode
+  request then waits for Dart. Headers that the library manages (`Host`,
+  `Range`, ...) are left out in Dart with one `MapLibreLog` warning per
+  name, since one of them makes the library reject the whole answer, URL
+  included. `offline` picks the C library's network mode
   (`offline`, otherwise `automatic`, which follows the system's
   reachability). The mode is process-wide and outlives the isolate: the
   first runtime of an isolate reads it and turns `offline` true if the
