@@ -5,7 +5,7 @@ import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
 /// A [LineString] layer.
 ///
-/// ![A cable car line as a polyline](https://raw.githubusercontent.com/maplibre/flutter-maplibre/32754d7f1f58bd71600ca1dfa67fe1ffa36ed644/website/assets/images/annotations/annotations-polyline.jpg)
+/// ![A cable car line as a polyline](https://raw.githubusercontent.com/maplibre/flutter-maplibre/5b06d72ec71ca6eb1907b0e252d8f43e109e5c5f/website/assets/images/annotations/annotations-polyline.jpg)
 ///
 /// {@category Layers}
 @immutable
