@@ -16,8 +16,9 @@ covers every API change.
   web, the `window.flutterMapLibre` options changed and the first map
   downloads about 2.8 MB.
 - Removed: `VideoSource`, `MapOptions.debugOverlays` and `MapDebugOverlays`
-  (see the new `maplibre_debug` package), `OfflineTileCountLimitException`, `MapLibreNativeView`,
-  `MapOptions.fastPforEnabled`, `MapController.dumpDebugLogs()`,
+  (see the new `maplibre_debug` package), `OfflineTileCountLimitException`,
+  `MapLibreNativeView`, `MapOptions.fastPforEnabled`,
+  `MapController.dumpDebugLogs()`,
   `MapEventTile.wrap`, the web-only `onContextLost`, `onContextRestored` and
   `onProjectionChanged`, and the `shader`, `jni` and `android` values of
   `MapLogCategory`.
