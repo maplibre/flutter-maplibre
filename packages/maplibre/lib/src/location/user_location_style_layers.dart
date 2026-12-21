@@ -26,8 +26,26 @@ const _headingRadius = 8.0;
 /// The pixel ratio that the heading image is drawn at.
 const _headingPixelRatio = 3.0;
 
+/// How far the shadow reaches past the border of the dot, in logical pixels.
+const _shadowWidth = 5.0;
+
+/// The width of the heading cone in degrees without a heading accuracy.
+const defaultHeadingSweep = 60.0;
+
+/// The width in degrees of the heading cone of a heading that is
+/// [accuracy] degrees off to either side at most, or [defaultHeadingSweep]
+/// if unknown: twice the accuracy, in steps of 10 degrees, so that few
+/// images are drawn, from 20 to 180 degrees.
+double headingSweep(double? accuracy) {
+  if (accuracy == null || !accuracy.isFinite || accuracy < 0) {
+    return defaultHeadingSweep;
+  }
+  return ((accuracy * 2 / 10).round() * 10).clamp(20, 180).toDouble();
+}
+
 /// The layers that show [location] in [style]: the accuracy
-/// circle, the heading cone and the dot or icon, from the bottom. Each is a
+/// circle, the heading cone, the shadow and the dot or icon, from the
+/// bottom. Each is a
 /// type of its own, so that the map keeps their style layers when another
 /// location comes.
 ///
@@ -49,7 +67,15 @@ List<Layer> userLocationStyleLayers({
   LayerFeatureCallback? onClick,
   Uint8List? headingImage,
 }) {
-  final UserLocationStyle(:color, :radius, :icon, :rotateIcon) = style;
+  final UserLocationStyle(
+    :color,
+    :radius,
+    :borderColor,
+    :borderWidth,
+    :shadowColor,
+    :icon,
+    :rotateIcon,
+  ) = style;
   final accuracy = location.accuracy;
   final heading = location.heading;
   final points = [
@@ -79,6 +105,13 @@ List<Layer> userLocationStyleLayers({
         rotates: true,
         flat: true,
       ),
+    if (icon == null && shadowColor != null)
+      _ShadowLayer(
+        anchor: anchor,
+        points: points,
+        radius: radius + borderWidth + _shadowWidth,
+        color: shadowColor,
+      ),
     if (icon != null)
       _IconLayer(
         anchor: anchor,
@@ -95,6 +128,8 @@ List<Layer> userLocationStyleLayers({
         points: points,
         radius: radius,
         color: color,
+        borderColor: borderColor,
+        borderWidth: borderWidth,
         onClick: onClick,
       ),
   ];
@@ -132,9 +167,12 @@ final Expression<num> accuracyRadius = Expression.interpolate(
 final Expression<num> _headingRotation = Expression.get(_headingProperty)
     .asNumber();
 
-/// Draws the heading cone in [color] as a PNG: a cone of 60 degrees that
-/// points up from the center of the image, fading out.
-Future<Uint8List> drawHeadingImage(Color color) async {
+/// Draws the heading cone in [color] as a PNG: a cone [sweep] degrees wide
+/// that points up from the center of the image, fading out.
+Future<Uint8List> drawHeadingImage(
+  Color color, {
+  double sweep = defaultHeadingSweep,
+}) async {
   const pixels = _headingSize * _headingPixelRatio;
   const center = Offset(pixels / 2, pixels / 2);
   const length = pixels / 2;
@@ -142,7 +180,7 @@ Future<Uint8List> drawHeadingImage(Color color) async {
   final rect = Rect.fromCircle(center: center, radius: length);
   final cone = Path()
     ..moveTo(center.dx, center.dy)
-    ..arcTo(rect, -pi / 2 - pi / 6, pi / 3, false)
+    ..arcTo(rect, -pi / 2 - sweep * pi / 360, sweep * pi / 180, false)
     ..close();
   Canvas(recorder).drawPath(
     cone,
@@ -203,14 +241,13 @@ final class _AccuracyLayer extends _MarkerLayer {
   int get hashCode => Object.hash(super.hashCode, color);
 }
 
-/// The dot, which faces the viewer.
-final class _DotLayer extends _MarkerLayer {
-  const _DotLayer({
+/// The soft shadow around the dot, which faces the viewer.
+final class _ShadowLayer extends _MarkerLayer {
+  const _ShadowLayer({
     required super.anchor,
     required super.points,
     required this.radius,
     required this.color,
-    super.onClick,
   });
 
   final double radius;
@@ -224,8 +261,49 @@ final class _DotLayer extends _MarkerLayer {
         maxZoom: maxZoom,
         radius: .literal(radius),
         color: .literal(color),
-        strokeWidth: const .literal(2),
-        strokeColor: const .literal(Color(0xFFFFFFFF)),
+        blur: const .literal(0.5),
+        pitchScale: const .literal(CirclePitchScale.viewport),
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      super == other &&
+      other is _ShadowLayer &&
+      radius == other.radius &&
+      color == other.color;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, radius, color);
+}
+
+/// The dot, which faces the viewer and keeps its size on a tilted map.
+final class _DotLayer extends _MarkerLayer {
+  const _DotLayer({
+    required super.anchor,
+    required super.points,
+    required this.radius,
+    required this.color,
+    required this.borderColor,
+    required this.borderWidth,
+    super.onClick,
+  });
+
+  final double radius;
+  final Color color;
+  final Color borderColor;
+  final double borderWidth;
+
+  @override
+  StyleLayer createStyleLayer({required String id, required String sourceId}) =>
+      CircleStyleLayer(
+        id: id,
+        sourceId: sourceId,
+        maxZoom: maxZoom,
+        radius: .literal(radius),
+        color: .literal(color),
+        strokeWidth: .literal(borderWidth),
+        strokeColor: .literal(borderColor),
+        pitchScale: const .literal(CirclePitchScale.viewport),
       );
 
   @override
@@ -234,10 +312,19 @@ final class _DotLayer extends _MarkerLayer {
       other is _DotLayer &&
       radius == other.radius &&
       color == other.color &&
+      borderColor == other.borderColor &&
+      borderWidth == other.borderWidth &&
       onClick == other.onClick;
 
   @override
-  int get hashCode => Object.hash(super.hashCode, radius, color, onClick);
+  int get hashCode => Object.hash(
+    super.hashCode,
+    radius,
+    color,
+    borderColor,
+    borderWidth,
+    onClick,
+  );
 }
 
 /// An image at the location, the heading cone or the icon that replaces the

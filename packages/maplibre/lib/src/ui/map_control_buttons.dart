@@ -123,7 +123,8 @@ class MapControlButtons extends StatelessWidget {
               backgroundColor: backgroundColor,
               iconColor: iconColor,
               icon: switch (tracking) {
-                UserLocationTracking.position => MapButtonIcon.location,
+                UserLocationTracking.position ||
+                UserLocationTracking.positionNorthUp => MapButtonIcon.location,
                 UserLocationTracking.positionAndHeading =>
                   MapButtonIcon.locationAndHeading,
                 UserLocationTracking.none || null => MapButtonIcon.locationOff,

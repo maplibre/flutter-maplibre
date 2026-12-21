@@ -64,6 +64,46 @@ void runTests() {
       );
     });
 
+    testWidgets('glides with the camera and turns with the compass', (
+      tester,
+    ) async {
+      final locations = StreamController<UserLocation>();
+      final headings = StreamController<UserHeading>();
+      addTearDown(locations.close);
+      addTearDown(headings.close);
+      final map = await pumpMap(
+        tester,
+        options: offlineOptions(zoom: 6),
+        children: [
+          UserLocationLayer(
+            locations: locations.stream,
+            headings: headings.stream,
+            tracking: UserLocationTracking.positionAndHeading,
+            trackingDuration: const Duration(milliseconds: 100),
+            animationDuration: const Duration(milliseconds: 300),
+          ),
+        ],
+      );
+      locations.add(const UserLocation(position: Geographic(lon: 0, lat: 0)));
+      await map.waitForCamera((camera) => camera.center.lon.abs() < 1e-3);
+      // Without a course, the camera turns to the compass.
+      headings.add(const UserHeading(heading: 30, accuracy: 15));
+      locations.add(const UserLocation(position: Geographic(lon: 1, lat: 1)));
+      final centers = <double>[];
+      await map.waitForCamera((camera) {
+        centers.add(camera.center.lon);
+        return (camera.center.lon - 1).abs() < 1e-3 &&
+            (camera.center.lat - 1).abs() < 1e-3 &&
+            (camera.bearing - 30).abs() < 1e-3;
+      });
+      // The camera passed points in between.
+      expect(centers.where((lon) => lon > 0.05 && lon < 0.95), isNotEmpty);
+      await map.waitForFeatures(
+        map.controller.toScreenLocation(const Geographic(lon: 1, lat: 1)),
+        (features) => features.isNotEmpty,
+      );
+    });
+
     testWidgets('a drag of the map stops the tracking', (tester) async {
       final changes = <UserLocationTracking>[];
       final locations = StreamController<UserLocation>();
