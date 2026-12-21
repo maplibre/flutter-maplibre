@@ -104,7 +104,9 @@ import 'package:maplibre/maplibre.dart';
 
 MapLibreMap(
   options: MapOptions(
-    style: MapStyle.url('https://demotiles.maplibre.org/style.json'),
+    style: MapStyle.url(
+      'https://tiles.versatiles.org/assets/styles/colorful/style.json',
+    ),
     initCamera: .position(
       center: Geographic(lon: 9.17, lat: 47.68),
       zoom: 7,
