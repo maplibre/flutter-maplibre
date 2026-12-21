@@ -64,6 +64,64 @@ void runTests() {
       );
     });
 
+    testWidgets('glides with the camera and turns with the compass', (
+      tester,
+    ) async {
+      // CI turns animations off on Android, which shortens the glide.
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures();
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final locations = StreamController<UserLocation>();
+      final headings = StreamController<UserHeading>();
+      addTearDown(locations.close);
+      addTearDown(headings.close);
+      // Away from the location, so that the camera flies there first.
+      final map = await pumpMap(
+        tester,
+        options: offlineOptions(
+          center: const Geographic(lon: 10, lat: 0),
+          zoom: 6,
+        ),
+        children: [
+          UserLocationLayer(
+            locations: locations.stream,
+            headings: headings.stream,
+            tracking: UserLocationTracking.positionAndHeading,
+            trackingDuration: const Duration(milliseconds: 100),
+            // Long enough for a slow device to show frames in between.
+            animationDuration: const Duration(seconds: 1),
+          ),
+        ],
+      );
+      final since = map.events.length;
+      locations.add(const UserLocation(position: Geographic(lon: 0, lat: 0)));
+      // The glide below moves the camera only once the fly there ended.
+      await map.waitForEvent<MapEventCameraMoveEnd>(since: since);
+      await tester.pump();
+      // Without a course, the camera turns to the compass.
+      headings.add(const UserHeading(heading: 30, accuracy: 15));
+      locations.add(const UserLocation(position: Geographic(lon: 1, lat: 1)));
+      final centers = <double>[];
+      await map.waitForCamera((camera) {
+        centers.add(camera.center.lon);
+        return (camera.center.lon - 1).abs() < 1e-3 &&
+            (camera.center.lat - 1).abs() < 1e-3 &&
+            (camera.bearing - 30).abs() < 1e-3;
+      });
+      // The camera passed points in between.
+      expect(
+        centers.where((lon) => lon > 0.05 && lon < 0.95),
+        isNotEmpty,
+        reason: 'camera longitudes: $centers',
+      );
+      await map.waitForFeatures(
+        map.controller.toScreenLocation(const Geographic(lon: 1, lat: 1)),
+        (features) => features.isNotEmpty,
+      );
+    });
+
     testWidgets('a drag of the map stops the tracking', (tester) async {
       final changes = <UserLocationTracking>[];
       final locations = StreamController<UserLocation>();

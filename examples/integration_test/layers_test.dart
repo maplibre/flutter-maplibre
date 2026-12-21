@@ -558,15 +558,16 @@ void runTests() {
       locations.add(
         const UserLocation(position: _point, accuracy: 500, heading: 90),
       );
-      // The accuracy circle, the heading cone and the dot, once the image
-      // of the heading is drawn.
+      // The accuracy circle, the heading cone, the shadow and the dot, once
+      // the image of the heading is drawn.
       await map.waitForFeatures(
         map.center,
-        (features) => {for (final f in features) f.layerId}.length == 3,
+        (features) => {for (final f in features) f.layerId}.length == 4,
       );
       expect(map.style.layers.skip(1).map((layer) => layer.type), [
         'circle',
         'symbol',
+        'circle',
         'circle',
       ]);
       // 500 m are about 105 px at zoom 14 on the equator, so the accuracy

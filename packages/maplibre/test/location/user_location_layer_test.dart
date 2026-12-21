@@ -25,11 +25,13 @@ void main() {
   group('UserLocationLayer', () {
     late MockMapController controller;
     late StreamController<UserLocation> locations;
+    late StreamController<UserHeading> headings;
     late List<UserLocationTracking> trackingChanges;
 
     setUp(() {
       controller = MockMapController();
       locations = StreamController<UserLocation>();
+      headings = StreamController<UserHeading>();
       trackingChanges = [];
       when(
         () =>
@@ -47,7 +49,11 @@ void main() {
       );
     });
 
-    tearDown(() => locations.close());
+    tearDown(() {
+      // A stream that nobody listened to never reports its end.
+      unawaited(headings.close());
+      return locations.close();
+    });
 
     Future<void> pump(
       WidgetTester tester, {
@@ -57,6 +63,8 @@ void main() {
       UserLocationStyle style = const UserLocationStyle(),
       LayerAnchor anchor = const LayerAnchor.top(),
       ValueChanged<UserLocation>? onClick,
+      UserHeadingSource headingSource = UserHeadingSource.automatic,
+      Duration animationDuration = Duration.zero,
     }) => tester.pumpWidget(
       App(
         camera: _camera,
@@ -64,6 +72,9 @@ void main() {
         children: [
           UserLocationLayer(
             locations: locations.stream,
+            headings: headings.stream,
+            headingSource: headingSource,
+            animationDuration: animationDuration,
             tracking: tracking,
             trackingZoom: trackingZoom,
             trackingAlignment: trackingAlignment,
@@ -206,6 +217,279 @@ void main() {
       ).called(1);
     });
 
+    testWidgets('tracks north up', (tester) async {
+      await pump(tester, tracking: UserLocationTracking.positionNorthUp);
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 1, lat: 2), heading: 90),
+      );
+      verify(
+        () => controller.animateCamera(
+          const CameraUpdate.position(
+            center: Geographic(lon: 1, lat: 2),
+            bearing: 0,
+          ),
+          animation: any(named: 'animation'),
+        ),
+      ).called(1);
+    });
+
+    testWidgets('turns with the compass while the course is unknown', (
+      tester,
+    ) async {
+      await pump(tester, tracking: UserLocationTracking.positionAndHeading);
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 1, lat: 2)),
+      );
+      headings.add(const UserHeading(heading: 45, accuracy: 10));
+      await tester.pump();
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 1, lat: 2), heading: 90),
+      );
+      // A new position flies there, a new heading only turns the camera.
+      verifyInOrder([
+        () => controller.animateCamera(
+          const CameraUpdate.position(center: Geographic(lon: 1, lat: 2)),
+          animation: any(named: 'animation'),
+        ),
+        () => controller.moveCamera(
+          const CameraUpdate.position(
+            center: Geographic(lon: 1, lat: 2),
+            bearing: 45,
+          ),
+        ),
+        () => controller.moveCamera(
+          const CameraUpdate.position(
+            center: Geographic(lon: 1, lat: 2),
+            bearing: 90,
+          ),
+        ),
+      ]);
+      verifyNever(
+        () => controller.animateCamera(
+          any(
+            that: isNot(
+              const CameraUpdate.position(center: Geographic(lon: 1, lat: 2)),
+            ),
+          ),
+          animation: any(named: 'animation'),
+        ),
+      );
+
+      // Only the compass.
+      clearInteractions(controller);
+      await pump(
+        tester,
+        tracking: UserLocationTracking.positionAndHeading,
+        headingSource: UserHeadingSource.compass,
+      );
+      headings.add(const UserHeading(heading: 50));
+      await tester.pump();
+      verifyInOrder([
+        () => controller.moveCamera(
+          const CameraUpdate.position(
+            center: Geographic(lon: 1, lat: 2),
+            bearing: 45,
+          ),
+        ),
+        () => controller.moveCamera(
+          const CameraUpdate.position(
+            center: Geographic(lon: 1, lat: 2),
+            bearing: 50,
+          ),
+        ),
+      ]);
+    });
+
+    testWidgets('an unchanged compass reading moves nothing', (tester) async {
+      await pump(
+        tester,
+        tracking: UserLocationTracking.positionAndHeading,
+        headingSource: UserHeadingSource.compass,
+        animationDuration: const Duration(milliseconds: 500),
+      );
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 1, lat: 2)),
+      );
+      headings.add(const UserHeading(heading: 45, accuracy: 10));
+      await tester.pumpAndSettle();
+      clearInteractions(controller);
+      for (var i = 0; i < 10; i++) {
+        headings.add(const UserHeading(heading: 45, accuracy: 10));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      verifyNever(() => controller.moveCamera(any()));
+      verifyNever(
+        () =>
+            controller.animateCamera(any(), animation: any(named: 'animation')),
+      );
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('a compass reading does not hold back the position', (
+      tester,
+    ) async {
+      const duration = Duration(milliseconds: 500);
+      await pump(
+        tester,
+        tracking: UserLocationTracking.position,
+        headingSource: UserHeadingSource.compass,
+        animationDuration: duration,
+      );
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 0, lat: 0)),
+      );
+      await tester.pump();
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 1, lat: 0)),
+      );
+      await tester.pump();
+      // A compass reading every 110 ms, past the end of the glide.
+      for (var i = 0; i < 5; i++) {
+        headings.add(UserHeading(heading: i * 10.0));
+        await tester.pump(const Duration(milliseconds: 110));
+      }
+      final last =
+          verify(() => controller.moveCamera(captureAny())).captured.last
+              as CameraUpdatePosition;
+      expect(last.center, const Geographic(lon: 1, lat: 0));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('only the latest fly holds back the moves of the glide', (
+      tester,
+    ) async {
+      final flies = <Completer<CameraAnimationResult>>[];
+      when(
+        () =>
+            controller.animateCamera(any(), animation: any(named: 'animation')),
+      ).thenAnswer((_) {
+        for (final fly in flies) {
+          if (!fly.isCompleted) fly.complete(CameraAnimationResult.cancelled);
+        }
+        final fly = Completer<CameraAnimationResult>();
+        flies.add(fly);
+        return fly.future;
+      });
+      await pump(
+        tester,
+        tracking: UserLocationTracking.position,
+        animationDuration: const Duration(milliseconds: 500),
+      );
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 0, lat: 0)),
+      );
+      // Another mode flies again and cancels the first fly.
+      await pump(
+        tester,
+        tracking: UserLocationTracking.positionNorthUp,
+        animationDuration: const Duration(milliseconds: 500),
+      );
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 1, lat: 0)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      verifyNever(() => controller.moveCamera(any()));
+      flies.last.complete(CameraAnimationResult.completed);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the camera catches up with a glide that ended in a fly', (
+      tester,
+    ) async {
+      final fly = Completer<CameraAnimationResult>();
+      when(
+        () =>
+            controller.animateCamera(any(), animation: any(named: 'animation')),
+      ).thenAnswer((_) => fly.future);
+      await pump(
+        tester,
+        tracking: UserLocationTracking.position,
+        animationDuration: const Duration(milliseconds: 200),
+      );
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 0, lat: 0)),
+      );
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 1, lat: 0)),
+      );
+      // The whole glide runs while the camera flies to the first location.
+      await tester.pumpAndSettle();
+      verifyNever(() => controller.moveCamera(any()));
+      fly.complete(CameraAnimationResult.completed);
+      await tester.pump();
+      verify(
+        () => controller.moveCamera(
+          const CameraUpdate.position(center: Geographic(lon: 1, lat: 0)),
+        ),
+      ).called(1);
+    });
+
+    testWidgets('glides to a new location, the camera in step', (tester) async {
+      const duration = Duration(milliseconds: 400);
+      await pump(
+        tester,
+        tracking: UserLocationTracking.positionAndHeading,
+        animationDuration: duration,
+      );
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 0, lat: 0), heading: 350),
+      );
+      // The first location flies there.
+      verify(
+        () => controller.animateCamera(
+          const CameraUpdate.position(
+            center: Geographic(lon: 0, lat: 0),
+            bearing: 350,
+          ),
+          animation: any(named: 'animation'),
+        ),
+      ).called(1);
+      await tester.pump();
+
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 4, lat: 2), heading: 10),
+      );
+      // The first frame starts the glide.
+      await tester.pump();
+      await tester.pump(duration ~/ 2);
+      final halfway =
+          verify(() => controller.moveCamera(captureAny())).captured.last
+              as CameraUpdatePosition;
+      expect(halfway.center!.lon, closeTo(2, 1e-9));
+      expect(halfway.center!.lat, closeTo(1, 1e-9));
+      // The shorter way round north.
+      expect(halfway.bearing, closeTo(0, 1e-9));
+
+      await tester.pumpAndSettle();
+      final end =
+          verify(() => controller.moveCamera(captureAny())).captured.last
+              as CameraUpdatePosition;
+      expect(end.center, const Geographic(lon: 4, lat: 2));
+      expect(end.bearing, 10);
+      verifyNever(
+        () => controller.animateCamera(
+          const CameraUpdate.position(
+            center: Geographic(lon: 4, lat: 2),
+            bearing: 10,
+          ),
+          animation: any(named: 'animation'),
+        ),
+      );
+    });
+
     MapChild mapChild(WidgetTester tester) => tester.widget(
       find.descendant(
         of: find.byType(UserLocationLayer),
@@ -247,14 +531,14 @@ void main() {
         const UserLocation(position: Geographic(lon: 1, lat: 2), accuracy: 10),
       );
       final layers = mapChild(tester).layers;
-      // The accuracy circle and the dot.
-      expect(layers, hasLength(2));
+      // The accuracy circle, the shadow and the dot.
+      expect(layers, hasLength(3));
       // A rebuild keeps the layers while the location stays.
       await tester.pump();
       expect(mapChild(tester).layers, same(layers));
 
       await pump(tester, style: const UserLocationStyle(showAccuracy: false));
-      expect(mapChild(tester).layers, hasLength(1));
+      expect(mapChild(tester).layers, hasLength(2));
     });
 
     testWidgets('keeps the layers when the parent passes a new onClick', (
@@ -271,7 +555,7 @@ void main() {
       await pump(tester, onClick: (location) => clicks.add(location));
       expect(mapChild(tester).layers, same(layers));
 
-      layers.single.onClick!(
+      layers.last.onClick!(
         LayerFeatureEvent(
           index: 0,
           feature: const Feature(geometry: Point(Geographic(lon: 1, lat: 2))),
@@ -283,7 +567,7 @@ void main() {
       expect(clicks, [location]);
 
       await pump(tester);
-      expect(mapChild(tester).layers.single.onClick, isNull);
+      expect(mapChild(tester).layers.last.onClick, isNull);
     });
 
     testWidgets('places the layers at the anchor', (tester) async {

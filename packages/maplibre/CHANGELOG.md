@@ -9,6 +9,8 @@
   them while a layer reports clicks. `LayerFeatureEvent` and
   `StyleLayerFeatureEvent` are no longer `const`, and `LayerFeatureEvent`
   is no longer compared by value.
+- `UserLocationTracking` has a new value, `positionNorthUp`, so switches
+  over it need a case for it.
 - Android, iOS, macOS, Windows and Linux render with mln-rs through
   maplibre-native-ffi 0.202612.5. The `maplibre_native_ffi` backend user
   define is gone. See the
@@ -74,6 +76,11 @@
   `event.stopPropagation()`, and take taps and drags within their
   `hitTolerance`. A tap on a cluster that zooms in no longer reaches the
   map's `onClick`.
+- `UserLocationLayer` takes compass headings (`headings`, `UserHeading`,
+  `headingSource`), tracks north up, lets the location glide between fixes
+  (`animationDuration`) and widens the heading cone to the compass
+  accuracy. `UserLocationStyle` adds a border and a shadow, and the dot
+  keeps its size on a tilted map.
 - `LayerAnchor.belowLabels()`, `belowWhere` and `aboveWhere` place a layer
   next to the style layer that a test picks, such as below the labels of
   whichever style is shown
