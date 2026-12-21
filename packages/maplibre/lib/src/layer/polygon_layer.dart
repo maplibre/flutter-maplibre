@@ -5,7 +5,7 @@ import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
 /// A [Polygon] layer.
 ///
-/// ![Golden Gate Park as a polygon](https://raw.githubusercontent.com/maplibre/flutter-maplibre/bfacbeec009e231258131e0029237f40c148faf7/website/assets/images/annotations/annotations-polygon.jpg)
+/// ![Golden Gate Park as a polygon](https://raw.githubusercontent.com/maplibre/flutter-maplibre/199f6da9abff04a18b58c512e8ee912a75540869/website/assets/images/annotations/annotations-polygon.jpg)
 ///
 /// {@category Layers}
 @immutable
