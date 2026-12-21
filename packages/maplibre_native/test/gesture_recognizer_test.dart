@@ -31,7 +31,11 @@ class _Recognizer implements MapGestureTarget {
   ValueSetter<mln.GestureResult>? onResult;
 
   @override
-  void handle(mln.GestureInput input) {
+  void handle(
+    mln.GestureInput input, {
+    Duration? timeStamp,
+    bool startsGesture = false,
+  }) {
     inputs.add(input);
     final recognizer = _recognizer ??= _map.gestureRecognizerCreate(
       options: _options,

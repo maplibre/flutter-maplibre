@@ -216,6 +216,18 @@
   slows down within 12° of north (the default `MapOptions.detents`), and a
   drag or fling past `maxBounds` or the edge of the world rubber-bands up
   to 120 px and springs back on release; camera calls keep to the limits.
+- **The recognizer's inputs carry the times of their pointer events
+  (#790).** The detector passes `PointerEvent.timeStamp`, and
+  `GestureClock` maps it onto the `Stopwatch` that ticks use: the smallest
+  difference between arrival and event time within a gesture is the
+  offset of the two clocks, measured anew at each gesture's first down or
+  first trackpad delta, so the clocks can't drift apart. After a janky
+  frame, a burst of held-back moves then keeps its spacing, and the fling
+  its speed, instead of reading as a stop. Times never go back and never
+  pass the current time, which the recognizer and the ticks need; only
+  inputs move that floor, so reading the time to schedule a tick
+  (`GestureClock.current`) doesn't collapse the rest of a burst. Event clocks differ by platform
+  (vsync, `uptimeMillis`, the X server), so ticks can't use them directly.
 - **A pinch rotates only after its fingers travel
   `PinchGesture.rotateThreshold` logical pixels (default 25) along their
   circle**, the recognizer's `pinchRotateThreshold`, as GL JS; zoom and pan
