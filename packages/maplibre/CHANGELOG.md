@@ -166,6 +166,8 @@
 
 ### Bug Fixes
 
+- `MapController.getVisibleBounds` of a map pitched past the horizon ends at
+  the horizon instead of including coordinates behind the camera.
 - `maplibre_geolocator` shows no heading for a resting device, where it
   pointed north
   ([#603](https://github.com/maplibre/flutter-maplibre/issues/603)).
