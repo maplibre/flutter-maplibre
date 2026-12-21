@@ -30,8 +30,11 @@ class CircleLayer extends Layer<Feature<Point>> {
     super.onDrag,
     super.onDragEnd,
     super.onClick,
+    super.onDoubleClick,
+    super.onLongClick,
     super.onEnter,
     super.onLeave,
+    super.hitTolerance,
   }) : super(list: points);
 
   /// Circle radius in pixels. Defaults to 5px.

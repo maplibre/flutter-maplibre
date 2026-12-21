@@ -135,6 +135,10 @@ Annotation layers can do this for their own features, see
 ## Layer events
 
 Annotation layers and style layers report taps and the mouse on their own
-features with `onClick`, `onEnter` and `onLeave`, see click and hover for
+features with `onClick`, `onDoubleClick`, `onLongClick`, `onEnter` and
+`onLeave`, see click and hover for
 [annotations](annotations/click-and-hover.md) and for
-[style layers](style-layers/click-and-hover.md).
+[style layers](style-layers/click-and-hover.md). They get a tap before the
+map, and `event.stopPropagation()` keeps it from the map. While a layer
+reports taps, the map's own click callbacks wait for the layers to be
+looked up.

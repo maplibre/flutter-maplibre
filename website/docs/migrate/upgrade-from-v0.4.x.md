@@ -120,6 +120,17 @@ fit to the middle of that frame.
   `maplibre_native` implements web too, so remove `maplibre_web` if your
   app depends on it directly.
 
+- Annotation and style layers get a tap before `MapLibreMap.onClick`, from
+  the layer drawn on top down, and a callback can keep it from the rest with
+  `event.stopPropagation()`. While a layer reports clicks, the map's
+  `onClick` waits until the layers are looked up. A map `onClick` that
+  closes what a layer's `onClick` opens, such as a popup, now runs after it:
+  call `event.stopPropagation()` in the layer's callback. A tap on a
+  cluster that zooms in no longer reaches `MapLibreMap.onClick`. Create a
+  `LayerFeatureEvent`, `LayerClusterEvent` or `StyleLayerFeatureEvent` in
+  tests without `const`, and compare a `LayerFeatureEvent` or
+  `LayerClusterEvent` by its fields.
+
 - `StyleController.setProjection` (globe, vertical perspective) and
   `StyleController.light` now work on every platform, not only on web.
 - `MapOptions.localIdeographFontFamily` is now the `bool`

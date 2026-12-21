@@ -146,8 +146,11 @@ class _EarthquakesMapState extends State<_EarthquakesMap> with SceneCamera {
             opacity: const .literal(0.85),
             strokeColor: const .literal(Colors.white),
             strokeWidth: const .literal(0.5),
-            onClick: (event) =>
-                setState(() => _selected = event.feature.properties),
+            onClick: (event) {
+              // Keeps the map's onClick from closing it again.
+              event.stopPropagation();
+              setState(() => _selected = event.feature.properties);
+            },
           ),
         )
         ..add(
@@ -192,8 +195,11 @@ class _EarthquakesMapState extends State<_EarthquakesMap> with SceneCamera {
             radius: const .literal(5),
             strokeColor: const .literal(Colors.white),
             strokeWidth: const .literal(1),
-            onClick: (event) =>
-                setState(() => _selected = event.feature.properties),
+            onClick: (event) {
+              // Keeps the map's onClick from closing it again.
+              event.stopPropagation();
+              setState(() => _selected = event.feature.properties);
+            },
           ),
         );
     });

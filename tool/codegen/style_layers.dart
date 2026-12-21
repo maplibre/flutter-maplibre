@@ -358,8 +358,9 @@ $_enumCode
     out.writeln(
       'super.minZoom, super.maxZoom, '
       '${_filterTypes.contains(type) ? 'super.filter, ' : ''}super.visible,'
-      '${_filterTypes.contains(type) ? 'super.onClick, super.onEnter, '
-                'super.onLeave,' : ''}',
+      '${_filterTypes.contains(type) ? 'super.onClick, super.onDoubleClick, '
+                'super.onLongClick, super.onEnter, super.onLeave, '
+                'super.hitTolerance,' : ''}',
     );
 
     final types = <String, _DartType>{};

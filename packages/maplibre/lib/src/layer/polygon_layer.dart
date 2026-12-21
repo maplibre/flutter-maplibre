@@ -25,8 +25,11 @@ class PolygonLayer extends Layer<Feature<Polygon>> {
     super.onDrag,
     super.onDragEnd,
     super.onClick,
+    super.onDoubleClick,
+    super.onLongClick,
     super.onEnter,
     super.onLeave,
+    super.hitTolerance,
   }) : super(list: polygons);
 
   /// The color of the polygon. Defaults to black.

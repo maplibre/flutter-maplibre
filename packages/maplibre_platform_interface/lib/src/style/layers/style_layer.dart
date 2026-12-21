@@ -23,7 +23,8 @@ part '../style_sky.g.dart';
 /// its setters only change the object.
 ///
 /// Layers with vector features report taps and the mouse on their features
-/// to [onClick], [onEnter] and [onLeave] while they are on a map.
+/// to [onClick], [onDoubleClick], [onLongClick], [onEnter] and [onLeave]
+/// while they are on a map.
 ///
 /// {@category Style}
 /// {@subCategory Style Layers}
@@ -36,9 +37,17 @@ abstract class StyleLayer with _JsonProperties {
     Expression<bool>? filter,
     bool visible = true,
     this._onClick,
+    this._onDoubleClick,
+    this._onLongClick,
     this._onEnter,
     this._onLeave,
-  }) : _filter = filter?.toJson(),
+    double hitTolerance = 0,
+  }) : assert(
+         hitTolerance >= 0 && hitTolerance.isFinite,
+         'hitTolerance must be finite and not negative',
+       ),
+       _hitTolerance = hitTolerance,
+       _filter = filter?.toJson(),
        _layout = {},
        _paint = {},
        _extras = const {} {
@@ -47,6 +56,7 @@ abstract class StyleLayer with _JsonProperties {
 
   StyleLayer._fromJson(Map<String, Object?> json)
     : id = json['id']! as String,
+      _hitTolerance = 0,
       _minZoom = (json['minzoom'] as num?)?.toDouble() ?? 0,
       _maxZoom = (json['maxzoom'] as num?)?.toDouble() ?? 24,
       _filter = json['filter'],
@@ -87,10 +97,12 @@ abstract class StyleLayer with _JsonProperties {
   String get type;
 
   /// Called when the user taps or clicks a feature of this layer, with the
-  /// topmost feature under the pointer.
+  /// topmost feature under the pointer, or within [hitTolerance] of it.
   ///
-  /// Every layer under the pointer reports the tap, not only the topmost one.
-  /// [MapLibreMap.onClick] is called as well.
+  /// Every layer under the pointer reports the tap, from the topmost one
+  /// down, and then [MapLibreMap.onClick], unless a callback calls
+  /// [StyleLayerFeatureEvent.stopPropagation]. While a layer reports taps,
+  /// [MapLibreMap.onClick] waits for the map to find the features.
   ///
   /// Only layers with vector features report it: [CircleStyleLayer],
   /// [FillStyleLayer], [FillExtrusionStyleLayer], [HeatmapStyleLayer],
@@ -103,6 +115,51 @@ abstract class StyleLayer with _JsonProperties {
     final changed = (_onClick == null) != (value == null);
     _onClick = value;
     if (changed) _owner?._callbacksChanged();
+  }
+
+  /// Called when the user taps or clicks a feature of this layer twice in
+  /// quick succession, as [onClick] for one tap.
+  ///
+  /// While a layer has it, a tap waits as long as a second tap may follow
+  /// before it reports [onClick]. A callback that calls
+  /// [StyleLayerFeatureEvent.stopPropagation] also keeps the map from
+  /// zooming in.
+  StyleLayerFeatureCallback? get onDoubleClick => _onDoubleClick;
+  StyleLayerFeatureCallback? _onDoubleClick;
+
+  set onDoubleClick(StyleLayerFeatureCallback? value) {
+    final changed = (_onDoubleClick == null) != (value == null);
+    _onDoubleClick = value;
+    if (changed) _owner?._callbacksChanged();
+  }
+
+  /// Called when the user presses a feature of this layer for a while, as
+  /// [onClick] for a tap.
+  StyleLayerFeatureCallback? get onLongClick => _onLongClick;
+  StyleLayerFeatureCallback? _onLongClick;
+
+  set onLongClick(StyleLayerFeatureCallback? value) {
+    final changed = (_onLongClick == null) != (value == null);
+    _onLongClick = value;
+    if (changed) _owner?._callbacksChanged();
+  }
+
+  /// How far from a feature, in logical pixels, a tap or click still
+  /// reaches it, so that a finger can hit a thin line or a small icon.
+  /// Defaults to 0, where only a tap on the feature itself counts.
+  ///
+  /// When no feature of the layer is right under the pointer, the layer
+  /// reports the topmost one in a square around it, [hitTolerance] to each
+  /// side. Hovers ignore it.
+  double get hitTolerance => _hitTolerance;
+  double _hitTolerance;
+
+  set hitTolerance(double value) {
+    assert(
+      value >= 0 && value.isFinite,
+      'hitTolerance must be finite and not negative',
+    );
+    _hitTolerance = value;
   }
 
   /// Called when a mouse or stylus moves onto a feature of this layer.
@@ -133,9 +190,14 @@ abstract class StyleLayer with _JsonProperties {
     if (changed) _owner?._callbacksChanged();
   }
 
-  /// Whether the layer has [onClick], [onEnter] or [onLeave].
+  /// Whether the layer has [onClick], [onDoubleClick], [onLongClick],
+  /// [onEnter] or [onLeave].
   bool get _hasCallbacks =>
-      _onClick != null || _onEnter != null || _onLeave != null;
+      _onClick != null ||
+      _onDoubleClick != null ||
+      _onLongClick != null ||
+      _onEnter != null ||
+      _onLeave != null;
 
   final Map<String, Object?> _layout;
   final Map<String, Object?> _paint;
@@ -334,10 +396,9 @@ abstract class StyleLayer with _JsonProperties {
 ///
 /// {@category Style}
 /// {@subCategory Style Layers}
-@immutable
 final class StyleLayerFeatureEvent {
   /// Creates an event for [feature] with the pointer at [point].
-  const StyleLayerFeatureEvent({
+  StyleLayerFeatureEvent({
     required this.feature,
     required this.point,
     required this.screenPoint,
@@ -351,6 +412,16 @@ final class StyleLayerFeatureEvent {
 
   /// Where the pointer is, in logical pixels of the map.
   final Offset screenPoint;
+
+  var _propagationStopped = false;
+
+  /// Whether [stopPropagation] was called.
+  bool get propagationStopped => _propagationStopped;
+
+  /// Keeps the layers below this one and the map from reporting this tap,
+  /// double tap or long press, for example so that the map's "tap to
+  /// deselect" doesn't run for a tap on a feature. Hovers ignore it.
+  void stopPropagation() => _propagationStopped = true;
 }
 
 /// Receives a [StyleLayerFeatureEvent].
@@ -424,8 +495,11 @@ abstract class StyleLayerWithSource extends StyleLayer {
     super.filter,
     super.visible,
     super.onClick,
+    super.onDoubleClick,
+    super.onLongClick,
     super.onEnter,
     super.onLeave,
+    super.hitTolerance,
   });
 
   StyleLayerWithSource._fromJson(super.json)

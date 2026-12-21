@@ -119,7 +119,11 @@ Widget build(BuildContext context) {
       MarkerLayer(
         points: [for (final place in places) Feature(geometry: Point(place))],
         iconAnchor: const .literal(IconAnchor.bottom),
-        onClick: (event) => setState(() => _selected = event.index),
+        onClick: (event) {
+          // The map's onClick would close the popup again.
+          event.stopPropagation();
+          setState(() => _selected = event.index);
+        },
       ),
     ],
     children: [
@@ -155,9 +159,9 @@ Widget build(BuildContext context) {
 }
 ```
 
-`MapLibreMap.onClick` comes before the tap callback of a layer, so a tap on
-another marker closes the open popup and then opens the popup of that
-marker. A tap on the popup itself never reaches the map. `Align` lets the
+Layers get a tap before `MapLibreMap.onClick`, and `stopPropagation()` keeps
+it from the map, so a tap on another marker moves the popup there and a tap
+anywhere else closes it. A tap on the popup itself never reaches the map. `Align` lets the
 popup size itself within the marker's `size`, and taps on the rest of that
 box pass through to the map. A widget with a decoration, such as the
 `Container` above, takes the taps on its whole box, also on its padding.

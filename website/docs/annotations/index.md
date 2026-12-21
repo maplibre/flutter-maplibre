@@ -228,6 +228,10 @@ cluster: LayerCluster(
 ),
 ```
 
+A tap that zooms in reaches neither the layers below nor
+`MapLibreMap.onClick`. With `onClick`, it does unless the callback calls
+`event.stopPropagation()` before its first `await`.
+
 The map clusters the points in its [GeoJSON source](../sources/geojson.md),
 and draws the clusters with two more style layers on top of the layer (see
 [Ids](#ids)). Markers in a [`WidgetLayer`](widgets.md#clusters) cluster as well.
