@@ -60,6 +60,12 @@
 - `OfflineManager.getRegionExpiry` (`OfflineRegionExpiry`) tells when the
   resources of an offline region go stale and stop being usable offline
   ([#762](https://github.com/maplibre/flutter-maplibre/issues/762)).
+- `CameraAnimation.fly` takes a `maxDuration`, past which it jumps;
+  `MapOptions.boundsAnimation` eases the camera into limits that get
+  tighter; `MapOptions.styleTransitionCurve` sets the curve of style
+  transitions; and the camera events report the `movements`
+  (`CameraMovement`) of a gesture
+  ([#770](https://github.com/maplibre/flutter-maplibre/issues/770)).
 - Maps render about as many frames as the display shows, and
   `MapOptions.maxFrameRate` caps the frames per second lower
   ([#764](https://github.com/maplibre/flutter-maplibre/issues/764)).
