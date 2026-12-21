@@ -208,6 +208,7 @@ export 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
         OfflineRegion,
         OfflineRegionDefinition,
         OfflineRegionDownloadState,
+        OfflineRegionExpiry,
         OfflineRegionStatus,
         OfflineResourceErrorReason,
         OfflineResourceException,
