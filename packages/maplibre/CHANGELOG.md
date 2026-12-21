@@ -59,6 +59,7 @@
 
 ### Features
 
+- `GeoJsonSource.minZoom`: no tiles, and no features, below a zoom level.
 - Annotation and style layers report `onDoubleClick` and `onLongClick`,
   stop a tap from reaching the layers below and the map with
   `event.stopPropagation()`, and take taps and drags within their
@@ -190,6 +191,8 @@
 
 ### Bug Fixes
 
+- Flings keep their speed after a janky frame: gestures measure pointer
+  moves by the time of their events, not their arrival.
 - `MapController.getVisibleBounds` of a map pitched past the horizon ends at
   the horizon instead of including coordinates behind the camera, and holds
   all of a globe that the map shows.

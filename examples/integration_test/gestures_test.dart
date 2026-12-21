@@ -45,10 +45,10 @@ Future<void> _mouseDrag(
   await gesture.up();
 }
 
-/// Waits [duration] of real time without giving up the thread, so that no
-/// frame comes in between. It busy-waits rather than calling `sleep`, which
-/// `dart:io` lacks on web, where this file compiles too, and which on
-/// Windows rounds up to the 15.6 ms timer tick.
+/// Waits [duration] of real time without giving up the thread. It
+/// busy-waits rather than calling `sleep`, which `dart:io` lacks on web,
+/// where this file compiles too, and which on Windows rounds up to the
+/// 15.6 ms timer tick.
 void _spin(Duration duration) {
   final clock = Stopwatch()..start();
   while (clock.elapsed < duration) {}
@@ -249,32 +249,35 @@ void runTests() {
           center + Offset(cos(angle), sin(angle)) * radius * sign;
       final a = await tester.createGesture();
       final b = await tester.createGesture();
-      await a.down(finger(-1));
-      await b.down(finger(1));
+      var time = const Duration(seconds: 1);
+      await a.down(finger(-1), timeStamp: time);
+      await b.down(finger(1), timeStamp: time);
       // Enough steps that the fling speed is measured after the recognizer
       // has accepted the gesture, which takes a few moves. The recognizer
-      // stamps each pointer event with its own clock, not the event's
-      // timeStamp, and reads a pause of more than 40 ms between moves as a
-      // stop. A slow runner can take longer than that to pump a frame, so
-      // the moves come 16 ms of real time apart without a frame between
-      // them, and the fingers lift right after the last one.
+      // reads a pause of more than 40 ms between moves as a stop, measured
+      // by the events' time stamps, 16 ms apart. A frame comes between the
+      // moves, which a slow runner can take longer than that to pump. The
+      // busy wait keeps the moves from coming sooner than their time
+      // stamps, which the recognizer's clock would move to their arrival.
       const steps = 20;
       const grow = 1.04;
       const turn = 0.05;
       for (var i = 0; i < steps; i++) {
+        await tester.pump();
         _spin(const Duration(milliseconds: 16));
+        time += const Duration(milliseconds: 16);
         radius *= grow;
         angle += turn;
-        await a.moveTo(finger(-1));
-        await b.moveTo(finger(1));
+        await a.moveTo(finger(-1), timeStamp: time);
+        await b.moveTo(finger(1), timeStamp: time);
       }
-      await a.up();
-      await b.up();
+      await a.up(timeStamp: time);
+      await b.up(timeStamp: time);
 
       // Past what the fingers did themselves, less the twist below the
       // rotation threshold: 25 px along a circle of at least 40 px. The
-      // moves come at a fixed real-time pace, so the fling speed doesn't
-      // depend on the runner.
+      // moves come at a fixed pace of their time stamps, so the fling speed
+      // doesn't depend on the runner.
       final pinched = steps * log(grow) / ln2;
       final twisted =
           steps * turn * 180 / pi -

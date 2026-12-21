@@ -11,6 +11,7 @@ part of 'source.dart';
 sealed class GeoJsonSource extends Source {
   const GeoJsonSource._({
     required super.id,
+    this.minZoom = 0,
     this.maxZoom = 18,
     this.attribution,
     this.buffer = 128,
@@ -24,6 +25,7 @@ sealed class GeoJsonSource extends Source {
   });
 
   factory GeoJsonSource._fromJson(String id, Map<String, Object?> json) {
+    final minZoom = _doubleOf(json['minzoom']) ?? 0;
     final maxZoom = _doubleOf(json['maxzoom']) ?? 18;
     final attribution = json['attribution'] as String?;
     final buffer = (json['buffer'] as num?)?.toInt() ?? 128;
@@ -47,6 +49,7 @@ sealed class GeoJsonSource extends Source {
       final String url => GeoJsonSourceUrl(
         id: id,
         url: url,
+        minZoom: minZoom,
         maxZoom: maxZoom,
         attribution: attribution,
         buffer: buffer,
@@ -62,6 +65,7 @@ sealed class GeoJsonSource extends Source {
         data: data is Map<String, Object?>
             ? GeoJsonData.json(data)
             : GeoJsonData.text(jsonEncode(data)),
+        minZoom: minZoom,
         maxZoom: maxZoom,
         attribution: attribution,
         buffer: buffer,
@@ -79,6 +83,7 @@ sealed class GeoJsonSource extends Source {
   const factory GeoJsonSource.url({
     required String id,
     required String url,
+    double minZoom,
     double maxZoom,
     String? attribution,
     int buffer,
@@ -95,6 +100,7 @@ sealed class GeoJsonSource extends Source {
   const factory GeoJsonSource.data({
     required String id,
     required GeoJsonData data,
+    double minZoom,
     double maxZoom,
     String? attribution,
     int buffer,
@@ -106,6 +112,12 @@ sealed class GeoJsonSource extends Source {
     String? promoteId,
     bool synchronousTiling,
   }) = GeoJsonSourceData;
+
+  /// The lowest zoom level at which the source has tiles: below it, its
+  /// layers show nothing.
+  ///
+  /// Defaults to 0.
+  final double minZoom;
 
   /// Maximum zoom level at which to create vector tiles (higher means greater
   /// detail at high zoom levels).
@@ -173,6 +185,7 @@ sealed class GeoJsonSource extends Source {
 
   /// The source JSON without its `type` and `data`.
   Map<String, Object?> _optionsJson() => {
+    if (minZoom != 0) 'minzoom': minZoom,
     'maxzoom': maxZoom,
     'buffer': buffer,
     'tolerance': tolerance,
@@ -188,6 +201,7 @@ sealed class GeoJsonSource extends Source {
   GeoJsonSourceData _withData(GeoJsonData data) => GeoJsonSourceData(
     id: id,
     data: data,
+    minZoom: minZoom,
     maxZoom: maxZoom,
     attribution: attribution,
     buffer: buffer,
@@ -204,6 +218,7 @@ sealed class GeoJsonSource extends Source {
   GeoJsonSourceUrl _withUrl(String url) => GeoJsonSourceUrl(
     id: id,
     url: url,
+    minZoom: minZoom,
     maxZoom: maxZoom,
     attribution: attribution,
     buffer: buffer,
@@ -231,6 +246,7 @@ final class GeoJsonSourceUrl extends GeoJsonSource {
   const GeoJsonSourceUrl({
     required super.id,
     required this.url,
+    super.minZoom,
     super.maxZoom,
     super.attribution,
     super.buffer,
@@ -256,6 +272,7 @@ final class GeoJsonSourceData extends GeoJsonSource {
   const GeoJsonSourceData({
     required super.id,
     required this.data,
+    super.minZoom,
     super.maxZoom,
     super.attribution,
     super.buffer,
