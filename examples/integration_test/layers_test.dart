@@ -190,6 +190,48 @@ void runTests() {
       );
     });
 
+    testWidgets('a layer keeps a stopped click from the map', (tester) async {
+      final options = offlineOptions(zoom: 10);
+      final clicks = <LayerFeatureEvent>[];
+      final mapClicks = <MapEventClick>[];
+      final map = await pumpMap(
+        tester,
+        options: options,
+        layers: [
+          CircleLayer(
+            points: const [Feature(geometry: Point(_point))],
+            radius: const .literal(4),
+            onClick: (event) {
+              clicks.add(event);
+              event.stopPropagation();
+            },
+          ),
+        ],
+        onEvent: (event) {
+          if (event is MapEventClick) mapClicks.add(event);
+        },
+      );
+      await map.waitForFeatures(map.center, (features) => features.isNotEmpty);
+
+      // Within the hit tolerance of the circle.
+      await tester.tapAt(map.toGlobal(map.center + const Offset(12, 0)));
+      await map.pumpUntil(
+        () => clicks.isNotEmpty,
+        reason: () => 'the layer click was never reported',
+      );
+      // Past the double tap timeout, away from the circle.
+      await tester.pump(const Duration(milliseconds: 500));
+      // A quarter of the map below the center, on any screen.
+      final away = Offset(0, map.size.height / 4);
+      await tester.tapAt(map.toGlobal(map.center + away));
+      await map.pumpUntil(
+        () => mapClicks.isNotEmpty,
+        reason: () => 'the map click was never reported',
+      );
+      expect(clicks, hasLength(1));
+      expect(mapClicks.single.screenPoint, map.center + away);
+    });
+
     testWidgets('clusters the points of a layer and zooms in on a tap', (
       tester,
     ) async {
@@ -516,15 +558,16 @@ void runTests() {
       locations.add(
         const UserLocation(position: _point, accuracy: 500, heading: 90),
       );
-      // The accuracy circle, the heading cone and the dot, once the image
-      // of the heading is drawn.
+      // The accuracy circle, the heading cone, the shadow and the dot, once
+      // the image of the heading is drawn.
       await map.waitForFeatures(
         map.center,
-        (features) => {for (final f in features) f.layerId}.length == 3,
+        (features) => {for (final f in features) f.layerId}.length == 4,
       );
       expect(map.style.layers.skip(1).map((layer) => layer.type), [
         'circle',
         'symbol',
+        'circle',
         'circle',
       ]);
       // 500 m are about 105 px at zoom 14 on the equator, so the accuracy

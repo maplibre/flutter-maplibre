@@ -63,8 +63,11 @@ class MarkerLayer extends Layer<Feature<Point>> {
     super.onDrag,
     super.onDragEnd,
     super.onClick,
+    super.onDoubleClick,
+    super.onLongClick,
     super.onEnter,
     super.onLeave,
+    super.hitTolerance,
   }) : super(list: points);
 
   /// The image of the markers, which the map adds to the style, shares with

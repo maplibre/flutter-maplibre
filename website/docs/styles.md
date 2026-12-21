@@ -34,6 +34,28 @@ supported:
    ApplicationDocumentsDirectory. Not supported on web.
 4. `MapStyle.json`: the raw JSON of the map style.
 
+### Bundle a style with the app
+
+A style can reference the app's Flutter assets with `asset://` URLs, which
+load the asset with the key after `asset://`, so a style that ships with the
+app works offline with its sprites, fonts and data:
+
+```json
+{
+  "sprite": "asset://assets/sprites/sprite",
+  "glyphs": "asset://assets/fonts/{fontstack}/{range}.pbf",
+  "sources": {
+    "parks": {"type": "geojson", "data": "asset://assets/geojson/parks.json"}
+  }
+}
+```
+
+List the files in the `assets` of the app's `pubspec.yaml`. Sources, image
+sources and fallback fonts that the app adds take `asset://` URLs too. On
+web, the `asset://` URLs of a style load only when the app gives the style
+itself, with `MapStyle.asset`, `MapStyle.json` or an `asset://`
+`MapStyle.url`.
+
 Without `MapOptions.initCamera`, the map starts at the camera stored in the
 style (its `center`, `zoom`, `bearing` and `pitch`).
 

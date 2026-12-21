@@ -1314,6 +1314,17 @@ void main() {
       );
     });
 
+    test('writes and reads back the min zoom', () {
+      const source = GeoJsonSource.url(id: 'g', url: 'https://g', minZoom: 5);
+      final json = source.toJson();
+      expect(json['minzoom'], 5);
+      expect((Source.fromJson('g', json) as GeoJsonSource).minZoom, 5);
+      expect(
+        const GeoJsonSource.url(id: 'g', url: 'https://g').toJson().keys,
+        isNot(contains('minzoom')),
+      );
+    });
+
     test('reads no promoteId of the object form', () {
       final read = Source.fromJson('g', {
         'type': 'geojson',

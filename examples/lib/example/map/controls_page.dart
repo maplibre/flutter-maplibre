@@ -19,6 +19,9 @@ class _ControlsPageState extends State<ControlsPage> {
   var _hideCompassNorth = false;
   var _buttons = true;
   var _scalebar = true;
+  var _fadeScalebar = false;
+  var _logo = true;
+  var _pin = true;
   ScaleBarUnit _units = ScaleBarUnit.metric;
   var _attribution = true;
   var _keepAttribution = false;
@@ -34,7 +37,8 @@ class _ControlsPageState extends State<ControlsPage> {
         'Each control places itself, or a MapAlign stacks several of them in '
         'one corner without overlap. They take colors and text styles, not '
         'a theme. The buttons also switch the globe, 3D terrain and '
-        'fullscreen; the app decides what each of them does.',
+        'fullscreen; the app decides what each of them does. The pin at the '
+        'edge points to São Paulo; press it to go there.',
       ),
       options: [
         OptionChoice<Alignment>(
@@ -69,6 +73,13 @@ class _ControlsPageState extends State<ControlsPage> {
           value: _scalebar,
           onChanged: (value) => setState(() => _scalebar = value),
         ),
+        OptionSwitch(
+          label: 'Show the scale bar only while it changes',
+          value: _fadeScalebar,
+          onChanged: _scalebar
+              ? (value) => setState(() => _fadeScalebar = value)
+              : null,
+        ),
         OptionChoice<ScaleBarUnit>(
           label: 'Units',
           values: const {
@@ -77,6 +88,16 @@ class _ControlsPageState extends State<ControlsPage> {
           },
           selected: _units,
           onChanged: (value) => setState(() => _units = value),
+        ),
+        OptionSwitch(
+          label: 'MapLibre logo',
+          value: _logo,
+          onChanged: (value) => setState(() => _logo = value),
+        ),
+        OptionSwitch(
+          label: 'Pin towards an off-screen place',
+          value: _pin,
+          onChanged: (value) => setState(() => _pin = value),
         ),
         OptionSwitch(
           label: 'Attribution',
@@ -136,7 +157,22 @@ class _ControlsPageState extends State<ControlsPage> {
                 ),
             ],
           ),
-          if (_scalebar) MapScalebar(units: _units),
+          MapAlign(
+            alignment: Alignment.bottomLeft,
+            children: [
+              if (_scalebar)
+                MapScalebar(
+                  units: _units,
+                  hideAfter: _fadeScalebar ? const Duration(seconds: 2) : null,
+                ),
+              if (_logo) const MapLibreLogo(),
+            ],
+          ),
+          if (_pin)
+            const MapPointerPin(
+              position: Geographic(lon: -46.63, lat: -23.55),
+              label: 'Show São Paulo',
+            ),
           if (_attribution)
             SourceAttribution(
               // A new state, so that a changed value takes effect.

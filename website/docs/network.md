@@ -57,11 +57,12 @@ the same URL would stay MVT: that is why the MLT tiles need their own URLs.
 ## Resource provider
 
 `resourceProvider` serves requests from Dart instead of the network, for
-example tiles from a database or the app bundle, decrypted or generated
-tiles, or a style and its glyphs and sprites that ship with the app. Its
-routes say which requests it serves: the ones whose URL starts with a
-prefix, optionally only of some kinds. Requests that no route matches load
-as usual and never wait for Dart. `[ResourceRoute()]` serves every request,
+example tiles from a database, decrypted or generated tiles, or a style
+that the app builds. Files that ship with the app as Flutter assets need no
+provider: [`asset://` URLs](styles.md#bundle-a-style-with-the-app) load them. Its routes say which
+requests it serves: the ones whose URL starts with a prefix, optionally
+only of some kinds. Requests that no route matches load as usual and never
+wait for Dart. `[ResourceRoute()]` serves every request,
 but then each tile of every map waits for Dart.
 
 ```dart
@@ -112,6 +113,19 @@ The provider sees the URL as the style names it, before the request
 transform, which changes only the requests that the provider passes through.
 `file://` URLs load without the provider.
 
+## User agent
+
+`userAgent` sets the `User-Agent` header of every request, which some tile
+servers, such as the ones of OpenStreetMap, ask to name the app:
+
+```dart
+MapLibreNetwork.userAgent = 'MyApp/1.0 (contact@example.com)';
+```
+
+Maps and the `OfflineManager` take it when they start, so set it before the
+first map, for example in `main`. A `User-Agent` of the request transform
+replaces it. On web, the browser sends its own.
+
 ## Offline
 
 `offline` keeps maps and the `OfflineManager` from using the network, for
@@ -130,5 +144,9 @@ also to the maps of other Flutter engines, and outlives a hot restart: when
 the first map or `OfflineManager` of an engine starts while the process is
 offline, `offline` turns true to match.
 
-`MapLibreNetwork.reset()` removes the transform and the provider and goes
+`deviceOnline` tells whether the operating system reports a network
+connection, or null where that is unknown, such as before the first map
+starts. Maps request nothing while it is false.
+
+`MapLibreNetwork.reset()` removes the transform, the provider and the user agent, and goes
 online again.

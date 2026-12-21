@@ -19,22 +19,38 @@ class UserLocationStyle with Diagnosticable {
   const UserLocationStyle({
     this.color = const Color(0xFF1A73E8),
     this.radius = 8,
+    this.borderColor = const Color(0xFFFFFFFF),
+    this.borderWidth = 2,
+    this.shadowColor = const Color(0x40000000),
     this.showAccuracy = true,
     this.showHeading = true,
     this.icon,
     this.rotateIcon = true,
-  }) : assert(radius > 0, 'radius must be positive');
+  }) : assert(radius > 0, 'radius must be positive'),
+       assert(borderWidth >= 0, 'borderWidth must not be negative');
 
   /// The color of the dot, of its accuracy circle and of its heading.
   final Color color;
 
-  /// The radius of the dot in logical pixels. The heading scales with it.
+  /// The radius of the dot in logical pixels, the same on a tilted map. The
+  /// heading scales with it.
   final double radius;
+
+  /// The color of the border around the dot.
+  final Color borderColor;
+
+  /// The width of the border around the dot in logical pixels, or 0 for
+  /// none.
+  final double borderWidth;
+
+  /// The color of the soft shadow around the dot, or null for none.
+  final Color? shadowColor;
 
   /// Whether the accuracy of the location shows as a circle around it.
   final bool showAccuracy;
 
-  /// Whether the heading of the location shows as a cone.
+  /// Whether the heading of the location shows as a cone. The cone is as
+  /// wide as the [UserHeading.accuracy] of a compass heading.
   final bool showHeading;
 
   /// The image that replaces the dot, such as an arrow, or null for the dot.
@@ -49,11 +65,14 @@ class UserLocationStyle with Diagnosticable {
 
   /// Creates a copy of this style with the given fields replaced.
   ///
-  /// A null [icon] keeps the icon. To go back to the dot, create a new
-  /// [UserLocationStyle] instead.
+  /// A null [icon] or [shadowColor] keeps it. To go back to the dot or to no
+  /// shadow, create a new [UserLocationStyle] instead.
   UserLocationStyle copyWith({
     Color? color,
     double? radius,
+    Color? borderColor,
+    double? borderWidth,
+    Color? shadowColor,
     bool? showAccuracy,
     bool? showHeading,
     MarkerIcon? icon,
@@ -61,6 +80,9 @@ class UserLocationStyle with Diagnosticable {
   }) => UserLocationStyle(
     color: color ?? this.color,
     radius: radius ?? this.radius,
+    borderColor: borderColor ?? this.borderColor,
+    borderWidth: borderWidth ?? this.borderWidth,
+    shadowColor: shadowColor ?? this.shadowColor,
     showAccuracy: showAccuracy ?? this.showAccuracy,
     showHeading: showHeading ?? this.showHeading,
     icon: icon ?? this.icon,
@@ -73,14 +95,26 @@ class UserLocationStyle with Diagnosticable {
       other is UserLocationStyle &&
           color == other.color &&
           radius == other.radius &&
+          borderColor == other.borderColor &&
+          borderWidth == other.borderWidth &&
+          shadowColor == other.shadowColor &&
           showAccuracy == other.showAccuracy &&
           showHeading == other.showHeading &&
           icon == other.icon &&
           rotateIcon == other.rotateIcon;
 
   @override
-  int get hashCode =>
-      Object.hash(color, radius, showAccuracy, showHeading, icon, rotateIcon);
+  int get hashCode => Object.hash(
+    color,
+    radius,
+    borderColor,
+    borderWidth,
+    shadowColor,
+    showAccuracy,
+    showHeading,
+    icon,
+    rotateIcon,
+  );
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -88,6 +122,9 @@ class UserLocationStyle with Diagnosticable {
     properties
       ..add(ColorProperty('color', color))
       ..add(DoubleProperty('radius', radius))
+      ..add(ColorProperty('borderColor', borderColor))
+      ..add(DoubleProperty('borderWidth', borderWidth))
+      ..add(ColorProperty('shadowColor', shadowColor, defaultValue: null))
       ..add(
         FlagProperty(
           'showAccuracy',

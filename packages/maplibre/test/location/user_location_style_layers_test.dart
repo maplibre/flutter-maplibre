@@ -8,9 +8,12 @@ import 'package:maplibre/src/location/user_location_style_layers.dart';
 
 const _color = Color(0xFF1A73E8);
 
+/// The default style without the shadow, which leaves only the dot.
+const _noShadow = UserLocationStyle(shadowColor: null);
+
 List<StyleLayer> _styleLayers(
   UserLocation location, {
-  UserLocationStyle style = const UserLocationStyle(),
+  UserLocationStyle style = _noShadow,
   Uint8List? headingImage,
 }) => [
   for (final layer in userLocationStyleLayers(
@@ -24,12 +27,19 @@ List<StyleLayer> _styleLayers(
 void main() {
   const position = Geographic(lon: 10, lat: 60);
 
-  test('draws the accuracy, the heading and the dot, from the bottom', () {
+  test('draws the accuracy, the heading, the shadow and the dot, from the '
+      'bottom', () {
     final layers = _styleLayers(
       const UserLocation(position: position, accuracy: 20, heading: 90),
+      style: const UserLocationStyle(),
       headingImage: Uint8List(1),
     );
-    expect(layers.map((layer) => layer.type), ['circle', 'symbol', 'circle']);
+    expect(layers.map((layer) => layer.type), [
+      'circle',
+      'symbol',
+      'circle',
+      'circle',
+    ]);
     final accuracy = layers[0] as CircleStyleLayer;
     expect(
       accuracy.pitchAlignment,
@@ -46,9 +56,31 @@ void main() {
       const Expression.literal(IconPitchAlignment.map),
     );
     expect(heading.iconAllowOverlap, const Expression.literal(true));
-    final dot = layers[2] as CircleStyleLayer;
+    final shadow = layers[2] as CircleStyleLayer;
+    expect(shadow.radius, const Expression.literal(15));
+    expect(shadow.blur, const Expression.literal(0.5));
+    final dot = layers[3] as CircleStyleLayer;
     expect(dot.radius, const Expression.literal(8));
     expect(dot.color, const Expression.literal(_color));
+    expect(dot.strokeWidth, const Expression.literal(2));
+    expect(dot.strokeColor, const Expression.literal(Color(0xFFFFFFFF)));
+    // The same size on a tilted map.
+    expect(dot.pitchScale, const Expression.literal(CirclePitchScale.viewport));
+  });
+
+  test('the border of the dot follows the style', () {
+    final dot =
+        _styleLayers(
+              const UserLocation(position: position),
+              style: const UserLocationStyle(
+                shadowColor: null,
+                borderColor: Color(0xFF000000),
+                borderWidth: 4,
+              ),
+            ).single
+            as CircleStyleLayer;
+    expect(dot.strokeWidth, const Expression.literal(4));
+    expect(dot.strokeColor, const Expression.literal(Color(0xFF000000)));
   });
 
   test('leaves out what the location does not know', () {
@@ -69,7 +101,11 @@ void main() {
   test('leaves out what the style hides', () {
     final layers = _styleLayers(
       const UserLocation(position: position, accuracy: 20, heading: 90),
-      style: const UserLocationStyle(showAccuracy: false, showHeading: false),
+      style: const UserLocationStyle(
+        showAccuracy: false,
+        showHeading: false,
+        shadowColor: null,
+      ),
       headingImage: Uint8List(1),
     );
     expect(layers.single, isA<CircleStyleLayer>());
@@ -147,7 +183,7 @@ void main() {
       anchor: const LayerAnchor.below('labels'),
       headingImage: Uint8List(1),
     );
-    expect(layers, hasLength(3));
+    expect(layers, hasLength(4));
     expect(
       layers.map((layer) => layer.anchor),
       everyElement(const LayerAnchor.below('labels')),
@@ -157,6 +193,16 @@ void main() {
   test('draws the heading cone as a PNG', () async {
     final png = await drawHeadingImage(_color);
     expect(png.sublist(1, 4), 'PNG'.codeUnits);
+    final wide = await drawHeadingImage(_color, sweep: 180);
+    expect(wide, isNot(png));
+  });
+
+  test('the cone is twice as wide as the heading accuracy', () {
+    expect(headingSweep(null), 60);
+    expect(headingSweep(22), 40);
+    expect(headingSweep(2), 20);
+    expect(headingSweep(120), 180);
+    expect(headingSweep(double.nan), 60);
   });
 
   test('UserLocationStyle asserts a positive radius', () {

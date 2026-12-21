@@ -11,6 +11,8 @@ Style layers with vector features report taps and the mouse on their
 features while they are on a map:
 
 - `onClick`: the user tapped or clicked a feature of the layer.
+- `onDoubleClick`: the user double tapped or double clicked a feature.
+- `onLongClick`: the user pressed a feature for a longer time.
 - `onEnter`: a mouse or stylus moved onto a feature of the layer.
 - `onLeave`: the mouse or stylus left the feature that `onEnter` reported.
 
@@ -42,7 +44,16 @@ Future<void> _onStyleLoaded(StyleController style) async {
 - Each `StyleLayerFeatureEvent` holds the topmost `RenderedFeature` of the
   layer under the pointer, and where the pointer is as `point` and
   `screenPoint`.
-- Every layer under a tap reports it, not only the topmost one. `MapLibreMap.onClick` is called as well.
+- Every layer under a tap reports it, not only the topmost one, from the top
+  down, together with the [annotation layers](../annotations/click-and-hover.md)
+  in the order they are drawn. `MapLibreMap.onClick`, `onDoubleClick` or
+  `onLongClick` comes last.
+- Call `event.stopPropagation()` in a callback to keep the layers below and
+  the map from getting the tap. A stopped double click doesn't zoom the
+  map either.
+- A tap hits only the features right under it. Set `hitTolerance` to the
+  distance in logical pixels at which a tap still hits a feature of the
+  layer, such as for thin lines.
 - Features with an id are told apart: moving from one onto another reports
   `onLeave` for the first and `onEnter` for the second. A layer of features
   without ids reports entering and leaving its features as a whole.

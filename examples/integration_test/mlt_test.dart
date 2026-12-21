@@ -14,7 +14,7 @@ void main() {
   runTests();
 }
 
-/// Serves the zoom 0 tile of `assets/tiles/points_fastpfor.mlt` and a style
+/// Serves the zoom 0 tile of `assets/tiles/points/0/0/0.mlt` and a style
 /// that shows it, on the loopback interface.
 ///
 /// The tile holds the 2000 points of the layer `points`. Martin
@@ -27,7 +27,7 @@ class _MltServer {
   }
 
   static Future<_MltServer> start() async {
-    final tile = await rootBundle.load('assets/tiles/points_fastpfor.mlt');
+    final tile = await rootBundle.load('assets/tiles/points/0/0/0.mlt');
     return _MltServer._(
       await HttpServer.bind(InternetAddress.loopbackIPv4, 0),
       tile.buffer.asUint8List(tile.offsetInBytes, tile.lengthInBytes),

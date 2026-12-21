@@ -310,8 +310,11 @@ final class MapEventIdle extends MapEvent {
 ///
 /// {@category Events}
 enum MapErrorKind {
-  /// The style failed to load.
+  /// The style failed to load, such as with a 404 or from a missing file.
   style,
+
+  /// The style loaded, but isn't a valid style.
+  styleParse,
 
   /// A source, or one of its tiles, failed to load.
   source,

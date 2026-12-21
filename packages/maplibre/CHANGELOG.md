@@ -2,6 +2,15 @@
 
 ### Breaking Changes
 
+- On Android, `asset://` URLs load Flutter assets (`flutter_assets` in
+  the APK) instead of the APK's own `assets` folder: drop a
+  `flutter_assets/` prefix from such URLs.
+- Layer callbacks get a tap before `MapLibreMap.onClick`, which waits for
+  them while a layer reports clicks. `LayerFeatureEvent` and
+  `StyleLayerFeatureEvent` are no longer `const`, and `LayerFeatureEvent`
+  is no longer compared by value.
+- `UserLocationTracking` has a new value, `positionNorthUp`, so switches
+  over it need a case for it.
 - Android, iOS, macOS, Windows and Linux render with mln-rs through
   maplibre-native-ffi 0.202612.5. The `maplibre_native_ffi` backend user
   define is gone. See the
@@ -59,6 +68,30 @@
   sprites and other resources of maps from Dart, by URL prefix, also on
   custom schemes such as `app://`
   ([#610](https://github.com/maplibre/flutter-maplibre/issues/610)).
+- `MapPointerPin` points from the edge of the map towards a position
+  outside the view
+  ([#772](https://github.com/maplibre/flutter-maplibre/issues/772)).
+- `MapScalebar.hideAfter` shows the scale bar only while its scale changes
+  ([#772](https://github.com/maplibre/flutter-maplibre/issues/772)).
+- `MapLibreLogo` shows the MapLibre logo
+  ([#772](https://github.com/maplibre/flutter-maplibre/issues/772)).
+- `GeoJsonSource.minZoom`: no tiles, and no features, below a zoom level.
+- `asset://` URLs in styles, sources and image sources load the app's
+  Flutter assets on every platform.
+- `MapLibreNetwork.userAgent` sets the `User-Agent` of every request, and
+  `MapLibreNetwork.deviceOnline` tells whether the device has a network.
+- `MapErrorKind.styleParse` tells a style that isn't valid from one that
+  failed to load.
+- Annotation and style layers report `onDoubleClick` and `onLongClick`,
+  stop a tap from reaching the layers below and the map with
+  `event.stopPropagation()`, and take taps and drags within their
+  `hitTolerance`. A tap on a cluster that zooms in no longer reaches the
+  map's `onClick`.
+- `UserLocationLayer` takes compass headings (`headings`, `UserHeading`,
+  `headingSource`), tracks north up, lets the location glide between fixes
+  (`animationDuration`) and widens the heading cone to the compass
+  accuracy. `UserLocationStyle` adds a border and a shadow, and the dot
+  keeps its size on a tilted map.
 - `LayerAnchor.belowLabels()`, `belowWhere` and `aboveWhere` place a layer
   next to the style layer that a test picks, such as below the labels of
   whichever style is shown
@@ -185,6 +218,8 @@
 
 ### Bug Fixes
 
+- Flings keep their speed after a janky frame: gestures measure pointer
+  moves by the time of their events, not their arrival.
 - `MapController.getVisibleBounds` of a map pitched past the horizon ends at
   the horizon instead of including coordinates behind the camera, and holds
   all of a globe that the map shows.

@@ -9,6 +9,8 @@ icon: lucide/mouse-pointer-click
 Every annotation layer reports taps and the mouse on its features:
 
 - `onClick`: the user tapped or clicked a feature.
+- `onDoubleClick`: the user double tapped or double clicked a feature.
+- `onLongClick`: the user pressed a feature for a longer time.
 - `onEnter`: a mouse or stylus moved onto a feature, or from one feature of
   the layer onto another.
 - `onLeave`: the mouse or stylus left the feature that `onEnter` reported.
@@ -50,8 +52,15 @@ Widget build(BuildContext context) {
 - Of features of several layers, a tap goes to the layer drawn on top, which
   [anchors](index.md#order-and-anchors) can make differ from the last in the
   list, and of its
-  points to the nearest. A tap next to a small feature still hits it.
-  `MapLibreMap.onClick` is called as well.
+  points to the nearest. A tap within `hitTolerance` (12 logical pixels by
+  default) of a feature still hits it, also when a layer below has a
+  feature right under the tap.
+- Style layers with click callbacks under the tap report it too, in the
+  order they are drawn, from the top down. `MapLibreMap.onClick`,
+  `onDoubleClick` or `onLongClick` comes last.
+- Call `event.stopPropagation()` in a callback to keep the layers below and
+  the map from getting the tap. A stopped double click doesn't zoom the
+  map either.
 - `onEnter` and `onLeave` are tracked per layer, also while the list is
   reordered: moving from a feature of one
   layer onto an overlapping feature of a layer above enters the second

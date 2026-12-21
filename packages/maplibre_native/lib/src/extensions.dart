@@ -8,10 +8,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:flutter/services.dart' show AssetBundle;
 import 'package:flutter/widgets.dart' show Alignment, Cubic, EdgeInsets;
 import 'package:geobase/geobase.dart' show GeometryBuilder, WGS84;
-import 'package:maplibre_native/src/font_asset.dart';
+import 'package:maplibre_native/src/asset_key.dart';
+import 'package:maplibre_native/src/asset_url.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
@@ -42,21 +42,21 @@ extension LocaleExt on Locale {
 extension FontFaceListExt on List<FontFace> {
   /// These font faces as the JSON of `MapCreateOptions.fallbackFontFaces`,
   /// in the format of a font face of a style's `font-faces`, or empty for
-  /// none. The URLs of asset fonts come from [bundle].
+  /// none. Asset fonts load from their `asset://` URL.
   ///
   /// Throws an [ArgumentError] for a `unicodeRange` value that is no range,
   /// which would fail the map's creation with a less specific error. A
   /// comma list is split into its ranges, as the C API takes one per entry.
-  Future<String> toMln(AssetBundle bundle) async {
+  String toMln() {
     if (isEmpty) return '';
     return jsonEncode([
       for (final face in this)
         {
-          'url': switch (face) {
+          'url': resolveAssetUrl(switch (face) {
             FontFace(:final String url) => url,
-            FontFace(:final String asset) => await fontAssetUrl(bundle, asset),
+            FontFace(:final String asset) => assetUrlOf(asset),
             _ => throw StateError('$face has neither a URL nor an asset'),
-          },
+          }),
           if (face.unicodeRange.isNotEmpty)
             'unicode-range': [
               for (final value in face.unicodeRange)

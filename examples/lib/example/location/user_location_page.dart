@@ -21,6 +21,10 @@ class UserLocationPage extends StatefulWidget {
 class _UserLocationPageState extends State<UserLocationPage> {
   /// The user locations, once the location permission was granted.
   Stream<UserLocation>? _locations;
+
+  /// The compass headings of the simulated walk.
+  Stream<UserHeading>? _headings;
+  UserHeadingSource _headingSource = UserHeadingSource.automatic;
   UserLocationTracking _tracking = UserLocationTracking.position;
   var _simulated = false;
   var _offset = 0.5;
@@ -75,6 +79,19 @@ class _UserLocationPageState extends State<UserLocationPage> {
         );
       });
 
+  /// A compass that looks around while walking the circle of
+  /// [_simulatedWalk], ten headings a second.
+  static Stream<UserHeading> _simulatedCompass() =>
+      Stream.periodic(const Duration(milliseconds: 100), (tick) {
+        final angle = tick / 300 * 2 * pi;
+        final course = 360 - angle * 180 / pi;
+        return UserHeading(
+          heading: (course + 40 * sin(tick / 15)) % 360,
+          accuracy: 20 + 15 * sin(tick / 40),
+          timestamp: DateTime.now(),
+        );
+      });
+
   @override
   Widget build(BuildContext context) {
     final locations = _locations;
@@ -82,8 +99,10 @@ class _UserLocationPageState extends State<UserLocationPage> {
       info: const Text(
         'UserLocationLayer draws the location, its accuracy and heading, and '
         'moves the camera with it while tracking. maplibre_geolocator turns '
-        'the positions of geolocator into user locations. Moving the map '
-        'stops the tracking.',
+        'the positions of geolocator into user locations. The simulated walk '
+        'also has a compass that looks around: pick it as the heading to see '
+        'its accuracy as the width of the cone. '
+        'Moving the map stops the tracking.',
       ),
       options: [
         OptionSwitch(
@@ -95,6 +114,7 @@ class _UserLocationPageState extends State<UserLocationPage> {
               _simulated = value;
               _status = null;
               _locations = value ? _simulatedWalk() : null;
+              _headings = value ? _simulatedCompass() : null;
             });
             if (!value) unawaited(_useDevice());
           },
@@ -105,10 +125,23 @@ class _UserLocationPageState extends State<UserLocationPage> {
             UserLocationTracking.none: 'Off',
             UserLocationTracking.position: 'Position',
             UserLocationTracking.positionAndHeading: 'Heading',
+            UserLocationTracking.positionNorthUp: 'North up',
           },
           selected: _tracking,
           onChanged: (value) => setState(() => _tracking = value),
         ),
+        // Only the simulated walk has a compass.
+        if (_simulated)
+          OptionChoice<UserHeadingSource>(
+            label: 'Heading',
+            values: const {
+              UserHeadingSource.automatic: 'Automatic',
+              UserHeadingSource.course: 'Course',
+              UserHeadingSource.compass: 'Compass',
+            },
+            selected: _headingSource,
+            onChanged: (value) => setState(() => _headingSource = value),
+          ),
         OptionSlider(
           label: 'Location on the screen',
           value: _offset,
@@ -130,6 +163,8 @@ class _UserLocationPageState extends State<UserLocationPage> {
               // A new stream needs a new layer.
               key: ValueKey(locations),
               locations: locations,
+              headings: _headings,
+              headingSource: _headingSource,
               tracking: _tracking,
               trackingZoom: 16,
               // Shows more of the map ahead.
@@ -139,13 +174,14 @@ class _UserLocationPageState extends State<UserLocationPage> {
             ),
           MapControlButtons(
             tracking: _tracking,
-            // Cycles through the tracking modes.
+            // Cycles through position, heading and off, as map apps do.
             onTrackingPressed: () => setState(
               () => _tracking = switch (_tracking) {
                 UserLocationTracking.none => UserLocationTracking.position,
                 UserLocationTracking.position =>
                   UserLocationTracking.positionAndHeading,
-                UserLocationTracking.positionAndHeading =>
+                UserLocationTracking.positionAndHeading ||
+                UserLocationTracking.positionNorthUp =>
                   UserLocationTracking.none,
               },
             ),

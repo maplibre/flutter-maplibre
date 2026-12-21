@@ -15,7 +15,11 @@
   process is offline, so neither a second engine's default nor a hot
   restart leaves the setting and the process apart; later only changes are
   set. A change of one setting doesn't send the other to the runtimes
-  again.
+  again. `userAgent` is the runtime's `RuntimeOptions.userAgent`, which
+  only a new runtime takes, so it reaches maps created after a change; a
+  header per request would make every request wait for Dart.
+  `deviceOnline` is the library's `getNetworkState().status`, on web
+  `navigator.onLine`.
 - **`MapLibreNetwork.resourceProvider` serves requests from an async Dart
   callback, through the C API's resource provider, with its routes.** The
   routes (`urlPrefix` and kinds, the C API matches prefixes only) go to
@@ -39,6 +43,15 @@
   schemes such as `app://` work, so one style serves on every platform. A
   provider that native code registers without Dart is
   [#733](https://github.com/maplibre/flutter-maplibre/issues/733).
+- **`asset://` URLs load the app's Flutter assets on every platform
+  (#771).** Each runtime's `RuntimeOptions.assetPath` is the
+  `flutter_assets` directory of the app bundle, found from
+  `Platform.resolvedExecutable` (`asset_url_io.dart`), and
+  `/android_asset/flutter_assets` on Android, where the library reads the
+  APK. The key after `asset://` is the asset key, as Flutter writes it. On
+  web, see `ffi-gaps.md`. Styles that ship with the app and their sprites,
+  glyphs and data then load offline without a local server or inlined
+  JSON.
 - **Events follow the "Events" rules of the [API guidelines](../../website/docs/contributing/api-guidelines.md).** The
   former `onEvent` took a sealed event, so every new event broke the
   exhaustive switches of apps. An unsubscribed callback costs nothing:
@@ -77,6 +90,20 @@
   `terrain` falls back to `StyleController.terrain`. A toggle that is on
   swaps its colors and keeps its icon, as the gl-js controls do; the
   fullscreen icon also shows what a press does.
+- **Each map control takes its colors as parameters; there is no shared
+  control theme.** The packages have no Material dependency, and a theme
+  object is not a goal for now.
+- **`MapPointerPin` slides along the edges of the visible map, a rectangle,
+  and not on an oval as in maplibre-compose.** On a rectangle the pin sits
+  at the very edge that the position lies beyond, which reads as "over
+  there", and the visible part of the map (inside `MapOptions.padding`) is
+  a rectangle too. A press moves the camera to the position unless
+  `onPressed` is set, as the compass turns the map north by default; a
+  position on the far side of a globe counts as off screen.
+- **`MapLibreLogo` draws the SVG paths of the gl-js logo with the small
+  parser of `ui/svg_path.dart`.** It stays sharp at every size without an
+  SVG package or image assets in every app, and a new logo is a paste of
+  its path data instead of regenerated `Path` calls.
 - **`MapLibreInheritedModel` has aspects.** `MapController.of` and
   `MapOptions.of` rebuild on a new controller, options or style, or when
   rendering pauses or resumes; `CameraPosition.of` on every camera change;
@@ -250,10 +277,9 @@
   `MapCreateOptions` `fallbackFontFaces` and `systemFontsEnabled`, read once
   at map creation.** `FontFace` mirrors a font face of the style spec's
   `font-faces`, with `unicodeRange` as its list of CSS ranges, and is sent as
-  that JSON. `FontFace.asset(key)` names a Flutter asset, which the plugin
-  turns into a URL (see `ffi-gaps.md`), as shipping a font with the app is
-  the main use. The conversion splits comma lists, as a CSS value is one,
-  and throws an `ArgumentError` for a value that is no range, as the C API
+  that JSON. `FontFace.asset(key)` names a Flutter asset, sent as its
+  `asset://` URL, as shipping a font with the app is the main use. The
+  conversion splits comma lists, as a CSS value is one, and throws an `ArgumentError` for a value that is no range, as the C API
   fails the whole map creation with a vaguer error; the constructors stay
   `const`, so they can't check it. They stay flat options next to
   `localIdeographs` and `textLanguage`, which are read once too.

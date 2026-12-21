@@ -12,8 +12,9 @@ sealed class MapStyle {
 
   /// A style document at [url], such as `https://…/style.json`.
   ///
-  /// The native backend also loads `file://`, `asset://` and `mapbox://`
-  /// URLs.
+  /// `asset://` URLs load the Flutter asset with the key after `asset://`,
+  /// such as `asset://assets/style.json`, also the `asset://` URLs inside
+  /// the style. `file://` and `mapbox://` URLs load too, except on web.
   const factory MapStyle.url(String url) = MapStyleUrl;
 
   /// A style document given as a JSON string.

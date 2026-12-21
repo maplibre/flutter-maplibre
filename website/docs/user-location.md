@@ -75,7 +75,38 @@ permission, and `permission_handler` doesn't ask there, so use
 `Geolocator.requestPermission()`.
 
 To use another location source, create `UserLocation`s with a `position` and
-an optional `accuracy` in meters, `heading` in degrees and `timestamp`.
+an optional `accuracy` in meters, `heading` (the course) in degrees and
+`timestamp`.
+
+## Compass
+
+The course of the locations is unknown while the user stands still. Pass the
+headings of the device's compass as a `Stream<UserHeading>` in `headings`,
+for example from a compass package:
+
+```dart
+UserLocationLayer(
+  locations: locations,
+  headings: FlutterCompass.events!
+      .where((event) => event.heading != null)
+      .map(
+        (event) => UserHeading(
+          heading: event.heading! % 360,
+          accuracy: event.accuracy,
+        ),
+      ),
+)
+```
+
+`headingSource` picks the heading that the cone shows and the tracking turns
+to:
+
+- `UserHeadingSource.automatic` (default): the course while the user moves,
+  the compass while the user stands still.
+- `UserHeadingSource.course`: only the course.
+- `UserHeadingSource.compass`: only the compass.
+
+The cone of a compass heading is as wide as its `accuracy` to either side.
 
 ## Tracking
 
@@ -84,7 +115,8 @@ an optional `accuracy` in meters, `heading` in degrees and `timestamp`.
 - `UserLocationTracking.none`: the camera stays where it is.
 - `UserLocationTracking.position`: the camera centers on the location.
 - `UserLocationTracking.positionAndHeading`: the camera also turns with the
-  heading.
+  heading of `headingSource`.
+- `UserLocationTracking.positionNorthUp`: the camera turns north up.
 
 When the user drags or zooms the map, the layer stops tracking and calls
 `onTrackingChanged` with `UserLocationTracking.none`. `MapControlButtons`
@@ -114,7 +146,14 @@ Widget build(BuildContext context) {
 ```
 
 `trackingZoom` is the zoom the camera moves to when tracking starts, and
-`trackingDuration` how long it takes to follow a new location.
+`trackingDuration` how long it takes to fly there.
+
+The location glides to each new position, accuracy and heading over
+`animationDuration`, 500 ms by default, and while tracking, the camera moves
+with it in every frame, so the location stays in place on the screen. Set
+`Duration.zero` to jump from one location to the next; the camera then flies
+to each new position over `trackingDuration`, and turns to a new heading at
+once.
 
 `trackingAlignment` keeps the location at another point of the map than its
 center. `Alignment(0, 0.5)` keeps it halfway between the center and the
@@ -155,7 +194,9 @@ UserLocationLayer(
 ```
 
 - `color` and `radius` set the dot, and the accuracy circle and the heading
-  take the color too.
+  take the color too. The dot keeps its size on a tilted map.
+- `borderColor` and `borderWidth` set the border around the dot, and
+  `shadowColor` its soft shadow, or null for none.
 - `showAccuracy` and `showHeading` hide the accuracy circle and the heading
   cone.
 - `icon` replaces the dot, for example with an arrow. While `rotateIcon` is
@@ -163,8 +204,7 @@ UserLocationLayer(
   it stays upright on the screen.
 
 The location is drawn with style layers of the map, so the map draws it in
-the same frame as everything else and it never trails the camera. It moves
-from one location to the next without an animation in between. The
+the same frame as everything else and it never trails the camera. The
 accuracy circle and the heading lie flat on a tilted map. `anchor` places the
 layers among those of the style, and `onClick` reports taps on the location.
 

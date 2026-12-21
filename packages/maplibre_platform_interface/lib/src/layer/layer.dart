@@ -32,9 +32,16 @@ abstract class Layer<G extends Feature<Geometry>> {
     this.onDrag,
     this.onDragEnd,
     this.onClick,
+    this.onDoubleClick,
+    this.onLongClick,
     this.onEnter,
     this.onLeave,
+    this.hitTolerance = 12,
   }) : assert(
+         hitTolerance >= 0 && hitTolerance < double.infinity,
+         'hitTolerance must be finite and not negative',
+       ),
+       assert(
          draggable ||
              (onDragStart == null && onDrag == null && onDragEnd == null),
          'Set draggable to drag the features of the layer.',
@@ -105,9 +112,36 @@ abstract class Layer<G extends Feature<Geometry>> {
   /// Called when the user taps or clicks a feature of the layer.
   ///
   /// Of several features at that point, the one of the topmost layer is
-  /// reported, and of several points of a layer, the nearest. A tap next to
-  /// a small feature still hits it. [MapLibreMap.onClick] is called as well.
+  /// reported, and of several points of a layer, the nearest. A tap within
+  /// [hitTolerance] of a small feature still hits it. The style layers
+  /// below, with [StyleLayer.onClick], and then [MapLibreMap.onClick]
+  /// report the tap as well, unless the callback calls
+  /// [LayerFeatureEvent.stopPropagation]. While a layer reports taps,
+  /// [MapLibreMap.onClick] waits for the map to find the features.
   final LayerFeatureCallback? onClick;
+
+  /// Called when the user taps or clicks a feature of the layer twice in
+  /// quick succession, as [onClick] for one tap.
+  ///
+  /// While a layer has it, a tap waits as long as a second tap may follow
+  /// before it reports [onClick]. A callback that calls
+  /// [LayerFeatureEvent.stopPropagation] also keeps the map from zooming
+  /// in.
+  final LayerFeatureCallback? onDoubleClick;
+
+  /// Called when the user presses a feature of the layer for a while, as
+  /// [onClick] for a tap.
+  final LayerFeatureCallback? onLongClick;
+
+  /// How far from a feature, in logical pixels, a tap or click still
+  /// reaches it, so that a finger can hit a small marker or a thin line.
+  /// When no feature of the layer is right under the pointer, the nearest
+  /// one in a square around it, [hitTolerance] to each side, counts, also
+  /// when a layer below has a feature right under the pointer. A drag of a
+  /// [draggable] layer grabs features within it as well.
+  ///
+  /// Defaults to 12. Hovers ignore it.
+  final double hitTolerance;
 
   /// Called when a mouse or stylus moves onto a feature of the layer, or
   /// from one feature of the layer onto another.
@@ -121,9 +155,15 @@ abstract class Layer<G extends Feature<Geometry>> {
   final LayerFeatureCallback? onLeave;
 
   /// Whether the user can interact with the features of the layer: it is
-  /// [draggable], or one of [onClick], [onEnter] and [onLeave] is set.
+  /// [draggable], or one of [onClick], [onDoubleClick], [onLongClick],
+  /// [onEnter] and [onLeave] is set.
   bool get interactive =>
-      draggable || onClick != null || onEnter != null || onLeave != null;
+      draggable ||
+      onClick != null ||
+      onDoubleClick != null ||
+      onLongClick != null ||
+      onEnter != null ||
+      onLeave != null;
 
   /// The image that the style layer of this layer shows, which the map adds
   /// to the style for it. Null by default.
@@ -177,10 +217,9 @@ typedef LayerFeatureCallback = void Function(LayerFeatureEvent event);
 /// [Layer.onClick], [Layer.onEnter] and [Layer.onDrag].
 ///
 /// {@category Layers}
-@immutable
 class LayerFeatureEvent {
   /// Creates a [LayerFeatureEvent].
-  const LayerFeatureEvent({
+  LayerFeatureEvent({
     required this.index,
     required this.feature,
     required this.geometry,
@@ -209,18 +248,16 @@ class LayerFeatureEvent {
   /// [point] in logical pixels of the map.
   final Offset screenPoint;
 
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is LayerFeatureEvent &&
-          index == other.index &&
-          feature == other.feature &&
-          geometry == other.geometry &&
-          point == other.point &&
-          screenPoint == other.screenPoint;
+  var _propagationStopped = false;
 
-  @override
-  int get hashCode => Object.hash(index, feature, geometry, point, screenPoint);
+  /// Whether [stopPropagation] was called.
+  bool get propagationStopped => _propagationStopped;
+
+  /// Keeps the style layers below and the map from reporting this tap,
+  /// double tap or long press, for example so that the map's "tap to
+  /// deselect" doesn't run for a tap on a feature. Drags and hovers ignore
+  /// it.
+  void stopPropagation() => _propagationStopped = true;
 
   @override
   String toString() =>

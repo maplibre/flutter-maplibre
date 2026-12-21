@@ -326,7 +326,7 @@ export 'src/layer/marker_layer.dart' show MarkerLayer;
 export 'src/layer/polygon_layer.dart' show PolygonLayer;
 export 'src/layer/polyline_layer.dart' show PolylineLayer;
 export 'src/location/user_location.dart'
-    show UserLocation, UserLocationTracking;
+    show UserHeading, UserHeadingSource, UserLocation, UserLocationTracking;
 export 'src/location/user_location_layer.dart' show UserLocationLayer;
 export 'src/location/user_location_style.dart' show UserLocationStyle;
 export 'src/marker_cluster.dart'
@@ -334,6 +334,8 @@ export 'src/marker_cluster.dart'
 export 'src/ui/map_align.dart' show MapAlign, MapAlignItem;
 export 'src/ui/map_compass.dart' show MapCompass;
 export 'src/ui/map_control_buttons.dart' show MapControlButtons;
+export 'src/ui/map_pointer_pin.dart' show MapPointerPin;
 export 'src/ui/map_scalebar.dart' show MapScalebar, ScaleBarUnit;
+export 'src/ui/maplibre_logo.dart' show MapLibreLogo;
 export 'src/ui/source_attribution.dart' show SourceAttribution;
 export 'src/widget_layer.dart' show Marker, WidgetLayer;
