@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_native/src/extensions.dart';
+import 'package:maplibre_native/src/gestures/gesture_clock.dart';
 import 'package:maplibre_native/src/gestures/map_gesture_detector.dart';
 import 'package:maplibre_native/src/logging.dart';
 import 'package:maplibre_native/src/map_renderer.dart'
@@ -1641,7 +1642,7 @@ class _NativeGestures implements MapGestureTarget {
   final MapLibreMapStateNative _state;
 
   /// The clock of the recognizer's inputs and ticks.
-  final _clock = Stopwatch()..start();
+  final _clock = GestureClock();
 
   mln.GestureRecognizerHandle? _recognizer;
 
@@ -1685,7 +1686,7 @@ class _NativeGestures implements MapGestureTarget {
     return true;
   }
 
-  double get _now => _clock.elapsedMicroseconds / 1000;
+  double get _now => _clock.now;
 
   @override
   void setOptions(mln.GestureOptions options) {
@@ -1695,7 +1696,11 @@ class _NativeGestures implements MapGestureTarget {
   }
 
   @override
-  void handle(mln.GestureInput input) {
+  void handle(
+    mln.GestureInput input, {
+    Duration? timeStamp,
+    bool startsGesture = false,
+  }) {
     final map = _state._map;
     if (map == null || _state._disposed) return;
     final recognizer = _recognizer ??= map.gestureRecognizerCreate(
@@ -1709,7 +1714,10 @@ class _NativeGestures implements MapGestureTarget {
         _syncGesture();
       default:
     }
-    final result = recognizer.handle(input, _now);
+    final result = recognizer.handle(
+      input,
+      _clock.of(timeStamp, startsGesture: startsGesture),
+    );
     if (input is mln.GestureInputDeltaEnd && _deltaGesture) {
       _deltaGesture = false;
       _syncGesture();
@@ -1812,7 +1820,8 @@ class _NativeGestures implements MapGestureTarget {
         scheduler.scheduleFrame();
       }
     } else if (result.nextTick == mln.GestureNextTick.at) {
-      final delay = max(0, result.nextTickMs - _now);
+      // Not _now, which would place the rest of a burst of events at once.
+      final delay = max(0, result.nextTickMs - _clock.current);
       _tickTimer = Timer(Duration(microseconds: (delay * 1000).round()), _tick);
     }
     if (wasEasing && !_easing) _state._onCameraSettled();

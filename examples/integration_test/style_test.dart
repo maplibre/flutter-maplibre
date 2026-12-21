@@ -1246,6 +1246,33 @@ void runTests() {
       expect({for (final feature in features) feature.id}, {'a'});
     });
 
+    testWidgets('shows no features of a GeoJSON source below its min zoom', (
+      tester,
+    ) async {
+      final map = await pumpMap(tester, options: offlineOptions(zoom: 7));
+      await map.style.sources.add(
+        GeoJsonSource.data(
+          id: 'points',
+          data: featureCollection([const Feature(geometry: Point(_point))]),
+          minZoom: 6,
+        ),
+      );
+      await map.style.layers.add(
+        CircleStyleLayer(id: 'points', sourceId: 'points'),
+      );
+      await map.waitForFeatures(
+        map.center,
+        (found) => found.isNotEmpty,
+        layerIds: ['points'],
+      );
+      await map.controller.moveCamera(const .position(zoom: 5));
+      await map.waitForFeatures(
+        map.center,
+        (found) => found.isEmpty,
+        layerIds: ['points'],
+      );
+    });
+
     testWidgets('updates tiles and keeps the layers of the source in place', (
       tester,
     ) async {

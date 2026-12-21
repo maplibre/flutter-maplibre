@@ -15,6 +15,9 @@ import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 /// [respond], like the map's recognizer.
 class _Target implements MapGestureTarget {
   final inputs = <mln.GestureInput>[];
+
+  /// The time stamp and gesture start of each of [inputs].
+  final stamps = <(Duration?, bool)>[];
   mln.GestureOptions? options;
   mln.GestureResult Function(mln.GestureInput input)? respond;
 
@@ -25,8 +28,13 @@ class _Target implements MapGestureTarget {
   ValueSetter<mln.GestureResult>? onResult;
 
   @override
-  void handle(mln.GestureInput input) {
+  void handle(
+    mln.GestureInput input, {
+    Duration? timeStamp,
+    bool startsGesture = false,
+  }) {
     inputs.add(input);
+    stamps.add((timeStamp, startsGesture));
     onResult?.call(respond?.call(input) ?? mln.GestureResult());
   }
 
@@ -113,6 +121,71 @@ void main() {
         const Offset(420, 300).toMln(),
       );
       expect(target.of<mln.GestureInputPointerUp>(), hasLength(1));
+    });
+
+    testWidgets('pointer inputs carry the time stamps of their events', (
+      tester,
+    ) async {
+      await pumpMap(tester);
+      final a = await tester.createGesture();
+      await a.down(_center, timeStamp: const Duration(milliseconds: 100));
+      await a.moveBy(
+        const Offset(20, 0),
+        timeStamp: const Duration(milliseconds: 116),
+      );
+      final b = await tester.createGesture();
+      await b.down(_center, timeStamp: const Duration(milliseconds: 120));
+      await b.up(timeStamp: const Duration(milliseconds: 130));
+      await a.up(timeStamp: const Duration(milliseconds: 132));
+      final pointers = [
+        for (final (i, input) in target.inputs.indexed)
+          if (input is! mln.GestureInputModes) target.stamps[i],
+      ];
+      expect(pointers, [
+        (const Duration(milliseconds: 100), true),
+        (const Duration(milliseconds: 116), false),
+        // A second finger joins the gesture of the first.
+        (const Duration(milliseconds: 120), false),
+        (const Duration(milliseconds: 130), false),
+        (const Duration(milliseconds: 132), false),
+      ]);
+    });
+
+    testWidgets('trackpad deltas carry their time stamps, the first one of '
+        'each gesture starting a gesture of the clock', (tester) async {
+      await pumpMap(tester);
+      final pad = TestPointer(1, PointerDeviceKind.trackpad);
+      Future<void> pan(int start) async {
+        await tester.sendEventToBinding(
+          pad.panZoomStart(_center, timeStamp: Duration(milliseconds: start)),
+        );
+        for (var i = 1; i <= 2; i++) {
+          await tester.sendEventToBinding(
+            pad.panZoomUpdate(
+              _center,
+              pan: Offset(0, -10.0 * i),
+              timeStamp: Duration(milliseconds: start + 16 * i),
+            ),
+          );
+        }
+        await tester.sendEventToBinding(
+          pad.panZoomEnd(timeStamp: Duration(milliseconds: start + 40)),
+        );
+      }
+
+      await pan(100);
+      await pan(500);
+      final deltas = [
+        for (final (i, input) in target.inputs.indexed)
+          if (input is mln.GestureInputDelta) target.stamps[i],
+      ];
+      expect(deltas, [
+        (const Duration(milliseconds: 116), true),
+        (const Duration(milliseconds: 132), false),
+        (const Duration(milliseconds: 516), true),
+        (const Duration(milliseconds: 532), false),
+      ]);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('the right mouse button rotates, the middle one is left out', (
