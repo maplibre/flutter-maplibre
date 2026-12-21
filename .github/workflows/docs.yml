@@ -39,11 +39,17 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # Also the stable SDK wasm build check of CI (see ci.yml).
+  # The integration tests build the app on every platform; only the wasm
+  # build, which they don't cover, has a job of its own. It runs with the
+  # minimum and the latest stable SDK; the stable build is the demo.
   demo:
     name: "[Web] Build WASM"
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: examples } }
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: [ '3.47.0', '' ]
     steps:
       - uses: actions/checkout@v7
       # GitHub Pages serves the site under a subpath; a preview serves it from
@@ -52,13 +58,16 @@ jobs:
         if: github.event_name != 'pull_request'
         id: pages
       - uses: subosito/flutter-action@v2
-        with: { cache: true }
+        with:
+          flutter-version: ${{ matrix.sdk }}
+          cache: true
       - run: dart pub get
       - name: Build web
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
         run: flutter build web --wasm --base-href "$BASE_PATH/demo/"
       - uses: actions/upload-artifact@v7
+        if: matrix.sdk == ''
         with:
           name: demo
           path: examples/build/web

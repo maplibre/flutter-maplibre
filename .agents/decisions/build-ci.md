@@ -26,9 +26,9 @@
   fall behind the pages.
 - **CI has no build-only jobs for platforms the integration tests run on.**
   Each integration test job builds the example app for its platform. Only
-  the web wasm build has its own job, as the tests run the JavaScript build:
-  with the minimum SDK in `ci.yml`, and with the stable SDK in `docs.yml`,
-  where it is the demo.
+  the web wasm build has its own job, as the tests run the JavaScript build.
+  It lives in `docs.yml` with the minimum and the latest stable SDK, and
+  the stable build is the demo, so previews don't wait for `ci.yml`.
 - **Plugin packages, such as `maplibre_geolocator`, are published from
   their own tag `{package}-v{version}` by `publish-plugin.yml`.** They have
   versions of their own and depend on a released `maplibre`, so they can't
