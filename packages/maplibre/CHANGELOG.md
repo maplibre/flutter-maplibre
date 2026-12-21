@@ -2,6 +2,9 @@
 
 ### Breaking Changes
 
+- On Android, `asset://` URLs load Flutter assets (`flutter_assets` in
+  the APK) instead of the APK's own `assets` folder: drop a
+  `flutter_assets/` prefix from such URLs.
 - `UserLocationTracking` has a new value, `positionNorthUp`, so switches
   over it need a case for it.
 - Android, iOS, macOS, Windows and Linux render with mln-rs through
@@ -58,6 +61,12 @@
 ### Features
 
 - `GeoJsonSource.minZoom`: no tiles, and no features, below a zoom level.
+- `asset://` URLs in styles, sources and image sources load the app's
+  Flutter assets on every platform.
+- `MapLibreNetwork.userAgent` sets the `User-Agent` of every request, and
+  `MapLibreNetwork.deviceOnline` tells whether the device has a network.
+- `MapErrorKind.styleParse` tells a style that isn't valid from one that
+  failed to load.
 - `UserLocationLayer` takes compass headings (`headings`, `UserHeading`,
   `headingSource`), tracks north up, lets the location glide between fixes
   (`animationDuration`) and widens the heading cone to the compass

@@ -45,6 +45,16 @@ void runTests() {
       await map.setOptions(MapOptions(style: MapStyle.url(url)));
       final error = await map.waitForEvent<MapEventError>(since: since);
       expect(error.message, isNotEmpty);
+      expect(error.kind, MapErrorKind.style);
+    });
+
+    testWidgets('report a style that is no valid style', (tester) async {
+      final map = await pumpMap(tester);
+      final since = map.events.length;
+      // A style document must be a JSON object.
+      await map.setOptions(const MapOptions(style: MapStyle.json('[1]')));
+      final error = await map.waitForEvent<MapEventError>(since: since);
+      expect(error.kind, MapErrorKind.styleParse);
     });
 
     testWidgets('report an image that the style lacks', (tester) async {

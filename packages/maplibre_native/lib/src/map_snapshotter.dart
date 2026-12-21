@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -8,6 +7,7 @@ import 'package:flutter/foundation.dart' show FlutterError;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
+import 'package:maplibre_native/src/style_document.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
 /// Renders [style] at [size], [pixelRatio] and [camera] to a PNG image, on
@@ -103,16 +103,7 @@ Future<Uint8List> takeMapSnapshot({
 /// does.
 Future<mln.JsonDocument> _styleDocument(MapStyle style) async {
   try {
-    return switch (style) {
-      MapStyleJson(:final json) => mln.JsonDocument.text(jsonDecode(json)),
-      MapStyleUrl(:final url) => mln.JsonDocument.url(url),
-      MapStyleFile(:final path) => mln.JsonDocument.url(
-        Uri.file(path).toString(),
-      ),
-      MapStyleAsset(:final asset) => mln.JsonDocument.text(
-        jsonDecode(await rootBundle.loadString(asset)),
-      ),
-    };
+    return await styleDocument(style, rootBundle);
   } on FormatException catch (error, stackTrace) {
     Error.throwWithStackTrace(
       MapSnapshotException('The style is not valid JSON: ${error.message}'),
