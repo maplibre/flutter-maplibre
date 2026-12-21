@@ -71,9 +71,13 @@ void runTests() {
       final headings = StreamController<UserHeading>();
       addTearDown(locations.close);
       addTearDown(headings.close);
+      // Away from the location, so that the camera flies there first.
       final map = await pumpMap(
         tester,
-        options: offlineOptions(zoom: 6),
+        options: offlineOptions(
+          center: const Geographic(lon: 10, lat: 0),
+          zoom: 6,
+        ),
         children: [
           UserLocationLayer(
             locations: locations.stream,
@@ -85,8 +89,11 @@ void runTests() {
           ),
         ],
       );
+      final since = map.events.length;
       locations.add(const UserLocation(position: Geographic(lon: 0, lat: 0)));
-      await map.waitForCamera((camera) => camera.center.lon.abs() < 1e-3);
+      // The glide below moves the camera only once the fly there ended.
+      await map.waitForEvent<MapEventCameraMoveEnd>(since: since);
+      await tester.pump();
       // Without a course, the camera turns to the compass.
       headings.add(const UserHeading(heading: 30, accuracy: 15));
       locations.add(const UserLocation(position: Geographic(lon: 1, lat: 1)));
