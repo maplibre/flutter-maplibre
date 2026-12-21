@@ -31,15 +31,15 @@ const _scenes = [
     ),
   ),
   Scene(
-    title: 'Venice',
+    title: 'Palm Jumeirah',
     caption:
-        'From zoom level 10 on, an interpolated projection turns the globe '
-        'into a flat Mercator map.',
+        'The palm-shaped islands off Dubai. From zoom level 10 on, an '
+        'interpolated projection turns the globe into a flat Mercator map.',
     camera: CameraUpdate.position(
-      center: Geographic(lon: 12.3359, lat: 45.4371),
-      zoom: 13.5,
-      bearing: 20,
-      pitch: 45,
+      center: Geographic(lon: 55.139, lat: 25.115),
+      zoom: 12.6,
+      bearing: -20,
+      pitch: 40,
     ),
     animation: CameraAnimation.fly(duration: Duration(seconds: 8)),
     hold: Duration(seconds: 14),

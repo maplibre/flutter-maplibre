@@ -220,5 +220,15 @@ void main() {
       expect(player.revision, revision + 1);
       player.dispose();
     });
+
+    test('goes back across showcases', () {
+      final player = newPlayer()..previous();
+      expect((player.showcase, player.scene), (1, 0));
+      player.previous();
+      expect((player.showcase, player.scene), (0, 1));
+      player.next();
+      expect((player.showcase, player.scene), (1, 0));
+      player.dispose();
+    });
   });
 }

@@ -17,19 +17,37 @@ abstract final class ExampleData {
   "version": 8,
   "glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
   "sources": {
-    "imagery": {"type": "raster", "url": "$imageryUrl"}
+    "imagery": {
+      "type": "raster",
+      "tiles": ["$imageryTiles"],
+      "tileSize": 512,
+      "maxzoom": $imageryMaxZoom,
+      "attribution": "$imageryAttribution"
+    }
   },
   "layers": [{"id": "imagery", "type": "raster", "source": "imagery"}]
 }
 ''');
 
-  /// The TileJSON of Mapterhorn's satellite imagery.
-  static const imageryUrl =
-      'https://tiles.mapterhorn.com/imagery/tilejson.json';
+  /// The tiles of Mapterhorn's satellite imagery.
+  static const imageryTiles =
+      'https://tiles.mapterhorn.com/imagery/{z}/{x}/{y}.webp';
+
+  /// The highest zoom level of Mapterhorn's imagery. Its TileJSON doesn't
+  /// state it, and deeper tiles don't exist, so the map shows the tiles of
+  /// this level enlarged when zoomed in further.
+  static const imageryMaxZoom = 13;
+
+  static const imageryAttribution =
+      "<a href='https://mapterhorn.com/attribution'>© Mapterhorn</a>";
 
   /// Mapterhorn's satellite imagery, to add to another style.
-  static RasterSource imagery([String id = 'imagery']) =>
-      RasterSource.url(id: id, url: imageryUrl);
+  static RasterSource imagery([String id = 'imagery']) => RasterSource.tiles(
+    id: id,
+    tiles: [imageryTiles],
+    maxZoom: imageryMaxZoom.toDouble(),
+    attribution: imageryAttribution,
+  );
 
   /// The font of the glyphs of the OpenFreeMap styles and [satellite].
   static const font = ['Noto Sans Regular'];

@@ -34,9 +34,9 @@ const _scenes = [
         'extrusions, each at its own height.',
     camera: CameraUpdate.position(
       center: Geographic(lon: 7.7475, lat: 46.0215),
-      zoom: 14.8,
-      bearing: -110,
-      pitch: 70,
+      zoom: 13.2,
+      bearing: 205,
+      pitch: 62,
     ),
     animation: CameraAnimation.fly(duration: Duration(seconds: 6)),
   ),
@@ -47,7 +47,7 @@ const _scenes = [
         'buildings in one view.',
     camera: CameraUpdate.position(
       center: Geographic(lon: 11.3933, lat: 47.2700),
-      zoom: 14.6,
+      zoom: 13.4,
       bearing: 15,
       pitch: 72,
     ),

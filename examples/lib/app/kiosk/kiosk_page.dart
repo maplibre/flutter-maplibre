@@ -140,6 +140,8 @@ class _KioskPageState extends State<KioskPage> {
                             ? 'Open the showcase'
                             : 'Open in the demo',
                         onOpen: () => _open(showcase),
+                        onPrevious: _player.previous,
+                        onNext: _player.next,
                       ),
                     ),
                 ],
@@ -170,6 +172,8 @@ class _Caption extends StatelessWidget {
     required this.paused,
     required this.openLabel,
     required this.onOpen,
+    required this.onPrevious,
+    required this.onNext,
   });
 
   final Showcase showcase;
@@ -177,6 +181,8 @@ class _Caption extends StatelessWidget {
   final bool paused;
   final String openLabel;
   final VoidCallback onOpen;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
 
   @override
   Widget build(BuildContext context) {
@@ -211,6 +217,12 @@ class _Caption extends StatelessWidget {
                 const SizedBox(height: 4),
                 Row(
                   children: [
+                    IconButton(
+                      tooltip: 'Previous',
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.chevron_left),
+                      onPressed: onPrevious,
+                    ),
                     for (var i = 0; i < showcase.scenes.length; i++)
                       Container(
                         width: i == scene ? 16 : 6,
@@ -223,7 +235,13 @@ class _Caption extends StatelessWidget {
                           borderRadius: BorderRadius.circular(3),
                         ),
                       ),
-                    const SizedBox(width: 8),
+                    IconButton(
+                      tooltip: 'Next',
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.chevron_right),
+                      onPressed: onNext,
+                    ),
+                    const SizedBox(width: 4),
                     Expanded(
                       child: Text(
                         paused ? 'Paused, continues when you stop' : '',

@@ -101,6 +101,21 @@ class ScenePlayer extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Goes back to the previous scene, and from the first scene of a
+  /// showcase to the last scene of the showcase before it.
+  void previous() {
+    _paused = false;
+    if (_scene > 0) {
+      _scene--;
+    } else {
+      _showcase = (_showcase - 1) % holds.length;
+      _scene = holds[_showcase].length - 1;
+    }
+    _revision++;
+    if (_playing) _schedule(_holdOfScene);
+    notifyListeners();
+  }
+
   Duration get _holdOfScene => holds[_showcase][_scene];
 
   void _schedule(Duration delay) {
