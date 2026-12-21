@@ -593,6 +593,92 @@ void main() {
     expect(bounds.west, -180);
     expect(bounds.east, 180);
   });
+
+  group('a camera the map cannot take throws an ArgumentError', () {
+    const box = GeoBox(west: 0, south: 0, east: 1, north: 1);
+    for (final (name, update) in <(String, CameraUpdate)>[
+      ('zoom NaN', const CameraUpdate.position(zoom: double.nan)),
+      (
+        'bearing infinite',
+        const CameraUpdate.position(bearing: double.infinity),
+      ),
+      ('pitch NaN', const CameraUpdate.position(pitch: double.nan)),
+      ('roll NaN', const CameraUpdate.position(roll: double.nan)),
+      ('fieldOfView NaN', const CameraUpdate.position(fieldOfView: double.nan)),
+      (
+        'centerAltitude NaN',
+        const CameraUpdate.position(centerAltitude: double.nan),
+      ),
+      (
+        'longitude NaN',
+        const CameraUpdate.position(
+          center: Geographic(lon: double.nan, lat: 0),
+        ),
+      ),
+      (
+        'focus NaN',
+        const CameraUpdate.position(focus: Alignment(double.nan, 0)),
+      ),
+      (
+        'anchor NaN',
+        const CameraUpdate.position(anchor: Offset(double.nan, 0)),
+      ),
+      (
+        'lookAt altitude NaN',
+        const CameraUpdate.lookAt(
+          Geographic(lon: 0, lat: 0),
+          from: Geographic(lon: 0, lat: 1, elev: double.nan),
+        ),
+      ),
+      (
+        'negative margin',
+        const CameraUpdate.bounds(box, margin: EdgeInsets.only(top: -1)),
+      ),
+      ('maxZoom NaN', const CameraUpdate.bounds(box, maxZoom: double.nan)),
+      (
+        'bounds latitude NaN',
+        const CameraUpdate.bounds(
+          GeoBox(west: 0, south: double.nan, east: 1, north: 1),
+        ),
+      ),
+      (
+        'point latitude NaN',
+        const CameraUpdate.points([Geographic(lon: 0, lat: double.nan)]),
+      ),
+    ]) {
+      test(name, () => expect(update.check, throwsArgumentError));
+    }
+
+    for (final (name, animation) in <(String, CameraAnimation)>[
+      (
+        'negative duration',
+        const CameraAnimation.ease(duration: Duration(milliseconds: -1)),
+      ),
+      ('fly speed infinite', const CameraAnimation.fly(speed: double.infinity)),
+      ('fly peakZoom NaN', const CameraAnimation.fly(peakZoom: double.nan)),
+      (
+        'negative fly maxDuration',
+        const CameraAnimation.fly(maxDuration: Duration(seconds: -1)),
+      ),
+    ]) {
+      test(name, () => expect(animation.check, throwsArgumentError));
+    }
+
+    test('the limits themselves pass and reach the map', () async {
+      final map = await create();
+      const update = CameraUpdate.position(
+        center: Geographic(lon: 540, lat: -90),
+        zoom: 3,
+        focus: Alignment(4, -4),
+      );
+      update.check();
+      await map.updateCamera(
+        mln.CameraUpdate(camera: await update.toMlnOn(map)),
+      );
+      expect(map.getSnapshot().view.camera.zoom, closeTo(3, 1e-9));
+      const CameraAnimation.fly(duration: Duration.zero).check();
+    });
+  });
 }
 
 /// Tile settings that skip the asserts of [TileLoading].

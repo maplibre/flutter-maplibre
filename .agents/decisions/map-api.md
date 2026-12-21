@@ -131,6 +131,14 @@
   in `setUp`: points with `cameraForLatLngs` and geometries with
   `cameraForGeometry`. The ffi `CameraFitOptions` has no max zoom, so the
   fitted zoom is clamped in Dart.
+- **Camera updates and animations are checked in Dart before they reach
+  mln-rs (`CameraUpdateCheckExt.check`, `CameraAnimationExt.check`).** mln-rs
+  rejects a value that isn't finite, a negative fit margin, a negative
+  duration or a fly speed that isn't positive, but by then `moveCamera` has
+  stopped the running animation and a fling. The Dart check throws an
+  `ArgumentError` that names the parameter first, so a rejected update
+  changes nothing; a rejection that still comes from mln-rs restores the
+  running animation. Latitudes need no range check: geobase clamps them.
 - **Padding is the map's visible area, `MapOptions.padding`, and the
   camera has a `focus` instead, as in mln-rs.** The host's layout (sheets,
   the keyboard, safe areas) and the app's focal point (a location low on the
