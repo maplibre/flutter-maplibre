@@ -5,7 +5,7 @@ import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
 /// A [Point] layer.
 ///
-/// ![Sights of San Francisco as markers](https://raw.githubusercontent.com/maplibre/flutter-maplibre/5b06d72ec71ca6eb1907b0e252d8f43e109e5c5f/website/assets/images/annotations/annotations-markers.jpg)
+/// ![Sights of San Francisco as markers](https://raw.githubusercontent.com/maplibre/flutter-maplibre/9094c1b2895f810654ddb8c08c33aed5714b3ace/website/assets/images/annotations/annotations-markers.jpg)
 ///
 /// {@category Layers}
 @immutable
