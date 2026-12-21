@@ -80,7 +80,8 @@ void runTests() {
             headings: headings.stream,
             tracking: UserLocationTracking.positionAndHeading,
             trackingDuration: const Duration(milliseconds: 100),
-            animationDuration: const Duration(milliseconds: 300),
+            // Long enough for a slow device to show frames in between.
+            animationDuration: const Duration(seconds: 1),
           ),
         ],
       );

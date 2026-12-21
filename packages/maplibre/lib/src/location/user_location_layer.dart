@@ -193,6 +193,7 @@ class _UserLocationLayerState extends State<UserLocationLayer>
   @override
   void initState() {
     super.initState();
+    _loadHeadingImage();
     _subscribe();
     _subscribeHeadings();
   }
