@@ -147,7 +147,8 @@ ID3D11Device1* MaplibreNativePlugin::GetD3D11(std::string* error) {
 int64_t MaplibreNativePlugin::CreatePixelTexture() {
   auto texture = std::make_unique<PixelTexture>(textures_);
   const int64_t id = texture->id();
-  pixel_textures_.emplace(id, std::move(texture));
+  // -1 when Flutter did not register it, which leaves nothing to unregister.
+  if (id >= 0) pixel_textures_.emplace(id, std::move(texture));
   return id;
 }
 
@@ -165,6 +166,11 @@ int64_t MaplibreNativePlugin::CreateSharedTexture(std::string* error) {
   if (d3d == nullptr) return -1;
   auto texture = std::make_unique<SharedTexture>(textures_, d3d);
   const int64_t id = texture->id();
+  if (id < 0) {
+    // Nothing to unregister.
+    *error = "Flutter did not register the texture.";
+    return -1;
+  }
   shared_textures_.emplace(id, std::move(texture));
   return id;
 }

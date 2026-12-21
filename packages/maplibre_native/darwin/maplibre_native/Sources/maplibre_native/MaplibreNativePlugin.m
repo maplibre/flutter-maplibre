@@ -108,6 +108,13 @@ static void RunOnMain(dispatch_block_t block) {
     _previousTakenSlot = -1;
     os_unfair_lock_unlock(&_lock);
   }
+  if (_buffers[slot] != NULL && CVPixelBufferGetIOSurface(_buffers[slot]) != surface) {
+    // A new surface under a ring number that stayed. The cached buffer
+    // retains its old surface, which therefore can't share the new one's
+    // address, so the comparison can't miss a replaced surface.
+    CVPixelBufferRelease(_buffers[slot]);
+    _buffers[slot] = NULL;
+  }
   if (_buffers[slot] == NULL) {
     // BGRA8 is the layout of the surfaces and of Flutter's pixel buffer
     // textures, so Flutter samples the frames as MapLibre rendered them.

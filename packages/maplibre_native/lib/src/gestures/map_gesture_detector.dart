@@ -117,6 +117,9 @@ class _Pointer {
   /// Whether its drag waits for `onDragStart`.
   final bool defers;
 
+  /// Whether the recognizer got the decision of its deferred drag.
+  bool decided = false;
+
   /// Where it went down.
   final Offset origin;
 
@@ -402,6 +405,9 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     // A click focuses the map for the keyboard, as in a browser. A touch
     // doesn't, so that it doesn't close the on-screen keyboard.
     if (mouse && _gestures.keyboard != null) _focusNode.requestFocus();
+    // Before the drag ends, which forgets the pointer whose onDragStart
+    // still runs: that one keeps waiting for its own decision.
+    if (!mouse) _decidePinchingPointers();
     // A second pointer ends the drag, and the pinch that it starts.
     _endDrag();
     _syncModes(event.timeStamp);
@@ -763,10 +769,26 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     }
   }
 
+  /// Lets the deferred touches that wait for no `onDragStart` yet pan, as
+  /// another finger joins them: the gesture moves the map now, and the
+  /// finger that stays after the others lift keeps panning instead of
+  /// waiting for a drag start that never comes. Only a drag that begins
+  /// with one finger drags a feature.
+  void _decidePinchingPointers() {
+    for (final MapEntry(key: id, value: pointer)
+        in _pointers.entries.toList()) {
+      if (!pointer.defers || pointer.decided || pointer.mouse) continue;
+      if (id == _dragPointer || _dragDeciding) continue;
+      _decide(id, pan: true);
+    }
+  }
+
   /// Tells the recognizer whether the deferred drag of [id] pans, from where
   /// it went down, or leaves the map where it is.
   void _decide(int id, {required bool pan, bool hold = true}) {
-    if (!mounted || !_pointers.containsKey(id)) return;
+    final pointer = _pointers[id];
+    if (!mounted || pointer == null) return;
+    pointer.decided = true;
     if (!pan && hold) _held = true;
     widget.target.handle(
       mln.GestureInput.dragDecision(

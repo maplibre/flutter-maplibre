@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/widgets.dart';
+import 'package:maplibre_native/src/camera_check.dart';
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/gestures/gesture_clock.dart';
 import 'package:maplibre_native/src/gestures/map_gesture_detector.dart';
@@ -1464,6 +1465,7 @@ class MapLibreMapStateNative extends MapLibreMapState {
 
   @override
   Future<void> moveCamera(CameraUpdate update) async {
+    update.check();
     final map = _map;
     if (map == null) return;
     final camera = await update.toMlnOn(map);
@@ -1479,6 +1481,8 @@ class MapLibreMapStateNative extends MapLibreMapState {
     CameraUpdate update, {
     CameraAnimation animation = const CameraAnimation.ease(),
   }) async {
+    update.check();
+    animation.check();
     final map = _map;
     if (map == null) return CameraAnimationResult.cancelled;
     final camera = await update.toMlnOn(map);

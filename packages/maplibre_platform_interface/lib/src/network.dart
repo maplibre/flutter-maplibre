@@ -62,10 +62,13 @@ class RequestChange {
   /// Header names ignore letter case. `User-Agent` and `Accept` replace the
   /// map's own, except on web, where the browser sets the user agent.
   /// Headers that the HTTP client manages, such as `Host` or `Range`, can't
-  /// be set, and a redirect to another origin drops the headers. On web, the
-  /// browser asks the server for permission (a CORS preflight) before a
-  /// cross-origin request with custom headers, and a request with custom
-  /// headers fails if the server redirects it.
+  /// be set, nor can a name that isn't a valid header name or a value with
+  /// a control character such as a line break: the request goes out without
+  /// them, and [MapLibreLog] gets a warning the first time each one is set.
+  /// A redirect to another origin drops the headers. On web, the browser
+  /// asks the server for permission (a CORS preflight) before a cross-origin
+  /// request with custom headers, and a request with custom headers fails if
+  /// the server redirects it.
   final Map<String, String> headers;
 
   @override

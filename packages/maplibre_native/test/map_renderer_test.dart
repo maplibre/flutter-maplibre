@@ -23,6 +23,12 @@ final class _OffscreenTarget extends FrameTarget {
   int texturesRestored = 0;
   bool disposed = false;
 
+  /// Whether [present] reads each frame back, as the CPU fallback of
+  /// desktop does, into [widths].
+  bool readsBack = false;
+  final frames = FrameReader();
+  final widths = <int>[];
+
   @override
   int get textureId => 0;
 
@@ -41,7 +47,13 @@ final class _OffscreenTarget extends FrameTarget {
       map.resize(extent);
 
   @override
-  Future<bool> present(MapHandle map) async => true;
+  Future<bool> present(MapHandle map) async {
+    if (!readsBack) return true;
+    final image = await frames.read(map);
+    if (image == null) return false;
+    widths.add(image.info.width);
+    return true;
+  }
 
   @override
   Future<void> release(MapHandle map) async => released++;
@@ -127,6 +139,60 @@ void main() {
     renderer.resize(extent);
     await settled(renderer);
     await rendersAt(renderer, extent);
+  });
+
+  test('a frame read back during resizes waits for the next one', () async {
+    final messages = <MapLogMessage>[];
+    MapLibreLog.onMessage = messages.add;
+    addTearDown(() => MapLibreLog.onMessage = null);
+    final (renderer, target) = await create();
+    target.readsBack = true;
+    renderer.start();
+    // Resizes between a frame and its read back leave the map without a
+    // frame to read until it renders again.
+    for (var width = 65; width <= 100; width++) {
+      renderer.resize(LogicalExtent(width: width, height: 64, scaleFactor: 1));
+      await renderer.map.updateCamera(
+        CameraUpdate(camera: CameraOptions(zoom: width / 50)),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 15));
+    }
+    await rendersAt(
+      renderer,
+      const LogicalExtent(width: 100, height: 64, scaleFactor: 1),
+    );
+    final deadline = DateTime.now().add(const Duration(seconds: 10));
+    while (target.widths.lastOrNull != 100) {
+      if (DateTime.now().isAfter(deadline)) fail('No frame 100 pixels wide');
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(
+      messages.map((m) => m.message),
+      isNot(contains(startsWith('presenting a frame failed'))),
+    );
+  });
+
+  test('a map with no frame to read back is logged once', () async {
+    final messages = <MapLogMessage>[];
+    MapLibreLog.onMessage = messages.add;
+    addTearDown(() => MapLibreLog.onMessage = null);
+    final frames = FrameReader();
+    Future<TextureReadbackResult> noFrame() async =>
+        throw const MaplibreException(Status.invalidState, 'no frame');
+    for (var i = 0; i < FrameReader.skipsBeforeWarning * 2; i++) {
+      expect(await frames.readWith(noFrame), isNull);
+    }
+    final warnings = messages.where(
+      (m) => m.message.startsWith('the map had no frame to read back'),
+    );
+    expect(warnings, hasLength(1));
+    // Another error is not a missing frame.
+    await expectLater(
+      frames.readWith(
+        () async => throw const MaplibreException(Status.invalidArgument, ''),
+      ),
+      throwsA(isA<MaplibreException>()),
+    );
   });
 
   test(

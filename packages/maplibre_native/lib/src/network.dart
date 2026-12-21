@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:maplibre_native/src/extensions.dart';
+import 'package:maplibre_native/src/logging.dart';
 import 'package:maplibre_native/src/mln.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
     as pi
     show ResourceProvider, ResourceRequest;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
-    show MapLibreNetwork;
+    show MapLibreLog, MapLibreNetwork, MapLogCategory, RequestChange;
 
 /// Makes [runtime] serve its requests through
 /// [MapLibreNetwork.resourceProvider], send them through
@@ -186,6 +187,7 @@ Future<void> _answer(
     url,
     kind.toMapResourceKind(),
   );
+  if (change != null) _warnAboutRejectedHeaders(change);
   try {
     request.complete(response: change?.toMln());
   } on MaplibreException catch (error) {
@@ -231,4 +233,22 @@ void _applyNetworkMode() {
   if (offline == _offline) return;
   setNetworkMode(offline ? NetworkMode.offline : NetworkMode.automatic);
   _offline = offline;
+}
+
+/// The managed headers that a request change set, which were logged once.
+final _warnedHeaders = <String>{};
+
+/// Logs a warning to [MapLibreLog] the first time [change] sets a header
+/// that the library rejects, which is left out of the request.
+void _warnAboutRejectedHeaders(RequestChange change) {
+  for (final MapEntry(key: name, value: problem)
+      in change.rejectedHeaders.entries) {
+    if (_warnedHeaders.add(name.toLowerCase())) {
+      logWarning(
+        MapLogCategory.httpRequest,
+        'MapLibreNetwork.requestTransform set the header "$name", which '
+        '$problem, so the request is sent without it.',
+      );
+    }
+  }
 }

@@ -34,8 +34,11 @@ error goes to `FlutterError.onError` and the request goes out as it is.
 
 A `User-Agent` or `Accept` header replaces the map's own, except that on
 web the browser sets the user agent. Headers that the HTTP client manages,
-such as `Host` or `Range`, can't be set. On web, a cross-origin request with
-custom headers needs the server to allow them (a CORS preflight).
+such as `Host` or `Range`, can't be set, nor can a name that isn't a valid
+header name or a value with a control character such as a line break: the
+request goes out without them, and `MapLibreLog` gets a warning the first
+time each one is set. On web, a cross-origin request with custom headers
+needs the server to allow them (a CORS preflight).
 
 For example, [Martin](https://maplibre.org/martin/) serves MapLibre Tiles
 (MLT) only to requests that accept them, and MVT to the others. Give the

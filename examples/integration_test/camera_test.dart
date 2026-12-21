@@ -113,6 +113,33 @@ void runTests() {
       expect(zooms, isNotEmpty);
     });
 
+    testWidgets('a camera the map cannot take throws and stops nothing', (
+      tester,
+    ) async {
+      final map = await pumpMap(tester);
+      final animation = map.controller.animateCamera(
+        const CameraUpdate.position(zoom: 6),
+        animation: const CameraAnimation.ease(duration: Duration(seconds: 1)),
+      );
+      await expectLater(
+        map.controller.moveCamera(
+          const CameraUpdate.position(zoom: double.nan),
+        ),
+        throwsArgumentError,
+      );
+      await expectLater(
+        map.controller.animateCamera(
+          const CameraUpdate.position(
+            center: Geographic(lon: double.infinity, lat: 0),
+          ),
+        ),
+        throwsArgumentError,
+      );
+      final result = await map.pumpFuture(animation, reason: 'animateCamera');
+      expect(result, CameraAnimationResult.completed);
+      expect(map.controller.getCamera().zoom, closeTo(6, 1e-4));
+    });
+
     testWidgets('animateCamera eases to the new camera', (tester) async {
       final map = await pumpMap(tester);
       final result = await map.pumpFuture(

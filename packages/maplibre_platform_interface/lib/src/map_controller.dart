@@ -66,6 +66,9 @@ abstract interface class MapController {
   /// Moves the camera to [update] without an animation.
   ///
   /// It stops a running [animateCamera].
+  ///
+  /// Throws an [ArgumentError] for a value that the map can't take, such as
+  /// a number that isn't finite or a negative fit margin.
   Future<void> moveCamera(CameraUpdate update);
 
   /// Animates the camera to [update], see [CameraAnimation] for the kinds of
@@ -74,6 +77,10 @@ abstract interface class MapController {
   /// The returned future completes when the animation ends, with
   /// [CameraAnimationResult.cancelled] if a gesture, [stopCamera] or
   /// [moveCamera] stopped it.
+  ///
+  /// Throws an [ArgumentError] for a value of [update] or [animation] that
+  /// the map can't take, such as a number that isn't finite, a negative fit
+  /// margin or a negative duration.
   ///
   /// ```dart
   /// final result = await controller.animateCamera(
@@ -94,6 +101,9 @@ abstract interface class MapController {
   ///
   /// [CameraUpdatePosition.anchor] is not taken into account: the camera
   /// keeps the center of [update], or the current one.
+  ///
+  /// Throws an [ArgumentError] for a value that the map can't take, such as
+  /// a number that isn't finite or a negative fit margin.
   Future<CameraPosition> cameraFor(CameraUpdate update);
 
   /// The bounds that the map would show with the camera of [update], without
@@ -102,6 +112,9 @@ abstract interface class MapController {
   ///
   /// On a flat map with pitch, the bounds end at the center of the camera
   /// instead of the far edge of the map.
+  ///
+  /// Throws an [ArgumentError] for a value that the map can't take, such as
+  /// a number that isn't finite or a negative fit margin.
   Future<GeoBox> visibleBoundsFor(CameraUpdate update);
 
   /// Get the current camera position on the map.

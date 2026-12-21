@@ -12,6 +12,7 @@ import 'package:flutter/widgets.dart' show Alignment, Cubic, EdgeInsets;
 import 'package:geobase/geobase.dart' show GeometryBuilder, WGS84;
 import 'package:maplibre_native/src/asset_key.dart';
 import 'package:maplibre_native/src/asset_url.dart';
+import 'package:maplibre_native/src/camera_check.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
@@ -552,7 +553,11 @@ extension MlnFocusExt on mln.Focus {
 extension CameraUpdateExt on CameraUpdate {
   /// The native camera that this update moves [map] to. Fits are resolved
   /// at the map's size.
+  ///
+  /// Throws an [ArgumentError] for a value that the map can't take, see
+  /// [check].
   Future<mln.CameraOptions> toMlnOn(mln.MapHandle map) async {
+    check();
     final update = this;
     switch (update) {
       case CameraUpdatePosition():
@@ -987,14 +992,70 @@ extension MlnResourceRangeExt on mln.ResourceRange {
 
 /// Converts a request change to the C API.
 extension RequestChangeExt on RequestChange {
-  /// The response of a resource transform that makes this change.
+  /// The headers that the C library or the platform manages, in lower case,
+  /// which a resource transform can't set: one of them makes the library
+  /// reject the whole response. The list of mln-rs, `MANAGED_HEADERS` in
+  /// `crates/core/engine/src/resources.rs`, which the C API doesn't expose.
+  static const managedHeaders = {
+    'accept-encoding',
+    'connection',
+    'content-length',
+    'host',
+    'if-modified-since',
+    'if-none-match',
+    'keep-alive',
+    'proxy-authorization',
+    'proxy-connection',
+    'range',
+    'te',
+    'trailer',
+    'transfer-encoding',
+    'upgrade',
+  };
+
+  /// The headers of [RequestChange.headers] that [toMln] leaves out, by
+  /// name, each with why the library would reject it: a name that isn't an
+  /// HTTP token, a value with a control character, or one of the
+  /// [managedHeaders]. Never names the value, which may be a secret.
+  Map<String, String> get rejectedHeaders => {
+    for (final MapEntry(:key, :value) in headers.entries)
+      key: ?_headerProblem(key, value),
+  };
+
+  /// The response of a resource transform that makes this change, without
+  /// the [rejectedHeaders], so the URL and the other headers still apply.
   mln.ResourceTransformResponse toMln() => mln.ResourceTransformResponse(
     url: url ?? '',
     headers: [
       for (final MapEntry(:key, :value) in headers.entries)
-        mln.HttpHeader(name: key, value: value),
+        if (_headerProblem(key, value) == null)
+          mln.HttpHeader(name: key, value: value),
     ],
   );
+
+  /// Why the library rejects the header [name] with [value], or null if it
+  /// takes it, as `http_header` of mln-rs `ffi/c/src/transforms.rs` checks.
+  static String? _headerProblem(String name, String value) {
+    if (name.isEmpty || !name.codeUnits.every(_isTokenCharacter)) {
+      return 'is not a valid header name';
+    }
+    if (!value.codeUnits.every(
+      (unit) => unit == 0x09 || (unit >= 0x20 && unit != 0x7F),
+    )) {
+      return 'has a control character in its value';
+    }
+    if (managedHeaders.contains(name.toLowerCase())) {
+      return 'is managed by the HTTP client';
+    }
+    return null;
+  }
+
+  /// Whether [unit] may be part of a header name: an RFC 9110 `tchar`.
+  static bool _isTokenCharacter(int unit) =>
+      (unit >= 0x30 && unit <= 0x39) ||
+      (unit >= 0x41 && unit <= 0x5A) ||
+      (unit >= 0x61 && unit <= 0x7A) ||
+      r"!#$%&'*+-.^_`|~".codeUnits.contains(unit);
 }
 
 /// Extension methods for [PointerDeviceKind].

@@ -45,7 +45,10 @@ final class DesktopPlugin {
   static int createPixelTexture() {
     final id = _bindings.maplibre_native_create_pixel_texture(engineId);
     if (id < 0) {
-      throw StateError('The maplibre_native plugin is not registered.');
+      throw StateError(
+        'Could not create a pixel buffer texture: the maplibre_native plugin '
+        'is not registered, or Flutter did not register the texture.',
+      );
     }
     return id;
   }

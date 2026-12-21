@@ -56,10 +56,15 @@
   was called, otherwise `pan`, from which the map catches up from where the
   pointer went down. As with double taps, `preventDefault` keeps the drag
   from panning. A drag with nothing listening pans at once, without the
-  wait. A second finger ends the drag; after a prevented drag the pointers
-  go down with the drag action `none` and without pinching until every
-  pointer is up. A held Shift or Ctrl makes the drag draw a box or rotate,
-  so it doesn't wait for `onDragStart`.
+  wait. A second finger ends the drag, and the touches that still wait for
+  their decision get `pan` at once, so the finger left after a pinch keeps
+  panning: the recognizer raises no `GestureEventDragPending` for a press
+  that already pinched, and without a decision it would move nothing. Only
+  a drag that begins with one finger drags a feature; the touch whose
+  `onDragStart` still runs keeps waiting for its own decision. After a
+  prevented drag the pointers go down with the drag action `none` and
+  without pinching until every pointer is up. A held Shift or Ctrl makes the
+  drag draw a box or rotate, so it doesn't wait for `onDragStart`.
 - **Annotation layers drag their features themselves with `draggable: true`
   (#151), and the app saves the drop in `onDragEnd`.** The user chose this
   over #151's first plan, where the app moved the feature with `setState` on

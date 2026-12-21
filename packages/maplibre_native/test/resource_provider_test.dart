@@ -293,6 +293,70 @@ void main() {
     expect(transformed, [points]);
   });
 
+  test('a transform leaves out the headers the library rejects', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(server.close);
+    final received = <String, String?>{};
+    server.listen((request) {
+      received[request.uri.path] = request.headers.value('x-app');
+      request.response
+        ..headers.contentType = ContentType.json
+        ..add(
+          _json(
+            request.uri.path == '/style.json'
+                ? {
+                    'version': 8,
+                    'sources': {
+                      'points': {
+                        'type': 'geojson',
+                        'data':
+                            'http://127.0.0.1:${server.port}/points.geojson',
+                      },
+                    },
+                    'layers': [
+                      {'id': 'points', 'type': 'circle', 'source': 'points'},
+                    ],
+                  }
+                : _points,
+          ),
+        );
+      unawaited(request.response.close());
+    });
+    final errors = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = errors.add;
+    addTearDown(() => FlutterError.onError = onError);
+    final messages = <MapLogMessage>[];
+    MapLibreLog.onMessage = messages.add;
+    addTearDown(() => MapLibreLog.onMessage = null);
+    MapLibreNetwork.requestTransform = (url, kind) => const RequestChange(
+      headers: {
+        'X-App': 'yes',
+        'Host': 'example.com',
+        'range': 'x',
+        'X Space': 'x',
+        'X-Line': 'a\nb',
+      },
+    );
+    final renderer = await create('http://127.0.0.1:${server.port}/style.json');
+    await until(
+      'the GeoJSON',
+      () async => (await features(renderer, 'points')).isNotEmpty,
+    );
+    expect(received, {'/style.json': 'yes', '/points.geojson': 'yes'});
+    expect(errors, isEmpty);
+    final warnings = messages
+        .where((m) => m.severity == MapLogSeverity.warning)
+        .map((m) => m.message)
+        .toList();
+    // Once per header, however many requests set it.
+    expect(warnings, hasLength(4));
+    expect(warnings, contains(contains('"Host", which is managed')));
+    expect(warnings, contains(contains('"range", which is managed')));
+    expect(warnings, contains(contains('"X Space", which is not a valid')));
+    expect(warnings, contains(contains('"X-Line", which has a control')));
+  });
+
   test('fails the request when the callback throws', () async {
     final errors = <FlutterErrorDetails>[];
     final onError = FlutterError.onError;
