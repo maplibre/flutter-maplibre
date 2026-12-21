@@ -9,11 +9,11 @@ description: 'How the packages fit together, and how maps render, take gestures 
 plugin](https://docs.flutter.dev/packages-and-plugins/developing-packages#federated-plugins)
 with one implementation, `maplibre_native`, which runs
 [mln-rs](https://github.com/maplibre/mln-rs), an official MapLibre map engine
-written in Rust, on every platform: through the maplibre-native-ffi C API on Android, iOS, macOS,
-Windows and Linux, and through its WebAssembly build in the browser. A
-conditional import picks the binding and the renderer of the platform; the
-map state, style controller and conversions are shared. Apps only use
-`maplibre`.
+written in Rust, on every platform: through the maplibre-native-ffi C API
+on Android, iOS, macOS, Windows and Linux, and through its WebAssembly build
+in the browser. A conditional import picks the binding and the renderer of
+the platform; the map state, style controller and conversions are shared.
+Apps only use `maplibre`.
 
 ## Packages
 
