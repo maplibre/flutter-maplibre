@@ -90,9 +90,9 @@
   renamed before a release, so that one event serves every layer callback.
   A layer with any of these callbacks or `draggable` is `interactive`, which
   is part of `Layer.==` and gives its source the `maplibre:index` property.
-  A tap queries the clickable layers at the point, and within their
-  `hitTolerance` if that finds nothing; the topmost layer and its nearest
-  point win.
+  A tap queries the clickable layers at the point, and the layers drawn
+  above the topmost hit within their `hitTolerance`; the topmost layer and
+  its nearest point win.
   Hover, drag and click state is keyed by the manager's entry of a layer,
   not its index, so a reordered list neither repeats `onEnter` nor sends
   events to the wrong layer. `LayerFeatureEvent.feature` is the list's
@@ -132,12 +132,17 @@
   zoom. The map's own `onClick`, `onDoubleClick` and `onLongClick` wait for
   the query only while a layer reports that press, so a map without layer
   callbacks keeps its synchronous clicks. `hitTolerance` (logical pixels)
-  replaces the fixed 24 px grab square: 12 for annotation layers, as
-  before, and 0 for style layers, which gl-js and mln-rs hit exactly; a
-  layer without a hit at the point is queried in a square of its tolerance,
-  one query per distinct tolerance (`RenderedFeatureQueryOptions` has no
-  tolerance of its own). The events are no longer `const` or value types,
-  since they carry the flag.
+  replaces the fixed 24 px grab square of drags too: 12 for annotation
+  layers, as before, and 0 for style layers, which gl-js and mln-rs hit
+  exactly. A layer without a hit at the point is queried in a square of
+  its tolerance, one query per distinct tolerance
+  (`RenderedFeatureQueryOptions` has no tolerance of its own); of the
+  annotation layers only those above the topmost hit, since only they can
+  win, so a small marker over a polygon keeps its tolerance. A cluster tap
+  stops the propagation when it zooms in (the zoom is the layer's answer,
+  not awaited), and `LayerClusterEvent` has `stopPropagation()` for its
+  `onClick`. The events are no longer `const` or value types, since they
+  carry the flag.
 - **The gesture recognizer of mln-rs recognizes the gestures on every
   platform, from the raw pointers.** `MapGestureDetector` in
   `maplibre_native` hands it each pointer that goes down on the map (with

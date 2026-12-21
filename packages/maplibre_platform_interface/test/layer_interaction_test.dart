@@ -365,6 +365,22 @@ void main() {
     expect(drags.first.$1, 'start');
   });
 
+  testWidgets('a drag grabs a feature within the hit tolerance only', (
+    tester,
+  ) async {
+    await pumpMap(tester, [
+      _PointLayer(
+        list: [_point(0, 0)],
+        draggable: true,
+        hitTolerance: 0,
+        onDragStart: (event) => drags.add(('start', event)),
+      ),
+    ]);
+    // 8 px beside the feature.
+    await drag(tester, const Offset(408, 300), const Offset(0, 50));
+    expect(drags, isEmpty);
+  });
+
   testWidgets('a layer is not draggable without the flag', (tester) async {
     await pumpMap(tester, [
       _PointLayer(list: [_point(0, 0)]),
@@ -656,6 +672,21 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
       expect(drags.map((d) => d.$1), ['click']);
+    });
+
+    testWidgets('a layer above takes a tap within its hit tolerance over a '
+        'feature right under it below', (tester) async {
+      final below = <LayerFeatureEvent>[];
+      await pumpMap(tester, [
+        _PointLayer(list: [_point(0, 0)], onClick: below.add),
+        // 8 px right of the tap.
+        interactive([_point(2.88, 0)]),
+      ]);
+      await tester.tapAt(_center);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(drags.map((d) => d.$1), ['click']);
+      expect(below, isEmpty);
     });
 
     testWidgets('a layer gets the feature index property once it has a '
@@ -1154,6 +1185,57 @@ void main() {
       // Elsewhere, the point gets the tap.
       platform.state.clusterFeatures.clear();
       await tap(tester, _center);
+      expect(clicks, hasLength(1));
+    });
+
+    testWidgets('the zoom in keeps the map from reporting the tap', (
+      tester,
+    ) async {
+      final clicks = <MapEventClick>[];
+      await pumpMap(tester, [
+        _PointLayer(
+          id: 'a',
+          list: [_point(0, 0)],
+          cluster: const LayerCluster(),
+        ),
+      ], onClick: clicks.add);
+      platform.state
+        ..loadStyle(_Style())
+        ..clusterFeatures['a-cluster'] = [
+          (position, {'cluster': true, 'cluster_id': 7, 'point_count': 12}),
+        ];
+      await tester.pump();
+      await tap(tester, position);
+      expect(platform.state.animations, hasLength(1));
+      expect(clicks, isEmpty);
+    });
+
+    testWidgets('onClick can stop the tap from reaching the map', (
+      tester,
+    ) async {
+      final clicks = <MapEventClick>[];
+      var stop = false;
+      await pumpMap(tester, [
+        _PointLayer(
+          id: 'a',
+          list: [_point(0, 0)],
+          cluster: LayerCluster(
+            onClick: (event) {
+              if (stop) event.stopPropagation();
+            },
+          ),
+        ),
+      ], onClick: clicks.add);
+      platform.state
+        ..loadStyle(_Style())
+        ..clusterFeatures['a-cluster'] = [
+          (position, {'cluster': true, 'cluster_id': 7, 'point_count': 12}),
+        ];
+      await tester.pump();
+      await tap(tester, position);
+      expect(clicks, hasLength(1));
+      stop = true;
+      await tap(tester, position);
       expect(clicks, hasLength(1));
     });
 

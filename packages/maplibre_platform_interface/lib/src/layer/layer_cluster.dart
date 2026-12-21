@@ -104,6 +104,11 @@ class LayerCluster {
   /// Called when the user taps or clicks a cluster, instead of zooming in to
   /// the zoom level where it breaks up.
   ///
+  /// The style layers below, with [StyleLayer.onClick], and then
+  /// [MapLibreMap.onClick] report the tap as well, unless the callback calls
+  /// [LayerClusterEvent.stopPropagation] before its first `await`. The zoom
+  /// in without [onClick] keeps them from reporting it.
+  ///
   /// Read the points of the cluster with [MapController.getClusterLeaves]:
   ///
   /// ```dart
@@ -209,10 +214,9 @@ typedef LayerClusterCallback = void Function(LayerClusterEvent event);
 /// [LayerCluster.onClick].
 ///
 /// {@category Layers}
-@immutable
 class LayerClusterEvent {
   /// Creates a [LayerClusterEvent].
-  const LayerClusterEvent({
+  LayerClusterEvent({
     required this.sourceId,
     required this.clusterId,
     required this.pointCount,
@@ -246,28 +250,13 @@ class LayerClusterEvent {
   /// [point] in logical pixels of the map.
   final Offset screenPoint;
 
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is LayerClusterEvent &&
-          sourceId == other.sourceId &&
-          clusterId == other.clusterId &&
-          pointCount == other.pointCount &&
-          center == other.center &&
-          feature == other.feature &&
-          point == other.point &&
-          screenPoint == other.screenPoint;
+  var _propagationStopped = false;
 
-  @override
-  int get hashCode => Object.hash(
-    sourceId,
-    clusterId,
-    pointCount,
-    center,
-    feature,
-    point,
-    screenPoint,
-  );
+  /// Whether [stopPropagation] was called.
+  bool get propagationStopped => _propagationStopped;
+
+  /// Keeps the style layers below and the map from reporting this tap.
+  void stopPropagation() => _propagationStopped = true;
 
   @override
   String toString() =>

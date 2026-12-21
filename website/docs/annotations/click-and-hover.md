@@ -53,7 +53,8 @@ Widget build(BuildContext context) {
   [anchors](index.md#order-and-anchors) can make differ from the last in the
   list, and of its
   points to the nearest. A tap within `hitTolerance` (12 logical pixels by
-  default) of a feature still hits it.
+  default) of a feature still hits it, also when a layer below has a
+  feature right under the tap.
 - Style layers with click callbacks under the tap report it too, in the
   order they are drawn, from the top down. `MapLibreMap.onClick`,
   `onDoubleClick` or `onLongClick` comes last.

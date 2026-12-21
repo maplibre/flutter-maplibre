@@ -221,7 +221,8 @@ void runTests() {
       );
       // Past the double tap timeout, away from the circle.
       await tester.pump(const Duration(milliseconds: 500));
-      const away = Offset(0, 80);
+      // A quarter of the map below the center, on any screen.
+      final away = Offset(0, map.size.height / 4);
       await tester.tapAt(map.toGlobal(map.center + away));
       await map.pumpUntil(
         () => mapClicks.isNotEmpty,

@@ -136,7 +136,9 @@ abstract class Layer<G extends Feature<Geometry>> {
   /// How far from a feature, in logical pixels, a tap or click still
   /// reaches it, so that a finger can hit a small marker or a thin line.
   /// When no feature of the layer is right under the pointer, the nearest
-  /// one in a square around it, [hitTolerance] to each side, counts.
+  /// one in a square around it, [hitTolerance] to each side, counts, also
+  /// when a layer below has a feature right under the pointer. A drag of a
+  /// [draggable] layer grabs features within it as well.
   ///
   /// Defaults to 12. Hovers ignore it.
   final double hitTolerance;

@@ -52,8 +52,9 @@ example to show where the feature is. Each `LayerFeatureEvent` holds:
 
 ## Details
 
-- A drag grabs a feature within a few pixels of where it went down, the
-  nearest one if several are close, of the top-most draggable layer.
+- A drag grabs a feature within the layer's `hitTolerance` (12 logical
+  pixels by default) of where it went down, the nearest one if several are
+  close, of the top-most draggable layer.
 - A drag that starts beside every draggable feature pans the map as usual.
 - While it is dragged, the feature is drawn by a layer of its own above its
   layer, so each step costs the same however many features the layer has.

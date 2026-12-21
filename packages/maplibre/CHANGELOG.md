@@ -61,7 +61,9 @@
 
 - Annotation and style layers report `onDoubleClick` and `onLongClick`,
   stop a tap from reaching the layers below and the map with
-  `event.stopPropagation()`, and take taps within their `hitTolerance`.
+  `event.stopPropagation()`, and take taps and drags within their
+  `hitTolerance`. A tap on a cluster that zooms in no longer reaches the
+  map's `onClick`.
 - `LayerAnchor.belowLabels()`, `belowWhere` and `aboveWhere` place a layer
   next to the style layer that a test picks, such as below the labels of
   whichever style is shown
