@@ -91,7 +91,7 @@ class _EarthquakesMapState extends State<_EarthquakesMap> with SceneCamera {
     return MapLibreMap(
       options: MapOptions(
         gestures: ShowcaseGestures.of(context),
-        style: ExampleData.dark,
+        style: ExampleData.positron,
         maxPitch: const .fixed(80),
         bearingLimit: const .free(),
         initCamera: widget.initCamera,

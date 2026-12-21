@@ -18,7 +18,7 @@ class ExampleApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp.router(
-    title: 'MapLibre Flutter',
+    title: 'MapLibre for Flutter',
     debugShowCheckedModeBanner: false,
     theme: exampleTheme(Brightness.light),
     darkTheme: exampleTheme(Brightness.dark),

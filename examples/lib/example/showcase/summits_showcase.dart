@@ -164,7 +164,7 @@ class _SummitsMapState extends State<_SummitsMap> with SceneCamera {
             for (final peak in _peaks)
               Marker(
                 point: peak.point,
-                size: const Size(150, 52),
+                size: const Size(240, 52),
                 alignment: Alignment.bottomCenter,
                 child: _PeakLabel(
                   title: peak.name,
@@ -174,7 +174,7 @@ class _SummitsMapState extends State<_SummitsMap> with SceneCamera {
             if (tap != null)
               Marker(
                 point: tap.point,
-                size: const Size(150, 52),
+                size: const Size(240, 52),
                 alignment: Alignment.bottomCenter,
                 child: _PeakLabel(
                   title: 'You tapped',
