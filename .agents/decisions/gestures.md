@@ -56,7 +56,12 @@
   was called, otherwise `pan`, from which the map catches up from where the
   pointer went down. As with double taps, `preventDefault` keeps the drag
   from panning. A drag with nothing listening pans at once, without the
-  wait. A second finger ends the drag; after a prevented drag the pointers
+  wait. A second finger ends the drag, and the touches that still wait for
+  their decision get `pan` at once, so the finger left after a pinch keeps
+  panning: the recognizer raises no `GestureEventDragPending` for a press
+  that already pinched, and without a decision it would move nothing. Only
+  a drag that begins with one finger drags a feature. After a prevented
+  drag the pointers
   go down with the drag action `none` and without pinching until every
   pointer is up. A held Shift or Ctrl makes the drag draw a box or rotate,
   so it doesn't wait for `onDragStart`.
