@@ -7,7 +7,8 @@ description: 'What the maplibre package does and where to find each part of its 
 
 This is the documentation of [maplibre](https://pub.dev/packages/maplibre),
 MapLibre Flutter. It renders maps with
-[mln-rs](https://github.com/maplibre/mln-rs) on every platform: Android,
+[mln-rs](https://github.com/maplibre/mln-rs), a MapLibre map engine written
+in Rust, on every platform: Android,
 iOS, macOS, Windows, Linux and, built for WebAssembly, web.
 
 !!! info "Version 0.5"
