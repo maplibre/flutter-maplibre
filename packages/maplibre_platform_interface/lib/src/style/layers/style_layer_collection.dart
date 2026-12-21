@@ -122,9 +122,10 @@ final class StyleLayers extends Iterable<StyleLayer> implements Listenable {
     if (_indexOf(layer.id) != -1) {
       throw ArgumentError.value(layer.id, 'layer', 'The id is already in use');
     }
-    if (layer is StyleLayerWithSource && _sources[layer.sourceId] == null) {
+    final sourceId = layer._source.$1;
+    if (sourceId != null && _sources[sourceId] == null) {
       throw ArgumentError.value(
-        layer.sourceId,
+        sourceId,
         'layer.sourceId',
         'The style has no such source',
       );
@@ -282,3 +283,9 @@ void setStyleLayersOwner(StyleLayers layers, StyleOwner? owner) {
 /// `text-field`. Not part of the public API.
 bool isTextLabelLayer(StyleLayer layer) =>
     layer is SymbolStyleLayer && layer._layout['text-field'] != null;
+
+/// The ids of the source and the source layer of [layer], or nulls if it has
+/// no source.
+///
+/// Not part of the public API: `style.dart` hides it.
+(String?, String?) styleLayerSource(StyleLayer layer) => layer._source;
