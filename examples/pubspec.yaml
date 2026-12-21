@@ -37,7 +37,7 @@ flutter:
     - assets/images/
     - assets/styles/
     - assets/geojson/
-    - assets/tiles/
+    - assets/tiles/points/0/0/
     - assets/brand/
   fonts:
     - family: Alata

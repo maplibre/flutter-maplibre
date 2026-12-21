@@ -9,6 +9,8 @@ import 'package:maplibre_native/src/map_renderer.dart' show mapGpuDevice;
 import 'package:maplibre_native/src/map_snapshotter.dart' as snapshots;
 import 'package:maplibre_native/src/map_state.dart';
 import 'package:maplibre_native/src/offline_manager.dart';
+import 'package:maplibre_native_ffi/maplibre_native_ffi.dart'
+    show NetworkStatus, getNetworkState;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
 /// MapLibre Native implementation of the federated MapLibre plugin, rendering
@@ -48,6 +50,18 @@ class MapLibrePluginNative extends MapLibrePlatform {
 
   @override
   bool get offlineManagerIsSupported => isPlatformSupported;
+
+  @override
+  bool? get deviceOnline {
+    if (!isPlatformSupported) return null;
+    // Android needs the C library initialized before its first use.
+    if (Platform.isAndroid) AndroidPlugin.initialize();
+    return switch (getNetworkState().status) {
+      NetworkStatus.online => true,
+      NetworkStatus.offline => false,
+      _ => null,
+    };
+  }
 
   @override
   Future<Object?> evaluateExpression(

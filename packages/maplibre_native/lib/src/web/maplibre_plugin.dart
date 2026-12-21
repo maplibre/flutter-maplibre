@@ -10,6 +10,7 @@ import 'package:maplibre_native/src/web/loader.dart';
 import 'package:maplibre_native/src/web/map_renderer.dart'
     show createWebRuntime;
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
+import 'package:web/web.dart' as web;
 
 /// Web implementation of the federated MapLibre plugin, on the WebAssembly
 /// build of maplibre-native-ffi.
@@ -23,6 +24,9 @@ final class MapLibrePluginWeb extends MapLibrePlatform {
 
   @override
   Future<void> preload() => loadNativeFfi();
+
+  @override
+  bool? get deviceOnline => web.window.navigator.onLine;
 
   @override
   Future<OfflineManager> createOfflineManager() =>

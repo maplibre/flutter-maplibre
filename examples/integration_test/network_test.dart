@@ -176,6 +176,102 @@ void runTests() {
       expect(server.requests.map((r) => r.$2), everyElement(isNull));
     }, skip: kIsWeb);
 
+    testWidgets('send the user agent to maps created after it', (tester) async {
+      final server = await _StyleServer.start();
+      addTearDown(server.close);
+      MapLibreNetwork.userAgent = 'maplibre-agent';
+      final map = await pumpMap(
+        tester,
+        options: MapOptions(style: MapStyle.url('${server.origin}/style.json')),
+      );
+      await map.waitForFeatures(
+        map.center,
+        (features) => features.isNotEmpty,
+        layerIds: ['points'],
+      );
+      expect(server.userAgents, contains(('/style.json', 'maplibre-agent')));
+      expect(
+        server.userAgents,
+        contains(('/points.geojson', 'maplibre-agent')),
+      );
+    }, skip: kIsWeb);
+
+    testWidgets('loads Flutter assets from asset URLs', (tester) async {
+      final map = await pumpMap(
+        tester,
+        options: const MapOptions(
+          style: MapStyle.url('asset://assets/styles/test_style.json'),
+          initCamera: CameraUpdate.position(zoom: 4),
+        ),
+      );
+      await map.waitForFeatures(
+        map.center,
+        (features) => features.isNotEmpty,
+        layerIds: ['points'],
+      );
+      await map.style.sources.add(
+        const GeoJsonSource.url(
+          id: 'lake',
+          url: 'asset://assets/geojson/lake-constance.json',
+        ),
+      );
+      await map.style.layers.add(FillStyleLayer(id: 'lake', sourceId: 'lake'));
+      await map.controller.moveCamera(
+        const .position(center: Geographic(lon: 9.4, lat: 47.6), zoom: 8),
+      );
+      await map.waitForFeatures(
+        map.center,
+        (features) => features.isNotEmpty,
+        layerIds: ['lake'],
+      );
+    });
+
+    testWidgets('loads tile templates from asset URLs', (tester) async {
+      final map = await pumpMap(
+        tester,
+        options: MapOptions(
+          style: MapStyle.json(
+            jsonEncode({
+              'version': 8,
+              'sources': {
+                'points': {
+                  'type': 'vector',
+                  // The FastPFOR MLT tile of the MLT tests, as an app asset.
+                  'tiles': ['asset://assets/tiles/points/{z}/{x}/{y}.mlt'],
+                  'maxzoom': 0,
+                  'encoding': 'mlt',
+                },
+              },
+              'layers': [
+                {
+                  'id': 'points',
+                  'type': 'circle',
+                  'source': 'points',
+                  'source-layer': 'points',
+                },
+              ],
+            }),
+          ),
+          initCamera: const CameraUpdate.position(zoom: 0.5),
+        ),
+      );
+      final deadline = DateTime.now().add(defaultTimeout);
+      var features = <RenderedFeature>[];
+      while (features.isEmpty && DateTime.now().isBefore(deadline)) {
+        await tester.pump(const Duration(milliseconds: 100));
+        features = await map.controller.queryRenderedFeatures(
+          const .viewport(),
+          layerIds: ['points'],
+        );
+      }
+      expect(features, isNotEmpty);
+    });
+
+    test('reports whether the device is online', () {
+      // A map of an earlier test started the network state.
+      expect(MapLibreNetwork.deviceOnline, isTrue);
+    });
+
     testWidgets('requests nothing while offline', (tester) async {
       final server = await _StyleServer.start();
       addTearDown(server.close);

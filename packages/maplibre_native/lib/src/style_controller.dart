@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:maplibre_native/src/asset_url.dart';
 import 'package:maplibre_native/src/extensions.dart';
 import 'package:maplibre_native/src/logging.dart';
 import 'package:maplibre_native/src/mln.dart' as mln;
@@ -111,7 +112,7 @@ class StyleControllerNative extends StyleController
         'The source is not supported: ${source.runtimeType}',
       );
     }
-    await _map.addStyleSourceJson(source.id, json);
+    await _map.addStyleSourceJson(source.id, resolveSourceAssetUrls(json));
     if (source case GeoJsonSource(synchronousTiling: true)) {
       try {
         await _map.setStyleSourceOptions(
@@ -157,7 +158,10 @@ class StyleControllerNative extends StyleController
   @override
   Future<void> setImageSourceImage(ImageSource source) async {
     if (source case ImageSourceUrl(:final url)) {
-      await _map.updateImageSource(source.id, mln.ImageSourceOptions(url: url));
+      await _map.updateImageSource(
+        source.id,
+        mln.ImageSourceOptions(url: resolveAssetUrl(url)),
+      );
       return;
     }
     await _setImagePixels(source);
@@ -263,7 +267,10 @@ class StyleControllerNative extends StyleController
 
   @override
   Future<void> setGeoJsonUrl(String id, String url) async {
-    await _map.setGeoJsonSourceData(id, mln.JsonDocument.url(url));
+    await _map.setGeoJsonSourceData(
+      id,
+      mln.JsonDocument.url(resolveAssetUrl(url)),
+    );
   }
 
   @override
@@ -325,7 +332,10 @@ class StyleControllerNative extends StyleController
         );
       }
       _send(_map.removeStyleSource(id), 'Removing the source "$id"');
-      added = _map.addStyleSourceJson(id, specification);
+      added = _map.addStyleSourceJson(
+        id,
+        resolveSourceAssetUrls(specification),
+      );
       // From the top, so that the layer above each one is already back.
       for (var index = all.length - 1; index >= 0; index--) {
         final layer = all[index];

@@ -2,6 +2,9 @@
 
 ### Breaking Changes
 
+- On Android, `asset://` URLs load Flutter assets (`flutter_assets` in
+  the APK) instead of the APK's own `assets` folder: drop a
+  `flutter_assets/` prefix from such URLs.
 - Layer callbacks get a tap before `MapLibreMap.onClick`, which waits for
   them while a layer reports clicks. `LayerFeatureEvent` and
   `StyleLayerFeatureEvent` are no longer `const`, and `LayerFeatureEvent`
@@ -60,6 +63,12 @@
 ### Features
 
 - `GeoJsonSource.minZoom`: no tiles, and no features, below a zoom level.
+- `asset://` URLs in styles, sources and image sources load the app's
+  Flutter assets on every platform.
+- `MapLibreNetwork.userAgent` sets the `User-Agent` of every request, and
+  `MapLibreNetwork.deviceOnline` tells whether the device has a network.
+- `MapErrorKind.styleParse` tells a style that isn't valid from one that
+  failed to load.
 - Annotation and style layers report `onDoubleClick` and `onLongClick`,
   stop a tap from reaching the layers below and the map with
   `event.stopPropagation()`, and take taps and drags within their

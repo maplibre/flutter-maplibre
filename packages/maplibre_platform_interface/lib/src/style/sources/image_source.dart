@@ -14,8 +14,9 @@ sealed class ImageSource extends Source {
 
   /// An image that the map loads from [url].
   ///
-  /// The native backend also loads `file://` and `asset://` URLs, and loads
-  /// remote images through the MapLibre cache.
+  /// `asset://` URLs load the Flutter asset with the key after `asset://`.
+  /// `file://` URLs load too, except on web. Remote images load through the
+  /// map's cache.
   const factory ImageSource.url({
     required String id,
     required String url,
