@@ -1,4 +1,4 @@
-import 'package:maplibre/maplibre.dart';
+import 'package:maplibre/unstable.dart';
 import 'package:maplibre_debug/src/layers.dart';
 import 'package:maplibre_debug/src/plugin_entry_web.dart'
     if (dart.library.io) 'package:maplibre_debug/src/plugin_entry.dart';

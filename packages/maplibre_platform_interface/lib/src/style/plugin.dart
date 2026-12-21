@@ -12,11 +12,11 @@ typedef PluginLayerFactory = PluginStyleLayer Function(
 /// An engine plugin: compiled code that the map engine loads before the
 /// first map starts, and calls directly on its own threads afterwards.
 ///
-/// A plugin adds layer types, expression functions or projections to every
-/// map. It is a native library written with the plugin SDK of mln-rs, the
-/// engine of every platform, which a plugin package builds and bundles with
-/// a Dart build hook. Add it with [MapLibreRegistry.addPlugin] before the
-/// first map starts, for example in `main`:
+/// A plugin adds layer types, expression functions, projections or source
+/// types to every map. It is a native library, which a plugin package builds
+/// and bundles with a Dart build hook. Add it with
+/// [MapLibreRegistry.addPlugin] before the first map starts, for example in
+/// `main`:
 ///
 /// ```dart
 /// void main() {
@@ -25,9 +25,18 @@ typedef PluginLayerFactory = PluginStyleLayer Function(
 /// }
 /// ```
 ///
+/// A plugin registers what it adds in one or both of two ways:
+///
+/// - [entryPoint]: a plugin module, written with the plugin SDK of mln-rs,
+///   the engine of every platform. It adds layer types, expression
+///   functions and projections.
+/// - [registerNative]: native code that registers on the registry builder of
+///   the C library of `maplibre_native_ffi` itself, such as source types
+///   whose tiles native code makes, without a call into Dart per tile.
+///
 /// Plugin packages subclass it. The app sees only their subclass, and
 /// [isAvailable] tells it whether the plugin is in the app on this
-/// platform.
+/// platform. Plugins don't work on web.
 ///
 /// {@category Style}
 /// {@subCategory Plugins}
@@ -39,18 +48,51 @@ abstract class MapLibrePlugin {
   /// The name of the plugin in messages, such as `debug overlays`.
   String get name;
 
-  /// The address of the plugin's entry function in this process, or null if
-  /// the app doesn't contain the plugin on this platform.
+  /// The address of the entry function of the plugin's module in this
+  /// process, or null if the plugin has no module or the app doesn't contain
+  /// it on this platform. Defaults to null.
   ///
   /// The entry function is the one that `export_plugin!` of the
   /// `mln-rs-plugin-c` crate exports. A plugin package declares it as an
   /// `@Native` function of its code asset and returns
   /// `Native.addressOf(entry).address`, or null if the asset is missing or
   /// on web, where no native library loads.
-  int? get entryPoint;
+  int? get entryPoint => null;
 
   /// The configuration bytes that the entry function gets, if any.
   Uint8List? get config => null;
+
+  /// Registers what the plugin adds on the registry builder of the C library
+  /// of `maplibre_native_ffi`, given as the value of its
+  /// `mln_registry_builder` handle. Does nothing by default.
+  ///
+  /// It is called once per registry build, when the first map or
+  /// [OfflineManager] starts, after the plugin's module of [entryPoint]
+  /// loaded, and only if [isIncluded] is true. A plugin package passes
+  /// [registryBuilder] to its native code, which registers on it with the C
+  /// API, such as `mln_registry_builder_register_source_type`, before the
+  /// call returns. The builder is valid only during the call.
+  ///
+  /// The native code must be built against the C headers of the exact
+  /// `maplibre_native_ffi` version that `maplibre_native` uses, and it
+  /// resolves the functions of the C API from that library. That API
+  /// changes between versions, and a mismatch is not found when the app
+  /// builds.
+  ///
+  /// If it throws, the map logs the error to [MapLibreLog] and
+  /// [isAvailable] turns false. What the plugin registered before the error
+  /// stays registered, and the maps start as usual.
+  ///
+  /// A hot restart builds the registry again and calls it again.
+  void registerNative(int registryBuilder) {}
+
+  /// Whether the app contains the plugin on this platform. Defaults to
+  /// whether [entryPoint] is not null.
+  ///
+  /// A plugin that registers only with [registerNative] overrides it, for
+  /// example with whether its code asset is in the app. It must be false on
+  /// web.
+  bool get isIncluded => entryPoint != null;
 
   /// The style layer classes of the layer types that the plugin adds, by
   /// the `type` of the layer in the style.
@@ -60,14 +102,21 @@ abstract class MapLibrePlugin {
   /// are an [UnknownStyleLayer].
   Map<String, PluginLayerFactory> get layerTypes => const {};
 
+  /// The names of the source types that the plugin registers, their `type`
+  /// in the style.
+  ///
+  /// [StyleController.sources] reads the sources of these types as a
+  /// [PluginSource], so that [PluginSourceTiles.invalidateTiles] can load
+  /// their tiles again. Without an entry, they are a plain [Source].
+  Set<String> get sourceTypes => const {};
+
   /// Whether the app contains the plugin on this platform and it loaded, so
-  /// that its layer types, expressions and projections work.
+  /// that what it adds works.
   ///
   /// The plugin loads when the first map starts. If it fails to load, for
   /// example because it was built for another version of the engine, the
   /// map logs that to [MapLibreLog], runs without the plugin, and this turns
   /// false. Before the first map starts, it only tells whether the app
   /// contains the plugin.
-  bool get isAvailable =>
-      entryPoint != null && !PlatformRegistry.hasFailed(this);
+  bool get isAvailable => isIncluded && !PlatformRegistry.hasFailed(this);
 }

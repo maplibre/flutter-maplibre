@@ -19,6 +19,20 @@ final class _Plugin extends MapLibrePlugin {
   };
 }
 
+/// A plugin that registers only native code with a source type.
+final class _SourcePlugin extends MapLibrePlugin {
+  const _SourcePlugin();
+
+  @override
+  String get name => 'source';
+
+  @override
+  bool get isIncluded => true;
+
+  @override
+  Set<String> get sourceTypes => const {'native-points'};
+}
+
 final class _TestLayer extends PluginStyleLayer {
   _TestLayer({required super.id, super.sourceId, Expression<Color>? color}) {
     this.color = color;
@@ -72,6 +86,41 @@ void main() {
       expect(a.isAvailable, isFalse);
       PlatformRegistry.reset();
       expect(a.isAvailable, isTrue);
+    });
+
+    test('reads the sources of a plugin source type as PluginSource', () {
+      MapLibreRegistry.addPlugin(const _SourcePlugin());
+      expect(const _SourcePlugin().isAvailable, isTrue);
+      expect(
+        Source.fromJson('s', const {'type': 'native-points', 'unit': 'ft'}),
+        isA<PluginSource>()
+            .having((s) => s.type, 'type', 'native-points')
+            .having((s) => s.options, 'options', {'unit': 'ft'}),
+      );
+    });
+
+    test('rejects taken plugin source types', () {
+      MapLibreRegistry.addSourceType(
+        SourceType.raster(
+          name: 'native-points',
+          fetchTile: (_) => const .empty(),
+        ),
+      );
+      expect(
+        () => MapLibreRegistry.addPlugin(const _SourcePlugin()),
+        throwsArgumentError,
+      );
+      PlatformRegistry.reset();
+      MapLibreRegistry.addPlugin(const _SourcePlugin());
+      expect(
+        () => MapLibreRegistry.addSourceType(
+          SourceType.raster(
+            name: 'native-points',
+            fetchTile: (_) => const .empty(),
+          ),
+        ),
+        throwsArgumentError,
+      );
     });
 
     test('takes no plugin once built', () {

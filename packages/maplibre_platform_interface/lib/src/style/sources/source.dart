@@ -32,8 +32,9 @@ interface class Source {
   const Source({required this.id});
 
   /// Reads the source [id] from its JSON in a style. The class follows its
-  /// `type`: a [PluginSource] for a type of [MapLibreRegistry], and a plain
-  /// [Source] for a type that this version of the package doesn't know.
+  /// `type`: a [PluginSource] for a source type of [MapLibreRegistry] or of
+  /// one of its plugins, and a plain [Source] for a type that this version
+  /// of the package doesn't know.
   factory Source.fromJson(String id, Map<String, Object?> json) =>
       switch (json['type']) {
         'geojson' => GeoJsonSource._fromJson(id, json),
@@ -46,7 +47,8 @@ interface class Source {
           coordinates: LngLatQuad._fromJson(json['coordinates']),
         ),
         final String type
-            when MapLibreRegistry._sourceTypes.containsKey(type) =>
+            when MapLibreRegistry._sourceTypes.containsKey(type) ||
+                MapLibreRegistry._pluginSourceTypes.contains(type) =>
           PluginSource(id: id, type: type, options: {...json}..remove('type')),
         _ => Source(id: id),
       };

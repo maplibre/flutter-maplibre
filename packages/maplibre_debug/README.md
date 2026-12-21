@@ -5,6 +5,9 @@ Draws the collision boxes of labels and the tile boundaries of sources on a
 plugins of [mln-rs](https://github.com/maplibre/mln-rs).
 
 ```dart
+import 'package:maplibre/unstable.dart';
+import 'package:maplibre_debug/maplibre_debug.dart';
+
 void main() {
   MapLibreRegistry.addPlugin(const DebugOverlaysPlugin());
   runApp(const MyApp());

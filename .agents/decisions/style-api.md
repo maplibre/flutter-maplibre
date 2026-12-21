@@ -184,7 +184,7 @@
   `.raster`, `.rasterDem`, its `PluginSourceTypeOptions`), `PluginSource`
   for a source of such a type, `TileRequest` and `TileResponse` (its
   `PluginTileResponse`, with `.image` for `encodedImage`), and
-  `StyleSources.invalidateTiles` with a `SourceTileSelection`
+  `invalidateTiles` on `StyleSources` with a `SourceTileSelection`
   (`MapHandle.invalidateSourceTiles`). A `PluginSource` keeps the rest of
   its source JSON in `options`, which each `TileRequest` carries, so one
   type serves sources with different settings. `addSourceType` checks
@@ -214,6 +214,31 @@
   (`num`, `String`, `bool`, `Color`). First-party mln-rs plugins are not
   bundled with `maplibre`; each plugin package holds its own crate
   (`maplibre_debug` is the first), see `build-ci.md`.
+- **The registry, plugins and source types are the unstable API of
+  `package:maplibre/unstable.dart`, which `package:maplibre/maplibre.dart`
+  doesn't export, and which can change in any release (rule in
+  `api-guidelines.md#unstable-api`).** They mirror the plugin interface and
+  the registry of mln-rs, which still change between `maplibre_native_ffi`
+  versions. That covers `MapLibreRegistry`, `MapLibrePlugin`,
+  `PluginStyleLayer`, `SourceType` with `TileRequest`, `TileResponse` and
+  `TileCoordinates`, `PluginSource` and `SourceTileSelection`;
+  `invalidateTiles` is the extension `PluginSourceTiles` on `StyleSources`
+  so that it can live there too.
+- **`MapLibrePlugin.registerNative` hands the plugin the value of the C
+  `mln_registry_builder` handle while the registry is built, after its
+  module loaded, so that its native code registers source types (or
+  anything else of the C API) itself.** The plugin module ABI of mln-rs has
+  no source types ([ffi-gaps.md](ffi-gaps.md)), and a Dart source type sends
+  every tile through the UI isolate. The native code resolves the C API
+  from the `maplibre_native_ffi` library of the app and must match its
+  pinned version; the API is unstable for that reason. `isIncluded`
+  (default: `entryPoint != null`) tells whether the app contains the
+  plugin, so a plugin with only native registration overrides it, and
+  `sourceTypes` names its source types so that `Source.fromJson` reads them
+  as `PluginSource` and names don't collide with `addSourceType`. A
+  `registerNative` that throws is logged and marks the plugin failed; what
+  it registered stays. On web it is never called (no C API reaches the
+  wasm module from Dart's native code).
 - **What only platforms need of the registry (`build`, `isBuilt`, the
   source types, the plugins, the plugin layer types, marking a plugin that
   failed to load, `loadTile`, marking a request cancelled) is on

@@ -47,9 +47,9 @@ await style.sources.updateGeoJsonUrl('points', 'https://example.com/data.geojson
 await style.sources.updateImageCoordinates('radar', coordinates);
 await style.sources.updateTiles('roads', ['https://example.com/{z}/{x}/{y}.pbf']);
 await style.sources.updateTileJsonUrl('roads', 'https://example.com/tiles.json');
-await style.sources.invalidateTiles('grid');
 await style.sources.remove('points');
 ```
 
-See [GeoJSON](geojson.md#update-the-data), [Tiles](tiles.md) and
-[Source Types](source-types.md#load-tiles-again) for what the updates do.
+See [GeoJSON](geojson.md#update-the-data) and [Tiles](tiles.md) for what
+the updates do, and [Source Types](source-types.md#load-tiles-again) for
+`invalidateTiles` of `package:maplibre/unstable.dart`.

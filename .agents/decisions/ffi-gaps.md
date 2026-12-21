@@ -79,14 +79,16 @@
 - The plugin module ABI of `RegistryBuilderHandle.loadPlugin`
   (`maplibre_plugin_abi.h`) registers layers, expressions, projections,
   style members, routers and feature transforms, but no source types, so
-  source types are only served from Dart, through the UI isolate. A native
-  or wasm plugin module with its own source types (#733) needs a source
-  registration in that ABI.
+  a plugin module can't add them. `MapLibrePlugin.registerNative` lets a
+  plugin's native code register them on the C registry builder instead,
+  which ties that code to the exact `maplibre_native_ffi` version. A source
+  registration in the module ABI would let plugin modules (also wasm ones)
+  add source types through the host table, without that tie.
 - The web runtime package (`@maplibre/native-ffi-runtime-*`) installs no
   plugin bridge (`mlnWebSetPluginBridge`; mln-rs ships it as
   `ffi/c/web-package/plugin_bridge.js`), so `loadPlugin` with a web module
   fails there, and Dart build hooks build no wasm. Plugins are therefore
-  native only; on web `MapLibrePlugin.entryPoint` is null and the registry
+  native only; on web `MapLibrePlugin.isIncluded` is false and the registry
   skips them.
 - `PluginTileCancelInfo` has only the source id, its JSON and the tile, and
   the handler of a source type is shared by every runtime, so a cancel
