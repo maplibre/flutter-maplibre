@@ -1,6 +1,6 @@
 ---
 icon: lucide/gamepad-directional
-description: 'The compass, scale bar, attribution, control buttons, and how to place them on the map.'
+description: 'The compass, scale bar, attribution, logo, control buttons, off-screen pin, and how to place them on the map.'
 ---
 
 # User Interface
@@ -98,6 +98,48 @@ The `MapScalebar` widget shows the current scale of the map center for the
 current latitude and zoom level.
 
 ![Scalebar](../assets/images/ui/scalebar.jpg)
+
+Set `hideAfter` for a scale bar that shows only while its scale changes,
+such as while the map zooms, and fades out that long after it stops.
+
+```dart
+MapScalebar(hideAfter: Duration(seconds: 2))
+```
+
+## MapLibre Logo
+
+The `MapLibreLogo` widget shows the MapLibre logo, by default in the bottom
+left corner. Its white letters with a dark outline are readable on light
+and dark maps; `height` sets its size. The scale bar goes to the same
+corner, so stack both in a `MapAlign`:
+
+```dart
+MapAlign(
+  alignment: Alignment.bottomLeft,
+  children: [MapScalebar(), MapLibreLogo()],
+)
+```
+
+## Off-screen Pin
+
+The `MapPointerPin` widget points towards a position outside the view, such
+as the location of the user after they moved the map away from it. It sits
+at the edge of the map, in the direction of the position, and hides while
+the position is in the visible part of the map, which leaves out
+`MapOptions.padding`. A press moves the camera to the position, or
+calls `onPressed` instead. `child` replaces the dot in the pin, such as
+with an icon.
+
+```dart
+MapLibreMap(
+  children: [
+    MapPointerPin(
+      position: Geographic(lon: 9.17, lat: 47.66),
+      label: 'Show Konstanz',
+    ),
+  ],
+)
+```
 
 ## Map Control Buttons
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
@@ -6,6 +7,9 @@ import 'package:maplibre/maplibre.dart';
 
 /// Display a scalebar to the [MapLibreMap] by using it in
 /// [MapLibreMap.children].
+///
+/// Set [hideAfter] for a scale bar that shows only while its scale changes,
+/// such as while the map zooms, and fades out when it stops.
 ///
 /// {@category UI}
 @immutable
@@ -19,6 +23,8 @@ class MapScalebar extends StatelessWidget {
     this.backgroundColor = defaultBackgroundColor,
     this.lineColor = defaultLineColor,
     this.textStyle = defaultTextStyle,
+    this.hideAfter,
+    this.fadeDuration = const Duration(milliseconds: 300),
     super.key,
   });
 
@@ -40,6 +46,17 @@ class MapScalebar extends StatelessWidget {
 
   /// The style of the distance label. Defaults to 12 px black.
   final TextStyle textStyle;
+
+  /// How long the scale bar stays after its scale stopped changing, before
+  /// it fades out. It is hidden until the scale changes, and shows again on
+  /// the next change, such as a zoom or a move to another latitude.
+  ///
+  /// Defaults to null: the scale bar is always visible.
+  final Duration? hideAfter;
+
+  /// How long the scale bar takes to fade in and out with [hideAfter].
+  /// Defaults to 300 ms.
+  final Duration fadeDuration;
 
   /// The default [backgroundColor].
   static const defaultBackgroundColor = Color(0x99FFFFFF);
@@ -82,12 +99,71 @@ class MapScalebar extends StatelessWidget {
       lineColor: lineColor,
       textStyle: textStyle,
     );
+    final bar = CustomPaint(
+      painter: painter,
+      size: Size(painter.width, height),
+    );
     return MapAlignItem(
       alignment: alignment,
       padding: padding,
-      child: CustomPaint(painter: painter, size: Size(painter.width, height)),
+      child: switch (hideAfter) {
+        final hideAfter? => _ShowWhileChanging(
+          value: metersPerPixel,
+          hideAfter: hideAfter,
+          fadeDuration: fadeDuration,
+          child: bar,
+        ),
+        null => bar,
+      },
     );
   }
+}
+
+/// Shows [child] while [value] changes and fades it out [hideAfter] after
+/// the last change.
+class _ShowWhileChanging extends StatefulWidget {
+  const _ShowWhileChanging({
+    required this.value,
+    required this.hideAfter,
+    required this.fadeDuration,
+    required this.child,
+  });
+
+  final Object value;
+  final Duration hideAfter;
+  final Duration fadeDuration;
+  final Widget child;
+
+  @override
+  State<_ShowWhileChanging> createState() => _ShowWhileChangingState();
+}
+
+class _ShowWhileChangingState extends State<_ShowWhileChanging> {
+  var _visible = false;
+  Timer? _timer;
+
+  @override
+  void didUpdateWidget(_ShowWhileChanging oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.value != oldWidget.value) {
+      _visible = true;
+      _timer?.cancel();
+      _timer = Timer(widget.hideAfter, () => setState(() => _visible = false));
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedOpacity(
+    opacity: _visible ? 1 : 0,
+    duration: widget.fadeDuration,
+    child: widget.child,
+  );
 }
 
 @visibleForTesting

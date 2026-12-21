@@ -106,7 +106,7 @@ final List<Example> examples = [
     category: Category.map,
     path: '/map/controls',
     title: 'Map controls',
-    description: 'Compass, buttons, scale bar and attribution.',
+    description: 'Compass, buttons, scale bar, logo, pin and attribution.',
     icon: Icons.control_camera,
     source: 'map/controls_page.dart',
     builder: ControlsPage.new,
