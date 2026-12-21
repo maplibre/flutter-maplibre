@@ -64,6 +64,10 @@
 
 ### Features
 
+- `MapLibreNetwork.resourceProvider` serves the styles, tiles, glyphs,
+  sprites and other resources of maps from Dart, by URL prefix, also on
+  custom schemes such as `app://`
+  ([#610](https://github.com/maplibre/flutter-maplibre/issues/610)).
 - `MapPointerPin` points from the edge of the map towards a position
   outside the view
   ([#772](https://github.com/maplibre/flutter-maplibre/issues/772)).

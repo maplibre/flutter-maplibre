@@ -53,6 +53,16 @@ JSFunction _encodeResourceTransformCallback(
   ResourceTransformRequestHandle.fromJs(request),
 )).toJS;
 
+JSFunction _encodeResourceProviderCallback(ResourceProviderCallback callback) =>
+    ((JSAny? request, JSObject handle) => callback(
+      decodeResourceRequestInfo(request),
+      ResourceRequestHandle.fromJs(handle),
+    )).toJS;
+
+JSFunction _encodeResourceRequestCancelCallback(
+  ResourceRequestCancelCallback callback,
+) => (() => callback()).toJS;
+
 JSFunction _encodePluginSourceFetchTileCallback(
   PluginSourceFetchTileCallback callback,
 ) => ((JSAny? info, JSObject request) => callback(

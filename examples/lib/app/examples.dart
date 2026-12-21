@@ -16,6 +16,7 @@ import 'package:maplibre_example/example/data/query_features_page.dart';
 import 'package:maplibre_example/example/data/snapshot_page.dart';
 import 'package:maplibre_example/example/location/network_page.dart';
 import 'package:maplibre_example/example/location/offline_page.dart';
+import 'package:maplibre_example/example/location/resource_provider_page.dart';
 import 'package:maplibre_example/example/location/user_location_page.dart';
 import 'package:maplibre_example/example/map/camera_page.dart';
 import 'package:maplibre_example/example/map/controls_page.dart';
@@ -452,6 +453,15 @@ final List<Example> examples = [
     icon: Icons.wifi,
     source: 'location/network_page.dart',
     builder: NetworkPage.new,
+  ),
+  const Example(
+    category: Category.location,
+    path: '/location/resource-provider',
+    title: 'Resource provider',
+    description: 'Serve the style and data of the map from the app.',
+    icon: Icons.dns,
+    source: 'location/resource_provider_page.dart',
+    builder: ResourceProviderPage.new,
   ),
   const Example(
     category: Category.advanced,

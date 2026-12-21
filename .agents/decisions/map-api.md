@@ -15,11 +15,34 @@
   process is offline, so neither a second engine's default nor a hot
   restart leaves the setting and the process apart; later only changes are
   set. A change of one setting doesn't send the other to the runtimes
-  again. Resource providers are not exposed yet. `userAgent` is the
-  runtime's `RuntimeOptions.userAgent`, which only a new runtime takes, so
-  it reaches maps created after a change; a header per request would make
-  every request wait for Dart. `deviceOnline` is the library's
-  `getNetworkState().status`, on web `navigator.onLine`.
+  again. `userAgent` is the runtime's `RuntimeOptions.userAgent`, which
+  only a new runtime takes, so it reaches maps created after a change; a
+  header per request would make every request wait for Dart.
+  `deviceOnline` is the library's `getNetworkState().status`, on web
+  `navigator.onLine`.
+- **`MapLibreNetwork.resourceProvider` serves requests from an async Dart
+  callback, through the C API's resource provider, with its routes.** The
+  routes (`urlPrefix` and kinds, the C API matches prefixes only) go to
+  every runtime, so requests that no route matches, and every request
+  while there is no provider, never wait for Dart. The answer is a sealed
+  `ResourceResponse` (bytes, no content, not found, error, pass through);
+  the library asks the provider for every load of a map before its cache,
+  so those answers are sent with `noStore` and a `maxAge` would do nothing,
+  but an offline region download (`ResourceUsage.offline`) stores them, or
+  the region would keep nothing. `routes` is required: the C API's empty
+  list serves every request, which in Dart makes every tile wait for an
+  isolate round trip, so `[ResourceRoute()]` has to say so. The request
+  carries the byte `range` (both ends included, as in the C API), which a
+  `pmtiles://` source on a routed URL needs. It sees the
+  URL before the request transform, which only changes the requests that
+  it passes through; `file://` URLs never reach it. An answer to a request
+  that the library cancelled is dropped (`invalidState`);
+  `ResourceRequest.isCancelled` polls, and `ResourceRequest.cancelled`
+  registers the C API's cancel callback on first use only, so requests
+  that nobody watches cost no callback. Custom
+  schemes such as `app://` work, so one style serves on every platform. A
+  provider that native code registers without Dart is
+  [#733](https://github.com/maplibre/flutter-maplibre/issues/733).
 - **`asset://` URLs load the app's Flutter assets on every platform
   (#771).** Each runtime's `RuntimeOptions.assetPath` is the
   `flutter_assets` directory of the app bundle, found from

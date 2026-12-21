@@ -125,7 +125,8 @@ for name, (head, base, body) in blocks.items():
 
 callbacks = {'CameraTransitionEndCallback', 'WakeCallback',
              'RuntimeEventCallback', 'LogCallback',
-             'ResourceTransformCallback', 'PluginSourceFetchTileCallback',
+             'ResourceTransformCallback', 'ResourceProviderCallback',
+             'ResourceRequestCancelCallback', 'PluginSourceFetchTileCallback',
              'PluginSourceCancelTileCallback'}
 
 # Handles that values hold, such as the registry of `RuntimeOptions`.
