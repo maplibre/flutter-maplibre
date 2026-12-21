@@ -80,24 +80,6 @@ void main() {
     expect(wait, const Duration(milliseconds: 15));
   });
 
-  test('holds a demand until the next display frame', () {
-    void Function()? displayFrame;
-    var demands = 0;
-    final pacer = FramePacer(
-      () => demands++,
-      onDisplayFrame: (callback) => displayFrame = callback,
-    )..frameRate = null;
-    expect(pacer.ready(), isTrue);
-    pacer
-      ..sent()
-      ..rendered();
-    expect(pacer.ready(), isFalse);
-    expect(demands, 0);
-    displayFrame!();
-    expect(demands, 1);
-    expect(pacer.ready(), isTrue);
-  });
-
   test('a new frame rate sends a held demand at once', () {
     const now = Duration.zero;
     var demands = 0;

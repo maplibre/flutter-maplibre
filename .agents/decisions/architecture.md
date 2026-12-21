@@ -121,8 +121,8 @@
   texture registrar functions may be called from any thread. On Android the UI
   thread is the main thread, which SurfaceProducer needs, and its `JNIEnv*`
   is the one the C library gets with each Surface.
-- **Every target uses the core-worker driver, with frame wakes drained on
-  the Dart isolate.** Frame
+- **Every target but web uses the core-worker driver, with frame wakes
+  drained on the Dart isolate.** Frame
   demands use `waitForUpdate`, so a demand renders only a newer map update and
   idle maps don't render, and every rendered frame is presented. The frame
   wake is a `Wake` with a Dart callback. A map's event mask holds the events the state always handles plus
@@ -131,13 +131,33 @@
   `onRenderFrame` listens. Runtime events arrive through
   `RuntimeHandle.setEventHandler`, which the binding calls on the isolate.
   Events that arrive before the first frame demand are kept until then.
+- **On web the map renders in Flutter's frames: the canvas attaches with
+  the caller-graphics-thread driver, and the renderer services its driver
+  work at the start of a Flutter frame (`scheduleFrameCallback`).** The
+  core-worker driver renders in the library's own tasks, between browser
+  frames, so the canvas showed a camera a frame or more before the widgets
+  that follow it (issue 604). The redraw wake demands a frame (no flags) at
+  once, so that the library has the frame's work ready by the next Flutter
+  frame; while a demand is pending, the driver work wake schedules that
+  frame instead of servicing. If that Flutter frame hasn't run by the
+  second browser frame, the service runs from an animation frame of the
+  browser: the binding of integration tests draws only the frames that a
+  test pumps, and a test that awaits a map command without pumping hung.
+  Work outside a demand (attach, resize,
+  release) is serviced from the wake, and a release or a detach services
+  once itself, as a deferred wake isn't called again and a hidden page has
+  no Flutter frames. The frame's result is drained right after the service,
+  in the task that drew the canvas, so `onFrameShown` moves the widgets in
+  the same Flutter frame, and snapshots can still copy the canvas. CanvasKit
+  and single-threaded skwasm show both in one browser frame; multi-threaded
+  skwasm (wasm on a cross-origin isolated page) shows Flutter's frame one
+  browser frame later, which remains.
 - **The renderers pace their own frame demands in Dart (`FramePacer`): the
   next demand goes out at least 0.9 frame intervals after the last frame's
   demand, at the display's refresh rate (`View.display.refreshRate`, 60 when
   unknown) or the lower `MapOptions.maxFrameRate`. On web, where the engine
-  always reports 60, a demand instead waits for the browser's next
-  animation frame after each rendered frame, capped only by
-  `maxFrameRate`.** A demand renders as soon as the map changes, so without
+  always reports 60, Flutter's frames pace the map (see above), capped only
+  by `maxFrameRate`.** A demand renders as soon as the map changes, so without
   it an animation rendered as fast as the GPU could (about 4,800 frames per
   second offscreen on lavapipe), of which Flutter shows only the newest.
   Timing from the demand, not from the rendered frame, keeps the render time
