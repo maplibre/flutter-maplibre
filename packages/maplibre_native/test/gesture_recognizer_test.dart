@@ -370,10 +370,10 @@ void main() {
 
       testWidgets('two fingers move the map, not the list', (tester) async {
         await pumpMap(tester, gestures: cooperative, around: inList);
-        final first = await tester.startGesture(_center);
+        final first = await tester.startGesture(_center, pointer: 301);
         final second = await tester.startGesture(
           _center + const Offset(100, 0),
-          pointer: 2,
+          pointer: 302,
         );
         for (var i = 0; i < 20; i++) {
           recognizer.wait(16);
@@ -533,10 +533,13 @@ void main() {
       // The line from the first finger to the second points left, at about
       // 180 degrees, so a slight unevenness of the two swings its angle
       // between -180 and 180.
-      final first = await tester.startGesture(_center + const Offset(100, 0));
+      final first = await tester.startGesture(
+        _center + const Offset(100, 0),
+        pointer: 111,
+      );
       final second = await tester.startGesture(
         _center - const Offset(100, 0),
-        pointer: 2,
+        pointer: 112,
       );
       for (var i = 0; i < 20; i++) {
         recognizer.wait(16);
@@ -552,6 +555,53 @@ void main() {
       expect(after.bearing, closeTo(before.bearing, 1));
     });
 
+    testWidgets('a second finger leaves a feature drag that is starting', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      await pumpMap(
+        tester,
+        onDragStart: (event) async {
+          events.add(event);
+          event.preventDefault();
+          await gate.future;
+        },
+      );
+      final before = (await tester.runAsync(reset))!;
+      final first = await tester.startGesture(_center, pointer: 101);
+      for (var i = 0; i < 10; i++) {
+        recognizer.wait(16);
+        await first.moveBy(const Offset(4, 0));
+      }
+      expect(events.whereType<MapEventDragStart>(), hasLength(1));
+      final second = await tester.startGesture(
+        _center + const Offset(100, 0),
+        pointer: 102,
+      );
+      for (var i = 0; i < 10; i++) {
+        recognizer.wait(16);
+        await first.moveBy(const Offset(4, 0));
+        await second.moveBy(const Offset(4, 0));
+      }
+      gate.complete();
+      await tester.pump();
+      for (var i = 0; i < 5; i++) {
+        recognizer.wait(16);
+        await first.moveBy(const Offset(4, 0));
+        await second.moveBy(const Offset(4, 0));
+      }
+      final after = map.getSnapshot().view.camera;
+      await first.up();
+      await second.up();
+      recognizer.wait(1000);
+      final decisions = recognizer.inputs
+          .whereType<mln.GestureInputDragDecision>()
+          .map((input) => (input.value.id, input.value.dragAction))
+          .toList();
+      expect(decisions, [(101, mln.GestureDragAction.none)]);
+      expect(after.center.longitude, before.center.longitude);
+    });
+
     testWidgets('the finger left after a pinch pans, and drags no feature', (
       tester,
     ) async {
@@ -562,10 +612,10 @@ void main() {
         },
       );
       await tester.runAsync(reset);
-      final first = await tester.startGesture(_center);
+      final first = await tester.startGesture(_center, pointer: 121);
       final second = await tester.startGesture(
         _center + const Offset(100, 0),
-        pointer: 2,
+        pointer: 122,
       );
       for (var i = 0; i < 10; i++) {
         recognizer.wait(16);

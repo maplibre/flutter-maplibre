@@ -405,9 +405,11 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     // A click focuses the map for the keyboard, as in a browser. A touch
     // doesn't, so that it doesn't close the on-screen keyboard.
     if (mouse && _gestures.keyboard != null) _focusNode.requestFocus();
+    // Before the drag ends, which forgets the pointer whose onDragStart
+    // still runs: that one keeps waiting for its own decision.
+    if (!mouse) _decidePinchingPointers();
     // A second pointer ends the drag, and the pinch that it starts.
     _endDrag();
-    if (!mouse) _decidePinchingPointers();
     _syncModes(event.timeStamp);
     final secondary = mouse && event.buttons == kSecondaryMouseButton;
     final gestures = _gestures;
