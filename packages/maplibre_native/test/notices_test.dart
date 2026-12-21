@@ -19,7 +19,7 @@ void main() {
       }
     });
 
-    test('list mln-rs, its crates and the Rust standard library', () {
+    test('list the linked crates and the Rust standard library', () {
       final packages = {
         for (final entry in parseNotices(read('NOTICES'))) ...entry.packages,
       };
@@ -27,6 +27,10 @@ void main() {
         packages,
         containsAll(['mln-rs', 'Rust standard library', 'harfrust']),
       );
+      // Proc macros only run at compile time, and clap is a tool of the
+      // Rust project, not a crate that std links.
+      expect(packages, isNot(anyOf(contains('syn'), contains('serde_derive'))));
+      expect(packages, isNot(contains('clap')));
     });
 
     test('add the Windows notices only on Windows', () async {

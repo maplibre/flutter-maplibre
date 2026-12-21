@@ -26,7 +26,12 @@
   platform the plugin runs on into `assets/notices/NOTICES`, in the format
   of Flutter's NOTICES file with each license text once, and the notices
   only Windows needs (the DirectX Shader Compiler) into `NOTICES-windows`.
-  Run it after raising `maplibre_native_ffi`. One file for every platform
+  Run it after raising `maplibre_native_ffi`. It keeps only what a shipped
+  library needs: of the crates in the archive's `rust.md`, those the library
+  links (the SBOM's dependency graph without proc macros, which only run at
+  compile time), none under licenses that ask for no notice in a binary
+  (0BSD, Zlib), and of the Rust standard library's page, std itself and the
+  crates it links, not the Rust project's tools. One file for every platform
   keeps the plugin simple; a crate that only one platform uses is listed on
   all of them. The license page loads the files when it opens, so they cost
   no start-up time.
