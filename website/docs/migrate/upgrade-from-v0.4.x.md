@@ -28,7 +28,7 @@ macOS.
 
 | 0.4                                  | 0.5                                                   |
 |--------------------------------------|-------------------------------------------------------|
-| `MapOptions.debugOverlays`, `MapDebugOverlays` | Removed. The `maplibre_debug_overlays` package draws collision boxes and tile boundaries as style layers. |
+| `MapOptions.debugOverlays`, `MapDebugOverlays` | Removed. The `maplibre_debug` package draws collision boxes and tile boundaries as style layers. |
 | `VideoSource`                        | Removed.                                              |
 | `onContextLost`, `onContextRestored`, `onProjectionChanged` | Removed.                       |
 | `window.flutterMapLibre` gl-js and PMTiles options | Replaced by `nativeFfiBaseUrl` and `nativeFfiRuntimeBaseUrl`, see [Platform setup](../getting-started/platforms.md#web). |

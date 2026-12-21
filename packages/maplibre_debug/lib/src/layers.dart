@@ -1,6 +1,6 @@
 import 'package:flutter/painting.dart';
 import 'package:maplibre/maplibre.dart';
-import 'package:maplibre_debug_overlays/src/debug_overlays_plugin.dart';
+import 'package:maplibre_debug/src/debug_overlays_plugin.dart';
 
 /// Draws the boxes and circles that label placement tested for the labels
 /// and icons of the map: [placedColor] where they placed and

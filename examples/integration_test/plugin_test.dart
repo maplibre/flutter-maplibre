@@ -5,7 +5,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:maplibre/maplibre.dart';
-import 'package:maplibre_debug_overlays/maplibre_debug_overlays.dart';
+import 'package:maplibre_debug/maplibre_debug.dart';
 
 import 'shared/test_map.dart';
 

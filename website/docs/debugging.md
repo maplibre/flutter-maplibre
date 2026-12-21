@@ -27,7 +27,7 @@ static, as the log belongs to the whole app process. Errors also reach
 
 ## Debug overlays
 
-The `maplibre_debug_overlays` package draws what the map does under the
+The `maplibre_debug` package draws what the map does under the
 hood as style layers: `CollisionBoxesStyleLayer` shows the boxes that label
 placement tested, blue where a label placed and red where it collided, and
 `TileBoundariesStyleLayer` shows the edges and ids of the tiles that a

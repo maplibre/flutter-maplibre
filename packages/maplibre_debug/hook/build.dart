@@ -26,7 +26,7 @@ void main(List<String> args) async {
     ]);
     if (!await _hasRustup()) {
       stderr.writeln(
-        'maplibre_debug_overlays: rustup is not installed, so the app is '
+        'maplibre_debug: rustup is not installed, so the app is '
         'built without the debug overlays plugin. Install it from '
         'https://rustup.rs to build the plugin.',
       );
@@ -37,7 +37,7 @@ void main(List<String> args) async {
           .run(input: input, output: output);
     } on Object catch (error) {
       stderr.writeln(
-        'maplibre_debug_overlays: building the plugin failed, so the app is '
+        'maplibre_debug: building the plugin failed, so the app is '
         'built without it: $error',
       );
     }

@@ -1,4 +1,4 @@
-# maplibre_debug_overlays
+# maplibre_debug
 
 Draws the collision boxes of labels and the tile boundaries of sources on a
 [maplibre](https://pub.dev/packages/maplibre) map, with the debug overlay

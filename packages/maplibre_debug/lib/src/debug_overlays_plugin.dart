@@ -1,7 +1,7 @@
 import 'package:maplibre/maplibre.dart';
-import 'package:maplibre_debug_overlays/src/layers.dart';
-import 'package:maplibre_debug_overlays/src/plugin_entry_web.dart'
-    if (dart.library.io) 'package:maplibre_debug_overlays/src/plugin_entry.dart';
+import 'package:maplibre_debug/src/layers.dart';
+import 'package:maplibre_debug/src/plugin_entry_web.dart'
+    if (dart.library.io) 'package:maplibre_debug/src/plugin_entry.dart';
 
 /// The debug overlay plugins of mln-rs: the [CollisionBoxesStyleLayer] and
 /// [TileBoundariesStyleLayer] layer types and the [tileDebugColor]

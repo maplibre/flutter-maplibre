@@ -59,7 +59,7 @@ together, with diagrams.
   - `lib/src/logging.dart`: `MapLibreLog`, the map log.
 - `packages/maplibre_geolocator`: adapter from `geolocator` positions to
   `UserLocationLayer`.
-- `packages/maplibre_debug_overlays`: the debug overlay plugins of mln-rs
+- `packages/maplibre_debug`: the debug overlay plugins of mln-rs
   (collision boxes, tile boundaries), built from the crate in `rust/` by
   `hook/build.dart`.
 - `packages/maplibre_native`: every platform, on the C API of

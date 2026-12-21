@@ -34,7 +34,7 @@
   plugin is listed in `_pluginPackages` of `tool/check-release.dart`, and
   its pub.dev admin settings take the tag pattern
   `{package}-v{{version}}`.
-- **Engine plugin packages, such as `maplibre_debug_overlays`, build their
+- **Engine plugin packages, such as `maplibre_debug`, build their
   Rust crate in the app's build with `native_toolchain_rust` from their
   `hook/build.dart`, and only if rustup is installed; no plugin binary is
   prebuilt or published.** Without rustup, or when the build fails, the hook

@@ -1,11 +1,11 @@
 [package]
-name = "maplibre-debug-overlays"
+name = "maplibre-debug"
 version = "0.1.0"
 edition = "2024"
 publish = false
 
 [lib]
-name = "maplibre_debug_overlays"
+name = "maplibre_debug"
 crate-type = ["cdylib"]
 
 # The revision is the mln-rs revision of the pinned maplibre_native_ffi

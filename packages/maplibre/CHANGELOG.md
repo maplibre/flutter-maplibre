@@ -62,7 +62,7 @@
   ([#655](https://github.com/maplibre/flutter-maplibre/issues/655)).
 - `MapLibreRegistry.addPlugin` loads engine plugins written in Rust, which
   add layer types, expressions and projections without a Dart call per
-  frame or tile. The new `maplibre_debug_overlays` package draws collision
+  frame or tile. The new `maplibre_debug` package draws collision
   boxes and tile boundaries with one
   ([#733](https://github.com/maplibre/flutter-maplibre/issues/733)).
 - `MapOptions.fallbackFonts` (`FontFace`, also from app assets) draws

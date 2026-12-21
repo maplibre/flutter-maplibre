@@ -1,5 +1,5 @@
 import 'package:maplibre/maplibre.dart';
-import 'package:maplibre_debug_overlays/maplibre_debug_overlays.dart';
+import 'package:maplibre_debug/maplibre_debug.dart';
 import 'package:material_ui/material_ui.dart';
 
 @immutable
@@ -13,7 +13,7 @@ class DebuggingPage extends StatefulWidget {
 }
 
 /// Lists the messages of [MapLibreLog] below the map, and draws the debug
-/// overlays of `maplibre_debug_overlays` over it when the app was built with
+/// overlays of `maplibre_debug` over it when the app was built with
 /// the plugin.
 class _DebuggingPageState extends State<DebuggingPage> {
   static const _collisionBoxesId = 'debug-collision-boxes';

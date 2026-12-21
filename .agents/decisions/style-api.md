@@ -213,7 +213,7 @@
   reads and writes typed properties through `property` and `setProperty`
   (`num`, `String`, `bool`, `Color`). First-party mln-rs plugins are not
   bundled with `maplibre`; each plugin package holds its own crate
-  (`maplibre_debug_overlays` is the first), see `build-ci.md`.
+  (`maplibre_debug` is the first), see `build-ci.md`.
 - **What only platforms need of the registry (`build`, `isBuilt`, the
   source types, the plugins, the plugin layer types, marking a plugin that
   failed to load, `loadTile`, marking a request cancelled) is on

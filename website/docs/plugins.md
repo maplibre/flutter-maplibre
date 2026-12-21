@@ -41,16 +41,16 @@ version of the engine, is logged to [`MapLibreLog`](debugging.md), the maps
 run without it, and `isAvailable` turns false. Without the plugin, the map
 can't show its layers, so check `isAvailable` first.
 
-| Package                                    | What it adds                                                                    |
-|--------------------------------------------|---------------------------------------------------------------------------------|
-| [maplibre_debug_overlays](debugging.md#debug-overlays) | Collision boxes and tile boundaries layers, and the `tileDebugColor` expression |
+| Package                                       | What it adds                                                                    |
+|-----------------------------------------------|---------------------------------------------------------------------------------|
+| [maplibre_debug](debugging.md#debug-overlays) | Collision boxes and tile boundaries layers, and the `tileDebugColor` expression |
 
 ## Build a plugin package
 
 A plugin package holds a Rust crate and builds it in the app's build with a
 [Dart build hook](https://dart.dev/tools/hooks). The app's developer needs
 [rustup](https://rustup.rs); the hook can skip the build without it, as
-`maplibre_debug_overlays` does, so that the app still builds without the
+`maplibre_debug` does, so that the app still builds without the
 plugin. Flutter shows what a hook writes only when the hook fails, so a
 skipped build is silent: say in the package's README that `isAvailable`
 tells, and that installing rustup later needs a `flutter clean`. The first
@@ -60,7 +60,7 @@ mln-rs sources.
 1. Create the crate in `rust/`. It depends on `mln-rs-plugin` and
    `mln-rs-plugin-c` at the mln-rs revision of the `maplibre_native_ffi`
    version that `maplibre` uses, the `rev` in the
-   [`Cargo.toml` of maplibre_debug_overlays](https://github.com/maplibre/flutter-maplibre/blob/main/packages/maplibre_debug_overlays/rust/Cargo.toml),
+   [`Cargo.toml` of maplibre_debug](https://github.com/maplibre/flutter-maplibre/blob/main/packages/maplibre_debug/rust/Cargo.toml),
    and exports an entry function:
 
     ```toml
@@ -128,6 +128,6 @@ mln-rs sources.
 4. Give each layer type a class that extends `PluginStyleLayer`, with typed
    properties that call `property` and `setProperty`.
 
-The [source of maplibre_debug_overlays](https://github.com/maplibre/flutter-maplibre/tree/main/packages/maplibre_debug_overlays)
+The [source of maplibre_debug](https://github.com/maplibre/flutter-maplibre/tree/main/packages/maplibre_debug)
 shows all four steps. A plugin's source types can't be served from Rust yet;
 serve them from Dart with a [source type](sources/source-types.md).
