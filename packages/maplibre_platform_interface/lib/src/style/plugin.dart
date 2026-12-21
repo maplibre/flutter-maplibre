@@ -68,8 +68,9 @@ abstract class MapLibrePlugin {
   ///
   /// A plugin that registers only with
   /// [NativeRegistrationPlugin.registerNative] overrides it, for
-  /// example with whether its code asset is in the app. On web, plugins are
-  /// never loaded, whatever it returns.
+  /// example with whether its code asset is in the app. A plugin that is
+  /// included has an [entryPoint] or is a [NativeRegistrationPlugin]. On
+  /// web, plugins are never loaded, whatever it returns.
   bool get isIncluded => entryPoint != null;
 
   /// The style layer classes of the layer types that the plugin adds, by
@@ -88,6 +89,12 @@ abstract class MapLibrePlugin {
   /// their tiles again. Without an entry, they are a plain [Source]. Like
   /// [layerTypes], the names are reserved and read this way even where the
   /// plugin is not [isIncluded]; a map there can't show such a source.
+  ///
+  /// Until plugin modules can add source types, only a
+  /// [NativeRegistrationPlugin] registers them. Nothing checks that the
+  /// names match what its native code registers, since the C API can't list
+  /// the registered types: a source of a type missing here reads as a plain
+  /// [Source], and [StyleSources.invalidateTiles] rejects it.
   Set<String> get sourceTypes => const {};
 
   /// Whether the app contains the plugin on this platform and it loaded, so
@@ -109,27 +116,29 @@ abstract class MapLibrePlugin {
 /// It is part of `package:maplibre/unstable.dart`: the native code depends on
 /// the C API of the exact `maplibre_native_ffi` version that
 /// `maplibre_native` uses, which changes between versions, so it can change
-/// in any release. It goes away once plugin modules of mln-rs can add
-/// source types themselves.
+/// in any release. A plugin package therefore depends on
+/// `maplibre_native_ffi` itself, pinned to the exact version that its
+/// native code is built against, so that `pub get` fails instead of the app
+/// when an app's `maplibre_native` uses another version. It goes away once
+/// plugin modules of mln-rs can add source types themselves.
 ///
 /// {@category Style}
 /// {@subCategory Plugins}
 mixin NativeRegistrationPlugin on MapLibrePlugin {
   /// Registers what the plugin adds on the registry builder of the C library
-  /// of `maplibre_native_ffi`, given as the value of its
-  /// `mln_registry_builder` handle.
+  /// of `maplibre_native_ffi`, [NativeRegistration.builder].
   ///
   /// It is called once per registry build, when the first map or
   /// [OfflineManager] starts, after the plugin's module of
   /// [MapLibrePlugin.entryPoint] loaded, and only if
-  /// [MapLibrePlugin.isIncluded] is true. A plugin package passes
-  /// [registryBuilder] to its native code, which registers on it with the C
-  /// API, such as `mln_registry_builder_register_source_type`, before the
-  /// call returns. The builder is valid only during the call.
+  /// [MapLibrePlugin.isIncluded] is true. A plugin package passes the
+  /// builder, and the addresses of the C functions it needs from
+  /// [NativeRegistration.lookup], to its native code, which registers on the
+  /// builder, such as with `mln_registry_builder_register_source_type`,
+  /// before the call returns. The builder is valid only during the call.
   ///
   /// The native code must be built against the C headers of the exact
-  /// `maplibre_native_ffi` version that `maplibre_native` uses, and it
-  /// resolves the functions of the C API from that library. That API
+  /// `maplibre_native_ffi` version that `maplibre_native` uses. That API
   /// changes between versions, and a mismatch is not found when the app
   /// builds.
   ///
@@ -139,5 +148,25 @@ mixin NativeRegistrationPlugin on MapLibrePlugin {
   ///
   /// A hot restart builds the registry again and calls it again. On web it
   /// is never called.
-  void registerNative(int registryBuilder);
+  void registerNative(NativeRegistration registration);
+}
+
+/// What [NativeRegistrationPlugin.registerNative] gets: the registry builder
+/// and the functions of the C library of `maplibre_native_ffi`.
+///
+/// {@category Style}
+/// {@subCategory Plugins}
+abstract interface class NativeRegistration {
+  /// The value of the `mln_registry_builder` handle that the plugin
+  /// registers on.
+  int get builder;
+
+  /// The address of the function [symbol] of the C API, such as
+  /// `mln_registry_builder_register_source_type`, in the
+  /// `maplibre_native_ffi` library that the app loaded, or null if the
+  /// library has no such function.
+  ///
+  /// The native code calls the C API through these addresses, so it needs
+  /// no link to that library, whose name and place differ by platform.
+  int? lookup(String symbol);
 }

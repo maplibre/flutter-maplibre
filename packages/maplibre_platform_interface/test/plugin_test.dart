@@ -20,7 +20,7 @@ final class _Plugin extends MapLibrePlugin {
 }
 
 /// A plugin that registers only native code with a source type.
-final class _SourcePlugin extends MapLibrePlugin {
+final class _SourcePlugin extends MapLibrePlugin with NativeRegistrationPlugin {
   const _SourcePlugin();
 
   @override
@@ -31,6 +31,9 @@ final class _SourcePlugin extends MapLibrePlugin {
 
   @override
   Set<String> get sourceTypes => const {'native-points'};
+
+  @override
+  void registerNative(NativeRegistration registration) {}
 }
 
 final class _TestLayer extends PluginStyleLayer {

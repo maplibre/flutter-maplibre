@@ -11,11 +11,11 @@
 /// import 'package:maplibre/unstable.dart';
 /// ```
 ///
-/// Pin the version of `maplibre` in a package that uses it, and read the
-/// changelog before you raise it.
+/// A package that uses it pins `maplibre_native_ffi` to the exact version
+/// that its native code is built against, see [NativeRegistrationPlugin].
 library;
 
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
 export 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
-    show NativeRegistrationPlugin;
+    show NativeRegistration, NativeRegistrationPlugin;

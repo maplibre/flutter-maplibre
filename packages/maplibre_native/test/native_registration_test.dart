@@ -40,8 +40,8 @@ final class _NativeSourcePlugin extends MapLibrePlugin
         (Pointer<Void> _, Pointer<c.mln_plugin_tile_cancel_info> _) {},
       );
 
-  /// The registry builders that [registerNative] got.
-  final builders = <int>[];
+  /// The registrations that [registerNative] got.
+  final registrations = <NativeRegistration>[];
 
   @override
   String get name => 'native test';
@@ -53,8 +53,30 @@ final class _NativeSourcePlugin extends MapLibrePlugin
   Set<String> get sourceTypes => const {'native-test'};
 
   @override
-  void registerNative(int registryBuilder) {
-    builders.add(registryBuilder);
+  void registerNative(NativeRegistration registration) {
+    registrations.add(registration);
+    // Native code gets the C API by these addresses instead of a link.
+    final register =
+        Pointer<
+              NativeFunction<
+                Int32 Function(
+                  Uint64,
+                  Pointer<c.mln_plugin_source_type_options>,
+                  Pointer<c.mln_plugin_source_handler>,
+                  Pointer<c.mln_diagnostic>,
+                )
+              >
+            >.fromAddress(
+              registration.lookup('mln_registry_builder_register_source_type')!,
+            )
+            .asFunction<
+              int Function(
+                int,
+                Pointer<c.mln_plugin_source_type_options>,
+                Pointer<c.mln_plugin_source_handler>,
+                Pointer<c.mln_diagnostic>,
+              )
+            >();
     using((arena) {
       final name = utf8.encode('native-test');
       final nameData = arena<Uint8>(name.length)
@@ -76,8 +98,8 @@ final class _NativeSourcePlugin extends MapLibrePlugin
         ..queue = 0;
       final diagnostic = arena<c.mln_diagnostic>();
       diagnostic.ref.size = sizeOf<c.mln_diagnostic>();
-      final status = c.mln_registry_builder_register_source_type(
-        registryBuilder,
+      final status = register(
+        registration.builder,
         options,
         handler,
         diagnostic,
@@ -115,7 +137,7 @@ final class _FailingPlugin extends MapLibrePlugin
   bool get isIncluded => true;
 
   @override
-  void registerNative(int registryBuilder) =>
+  void registerNative(NativeRegistration registration) =>
       throw StateError('no native library');
 }
 
@@ -142,7 +164,11 @@ void main() {
 
   test('registerNative gets the registry builder', () {
     expect(sharedRegistry(), isNotNull);
-    expect(plugin.builders, [isNot(0)]);
+    expect(plugin.registrations, hasLength(1));
+    final registration = plugin.registrations.single;
+    expect(registration.builder, isNot(0));
+    expect(registration.lookup('mln_tile_request_deliver'), isNotNull);
+    expect(registration.lookup('mln_no_such_function'), isNull);
     expect(plugin.isAvailable, isTrue);
   });
 

@@ -158,6 +158,13 @@ abstract final class MapLibreRegistry {
         );
       }
     }
+    assert(
+      !plugin.isIncluded ||
+          plugin.entryPoint != null ||
+          plugin is NativeRegistrationPlugin,
+      'The plugin "${plugin.name}" is included but adds nothing: it has '
+      'neither an entryPoint nor native registration.',
+    );
     _plugins.add(plugin);
     _layerTypes.addAll(plugin.layerTypes);
     _pluginSourceTypes.addAll(plugin.sourceTypes);

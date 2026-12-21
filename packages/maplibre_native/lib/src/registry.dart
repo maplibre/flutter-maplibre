@@ -91,7 +91,7 @@ void _loadPlugin(mln.RegistryBuilderHandle builder, MapLibrePlugin plugin) {
   }
   if (plugin is! NativeRegistrationPlugin) return;
   try {
-    plugin.registerNative(builder.address);
+    plugin.registerNative(builder.toNativeRegistration());
   } on Object catch (error) {
     PlatformRegistry.markFailed(plugin);
     logError(
