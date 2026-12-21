@@ -62,6 +62,10 @@
 
 ### Features
 
+- `MapPointerPin` shows a pin at the edge of the map that points towards a
+  position outside the view, `MapScalebar.hideAfter` shows the scale bar
+  only while its scale changes, and `MapLibreLogo` shows the MapLibre logo
+  ([#772](https://github.com/maplibre/flutter-maplibre/issues/772)).
 - `GeoJsonSource.minZoom`: no tiles, and no features, below a zoom level.
 - `asset://` URLs in styles, sources and image sources load the app's
   Flutter assets on every platform.

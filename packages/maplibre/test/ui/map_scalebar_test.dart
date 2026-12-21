@@ -56,6 +56,48 @@ void main() {
       expect(size.width, equals(100));
       expect(size.height, equals(22));
     });
+    testWidgets('shows while the scale changes with hideAfter', (tester) async {
+      final controller = MockMapController();
+      when(() => controller.toLngLat(any()))
+          .thenReturn(const Geographic(lon: 0, lat: 0));
+      var metersPerPixel = 100.0;
+      when(() => controller.getMetersPerPixelAtLatitude(any()))
+          .thenAnswer((_) => metersPerPixel);
+      Future<void> pumpCamera(double zoom) async {
+        final camera = CameraPosition(
+          center: const Geographic(lon: 0, lat: 0),
+          zoom: zoom,
+          bearing: 0,
+          pitch: 0,
+        );
+        when(controller.getCamera).thenReturn(camera);
+        await tester.pumpWidget(
+          App(
+            camera: camera,
+            controller: controller,
+            children: const [MapScalebar(hideAfter: Duration(seconds: 1))],
+          ),
+        );
+      }
+
+      double opacity() =>
+          tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity;
+
+      await pumpCamera(5);
+      expect(opacity(), 0);
+
+      metersPerPixel = 50;
+      await pumpCamera(6);
+      expect(opacity(), 1);
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(opacity(), 1);
+
+      // The same scale, such as after a rotation, keeps the timer.
+      await pumpCamera(6);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(opacity(), 0);
+      await tester.pumpAndSettle();
+    });
     testWidgets('render imperial', (tester) async {
       const camera = CameraPosition(
         center: Geographic(lon: 0, lat: 0),

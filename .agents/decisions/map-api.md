@@ -67,6 +67,14 @@
   `terrain` falls back to `StyleController.terrain`. A toggle that is on
   swaps its colors and keeps its icon, as the gl-js controls do; the
   fullscreen icon also shows what a press does.
+- **Each map control takes its colors as parameters; there is no shared
+  control theme.** The packages have no Material dependency, and a theme
+  object is not a goal for now. `MapPointerPin` slides along the edges of
+  the padded map (not on an oval, as in maplibre-compose) and moves the
+  camera to its position unless `onPressed` is set; a position on the far
+  side of a globe counts as off screen. `MapLibreLogo` draws the SVG paths
+  of the gl-js logo with a small parser in `ui/svg_path.dart`, so that no
+  SVG package or asset is needed.
 - **`MapLibreInheritedModel` has aspects.** `MapController.of` and
   `MapOptions.of` rebuild on a new controller, options or style, or when
   rendering pauses or resumes; `CameraPosition.of` on every camera change;
