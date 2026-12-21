@@ -1,11 +1,12 @@
 ## 0.5.0
 
-0.5 renders every map with [mln-rs](https://github.com/maplibre/mln-rs),
-through version 0.202612.5 of
-[maplibre-native-ffi](https://github.com/maplibre/maplibre-native-ffi): on
+[maplibre-native-ffi](https://github.com/maplibre/maplibre-native-ffi)
+moved from MapLibre Native to [mln-rs](https://github.com/maplibre/mln-rs),
+a MapLibre map engine written in Rust, and so does `maplibre`. 0.5
+renders every map with mln-rs through maplibre-native-ffi 0.202612.5: on
 Android, iOS, macOS, Windows and Linux natively, and on web with its
 WebAssembly build instead of maplibre-gl-js. Every platform draws the same
-maps and handles gestures with the same recognizer. The
+maps and handles gestures the same way. The
 [migration guide](https://maplibre.org/flutter-maplibre/docs/migrate/upgrade-from-v0.4.x/)
 covers every API change.
 
@@ -17,14 +18,12 @@ covers every API change.
   downloads about 2.8 MB.
 - Removed: `VideoSource`, `MapOptions.debugOverlays` and `MapDebugOverlays`
   (see the new `maplibre_debug` package), `OfflineTileCountLimitException`,
-  `MapLibreNativeView`, `MapOptions.fastPforEnabled`,
-  `MapController.dumpDebugLogs()`,
+  `MapOptions.fastPforEnabled`, `MapController.dumpDebugLogs()`,
   `MapEventTile.wrap`, the web-only `onContextLost`, `onContextRestored` and
   `onProjectionChanged`, and the `shader`, `jni` and `android` values of
   `MapLogCategory`.
 - Gestures: `MapGestures` takes one options class per gesture, and
-  `MapOptions.momentum` replaces `MapGestures.fling`. `GestureCameraSink` and
-  `MapGestureDetector` left the platform interface.
+  `MapOptions.momentum` replaces `MapGestures.fling`.
 - Camera: `MapOptions.maxPitch` is a `PitchLimit`, and by default the pitch
   ceiling rises with the zoom and the map stays north up below zoom 5.5.
   `MapOptions.padding` and `CameraPosition.focus` replace the camera's
