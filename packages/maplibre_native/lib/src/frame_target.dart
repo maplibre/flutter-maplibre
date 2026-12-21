@@ -32,6 +32,19 @@ const _detachSettlePoll = Duration(milliseconds: 1);
 LogicalSize logicalSize(LogicalExtent extent) =>
     LogicalSize(width: extent.width, height: extent.height);
 
+/// The pixels of the frame that [map] rendered last into its offscreen
+/// target, or null when it has none: a resize or an attach after the frame
+/// was rendered leaves none until the next one, which the renderer demands
+/// anyway.
+Future<TextureReadbackResult?> readLatestFrame(MapHandle map) async {
+  try {
+    return await map.readTexture();
+  } on MaplibreException catch (error) {
+    if (error.status == Status.invalidState) return null;
+    rethrow;
+  }
+}
+
 /// The device pixel size of [extent].
 (int, int) physicalSize(LogicalExtent extent) => (
   (extent.width * extent.scaleFactor).round().clamp(1, 16384),

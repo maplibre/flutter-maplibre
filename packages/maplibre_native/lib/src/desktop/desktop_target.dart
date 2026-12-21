@@ -1,9 +1,11 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:maplibre_native/src/desktop/desktop_plugin.dart';
 import 'package:maplibre_native/src/frame_target.dart';
+import 'package:maplibre_native/src/logging.dart';
 import 'package:maplibre_native_ffi/maplibre_native_ffi.dart';
+import 'package:maplibre_platform_interface/maplibre_platform_interface.dart'
+    show MapLogCategory;
 
 /// The Vulkan device on Flutter's GPU that every map renders with, which
 /// lives as long as the process, or why there is none.
@@ -41,9 +43,10 @@ GpuDeviceHandle? get desktopGpuDevice => _gpuDevice.$1;
 FrameTarget createDesktopTarget() {
   final (target, unavailable) = _zeroCopyTarget();
   if (target != null) return target;
-  debugPrint(
-    'maplibre_native: zero-copy textures are unavailable '
-    '($unavailable), falling back to CPU readback.',
+  logWarning(
+    MapLogCategory.graphicsBackend,
+    'zero-copy textures are unavailable ($unavailable), falling back to CPU '
+    'readback.',
   );
   return _PixelBufferTarget(DesktopPlugin.createPixelTexture());
 }
@@ -178,7 +181,8 @@ final class _PixelBufferTarget extends FrameTarget {
 
   @override
   Future<bool> present(MapHandle map) async {
-    final image = await map.readTexture();
+    final image = await readLatestFrame(map);
+    if (image == null) return false;
     DesktopPlugin.updatePixelTexture(
       textureId,
       width: image.info.width,
