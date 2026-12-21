@@ -22,12 +22,14 @@ import 'package:maplibre/src/location/user_location_style_layers.dart';
 /// navigation.
 ///
 /// The location shows as a dot, a circle of its accuracy and a cone of its
-/// heading, which [style] changes. The heading comes from the course of the
-/// locations or from a compass in [headings], see [headingSource]. The dot
-/// glides from one location to the next over [animationDuration]. They are style layers of the map, so the
+/// heading, which [style] changes. They are style layers of the map, so the
 /// map draws them in the same frame as everything else, and the accuracy and
 /// the heading lie flat on a tilted map. [anchor] places them among the
 /// layers of the style, for example below its labels.
+///
+/// The heading comes from the course of the locations or from a compass in
+/// [headings], see [headingSource]. The location glides from one position
+/// and heading to the next over [animationDuration].
 ///
 /// {@category Location}
 class UserLocationLayer extends StatefulWidget {
@@ -110,7 +112,7 @@ class UserLocationLayer extends StatefulWidget {
 }
 
 class _UserLocationLayerState extends State<UserLocationLayer>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   StreamSubscription<UserLocation>? _subscription;
   StreamSubscription<UserHeading>? _headingSubscription;
 
@@ -123,8 +125,13 @@ class _UserLocationLayerState extends State<UserLocationLayer>
   /// The location as the layer shows it, which glides towards [_to].
   UserLocation? _shown;
 
-  /// Where the glide to [_to] started.
+  /// Where the glide of the position and accuracy to [_to] started, or null
+  /// after a jump.
   UserLocation? _from;
+
+  /// Where the glide of the heading to the one of [_to] started, or null
+  /// after a jump.
+  double? _headingFrom;
 
   /// The location the glide ends at, with the heading of
   /// [UserLocationLayer.headingSource].
@@ -133,7 +140,13 @@ class _UserLocationLayerState extends State<UserLocationLayer>
   /// The accuracy of the heading of [_to] in degrees, or null if unknown.
   double? _headingAccuracy;
 
-  late final AnimationController _glide = AnimationController(
+  /// The glide of the position and accuracy, and the one of the heading,
+  /// so that compass readings don't hold back the position.
+  late final AnimationController _positionGlide = AnimationController(
+    vsync: this,
+    duration: widget.animationDuration,
+  )..addListener(_onGlide);
+  late final AnimationController _headingGlide = AnimationController(
     vsync: this,
     duration: widget.animationDuration,
   )..addListener(_onGlide);
@@ -147,6 +160,9 @@ class _UserLocationLayerState extends State<UserLocationLayer>
   /// Whether the camera flies to the location, which the moves of each
   /// frame of the glide wait for.
   var _flying = false;
+
+  /// Counts the flies, so that only the latest one clears [_flying].
+  var _flies = 0;
 
   /// The [CameraPosition.focus] that the tracking keeps the location at, or
   /// null for the one of the app.
@@ -184,7 +200,8 @@ class _UserLocationLayerState extends State<UserLocationLayer>
   @override
   void didUpdateWidget(UserLocationLayer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _glide.duration = widget.animationDuration;
+    _positionGlide.duration = widget.animationDuration;
+    _headingGlide.duration = widget.animationDuration;
     if (widget.locations != oldWidget.locations) {
       unawaited(_subscription?.cancel());
       _subscribe();
@@ -217,7 +234,8 @@ class _UserLocationLayerState extends State<UserLocationLayer>
   void dispose() {
     unawaited(_subscription?.cancel());
     unawaited(_headingSubscription?.cancel());
-    _glide.dispose();
+    _positionGlide.dispose();
+    _headingGlide.dispose();
     super.dispose();
   }
 
@@ -261,31 +279,70 @@ class _UserLocationLayerState extends State<UserLocationLayer>
     );
   }
 
-  /// Shows the latest location and heading: glides to them, or jumps
-  /// without a [UserLocationLayer.animationDuration] or a location shown
-  /// before. A jump [follow]s the location with the camera.
+  /// Shows the latest location and heading if they changed: glides to
+  /// them, or jumps without a [UserLocationLayer.animationDuration] or a
+  /// location shown before. A jump to a new position [follow]s it with the
+  /// camera, and a jump to a new heading turns the camera while it tracks
+  /// the heading.
   void _retarget({bool follow = true}) {
-    if (_target case (final target, final accuracy)) {
-      _to = target;
-      if (accuracy != _headingAccuracy) {
-        _headingAccuracy = accuracy;
-        _loadHeadingImage();
+    final (target, accuracy) = _target ?? (null, null);
+    if (target == null) return;
+    if (accuracy != _headingAccuracy) {
+      _headingAccuracy = accuracy;
+      _loadHeadingImage();
+    }
+    final last = _to;
+    _to = target;
+    final moved =
+        last == null ||
+        target.position != last.position ||
+        target.accuracy != last.accuracy;
+    final turned = last == null || target.heading != last.heading;
+    if (!moved && !turned) return;
+    final shown = _shown;
+    if (shown == null || widget.animationDuration == Duration.zero) {
+      _positionGlide.stop();
+      _headingGlide.stop();
+      _from = null;
+      _headingFrom = null;
+      _show(target);
+      if (moved && follow) {
+        _follow();
+      } else if (turned &&
+          _tracking == UserLocationTracking.positionAndHeading) {
+        _moveCamera();
       }
-      final shown = _shown;
-      if (shown == null || widget.animationDuration == Duration.zero) {
-        _glide.stop();
-        _show(target);
-        if (follow) _follow();
-      } else {
-        _from = shown;
-        _glide.forward(from: 0);
-      }
+      return;
+    }
+    if (moved) {
+      _from = shown;
+      _positionGlide.forward(from: 0);
+    }
+    if (turned) {
+      _headingFrom = shown.heading;
+      _headingGlide.forward(from: 0);
     }
   }
 
   void _onGlide() {
-    if ((_from, _to) case (final from?, final to?)) {
-      _show(lerpUserLocation(from, to, _glide.value));
+    final to = _to;
+    if (to == null) return;
+    final from = _from;
+    final position = from == null
+        ? to
+        : lerpUserLocation(from, to, _positionGlide.value);
+    final last = _shown;
+    _show(
+      UserLocation(
+        position: position.position,
+        accuracy: position.accuracy,
+        heading: lerpHeading(_headingFrom, to.heading, _headingGlide.value),
+        timestamp: to.timestamp,
+      ),
+    );
+    // A heading moves the camera only while it tracks the heading.
+    if (last?.position != position.position ||
+        _tracking == UserLocationTracking.positionAndHeading) {
       _moveCamera();
     }
   }
@@ -327,6 +384,7 @@ class _UserLocationLayerState extends State<UserLocationLayer>
       bearing: _bearingOf(location),
       focus: focus,
     );
+    final fly = ++_flies;
     _flying = true;
     unawaited(
       controller
@@ -334,7 +392,10 @@ class _UserLocationLayerState extends State<UserLocationLayer>
             update,
             animation: CameraAnimation.fly(duration: widget.trackingDuration),
           )
-          .whenComplete(() => _flying = false),
+          .whenComplete(() {
+            // A newer fly cancelled this one and still runs.
+            if (fly == _flies) _flying = false;
+          }),
     );
   }
 

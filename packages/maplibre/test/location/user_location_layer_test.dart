@@ -248,26 +248,35 @@ void main() {
         tester,
         const UserLocation(position: Geographic(lon: 1, lat: 2), heading: 90),
       );
+      // A new position flies there, a new heading only turns the camera.
       verifyInOrder([
         () => controller.animateCamera(
           const CameraUpdate.position(center: Geographic(lon: 1, lat: 2)),
           animation: any(named: 'animation'),
         ),
-        () => controller.animateCamera(
+        () => controller.moveCamera(
           const CameraUpdate.position(
             center: Geographic(lon: 1, lat: 2),
             bearing: 45,
           ),
-          animation: any(named: 'animation'),
         ),
-        () => controller.animateCamera(
+        () => controller.moveCamera(
           const CameraUpdate.position(
             center: Geographic(lon: 1, lat: 2),
             bearing: 90,
           ),
-          animation: any(named: 'animation'),
         ),
       ]);
+      verifyNever(
+        () => controller.animateCamera(
+          any(
+            that: isNot(
+              const CameraUpdate.position(center: Geographic(lon: 1, lat: 2)),
+            ),
+          ),
+          animation: any(named: 'animation'),
+        ),
+      );
 
       // Only the compass.
       clearInteractions(controller);
@@ -278,15 +287,119 @@ void main() {
       );
       headings.add(const UserHeading(heading: 50));
       await tester.pump();
-      verify(
-        () => controller.animateCamera(
+      verifyInOrder([
+        () => controller.moveCamera(
+          const CameraUpdate.position(
+            center: Geographic(lon: 1, lat: 2),
+            bearing: 45,
+          ),
+        ),
+        () => controller.moveCamera(
           const CameraUpdate.position(
             center: Geographic(lon: 1, lat: 2),
             bearing: 50,
           ),
-          animation: any(named: 'animation'),
         ),
-      ).called(1);
+      ]);
+    });
+
+    testWidgets('an unchanged compass reading moves nothing', (tester) async {
+      await pump(
+        tester,
+        tracking: UserLocationTracking.positionAndHeading,
+        headingSource: UserHeadingSource.compass,
+        animationDuration: const Duration(milliseconds: 500),
+      );
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 1, lat: 2)),
+      );
+      headings.add(const UserHeading(heading: 45, accuracy: 10));
+      await tester.pumpAndSettle();
+      clearInteractions(controller);
+      for (var i = 0; i < 10; i++) {
+        headings.add(const UserHeading(heading: 45, accuracy: 10));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      verifyNever(() => controller.moveCamera(any()));
+      verifyNever(
+        () =>
+            controller.animateCamera(any(), animation: any(named: 'animation')),
+      );
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('a compass reading does not hold back the position', (
+      tester,
+    ) async {
+      const duration = Duration(milliseconds: 500);
+      await pump(
+        tester,
+        tracking: UserLocationTracking.position,
+        headingSource: UserHeadingSource.compass,
+        animationDuration: duration,
+      );
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 0, lat: 0)),
+      );
+      await tester.pump();
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 1, lat: 0)),
+      );
+      await tester.pump();
+      // A compass reading every 110 ms, past the end of the glide.
+      for (var i = 0; i < 5; i++) {
+        headings.add(UserHeading(heading: i * 10.0));
+        await tester.pump(const Duration(milliseconds: 110));
+      }
+      final last =
+          verify(() => controller.moveCamera(captureAny())).captured.last
+              as CameraUpdatePosition;
+      expect(last.center, const Geographic(lon: 1, lat: 0));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('only the latest fly holds back the moves of the glide', (
+      tester,
+    ) async {
+      final flies = <Completer<CameraAnimationResult>>[];
+      when(
+        () =>
+            controller.animateCamera(any(), animation: any(named: 'animation')),
+      ).thenAnswer((_) {
+        for (final fly in flies) {
+          if (!fly.isCompleted) fly.complete(CameraAnimationResult.cancelled);
+        }
+        final fly = Completer<CameraAnimationResult>();
+        flies.add(fly);
+        return fly.future;
+      });
+      await pump(
+        tester,
+        tracking: UserLocationTracking.position,
+        animationDuration: const Duration(milliseconds: 500),
+      );
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 0, lat: 0)),
+      );
+      // Another mode flies again and cancels the first fly.
+      await pump(
+        tester,
+        tracking: UserLocationTracking.positionNorthUp,
+        animationDuration: const Duration(milliseconds: 500),
+      );
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 1, lat: 0)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      verifyNever(() => controller.moveCamera(any()));
+      flies.last.complete(CameraAnimationResult.completed);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('glides to a new location, the camera in step', (tester) async {

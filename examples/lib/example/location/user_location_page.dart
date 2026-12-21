@@ -130,16 +130,18 @@ class _UserLocationPageState extends State<UserLocationPage> {
           selected: _tracking,
           onChanged: (value) => setState(() => _tracking = value),
         ),
-        OptionChoice<UserHeadingSource>(
-          label: 'Heading',
-          values: const {
-            UserHeadingSource.automatic: 'Automatic',
-            UserHeadingSource.course: 'Course',
-            UserHeadingSource.compass: 'Compass',
-          },
-          selected: _headingSource,
-          onChanged: (value) => setState(() => _headingSource = value),
-        ),
+        // Only the simulated walk has a compass.
+        if (_simulated)
+          OptionChoice<UserHeadingSource>(
+            label: 'Heading',
+            values: const {
+              UserHeadingSource.automatic: 'Automatic',
+              UserHeadingSource.course: 'Course',
+              UserHeadingSource.compass: 'Compass',
+            },
+            selected: _headingSource,
+            onChanged: (value) => setState(() => _headingSource = value),
+          ),
         OptionSlider(
           label: 'Location on the screen',
           value: _offset,
@@ -172,14 +174,13 @@ class _UserLocationPageState extends State<UserLocationPage> {
             ),
           MapControlButtons(
             tracking: _tracking,
-            // Cycles through the tracking modes.
+            // Cycles through position, heading and off, as map apps do.
             onTrackingPressed: () => setState(
               () => _tracking = switch (_tracking) {
                 UserLocationTracking.none => UserLocationTracking.position,
                 UserLocationTracking.position =>
                   UserLocationTracking.positionAndHeading,
-                UserLocationTracking.positionAndHeading =>
-                  UserLocationTracking.positionNorthUp,
+                UserLocationTracking.positionAndHeading ||
                 UserLocationTracking.positionNorthUp =>
                   UserLocationTracking.none,
               },

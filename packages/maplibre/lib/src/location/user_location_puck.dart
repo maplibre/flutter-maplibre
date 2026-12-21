@@ -19,13 +19,17 @@ UserLocation lerpUserLocation(UserLocation from, UserLocation to, double t) {
       (final a?, final b?) => lerpDouble(a, b, t),
       (_, final b) => b,
     },
-    heading: switch ((from.heading, to.heading)) {
-      (final a?, final b?) => (a + _angleBetween(a, b) * t) % 360,
-      (_, final b) => b,
-    },
+    heading: lerpHeading(from.heading, to.heading, t),
     timestamp: to.timestamp,
   );
 }
+
+/// The heading at [t] of the way from [from] to [to], the shorter way
+/// round, or [to] if one of them is unknown.
+double? lerpHeading(double? from, double? to, double t) => switch ((from, to)) {
+  (final a?, final b?) => (a + _angleBetween(a, b) * t) % 360,
+  (_, final b) => b,
+};
 
 /// The turn in degrees from [from] to [to] the shorter way round, from -180
 /// to 180.

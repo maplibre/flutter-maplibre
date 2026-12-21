@@ -43,9 +43,8 @@ double headingSweep(double? accuracy) {
   return ((accuracy * 2 / 10).round() * 10).clamp(20, 180).toDouble();
 }
 
-/// The layers that show [location] in [style]: the accuracy
-/// circle, the heading cone, the shadow and the dot or icon, from the
-/// bottom. Each is a
+/// The layers that show [location] in [style]: the accuracy circle, the
+/// heading cone, the shadow and the dot or icon, from the bottom. Each is a
 /// type of its own, so that the map keeps their style layers when another
 /// location comes.
 ///

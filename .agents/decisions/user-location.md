@@ -43,11 +43,16 @@
   `geolocator` has none, and the compass packages on pub.dev are
   unmaintained, so the docs show the adapter instead.
 - **The puck glides in Dart (#765), and the tracking camera moves with it
-  in each frame with `moveCamera`.** An `AnimationController` interpolates
-  position (the short way across the antimeridian), accuracy and heading
-  (the short way round) from what is shown to the newest target; each new
-  fix or heading restarts it from the current point, so 10 Hz compass
-  updates smooth out instead of jumping. Moving the camera in the same
+  in each frame with `moveCamera`.** Two `AnimationController`s
+  interpolate from what is shown to the newest target: one the position
+  (the short way across the antimeridian) and accuracy, one the heading
+  (the short way round), so that 10 Hz compass readings smooth out without
+  holding back the position. A reading restarts only the part that
+  changed; an unchanged one, or a compass that `headingSource` doesn't
+  use, runs no frames. Without a glide, a new position flies the camera
+  and a new heading only turns it with `moveCamera`. Only the latest fly
+  clears the flag that holds the frame moves back, since a cancelled one
+  completes while the next still runs. Moving the camera in the same
   frame keeps the dot at the focus, where an `animateCamera` per fix would
   run its own curve and let the dot drift. The first follow and an
   alignment change still fly (`trackingDuration`, with `trackingZoom`), and

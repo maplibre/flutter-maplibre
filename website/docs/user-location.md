@@ -152,7 +152,8 @@ The location glides to each new position, accuracy and heading over
 `animationDuration`, 500 ms by default, and while tracking, the camera moves
 with it in every frame, so the location stays in place on the screen. Set
 `Duration.zero` to jump from one location to the next; the camera then flies
-to each over `trackingDuration`.
+to each new position over `trackingDuration`, and turns to a new heading at
+once.
 
 `trackingAlignment` keeps the location at another point of the map than its
 center. `Alignment(0, 0.5)` keeps it halfway between the center and the

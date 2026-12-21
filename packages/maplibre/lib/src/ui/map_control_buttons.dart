@@ -40,7 +40,8 @@ class MapControlButtons extends StatelessWidget {
   final Alignment alignment;
 
   /// The tracking of the [UserLocationLayer], which the location button
-  /// shows.
+  /// shows: a crosshair while the position is tracked, also north up, and a
+  /// compass needle while the heading is tracked.
   final UserLocationTracking? tracking;
 
   /// Called when the location button is pressed, usually to start tracking
