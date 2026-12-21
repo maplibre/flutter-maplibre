@@ -239,6 +239,14 @@
   ([#727](https://github.com/maplibre/flutter-maplibre/issues/727)).
 - On web, a right click on the map no longer opens the browser's context
   menu, and a disposed map frees its WebGL context at once.
+- A camera update with a value that isn't finite, or a negative fit margin,
+  throws an `ArgumentError` that names it, and stops no running animation.
+- Headers that the HTTP client manages, such as `Host`, are left out of a
+  `RequestChange` with a `MapLibreLog` warning, instead of dropping the
+  whole change.
+- The finger left after a pinch keeps panning while the map reports drags.
+- Render failures and the CPU fallback of Windows and Linux go to
+  `MapLibreLog`, and the fallback no longer logs an error after a resize.
 
 ## 0.4.1
 
