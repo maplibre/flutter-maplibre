@@ -9,7 +9,8 @@
   of 3.47 means apps need no `flutter config` step.
 - **Maps render into the library's ring of three BGRA8 IOSurfaces
   (an `exportedRing` target with `ioSurface`), which the plugin wraps in pixel buffers
-  (`CVPixelBufferCreateWithIOSurface`, once per ring), and the
+  (`CVPixelBufferCreateWithIOSurface`, once per ring, and again for a slot
+  whose surface changed under the same ring number), and the
   `FlutterTexture` returns the presented slot's buffer from
   `copyPixelBuffer`, without a copy or a wait.** BGRA8 is what Flutter's
   pixel buffer textures read. The frame's GPU writes completed before it
