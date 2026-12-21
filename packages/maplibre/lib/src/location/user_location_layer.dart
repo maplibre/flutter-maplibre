@@ -395,7 +395,14 @@ class _UserLocationLayerState extends State<UserLocationLayer>
           )
           .whenComplete(() {
             // A newer fly cancelled this one and still runs.
-            if (fly == _flies) _flying = false;
+            if (fly != _flies || !mounted) return;
+            _flying = false;
+            // Catches up with a glide that moved on during the fly, or
+            // ended in it.
+            if (_shown?.position != location.position ||
+                _bearingOf(_shown!) != _bearingOf(location)) {
+              _moveCamera();
+            }
           }),
     );
   }

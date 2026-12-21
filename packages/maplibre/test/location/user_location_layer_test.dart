@@ -402,6 +402,39 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('the camera catches up with a glide that ended in a fly', (
+      tester,
+    ) async {
+      final fly = Completer<CameraAnimationResult>();
+      when(
+        () =>
+            controller.animateCamera(any(), animation: any(named: 'animation')),
+      ).thenAnswer((_) => fly.future);
+      await pump(
+        tester,
+        tracking: UserLocationTracking.position,
+        animationDuration: const Duration(milliseconds: 200),
+      );
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 0, lat: 0)),
+      );
+      await add(
+        tester,
+        const UserLocation(position: Geographic(lon: 1, lat: 0)),
+      );
+      // The whole glide runs while the camera flies to the first location.
+      await tester.pumpAndSettle();
+      verifyNever(() => controller.moveCamera(any()));
+      fly.complete(CameraAnimationResult.completed);
+      await tester.pump();
+      verify(
+        () => controller.moveCamera(
+          const CameraUpdate.position(center: Geographic(lon: 1, lat: 0)),
+        ),
+      ).called(1);
+    });
+
     testWidgets('glides to a new location, the camera in step', (tester) async {
       const duration = Duration(milliseconds: 400);
       await pump(
