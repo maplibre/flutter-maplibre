@@ -2,7 +2,7 @@
 
 [maplibre-native-ffi](https://github.com/maplibre/maplibre-native-ffi)
 moved from MapLibre Native to [mln-rs](https://github.com/maplibre/mln-rs),
-a MapLibre map engine written in Rust, and so does `maplibre`. 0.5
+a MapLibre map engine written in Rust, and `maplibre` moves with it. 0.5
 renders every map with mln-rs through maplibre-native-ffi 0.202612.5: on
 Android, iOS, macOS, Windows and Linux natively, and on web with its
 WebAssembly build instead of maplibre-gl-js. Every platform draws the same
