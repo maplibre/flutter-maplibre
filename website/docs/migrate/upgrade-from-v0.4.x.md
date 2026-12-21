@@ -123,7 +123,9 @@ fit to the middle of that frame.
 - Annotation and style layers get a tap before `MapLibreMap.onClick`, from
   the layer drawn on top down, and a callback can keep it from the rest with
   `event.stopPropagation()`. While a layer reports clicks, the map's
-  `onClick` waits until the layers are looked up. Create a
+  `onClick` waits until the layers are looked up. A map `onClick` that
+  closes what a layer's `onClick` opens, such as a popup, now runs after it:
+  call `event.stopPropagation()` in the layer's callback. Create a
   `LayerFeatureEvent` or `StyleLayerFeatureEvent` in tests without `const`,
   and compare a `LayerFeatureEvent` by its fields.
 

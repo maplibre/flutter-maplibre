@@ -219,13 +219,16 @@ void runTests() {
         () => clicks.isNotEmpty,
         reason: () => 'the layer click was never reported',
       );
-      await tester.tapAt(map.toGlobal(map.center + const Offset(200, 0)));
+      // Past the double tap timeout, away from the circle.
+      await tester.pump(const Duration(milliseconds: 500));
+      const away = Offset(0, 80);
+      await tester.tapAt(map.toGlobal(map.center + away));
       await map.pumpUntil(
         () => mapClicks.isNotEmpty,
         reason: () => 'the map click was never reported',
       );
       expect(clicks, hasLength(1));
-      expect(mapClicks.single.screenPoint, map.center + const Offset(200, 0));
+      expect(mapClicks.single.screenPoint, map.center + away);
     });
 
     testWidgets('clusters the points of a layer and zooms in on a tap', (
