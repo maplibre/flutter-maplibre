@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart'
     show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_native/src/frame_pacer.dart';
@@ -44,10 +45,12 @@ Future<RuntimeHandle> createWebRuntime() async {
 
 /// Renders one MapLibre map into a canvas that an `HtmlElementView` shows.
 ///
-/// The map renders on the runtime's core worker into the canvas, which the
-/// browser composites with Flutter's own canvas. The renderer drives the map
-/// as on the other platforms: it demands a frame, takes each rendered one,
-/// and demands the next.
+/// The browser composites the canvas with Flutter's own canvas. The map
+/// renders on the page's thread, in Flutter's frames: when the map has
+/// something new to draw, the renderer demands a frame, and once the map
+/// has the frame's work ready, it renders it at the start of the next
+/// Flutter frame, so that the canvas draws the map in the same browser frame
+/// as the widgets that follow its camera, see [_serviceFrame].
 final class MapRenderer {
   MapRenderer._(
     this._runtime,
@@ -73,6 +76,9 @@ final class MapRenderer {
 
   var _nextToken = 1;
   int? _pendingToken;
+
+  /// Services the map's driver work, see [_Driver].
+  late final _Driver _driver;
   var _disposed = false;
   LogicalExtent _extent;
   LogicalExtent? _pendingExtent;
@@ -155,6 +161,7 @@ final class MapRenderer {
     final early = <RuntimeEvent>[];
     RuntimeHandle? runtime;
     MapHandle? map;
+    _Driver? driver;
     final canvas = web.HTMLCanvasElement()
       ..style.width = '100%'
       ..style.height = '100%'
@@ -189,23 +196,21 @@ final class MapRenderer {
         ),
       );
       await Future.wait([map.ready, ?setUp?.call(map)]);
-      await _attach(
-        map,
-        canvas,
-        extent,
-        Wake(callback: () => renderer?._drainFrames()),
-      );
+      driver = _Driver(map);
+      await _attach(map, canvas, extent, driver);
     } on Object {
       await map?.release();
       await runtime?.release();
       _loseContext(canvas);
       rethrow;
     }
-    return renderer = MapRenderer._(runtime, map, viewType, canvas, extent)
+    renderer = MapRenderer._(runtime, map, viewType, canvas, extent)
+      .._driver = driver
       ..onEvent = onEvent
       ..onFrameShown = onFrameShown
-      .._early = early
-      ..demandFrame();
+      .._early = early;
+    driver.renderer = renderer;
+    return renderer.._demand();
   }
 
   /// Attaches [map] to [canvas] at [extent]. An attach that fails leaves
@@ -214,7 +219,7 @@ final class MapRenderer {
     MapHandle map,
     web.HTMLCanvasElement canvas,
     LogicalExtent extent,
-    Wake frameWake,
+    _Driver driver,
   ) async {
     final handle = webObjectOf(canvas);
     final Future<void> attached;
@@ -230,8 +235,10 @@ final class MapRenderer {
           ),
         ),
         RenderAttachOptions(
-          driver: RenderDriverKind.coreWorker,
-          frameWake: frameWake,
+          driver: RenderDriverKind.callerGraphicsThread,
+          frameWake: Wake(callback: () => driver.renderer?._drainFrames()),
+          redrawWake: Wake(callback: () => driver.renderer?._onRedraw()),
+          driverWorkWake: Wake(callback: driver.serviceFromWake),
         ),
       );
     } finally {
@@ -295,7 +302,7 @@ final class MapRenderer {
   set paused(bool paused) {
     if (paused == _paused) return;
     _paused = paused;
-    if (!paused) demandFrame();
+    if (!paused) _demand();
   }
 
   /// The browser stops the page's animation frames while it is hidden, so
@@ -317,34 +324,41 @@ final class MapRenderer {
   /// on by default.
   var _placementTransitions = true;
 
-  /// Paces the frames to the browser's animation frames, which follow the
-  /// display, as the web engine always reports a refresh rate of 60.
-  late final _pacer = FramePacer(
-    demandFrame,
-    onDisplayFrame: (callback) =>
-        web.window.requestAnimationFrame(((num _) => callback()).toJS),
-  )..frameRate = null;
+  /// Holds the demands back to [frameRate]. Flutter's frames, which the map
+  /// renders in, already pace them to the display.
+  late final _pacer = FramePacer(_demand)..frameRate = null;
 
   /// The most frames per second that the map renders, such as a cap of the
   /// app, or null for one frame per display refresh, see [FramePacer].
   double? get frameRate => _pacer.frameRate;
   set frameRate(double? rate) => _pacer.frameRate = rate;
 
-  /// Arms a demand that renders the map's next update, and waits for one
-  /// when there is none yet, at most [frameRate] times per second.
-  void demandFrame() {
-    if (_disposed ||
-        _detached ||
-        _paused ||
-        _pendingToken != null ||
-        !_pacer.ready()) {
-      return;
-    }
+  /// Whether the map has something new to draw that no demand took yet.
+  var _redraw = false;
+
+  /// Called by the map's redraw wake when the map has something new to
+  /// draw.
+  void _onRedraw() {
+    _redraw = true;
+    _demand();
+  }
+
+  /// Demands a frame of the map's next update, at most [frameRate] times
+  /// per second, or with [force] a frame even when nothing changed. The
+  /// frame renders when the map's driver work is serviced at the start of
+  /// the next Flutter frame, see [_serviceFrame].
+  void _demand({bool force = false}) {
+    if (_disposed || _detached || _pendingToken != null) return;
+    if (!force && (_paused || !_pacer.ready())) return;
+    _redraw = false;
     final token = _nextToken++;
     _pendingToken = token;
     try {
       _map.demandFrame(
-        FrameDemand(flags: FrameDemandFlag.waitForUpdate, token: token),
+        FrameDemand(
+          flags: force ? FrameDemandFlag.force : FrameDemandFlag.none,
+          token: token,
+        ),
       );
       _pacer.sent();
     } on MaplibreException catch (error) {
@@ -353,6 +367,39 @@ final class MapRenderer {
     }
   }
 
+  /// Whether the driver work that the map's wake announces waits for the
+  /// next Flutter frame, see [_serviceFrame]: while a demand is pending, the
+  /// work renders its frame.
+  bool get _defersDriverWork =>
+      !_disposed && !_detached && _pendingToken != null;
+
+  /// Whether a Flutter frame is scheduled to service the map.
+  var _frameScheduled = false;
+
+  /// Schedules a Flutter frame that services the map's driver work, see
+  /// [_serviceFrame].
+  void _scheduleFrame() {
+    if (_frameScheduled) return;
+    _frameScheduled = true;
+    SchedulerBinding.instance.scheduleFrameCallback(_serviceFrame);
+  }
+
+  /// Services the map's driver work at the start of a Flutter frame, which
+  /// renders the frame of the pending demand.
+  ///
+  /// So the canvas draws the map in this browser frame, and [onFrameShown]
+  /// moves the widgets that follow the map's camera in this Flutter frame.
+  /// Flutter shows its frame in the same browser frame with CanvasKit and
+  /// single-threaded skwasm, and one browser frame later with multi-threaded
+  /// skwasm (wasm on a cross-origin isolated page).
+  void _serviceFrame(Duration _) {
+    _frameScheduled = false;
+    _driver.service();
+    _drainFrames();
+  }
+
+  /// Takes the result of the pending demand. The next demand waits for the
+  /// map's redraw wake, see [_onRedraw].
   void _drainFrames() {
     if (_disposed) return;
     RenderFrameResult? result;
@@ -366,13 +413,18 @@ final class MapRenderer {
       _recovery.succeeded();
       _completeCaptures();
       _showFrame(result);
-      demandFrame();
     } else if (result.disposition == RenderResult.targetNotReady) {
-      Timer(const Duration(milliseconds: 16), demandFrame);
+      Timer(const Duration(milliseconds: 16), _demand);
+      return;
     } else if (result.disposition == RenderResult.failed) {
       _recover(_map.getRenderFailure());
-    } else {
-      demandFrame();
+      return;
+    }
+    // A capture or a redraw that came while the demand was pending.
+    if (_captures.isNotEmpty) {
+      _demand(force: true);
+    } else if (_redraw) {
+      _demand();
     }
   }
 
@@ -416,7 +468,7 @@ final class MapRenderer {
       }
       if (_disposed) return;
       final extent = this.extent;
-      await _attach(_map, _canvas, extent, Wake(callback: _drainFrames));
+      await _attach(_map, _canvas, extent, _driver);
       _detached = false;
       if (_extent != extent) {
         _extent = extent;
@@ -431,7 +483,7 @@ final class MapRenderer {
     _recovering = false;
     // A resize that came during the attach.
     if (_pendingExtent != null && !_resizing) unawaited(_applyResizes());
-    demandFrame();
+    _demand();
   }
 
   /// Keeps the browser from dropping the canvas's WebGL context for good,
@@ -522,15 +574,7 @@ final class MapRenderer {
     if (_disposed) return null;
     final capture = Completer<web.HTMLCanvasElement?>();
     _captures.add(capture);
-    if (_pendingToken == null) {
-      // Paused, or between frames: a frame of its own.
-      final token = _nextToken++;
-      _pendingToken = token;
-      _map.demandFrame(FrameDemand(flags: FrameDemandFlag.force, token: token));
-    } else {
-      // The pending demand waits for an update, which a repaint is.
-      unawaited(_map.requestRepaint());
-    }
+    _demand(force: true);
     final frame = await capture.future;
     if (frame == null) return null;
     final width = (_extent.width * pixelRatio).ceil();
@@ -581,5 +625,54 @@ final class MapRenderer {
       'WEBGL_lose_context',
     ) as web.WEBGL_lose_context?;
     extension?.loseContext();
+  }
+}
+
+/// Services the driver work of a map attached with
+/// `RenderDriverKind.callerGraphicsThread`, on the page's thread.
+///
+/// The map's driver work wake calls [serviceFromWake]. The frame of a
+/// pending demand waits for [MapRenderer]'s next Flutter frame; other work,
+/// such as an attach, a resize or a release, runs at once. A release needs
+/// the service until it finishes, also after the renderer is disposed.
+final class _Driver {
+  _Driver(this._map);
+
+  final MapHandle _map;
+
+  /// The renderer of the map once it exists, which takes the frames.
+  MapRenderer? renderer;
+
+  /// A service that runs takes the work that comes meanwhile.
+  var _servicing = false;
+
+  /// Runs the map's ready driver work now.
+  void service() {
+    if (_servicing) return;
+    _servicing = true;
+    try {
+      _map.serviceDriverWork();
+    } on MaplibreException catch (error) {
+      // A map whose release finished has no work left.
+      if (!(renderer?.disposed ?? true)) {
+        logError(MapLogCategory.render, 'servicing the map failed: $error');
+      }
+    } finally {
+      _servicing = false;
+    }
+  }
+
+  /// Services the work that the wake announces, or leaves it to the
+  /// renderer's next frame while a demand is pending, and hands a frame
+  /// that it rendered to the renderer in the same task, while the canvas
+  /// still holds it.
+  void serviceFromWake() {
+    final renderer = this.renderer;
+    if (renderer != null && renderer._defersDriverWork) {
+      renderer._scheduleFrame();
+      return;
+    }
+    service();
+    renderer?._drainFrames();
   }
 }

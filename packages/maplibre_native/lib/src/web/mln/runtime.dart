@@ -224,5 +224,13 @@ extension MapHandleReady on MapHandle {
   Future<void> get ready => _await(js['ready']);
 }
 
+/// The driver work of a map attached with
+/// `RenderDriverKind.callerGraphicsThread`, which the Dart package leaves out
+/// because an isolate can't service it; on web, the page's thread does.
+extension MapHandleDriverWork on MapHandle {
+  /// Runs the map's ready graphics work, such as the frame of a demand, now.
+  void serviceDriverWork() => _call(js, 'serviceDriverWork', []);
+}
+
 /// Keeps `package:web` in the import graph for the canvas types.
 typedef HtmlCanvas = web.HTMLCanvasElement;
