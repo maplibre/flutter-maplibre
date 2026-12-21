@@ -20,7 +20,8 @@ import 'offscreen_target.dart';
 /// A plugin whose "native code" registers the raster source type
 /// `native-test` on the C registry builder, with a fetch callback that
 /// counts the tile requests.
-final class _NativeSourcePlugin extends MapLibrePlugin {
+final class _NativeSourcePlugin extends MapLibrePlugin
+    with NativeRegistrationPlugin {
   _NativeSourcePlugin(this.fetched);
 
   final StreamController<void> fetched;
@@ -103,7 +104,8 @@ String _messageOf(c.mln_diagnostic diagnostic) {
 }
 
 /// A plugin whose native registration throws.
-final class _FailingPlugin extends MapLibrePlugin {
+final class _FailingPlugin extends MapLibrePlugin
+    with NativeRegistrationPlugin {
   const _FailingPlugin();
 
   @override

@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:maplibre/unstable.dart';
+import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_debug/maplibre_debug.dart';
 import 'package:maplibre_example/app/router.dart';
 import 'package:maplibre_example/app/theme.dart';

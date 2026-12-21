@@ -89,6 +89,7 @@ void _loadPlugin(mln.RegistryBuilderHandle builder, MapLibrePlugin plugin) {
     );
     return;
   }
+  if (plugin is! NativeRegistrationPlugin) return;
   try {
     plugin.registerNative(builder.address);
   } on Object catch (error) {

@@ -14,11 +14,6 @@ engine of the maps, or register on the C API of the engine themselves.
 
 Plugins don't work on web.
 
-The plugin API is in `package:maplibre/unstable.dart`, the
-[unstable API](contributing/api-guidelines.md#unstable-api): it follows the
-plugin interface of mln-rs, which still changes often, so it can change in
-any release of `maplibre`.
-
 ## Use a plugin
 
 A plugin comes in a package. Add it with `MapLibreRegistry.addPlugin`
@@ -26,8 +21,6 @@ before the first map starts, for example in `main`. Adding one later throws
 a `StateError`.
 
 ```dart
-import 'package:maplibre/unstable.dart';
-
 void main() {
   MapLibreRegistry.addPlugin(const DebugOverlaysPlugin());
   runApp(const MyApp());
@@ -143,7 +136,10 @@ shows all four steps.
 
 The plugin interface of mln-rs can't add source types yet. For those, and
 for anything else of the C API of the engine, a plugin can register on the
-registry builder itself: `registerNative` gets the value of the C
+registry builder itself with `NativeRegistrationPlugin` of
+`package:maplibre/unstable.dart`, the
+[unstable API](contributing/api-guidelines.md#unstable-api) that can change
+in any release. Its `registerNative` gets the value of the C
 `mln_registry_builder` handle once, while the registry is built, and the
 plugin passes it to its native code, which registers with the C API before
 the call returns. The engine then calls the native code on its own threads,
@@ -153,7 +149,8 @@ so a source type serves its tiles without a call into Dart.
 @Native<Void Function(Uint64)>(symbol: 'contours_register')
 external void _register(int registryBuilder);
 
-final class ContoursPlugin extends MapLibrePlugin {
+final class ContoursPlugin extends MapLibrePlugin
+    with NativeRegistrationPlugin {
   const ContoursPlugin();
 
   @override

@@ -445,32 +445,7 @@ final class PluginSource extends Source {
   Map<String, Object?> toJson() => {...options, 'type': type};
 }
 
-/// Loads the tiles of a [PluginSource] again.
-///
-/// {@category Style}
-/// {@subCategory Style Sources}
-extension PluginSourceTiles on StyleSources {
-  /// Makes the [PluginSource] [id] load [tiles] again, every tile by
-  /// default: its source type gets new requests for the selected tiles that
-  /// the map shows. [SourceTileSelection.all] also drops the tiles that the
-  /// map keeps for later.
-  ///
-  /// Call it when the data behind a source changed, such as a setting that
-  /// the source type reads.
-  ///
-  /// Fails with an [ArgumentError] if the style has no such source or it is
-  /// not a [PluginSource].
-  Future<void> invalidateTiles(
-    String id, {
-    SourceTileSelection tiles = const SourceTileSelection.all(),
-  }) async {
-    if (_detachedOrWarn()) return;
-    _sourceOfType<PluginSource>(id);
-    await _backend.invalidateSourceTiles(id, tiles);
-  }
-}
-
-/// The tiles of a [PluginSource] that [PluginSourceTiles.invalidateTiles] makes
+/// The tiles of a [PluginSource] that [StyleSources.invalidateTiles] makes
 /// the source load again.
 ///
 /// {@category Style}

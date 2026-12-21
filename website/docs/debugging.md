@@ -35,8 +35,6 @@ source renders. It is an engine [plugin](plugins.md), built from Rust
 source when the app builds:
 
 ```dart
-import 'package:maplibre/unstable.dart';
-
 void main() {
   MapLibreRegistry.addPlugin(const DebugOverlaysPlugin());
   runApp(const MyApp());

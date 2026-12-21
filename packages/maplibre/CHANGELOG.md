@@ -96,16 +96,15 @@
   next to the style layer that a test picks, such as below the labels of
   whichever style is shown
   ([#767](https://github.com/maplibre/flutter-maplibre/issues/767)).
-- `package:maplibre/unstable.dart` holds API that follows interfaces of
-  mln-rs that still change often, and that can change in any release.
-- `MapLibreRegistry.addSourceType` (unstable) adds source types whose tiles
+- `MapLibreRegistry.addSourceType` adds source types whose tiles
   Dart serves per tile as GeoJSON, MVT, MLT or images, shown through a
   `PluginSource`, and `style.sources.invalidateTiles` makes such a source
   load its tiles again
   ([#655](https://github.com/maplibre/flutter-maplibre/issues/655)).
-- `MapLibreRegistry.addPlugin` (unstable) loads engine plugins written in
-  Rust, which add layer types, expressions and projections without a Dart
-  call per frame or tile, and `MapLibrePlugin.registerNative` lets a
+- `MapLibreRegistry.addPlugin` loads engine plugins written in Rust, which
+  add layer types, expressions and projections without a Dart call per
+  frame or tile. `NativeRegistrationPlugin` of the new
+  `package:maplibre/unstable.dart`, which can change in any release, lets a
   plugin's native code register source types on the C API itself. The new
   `maplibre_debug` package draws collision boxes and tile boundaries with
   one ([#733](https://github.com/maplibre/flutter-maplibre/issues/733)).

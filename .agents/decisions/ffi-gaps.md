@@ -79,7 +79,7 @@
 - The plugin module ABI of `RegistryBuilderHandle.loadPlugin`
   (`maplibre_plugin_abi.h`) registers layers, expressions, projections,
   style members, routers and feature transforms, but no source types, so
-  a plugin module can't add them. `MapLibrePlugin.registerNative` lets a
+  a plugin module can't add them. `NativeRegistrationPlugin.registerNative` lets a
   plugin's native code register them on the C registry builder instead,
   which ties that code to the exact `maplibre_native_ffi` version. A source
   registration in the module ABI would let plugin modules (also wasm ones)

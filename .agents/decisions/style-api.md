@@ -214,18 +214,15 @@
   (`num`, `String`, `bool`, `Color`). First-party mln-rs plugins are not
   bundled with `maplibre`; each plugin package holds its own crate
   (`maplibre_debug` is the first), see `build-ci.md`.
-- **The registry, plugins and source types are the unstable API of
-  `package:maplibre/unstable.dart`, which `package:maplibre/maplibre.dart`
-  doesn't export, and which can change in any release (rule in
-  `api-guidelines.md#unstable-api`).** They mirror the plugin interface and
-  the registry of mln-rs, which still change between `maplibre_native_ffi`
-  versions. That covers `MapLibreRegistry`, `MapLibrePlugin`,
-  `PluginStyleLayer`, `SourceType` with `TileRequest`, `TileResponse` and
-  `TileCoordinates`, `PluginSource` and `SourceTileSelection`;
-  `invalidateTiles` is the extension `PluginSourceTiles` on `StyleSources`
-  so that it can live there too.
-- **`MapLibrePlugin.registerNative` hands the plugin the value of the C
-  `mln_registry_builder` handle while the registry is built, after its
+- **Only `NativeRegistrationPlugin` is unstable API
+  (`package:maplibre/unstable.dart`, rule in
+  `api-guidelines.md#unstable-api`); the registry, plugins, source types and
+  `PluginStyleLayer` are stable.** A plugin's native code depends on the C
+  API of the pinned `maplibre_native_ffi`, which semver can't cover; the
+  Dart API of the rest is ours, `maplibre_native` absorbs mln-rs changes,
+  and a breaking release every few months is acceptable to the maintainer.
+- **`NativeRegistrationPlugin.registerNative` hands the plugin the value of
+  the C `mln_registry_builder` handle while the registry is built, after its
   module loaded, so that its native code registers source types (or
   anything else of the C API) itself.** The plugin module ABI of mln-rs has
   no source types ([ffi-gaps.md](ffi-gaps.md)), and a Dart source type sends

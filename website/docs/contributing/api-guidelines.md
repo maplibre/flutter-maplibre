@@ -225,17 +225,19 @@ release.
 
 ## Unstable API
 
-`package:maplibre/unstable.dart` holds the API that follows interfaces of
-mln-rs which still change often: engine plugins, source types, and access
-to the C API of `maplibre_native_ffi` (`MapLibrePlugin.registerNative`).
-It can change in any release, also in one that is not a breaking release,
-and such a change gets a changelog bullet but no migration guide.
+`package:maplibre/unstable.dart` holds the API whose users depend on the C
+API or ABI of `maplibre_native_ffi`, such as `NativeRegistrationPlugin`,
+whose native code calls the C API itself. That API changes between
+`maplibre_native_ffi` versions, which semantic versioning of `maplibre`
+can't cover, so the unstable API can change in any release, also in one
+that is not a breaking release; such a change gets a changelog bullet but
+no migration guide.
 
-- Put API there when it mirrors an mln-rs interface that changes between
-  `maplibre_native_ffi` versions, such as the plugin interface or the
-  registry, together with the types that only it uses, so that
-  `package:maplibre/maplibre.dart` doesn't export them.
+- Put API there only when its users build against the C API or ABI of
+  `maplibre_native_ffi`. A Dart API that follows mln-rs, such as source
+  types or plugin modules, is stable: `maplibre_native` absorbs the changes
+  of mln-rs, and a rename goes through a deprecation or a breaking release.
 - Unstable API may work on fewer platforms than the rest; document where it
-  doesn't work, such as plugins on web.
-- Move API to `package:maplibre/maplibre.dart` once its mln-rs interface
-  stopped changing.
+  doesn't work.
+- Remove unstable API once mln-rs offers a stable way, such as source types
+  in its plugin module ABI.

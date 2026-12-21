@@ -22,11 +22,6 @@ Every kind also takes `TileResponse.empty()` for a tile without data and
 `TileResponse.missing()` for a position without a tile, where the map shows
 a tile of a lower zoom level.
 
-Source types are part of the [unstable API](../contributing/api-guidelines.md#unstable-api)
-in `package:maplibre/unstable.dart`, which can change in any release. A
-source type whose tiles native code makes, without a call into Dart per
-tile, comes from a [plugin](../plugins.md#register-native-code).
-
 ## Register a source type
 
 Source types belong to every map of the app. Add them with
@@ -36,8 +31,6 @@ for a source type that the map can't take: zoom levels go from 0 to 32, and
 `tileSize` is a power of two from 1 to 8192.
 
 ```dart
-import 'package:maplibre/unstable.dart';
-
 void main() {
   MapLibreRegistry.addSourceType(
     SourceType.geometry(name: 'tile-grid', maxZoom: 14, fetchTile: _gridTile),

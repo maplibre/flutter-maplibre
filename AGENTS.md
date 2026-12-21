@@ -34,7 +34,7 @@ together, with diagrams.
 
 - `packages/maplibre`: the app-facing package. `lib/maplibre.dart` is the
   stable API, `lib/unstable.dart` the API that may change in any release
-  (plugins, source types; see `api-guidelines.md#unstable-api`).
+  (`NativeRegistrationPlugin`; see `api-guidelines.md#unstable-api`).
 - `packages/maplibre_platform_interface`: the shared API that the platform
   packages implement, and `MapGestureHandlers` (`lib/src/gestures/`), what
   a platform's gesture detector reports.
