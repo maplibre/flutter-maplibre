@@ -37,8 +37,13 @@ class GestureClock {
   double get _elapsed => _stopwatch.elapsedMicroseconds / 1000;
 
   /// The current time, in milliseconds, for an input without an event, such
-  /// as a tick.
+  /// as a tick. Later inputs can't be placed before it.
   double get now => _last = max(_last, _elapsed);
+
+  /// The current time, in milliseconds, without placing an input at it, for
+  /// example to wait for a time the recognizer asked to be ticked at. Unlike
+  /// [now], it leaves events that queued up meanwhile at their own times.
+  double get current => max(_last, _elapsed);
 
   /// The time in milliseconds of the input of an event at [timeStamp], or
   /// the current time without one. Test pointers without a time stamp have

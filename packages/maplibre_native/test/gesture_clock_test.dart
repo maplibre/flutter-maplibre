@@ -48,15 +48,25 @@ void main() {
   });
 
   test('a late first event is corrected by a prompter one', () {
-    at(1000);
+    at(1100);
     // Arrives 100 ms late.
+    expect(clock.of(_ms(50_000), startsGesture: true), 1100);
+    at(1116);
+    // Arrives at once: the offset shrinks by 100 ms.
+    expect(clock.of(_ms(50_116)), 1116);
+    at(1200);
+    // Held back 50 ms: placed at its event time, not its arrival.
+    expect(clock.of(_ms(50_150)), 1150);
+  });
+
+  test('reading the current time leaves a burst at its own times', () {
+    at(1000);
     expect(clock.of(_ms(50_000), startsGesture: true), 1000);
-    at(1020);
-    // Arrives at once: the clocks are 100 ms closer than the first event
-    // said, which the time keeps going forward over.
-    expect(clock.of(_ms(50_020)), 1020);
-    at(1036);
-    expect(clock.of(_ms(50_036)), 1036);
+    at(1200);
+    // The first move of a burst, after which a tick is scheduled.
+    expect(clock.of(_ms(50_016)), 1016);
+    expect(clock.current, 1200);
+    expect(clock.of(_ms(50_032)), 1032);
   });
 
   test('times never go back nor past the current time', () {

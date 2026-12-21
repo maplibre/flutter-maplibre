@@ -45,9 +45,10 @@ Future<void> _mouseDrag(
   await gesture.up();
 }
 
-/// Waits [duration] of real time without giving up the thread. It busy-waits rather than calling `sleep`, which
-/// `dart:io` lacks on web, where this file compiles too, and which on
-/// Windows rounds up to the 15.6 ms timer tick.
+/// Waits [duration] of real time without giving up the thread. It
+/// busy-waits rather than calling `sleep`, which `dart:io` lacks on web,
+/// where this file compiles too, and which on Windows rounds up to the
+/// 15.6 ms timer tick.
 void _spin(Duration duration) {
   final clock = Stopwatch()..start();
   while (clock.elapsed < duration) {}

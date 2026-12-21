@@ -220,11 +220,13 @@
   (#790).** The detector passes `PointerEvent.timeStamp`, and
   `GestureClock` maps it onto the `Stopwatch` that ticks use: the smallest
   difference between arrival and event time within a gesture is the
-  offset of the two clocks, measured anew at each gesture's first down, so
-  the clocks can't drift apart. After a janky frame, a burst of held-back
-  moves then keeps its spacing, and the fling its speed, instead of
-  reading as a stop. Times never go back and never pass the current time,
-  which the recognizer and the ticks need. Event clocks differ by platform
+  offset of the two clocks, measured anew at each gesture's first down or
+  first trackpad delta, so the clocks can't drift apart. After a janky
+  frame, a burst of held-back moves then keeps its spacing, and the fling
+  its speed, instead of reading as a stop. Times never go back and never
+  pass the current time, which the recognizer and the ticks need; only
+  inputs move that floor, so reading the time to schedule a tick
+  (`GestureClock.current`) doesn't collapse the rest of a burst. Event clocks differ by platform
   (vsync, `uptimeMillis`, the X server), so ticks can't use them directly.
 - **A pinch rotates only after its fingers travel
   `PinchGesture.rotateThreshold` logical pixels (default 25) along their

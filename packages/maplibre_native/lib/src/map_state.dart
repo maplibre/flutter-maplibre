@@ -1825,7 +1825,8 @@ class _NativeGestures implements MapGestureTarget {
         scheduler.scheduleFrame();
       }
     } else if (result.nextTick == mln.GestureNextTick.at) {
-      final delay = max(0, result.nextTickMs - _now);
+      // Not _now, which would place the rest of a burst of events at once.
+      final delay = max(0, result.nextTickMs - _clock.current);
       _tickTimer = Timer(Duration(microseconds: (delay * 1000).round()), _tick);
     }
     if (wasEasing && !_easing) _state._onCameraSettled();

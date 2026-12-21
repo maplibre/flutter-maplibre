@@ -21,7 +21,8 @@ abstract interface class MapGestureTarget {
   /// comes from, so that the recognizer measures the speed of a burst of
   /// events that a janky frame held back from when they happened, or null
   /// for an input of no event. [startsGesture] marks the first pointer
-  /// down while no other pointer is down.
+  /// down while no other pointer is down, and the first delta of a trackpad
+  /// gesture without one.
   void handle(
     mln.GestureInput input, {
     Duration? timeStamp,
@@ -187,6 +188,9 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
   /// The scale and rotation of the running trackpad pinch so far.
   var _panZoomScale = 1.0;
   var _panZoomRotation = 0.0;
+
+  /// Whether a trackpad gesture started and sent no delta yet.
+  var _panZoomStarting = false;
 
   /// Takes the keys while the map has the focus.
   final _focusNode = FocusNode(debugLabel: 'MapGestureDetector');
@@ -808,6 +812,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
     Offset? anchor,
     bool discrete = true,
     Duration? timeStamp,
+    bool startsGesture = false,
   }) => widget.target.handle(
     mln.GestureInput.delta(
       mln.GestureDelta(
@@ -821,6 +826,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
       ),
     ),
     timeStamp: timeStamp,
+    startsGesture: startsGesture,
   );
 
   void _onPointerSignal(PointerSignalEvent event) {
@@ -860,6 +866,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
   void _onPanZoomStart(PointerPanZoomStartEvent event) {
     _panZoomScale = 1;
     _panZoomRotation = 0;
+    _panZoomStarting = true;
   }
 
   /// A trackpad's two-finger pan, pinch and twist, as continuous deltas.
@@ -895,6 +902,10 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
       _showHint(CooperativeHint.scrollWheel);
     }
     if (zoom == 0 && bearing == 0 && pan == Offset.zero) return;
+    // The first delta of a trackpad gesture measures the offset of the
+    // event clock anew, as a first pointer down does.
+    final startsGesture = _panZoomStarting && _pointers.isEmpty;
+    _panZoomStarting = false;
     _delta(
       pan: pan,
       zoom: zoom,
@@ -902,6 +913,7 @@ class _MapGestureDetectorState extends State<MapGestureDetector> {
       anchor: event.localPosition,
       discrete: false,
       timeStamp: event.timeStamp,
+      startsGesture: startsGesture,
     );
   }
 

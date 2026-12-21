@@ -151,6 +151,43 @@ void main() {
       ]);
     });
 
+    testWidgets('trackpad deltas carry their time stamps, the first one of '
+        'each gesture starting a gesture of the clock', (tester) async {
+      await pumpMap(tester);
+      final pad = TestPointer(1, PointerDeviceKind.trackpad);
+      Future<void> pan(int start) async {
+        await tester.sendEventToBinding(
+          pad.panZoomStart(_center, timeStamp: Duration(milliseconds: start)),
+        );
+        for (var i = 1; i <= 2; i++) {
+          await tester.sendEventToBinding(
+            pad.panZoomUpdate(
+              _center,
+              pan: Offset(0, -10.0 * i),
+              timeStamp: Duration(milliseconds: start + 16 * i),
+            ),
+          );
+        }
+        await tester.sendEventToBinding(
+          pad.panZoomEnd(timeStamp: Duration(milliseconds: start + 40)),
+        );
+      }
+
+      await pan(100);
+      await pan(500);
+      final deltas = [
+        for (final (i, input) in target.inputs.indexed)
+          if (input is mln.GestureInputDelta) target.stamps[i],
+      ];
+      expect(deltas, [
+        (const Duration(milliseconds: 116), true),
+        (const Duration(milliseconds: 132), false),
+        (const Duration(milliseconds: 516), true),
+        (const Duration(milliseconds: 532), false),
+      ]);
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('the right mouse button rotates, the middle one is left out', (
       tester,
     ) async {
