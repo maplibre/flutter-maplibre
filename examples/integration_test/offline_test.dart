@@ -268,6 +268,11 @@ void runTests() {
         ),
         isTrue,
       );
+      expect(
+        staleAfter.isAfter(DateTime.now()),
+        isTrue,
+        reason: 'the download took longer than max-age',
+      );
       // must-revalidate keeps a stale tile from being used offline.
       expect(fresh.usableOfflineUntil, isNotNull);
       expect(fresh.staleResourceCount, 0);
