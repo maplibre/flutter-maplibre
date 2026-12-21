@@ -279,7 +279,7 @@ PolylineLayer(
 | `.bottom()`         | Below every layer of the style                           |
 | `.below('layerId')` | Right below the style layer `layerId`                    |
 | `.above('layerId')` | Right above the style layer `layerId`                    |
-| `.belowLabels()`    | Right below the lowest symbol layer, or on top           |
+| `.belowLabels()`    | Right below the lowest symbol layer with text, or on top |
 | `.belowWhere(test)` | Right below the lowest style layer that `test` accepts   |
 | `.aboveWhere(test)` | Right above the highest style layer that `test` accepts  |
 
@@ -307,8 +307,10 @@ PolygonLayer(
 The test gets the style layers of the current style, not the layers of the
 list, and runs again whenever a style loads or the app adds, moves or
 removes a style layer. Without a match, `.belowWhere()` goes on top and
-`.aboveWhere()` at the bottom. A function written inline makes a new anchor
-on every rebuild, which places the layers the same way; a top-level
+`.aboveWhere()` at the bottom, where the style's background usually hides
+it, and debug builds print a warning. `.belowLabels()` goes on top without
+a warning when the style has no labels. A function written inline makes a
+new anchor on every rebuild, which places the layers the same way; a top-level
 function keeps the anchor equal.
 
 The layers, their sources and their icons stay on the map when another style

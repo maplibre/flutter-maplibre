@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
+import 'package:maplibre_platform_interface/src/style/layers/style_layer.dart'
+    show isTextLabelLayer;
 
 /// Where a [Layer] of [MapLibreMap.layers] goes among the layers of the
 /// style, see [Layer.anchor].
@@ -26,7 +28,8 @@ sealed class LayerAnchor {
   const factory LayerAnchor.above(String layerId) = LayerAnchorAbove;
 
   /// Right below the lowest layer of the style that [test] accepts, or on
-  /// top of every layer if it accepts none.
+  /// top of every layer if it accepts none. Debug builds warn once when it
+  /// accepts none.
   ///
   /// [test] can check the type, source or source layer of a layer, as ids
   /// differ from style to style. The layer is picked again whenever a style
@@ -45,14 +48,18 @@ sealed class LayerAnchor {
   /// with a [test] are equal only if their tests are, so a function
   /// expression written in `build` makes a new anchor on every rebuild,
   /// which still places the layers the same way.
-  const factory LayerAnchor.belowWhere(LayerTest test) = LayerAnchorBelowWhere;
+  const factory LayerAnchor.belowWhere(StyleLayerTest test) =
+      LayerAnchorBelowWhere;
 
   /// Right above the highest layer of the style that [test] accepts, or below
-  /// every layer if it accepts none. See [LayerAnchor.belowWhere].
-  const factory LayerAnchor.aboveWhere(LayerTest test) = LayerAnchorAboveWhere;
+  /// every layer if it accepts none, which usually hides it under the
+  /// style's background. See [LayerAnchor.belowWhere].
+  const factory LayerAnchor.aboveWhere(StyleLayerTest test) =
+      LayerAnchorAboveWhere;
 
-  /// Right below the labels of the style, its lowest [SymbolStyleLayer], or
-  /// on top if the style has no labels. Lines, areas and heat maps here stay
+  /// Right below the labels of the style, its lowest [SymbolStyleLayer] that
+  /// draws text, or on top if the style has no labels. Symbol layers with
+  /// icons only, such as one-way arrows between the roads, don't count. Lines, areas and heat maps here stay
   /// under the names of streets and places in every style.
   const factory LayerAnchor.belowLabels() = _LayerAnchorBelowLabels;
 }
@@ -61,7 +68,7 @@ sealed class LayerAnchor {
 /// [LayerAnchor.aboveWhere] anchor picks.
 ///
 /// {@category Layers}
-typedef LayerTest = bool Function(StyleLayer layer);
+typedef StyleLayerTest = bool Function(StyleLayer layer);
 
 /// See [LayerAnchor.top].
 ///
@@ -147,7 +154,7 @@ final class LayerAnchorBelowWhere extends LayerAnchor {
   const LayerAnchorBelowWhere(this.test) : super._();
 
   /// Whether to go below a style layer, see [LayerAnchor.belowWhere].
-  final LayerTest test;
+  final StyleLayerTest test;
 
   @override
   bool operator ==(Object other) =>
@@ -162,13 +169,11 @@ final class LayerAnchorBelowWhere extends LayerAnchor {
 
 /// See [LayerAnchor.belowLabels].
 final class _LayerAnchorBelowLabels extends LayerAnchorBelowWhere {
-  const _LayerAnchorBelowLabels() : super(_isLabel);
+  const _LayerAnchorBelowLabels() : super(isTextLabelLayer);
 
   @override
   String toString() => 'LayerAnchor.belowLabels()';
 }
-
-bool _isLabel(StyleLayer layer) => layer is SymbolStyleLayer;
 
 /// See [LayerAnchor.aboveWhere].
 ///
@@ -178,7 +183,7 @@ final class LayerAnchorAboveWhere extends LayerAnchor {
   const LayerAnchorAboveWhere(this.test) : super._();
 
   /// Whether to go above a style layer, see [LayerAnchor.aboveWhere].
-  final LayerTest test;
+  final StyleLayerTest test;
 
   @override
   bool operator ==(Object other) =>

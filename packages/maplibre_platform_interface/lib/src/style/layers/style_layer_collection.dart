@@ -277,3 +277,8 @@ final class StyleLayers extends Iterable<StyleLayer> implements Listenable {
 void setStyleLayersOwner(StyleLayers layers, StyleOwner? owner) {
   layers._styleOwner = owner;
 }
+
+/// Whether [layer] draws text labels: a [SymbolStyleLayer] that sets
+/// `text-field`. Not part of the public API.
+bool isTextLabelLayer(StyleLayer layer) =>
+    layer is SymbolStyleLayer && layer._layout['text-field'] != null;

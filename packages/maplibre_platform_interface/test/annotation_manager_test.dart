@@ -665,8 +665,18 @@ void main() {
           {'id': 'background', 'type': 'background'},
           {'id': 'water', 'type': 'fill', 'source': 'src'},
           {'id': 'roads', 'type': 'line', 'source': 'src'},
-          {'id': 'road-names', 'type': 'symbol', 'source': 'src'},
-          {'id': 'place-names', 'type': 'symbol', 'source': 'src'},
+          {
+            'id': 'road-names',
+            'type': 'symbol',
+            'source': 'src',
+            'layout': {'text-field': '{name}'},
+          },
+          {
+            'id': 'place-names',
+            'type': 'symbol',
+            'source': 'src',
+            'layout': {'text-field': '{name}'},
+          },
         ]);
       });
 
@@ -701,7 +711,11 @@ void main() {
           'place-names',
         ]);
         await layers.add(
-          SymbolStyleLayer(id: 'water-names', sourceId: 'src'),
+          SymbolStyleLayer(
+            id: 'water-names',
+            sourceId: 'src',
+            textField: const .literal('Lake'),
+          ),
           belowLayerId: 'roads',
         );
         await pumpEventQueue();
@@ -721,7 +735,7 @@ void main() {
         final print = debugPrint;
         debugPrint = (message, {wrapWidth}) => printed.add(message);
         addTearDown(() => debugPrint = print);
-        attached(const [
+        final manager = attached(const [
           _TestLayer(list: list, id: 'a', anchor: .belowWhere(_isRaster)),
           _TestLayer(list: list, id: 'b', anchor: .aboveWhere(_isRaster)),
         ]);
@@ -734,6 +748,46 @@ void main() {
           'place-names',
           'a',
         ]);
+        // Each warns once.
+        expect(printed, hasLength(2));
+        expect(printed.last, contains('background'));
+        manager.update(const [
+          _TestLayer(list: [other], id: 'a', anchor: .belowWhere(_isRaster)),
+          _TestLayer(list: list, id: 'b', anchor: .aboveWhere(_isRaster)),
+        ]);
+        expect(printed, hasLength(2));
+      });
+
+      test('below the labels skips symbol layers without text', () async {
+        await layers.add(
+          SymbolStyleLayer(id: 'one-way-arrows', sourceId: 'src'),
+          belowLayerId: 'roads',
+        );
+        attached(const [
+          _TestLayer(list: list, id: 'a', anchor: .belowLabels()),
+        ]);
+        expect(ids(), [
+          'background',
+          'water',
+          'one-way-arrows',
+          'roads',
+          'a',
+          'road-names',
+          'place-names',
+        ]);
+      });
+
+      test('below the labels goes on top without labels, quietly', () async {
+        final printed = <String?>[];
+        final print = debugPrint;
+        debugPrint = (message, {wrapWidth}) => printed.add(message);
+        addTearDown(() => debugPrint = print);
+        await layers.remove('road-names');
+        await layers.remove('place-names');
+        attached(const [
+          _TestLayer(list: list, id: 'a', anchor: .belowLabels()),
+        ]);
+        expect(ids(), ['background', 'water', 'roads', 'a']);
         expect(printed, isEmpty);
       });
 
@@ -750,11 +804,17 @@ void main() {
         final onError = FlutterError.onError;
         FlutterError.onError = errors.add;
         addTearDown(() => FlutterError.onError = onError);
-        attached(const [
+        final manager = attached(const [
           _TestLayer(list: list, id: 'a', anchor: .belowWhere(_throws)),
           _TestLayer(list: list, id: 'b', anchor: .bottom()),
         ]);
         expect(errors.single.exception, isA<StateError>());
+        // It is reported once.
+        manager.update(const [
+          _TestLayer(list: [other], id: 'a', anchor: .belowWhere(_throws)),
+          _TestLayer(list: list, id: 'b', anchor: .bottom()),
+        ]);
+        expect(errors, hasLength(1));
         expect(ids(), [
           'b',
           'background',
