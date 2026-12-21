@@ -1,6 +1,8 @@
 @TestOn('browser')
 library;
 
+import 'dart:convert';
+
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_native/src/web/map_renderer.dart';
@@ -29,7 +31,7 @@ void main() {
       () => MapRenderer.create(
         extent: const LogicalExtent(width: 64, height: 48, scaleFactor: 1),
         localIdeographs: false,
-        setUp: (map) => map.setStyle(const JsonDocument.text(_style)),
+        setUp: (map) => map.setStyle(JsonDocument.text(jsonDecode(_style))),
         onFrameShown: (_) =>
             phases.add(SchedulerBinding.instance.schedulerPhase),
       ),
