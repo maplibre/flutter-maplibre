@@ -66,7 +66,8 @@ class UserLocationLayer extends StatefulWidget {
 
   /// How long the location takes to glide to a new position, accuracy and
   /// heading, or [Duration.zero] to jump. While tracking, the camera moves
-  /// with it in each frame.
+  /// with it in each frame. The glide is much shorter while the platform
+  /// asks to reduce animations.
   final Duration animationDuration;
 
   /// How the camera moves with the user location.

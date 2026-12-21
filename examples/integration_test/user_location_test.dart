@@ -67,6 +67,12 @@ void runTests() {
     testWidgets('glides with the camera and turns with the compass', (
       tester,
     ) async {
+      // CI turns animations off on Android, which shortens the glide.
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures();
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
       final locations = StreamController<UserLocation>();
       final headings = StreamController<UserHeading>();
       addTearDown(locations.close);
@@ -105,7 +111,11 @@ void runTests() {
             (camera.bearing - 30).abs() < 1e-3;
       });
       // The camera passed points in between.
-      expect(centers.where((lon) => lon > 0.05 && lon < 0.95), isNotEmpty);
+      expect(
+        centers.where((lon) => lon > 0.05 && lon < 0.95),
+        isNotEmpty,
+        reason: 'camera longitudes: $centers',
+      );
       await map.waitForFeatures(
         map.controller.toScreenLocation(const Geographic(lon: 1, lat: 1)),
         (features) => features.isNotEmpty,
