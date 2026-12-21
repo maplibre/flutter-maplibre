@@ -55,6 +55,7 @@
 
 ### Features
 
+- `GeoJsonSource.minZoom`: no tiles, and no features, below a zoom level.
 - `LayerAnchor.belowLabels()`, `belowWhere` and `aboveWhere` place a layer
   next to the style layer that a test picks, such as below the labels of
   whichever style is shown
