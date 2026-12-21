@@ -7,8 +7,8 @@ description: 'Every breaking change of 0.5 and how to update code written for 0.
 # Upgrade from 0.4.x to 0.5
 
 In 0.5, Android, iOS, macOS, Windows and Linux render with
-[mln-rs](https://github.com/maplibre/mln-rs), a MapLibre map engine written
-in Rust, through version 0.202612.5 of
+[mln-rs](https://github.com/maplibre/mln-rs), an official MapLibre map engine
+written in Rust, through version 0.202612.5 of
 [maplibre-native-ffi](https://github.com/maplibre/maplibre-native-ffi), and
 web renders with its WebAssembly build. The
 [changelog](https://pub.dev/packages/maplibre/changelog) lists every change.

@@ -78,8 +78,8 @@ for the steps each platform needs.
 
 ## Platforms
 
-Every platform renders with [mln-rs](https://github.com/maplibre/mln-rs), a MapLibre map engine written in
-Rust:
+Every platform renders with [mln-rs](https://github.com/maplibre/mln-rs), an official
+MapLibre map engine written in Rust:
 
 - **Android**: OpenGL ES 3.0
 - **iOS** and **macOS**: Metal
