@@ -55,6 +55,7 @@ final class MapRenderer {
   MapRenderer._(
     this._runtime,
     this._map,
+    this._driver,
     this.viewType,
     this._canvas,
     this._extent,
@@ -78,7 +79,7 @@ final class MapRenderer {
   int? _pendingToken;
 
   /// Services the map's driver work, see [_Driver].
-  late final _Driver _driver;
+  final _Driver _driver;
   var _disposed = false;
   LogicalExtent _extent;
   LogicalExtent? _pendingExtent;
@@ -199,13 +200,12 @@ final class MapRenderer {
       driver = _Driver(map);
       await _attach(map, canvas, extent, driver);
     } on Object {
-      await map?.release();
+      if (map != null) await _release(map, driver);
       await runtime?.release();
       _loseContext(canvas);
       rethrow;
     }
-    renderer = MapRenderer._(runtime, map, viewType, canvas, extent)
-      .._driver = driver
+    renderer = MapRenderer._(runtime, map, driver, viewType, canvas, extent)
       ..onEvent = onEvent
       ..onFrameShown = onFrameShown
       .._early = early;
@@ -238,7 +238,12 @@ final class MapRenderer {
           driver: RenderDriverKind.callerGraphicsThread,
           frameWake: Wake(callback: () => driver.renderer?._drainFrames()),
           redrawWake: Wake(callback: () => driver.renderer?._onRedraw()),
-          driverWorkWake: Wake(callback: driver.serviceFromWake),
+          driverWorkWake: Wake(
+            callback: () {
+              final renderer = driver.renderer;
+              renderer == null ? driver.service() : renderer._onDriverWork();
+            },
+          ),
         ),
       );
     } finally {
@@ -347,16 +352,19 @@ final class MapRenderer {
   /// per second, or with [force] a frame even when nothing changed. The
   /// frame renders when the map's driver work is serviced at the start of
   /// the next Flutter frame, see [_serviceFrame].
+  /// A waiting capture forces the frame, so that every demand, such as the
+  /// retry of a target that was not ready, takes it.
   void _demand({bool force = false}) {
     if (_disposed || _detached || _pendingToken != null) return;
-    if (!force && (_paused || !_pacer.ready())) return;
+    final forced = force || _captures.isNotEmpty;
+    if (!forced && (_paused || !_pacer.ready())) return;
     _redraw = false;
     final token = _nextToken++;
     _pendingToken = token;
     try {
       _map.demandFrame(
         FrameDemand(
-          flags: force ? FrameDemandFlag.force : FrameDemandFlag.none,
+          flags: forced ? FrameDemandFlag.force : FrameDemandFlag.none,
           token: token,
         ),
       );
@@ -367,11 +375,23 @@ final class MapRenderer {
     }
   }
 
-  /// Whether the driver work that the map's wake announces waits for the
-  /// next Flutter frame, see [_serviceFrame]: while a demand is pending, the
-  /// work renders its frame.
-  bool get _defersDriverWork =>
-      !_disposed && !_detached && _pendingToken != null;
+  /// Called by the map's driver work wake. While a demand is pending, the
+  /// work renders its frame, so it waits for the next Flutter frame, see
+  /// [_serviceFrame]. Other work, such as an attach or a resize, runs at
+  /// once, and the frame that it may render is drained in the same task,
+  /// while the canvas still holds it.
+  ///
+  /// The wake isn't called again until a service runs, so work that comes
+  /// after a deferred wake, such as a release, runs in that frame, or in
+  /// the service that [dispose] and [_reattach] run themselves.
+  void _onDriverWork() {
+    if (!_disposed && !_detached && _pendingToken != null) {
+      _scheduleFrame();
+      return;
+    }
+    _driver.service();
+    _drainFrames();
+  }
 
   /// Whether a Flutter frame is scheduled to service the map.
   var _frameScheduled = false;
@@ -421,11 +441,7 @@ final class MapRenderer {
       return;
     }
     // A capture or a redraw that came while the demand was pending.
-    if (_captures.isNotEmpty) {
-      _demand(force: true);
-    } else if (_redraw) {
-      _demand();
-    }
+    if (_captures.isNotEmpty || _redraw) _demand();
   }
 
   /// Whether a recovery from a render failure is queued, see [_recover].
@@ -464,7 +480,10 @@ final class MapRenderer {
       if (!_detached) {
         _detached = true;
         _pendingToken = null;
-        await _map.detachTarget();
+        final detached = _map.detachTarget();
+        // A wake that was deferred to a Flutter frame won't come again.
+        _driver.service();
+        await detached;
       }
       if (_disposed) return;
       final extent = this.extent;
@@ -610,9 +629,20 @@ final class MapRenderer {
     _canvas
       ..removeEventListener('webglcontextlost', _onContextLost)
       ..removeEventListener('webglcontextrestored', _onContextRestored);
-    await _map.release();
+    await _release(_map, _driver);
     await _runtime.release();
     _loseContext(_canvas);
+  }
+
+  /// Releases [map], which needs [driver] to service its target's teardown.
+  /// A driver work wake that was deferred to a Flutter frame won't come
+  /// again, and the page's Flutter frames stop while it is hidden, so the
+  /// release services once itself.
+  static Future<void> _release(MapHandle map, _Driver? driver) async {
+    driver?.released = true;
+    final released = map.release();
+    driver?.service();
+    await released;
   }
 
   /// Releases the WebGL context of [canvas] now. Browsers allow a few live
@@ -631,48 +661,31 @@ final class MapRenderer {
 /// Services the driver work of a map attached with
 /// `RenderDriverKind.callerGraphicsThread`, on the page's thread.
 ///
-/// The map's driver work wake calls [serviceFromWake]. The frame of a
-/// pending demand waits for [MapRenderer]'s next Flutter frame; other work,
-/// such as an attach, a resize or a release, runs at once. A release needs
-/// the service until it finishes, also after the renderer is disposed.
+/// The map's driver work wake calls [MapRenderer._onDriverWork] once the
+/// renderer exists, and [service] before, while the canvas attaches. A
+/// release needs the service until it finishes, also after the renderer is
+/// disposed.
 final class _Driver {
   _Driver(this._map);
 
   final MapHandle _map;
 
-  /// The renderer of the map once it exists, which takes the frames.
+  /// The renderer of the map once it exists, for the wakes of the target,
+  /// which attaches before the renderer is created.
   MapRenderer? renderer;
 
-  /// A service that runs takes the work that comes meanwhile.
-  var _servicing = false;
+  /// Whether the map's release started, after which a failed service is
+  /// expected: the map has no work left once its release finished.
+  bool released = false;
 
   /// Runs the map's ready driver work now.
   void service() {
-    if (_servicing) return;
-    _servicing = true;
     try {
       _map.serviceDriverWork();
     } on MaplibreException catch (error) {
-      // A map whose release finished has no work left.
-      if (!(renderer?.disposed ?? true)) {
+      if (!released) {
         logError(MapLogCategory.render, 'servicing the map failed: $error');
       }
-    } finally {
-      _servicing = false;
     }
-  }
-
-  /// Services the work that the wake announces, or leaves it to the
-  /// renderer's next frame while a demand is pending, and hands a frame
-  /// that it rendered to the renderer in the same task, while the canvas
-  /// still holds it.
-  void serviceFromWake() {
-    final renderer = this.renderer;
-    if (renderer != null && renderer._defersDriverWork) {
-      renderer._scheduleFrame();
-      return;
-    }
-    service();
-    renderer?._drainFrames();
   }
 }
