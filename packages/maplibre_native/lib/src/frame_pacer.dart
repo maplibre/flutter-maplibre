@@ -13,16 +13,14 @@ import 'package:flutter/foundation.dart';
 /// rendered; for a demand that comes too early, the pacer demands again
 /// once it may.
 ///
-/// Two limits hold a demand back: at most [frameRate] frames per second,
-/// timed by a [Timer], and, where the renderer passes `onDisplayFrame` (on
-/// web, the browser's animation frames), one frame per display refresh.
+/// A demand goes out at most [frameRate] times per second, timed by a
+/// [Timer]. On web, Flutter's frames pace the map instead, and the pacer
+/// only holds it to a cap of the app.
 final class FramePacer {
   /// Creates a pacer that calls `demand` once a held back demand may go out.
-  /// `onDisplayFrame` registers a callback for the next display refresh.
   /// Tests can replace the `clock` and the `timer`.
   FramePacer(
     void Function() demand, {
-    this._onDisplayFrame,
     @visibleForTesting Duration Function()? clock,
     @visibleForTesting
     Timer Function(Duration duration, void Function() callback)? timer,
@@ -36,7 +34,6 @@ final class FramePacer {
   }
 
   final void Function() _demand;
-  final void Function(void Function() callback)? _onDisplayFrame;
   final Duration Function() _clock;
   final Timer Function(Duration duration, void Function() callback) _timer;
 
@@ -49,17 +46,8 @@ final class FramePacer {
   /// The timer of a demand held back by [frameRate].
   Timer? _held;
 
-  /// Whether a frame rendered since the last display refresh.
-  var _awaitingDisplayFrame = false;
-
-  /// Whether a demand waits for the next display refresh.
-  var _heldForDisplay = false;
-
-  var _disposed = false;
-
   /// The most frames per second, such as the refresh rate of the display or
-  /// a lower cap of the app, or null for no limit but the display refreshes
-  /// of `onDisplayFrame`. Defaults to 60.
+  /// a lower cap of the app, or null for no limit. Defaults to 60.
   double? get frameRate => _frameRate;
   double? _frameRate = 60;
   set frameRate(double? rate) {
@@ -90,11 +78,7 @@ final class FramePacer {
   /// Whether a demand may go out now. If not, the pacer demands again once
   /// it may.
   bool ready() {
-    if (_held != null || _heldForDisplay) return false;
-    if (_awaitingDisplayFrame) {
-      _heldForDisplay = true;
-      return false;
-    }
+    if (_held != null) return false;
     final last = _lastFrame;
     if (last == null) return true;
     final wait = interval - (_clock() - last);
@@ -132,24 +116,11 @@ final class FramePacer {
         : took < interval * 2
         ? now - interval
         : now;
-    final onDisplayFrame = _onDisplayFrame;
-    if (onDisplayFrame != null && !_awaitingDisplayFrame) {
-      _awaitingDisplayFrame = true;
-      onDisplayFrame(() {
-        _awaitingDisplayFrame = false;
-        if (_heldForDisplay && !_disposed) {
-          _heldForDisplay = false;
-          _demand();
-        }
-      });
-    }
   }
 
   /// Drops a held back demand.
   void dispose() {
-    _disposed = true;
     _held?.cancel();
     _held = null;
-    _heldForDisplay = false;
   }
 }
