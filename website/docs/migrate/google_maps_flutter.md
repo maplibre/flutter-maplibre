@@ -31,7 +31,7 @@ file. Without a style, the map shows the MapLibre demo tiles.
 
 ```bash
 flutter pub remove google_maps_flutter
-flutter pub add maplibre:^0.4.1
+flutter pub add maplibre:^0.5.0
 ```
 
 Remove the Google API key from `AndroidManifest.xml`, `AppDelegate` and

@@ -5,7 +5,7 @@ import 'package:maplibre_platform_interface/maplibre_platform_interface.dart';
 
 /// A [Point] layer.
 ///
-/// ![Cable car turnarounds as circles](https://raw.githubusercontent.com/maplibre/flutter-maplibre/274fde0af6bff1328b2119a50a0b113375774df8/website/assets/images/annotations/annotations-circles.jpg)
+/// ![Cable car turnarounds as circles](https://raw.githubusercontent.com/maplibre/flutter-maplibre/2a6fbedeac19149e99251534fd22ddb85fa63283/website/assets/images/annotations/annotations-circles.jpg)
 ///
 /// {@category Layers}
 @immutable

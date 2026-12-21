@@ -32,7 +32,7 @@ const _screenshots = {
 };
 const _screenshotBase =
     'https://raw.githubusercontent.com/maplibre/flutter-maplibre/'
-    '274fde0af6bff1328b2119a50a0b113375774df8/website/assets/images/layers';
+    '2a6fbedeac19149e99251534fd22ddb85fa63283/website/assets/images/layers';
 
 const _lightDoc =
     'The light of a map style, which shades the sides of '
