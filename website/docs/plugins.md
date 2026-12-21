@@ -160,7 +160,7 @@ final class ContoursPlugin extends MapLibrePlugin {
   String get name => 'contours';
 
   @override
-  bool get isIncluded => contoursLibraryLoaded(); // false on web
+  bool get isIncluded => contoursAddress() != null;
 
   @override
   Set<String> get sourceTypes => const {'contours'};
@@ -179,7 +179,8 @@ void contours_register(mln_registry_builder builder) {
 
 `isIncluded` tells whether the app contains the plugin's native code; it
 defaults to whether `entryPoint` is set, so a plugin without a module
-overrides it. `sourceTypes` names the source types that the native code
+overrides it, for example with `Native.addressOf` of its function in a
+`try`, as `pluginEntryPoint` does above (`contoursAddress` here). `sourceTypes` names the source types that the native code
 registers, so that the style reads their sources as a `PluginSource` and
 `invalidateTiles` works on them. If `registerNative` throws, the error is
 logged and `isAvailable` turns false.

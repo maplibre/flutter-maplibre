@@ -84,11 +84,22 @@ final class _NativeSourcePlugin extends MapLibrePlugin {
       if (status != 0) {
         throw StateError(
           'register_source_type failed with $status: '
-          '${(diagnostic.cast<Uint8>() + 4).cast<Utf8>().toDartString()}',
+          '${_messageOf(diagnostic.ref)}',
         );
       }
     });
   }
+}
+
+/// The message of [diagnostic], up to its first 0.
+String _messageOf(c.mln_diagnostic diagnostic) {
+  final bytes = <int>[];
+  for (var i = 0; i < 4096; i++) {
+    final char = diagnostic.message[i];
+    if (char == 0) break;
+    bytes.add(char);
+  }
+  return utf8.decode(bytes, allowMalformed: true);
 }
 
 /// A plugin whose native registration throws.
@@ -161,6 +172,14 @@ void main() {
       ..start()
       ..demandFrame();
     await first;
+    // Invalidating the tiles asks the native source type again.
+    final second = fetched.stream.first.timeout(const Duration(seconds: 10));
+    await renderer.map.invalidateSourceTiles(
+      'native',
+      const mln.SourceTileSelection.all(),
+    );
+    renderer.demandFrame();
+    await second;
     // The style reads the source as a plugin source.
     expect(
       Source.fromJson('native', const {'type': 'native-test'}),

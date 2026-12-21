@@ -80,13 +80,23 @@ void _loadPlugin(mln.RegistryBuilderHandle builder, MapLibrePlugin plugin) {
         ),
       );
     }
-    plugin.registerNative(registryBuilderAddress(builder));
   } on Object catch (error) {
     PlatformRegistry.markFailed(plugin);
     logError(
       MapLogCategory.style,
       'The plugin "${plugin.name}" failed to load, so maps run without it: '
       '$error',
+    );
+    return;
+  }
+  try {
+    plugin.registerNative(builder.address);
+  } on Object catch (error) {
+    PlatformRegistry.markFailed(plugin);
+    logError(
+      MapLogCategory.style,
+      'The native registration of the plugin "${plugin.name}" failed; what '
+      'it registered before the error stays: $error',
     );
   }
 }

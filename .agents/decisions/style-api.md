@@ -237,8 +237,8 @@
   `sourceTypes` names its source types so that `Source.fromJson` reads them
   as `PluginSource` and names don't collide with `addSourceType`. A
   `registerNative` that throws is logged and marks the plugin failed; what
-  it registered stays. On web it is never called (no C API reaches the
-  wasm module from Dart's native code).
+  it registered stays. On web it is never called: there is no native code,
+  and plugins don't load there ([ffi-gaps.md](ffi-gaps.md)).
 - **What only platforms need of the registry (`build`, `isBuilt`, the
   source types, the plugins, the plugin layer types, marking a plugin that
   failed to load, `loadTile`, marking a request cancelled) is on

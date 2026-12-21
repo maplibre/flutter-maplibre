@@ -88,8 +88,8 @@
   plugin bridge (`mlnWebSetPluginBridge`; mln-rs ships it as
   `ffi/c/web-package/plugin_bridge.js`), so `loadPlugin` with a web module
   fails there, and Dart build hooks build no wasm. Plugins are therefore
-  native only; on web `MapLibrePlugin.isIncluded` is false and the registry
-  skips them.
+  native only; on web `MapLibrePlugin.isAvailable` is false and the
+  registry skips every plugin.
 - `PluginTileCancelInfo` has only the source id, its JSON and the tile, and
   the handler of a source type is shared by every runtime, so a cancel
   can't be matched to the map or the `TileRequestHandle` it belongs to.

@@ -90,8 +90,8 @@ abstract class MapLibrePlugin {
   /// whether [entryPoint] is not null.
   ///
   /// A plugin that registers only with [registerNative] overrides it, for
-  /// example with whether its code asset is in the app. It must be false on
-  /// web.
+  /// example with whether its code asset is in the app. On web, plugins are
+  /// never loaded, whatever it returns.
   bool get isIncluded => entryPoint != null;
 
   /// The style layer classes of the layer types that the plugin adds, by
@@ -107,7 +107,9 @@ abstract class MapLibrePlugin {
   ///
   /// [StyleController.sources] reads the sources of these types as a
   /// [PluginSource], so that [PluginSourceTiles.invalidateTiles] can load
-  /// their tiles again. Without an entry, they are a plain [Source].
+  /// their tiles again. Without an entry, they are a plain [Source]. Like
+  /// [layerTypes], the names are reserved and read this way even where the
+  /// plugin is not [isIncluded]; a map there can't show such a source.
   Set<String> get sourceTypes => const {};
 
   /// Whether the app contains the plugin on this platform and it loaded, so
@@ -118,5 +120,6 @@ abstract class MapLibrePlugin {
   /// map logs that to [MapLibreLog], runs without the plugin, and this turns
   /// false. Before the first map starts, it only tells whether the app
   /// contains the plugin.
-  bool get isAvailable => isIncluded && !PlatformRegistry.hasFailed(this);
+  bool get isAvailable =>
+      !kIsWeb && isIncluded && !PlatformRegistry.hasFailed(this);
 }
