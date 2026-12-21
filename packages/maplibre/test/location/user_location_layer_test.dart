@@ -272,11 +272,11 @@ void main() {
       expect(mapChild(tester).layers, same(layers));
 
       layers.single.onClick!(
-        const LayerFeatureEvent(
+        LayerFeatureEvent(
           index: 0,
-          feature: Feature(geometry: Point(Geographic(lon: 1, lat: 2))),
-          geometry: Point(Geographic(lon: 1, lat: 2)),
-          point: Geographic(lon: 1, lat: 2),
+          feature: const Feature(geometry: Point(Geographic(lon: 1, lat: 2))),
+          geometry: const Point(Geographic(lon: 1, lat: 2)),
+          point: const Geographic(lon: 1, lat: 2),
           screenPoint: Offset.zero,
         ),
       );

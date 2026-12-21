@@ -28,8 +28,11 @@ class PolylineLayer extends Layer<Feature<LineString>> {
     super.onDrag,
     super.onDragEnd,
     super.onClick,
+    super.onDoubleClick,
+    super.onLongClick,
     super.onEnter,
     super.onLeave,
+    super.hitTolerance,
   }) : super(list: polylines);
 
   /// The color of the polyline. Defaults to black

@@ -168,7 +168,11 @@ class _PopupsPageState extends State<PopupsPage> {
         color: const .literal(Brand.blue),
         strokeColor: const .literal(Color(0xFFFFFFFF)),
         strokeWidth: const .literal(3),
-        onClick: (event) => setState(() => _tapped = _placeOf(event.feature)),
+        onClick: (event) {
+          // Keeps the map's onClick from closing it again.
+          event.stopPropagation();
+          setState(() => _tapped = _placeOf(event.feature));
+        },
         onEnter: (event) => setState(() => _hovered = _placeOf(event.feature)),
         onLeave: (_) => setState(() => _hovered = null),
       ),

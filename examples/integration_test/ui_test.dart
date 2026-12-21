@@ -69,14 +69,17 @@ void runTests() {
         children: [
           StatefulBuilder(
             // The popup of the docs: a marker that takes pointers, closed by
-            // the map's onClick, which comes before the layer's.
+            // the map's onClick unless a layer stopped the tap.
             builder: (context, setState) => MapChild(
               onClick: (_) => setState(() => selected = null),
               layers: [
                 CircleLayer(
                   points: [for (final p in points) Feature(geometry: Point(p))],
                   radius: const .literal(10),
-                  onClick: (event) => setState(() => selected = event.index),
+                  onClick: (event) {
+                    event.stopPropagation();
+                    setState(() => selected = event.index);
+                  },
                 ),
               ],
               child: WidgetLayer(

@@ -5,6 +5,10 @@
 - On Android, `asset://` URLs load Flutter assets (`flutter_assets` in
   the APK) instead of the APK's own `assets` folder: drop a
   `flutter_assets/` prefix from such URLs.
+- Layer callbacks get a tap before `MapLibreMap.onClick`, which waits for
+  them while a layer reports clicks. `LayerFeatureEvent` and
+  `StyleLayerFeatureEvent` are no longer `const`, and `LayerFeatureEvent`
+  is no longer compared by value.
 - Android, iOS, macOS, Windows and Linux render with mln-rs through
   maplibre-native-ffi 0.202612.5. The `maplibre_native_ffi` backend user
   define is gone. See the
@@ -65,6 +69,11 @@
   `MapLibreNetwork.deviceOnline` tells whether the device has a network.
 - `MapErrorKind.styleParse` tells a style that isn't valid from one that
   failed to load.
+- Annotation and style layers report `onDoubleClick` and `onLongClick`,
+  stop a tap from reaching the layers below and the map with
+  `event.stopPropagation()`, and take taps and drags within their
+  `hitTolerance`. A tap on a cluster that zooms in no longer reaches the
+  map's `onClick`.
 - `LayerAnchor.belowLabels()`, `belowWhere` and `aboveWhere` place a layer
   next to the style layer that a test picks, such as below the labels of
   whichever style is shown
