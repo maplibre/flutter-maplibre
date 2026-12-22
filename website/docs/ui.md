@@ -177,4 +177,4 @@ MapLibreMap(
 
 ![Zoom Control Buttons](../assets/images/ui/zoom-buttons.jpg)
 
-<iframe class="ml-demo" src="../../demo/#/map/controls?embedded=true" title="The map controls example of the demo" loading="lazy" allow="fullscreen"></iframe>
+<iframe class="ml-demo" src="../demo/#/map/controls?embedded=true" title="The map controls example of the demo" loading="lazy" allow="fullscreen"></iframe>

@@ -9,17 +9,18 @@ By default, the default MapLibre style gets used which shows only countries.
 To change this use the style of a tile provider or create and use your own map
 style.
 
-<iframe class="ml-demo" src="../../demo/#/map/styles?embedded=true" title="The map styles example of the demo" loading="lazy" allow="fullscreen"></iframe>
+<iframe class="ml-demo" src="../demo/#/map/styles?embedded=true" title="The map styles example of the demo" loading="lazy" allow="fullscreen"></iframe>
 
 Custom map styles can be used by setting the `style` parameter of the map
 options like so:
 
 ```dart hl_lines="5"
-Widget build() {
+@override
+Widget build(BuildContext context) {
   return MapLibreMap(
-      options: MapOptions(
-        style: MapStyle.url('https://demotiles.maplibre.org/style.json'),
-      )
+    options: MapOptions(
+      style: MapStyle.url('https://demotiles.maplibre.org/style.json'),
+    ),
   );
 }
 ```

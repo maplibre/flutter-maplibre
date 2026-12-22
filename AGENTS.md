@@ -107,8 +107,10 @@ together, with diagrams.
     panel's option widgets and the `Showcase` scenes.
 - `website/`, `mkdocs.yml`: the docs site, built by
   `.github/workflows/docs.yml`, which also deploys it with the web demo
-  from main. Links from the site to the demo are relative (`demo/`,
-  `../../demo/`), because the site lives under a subpath.
+  from main. Links from the site to the demo are relative, because the
+  site lives under a subpath, and written from the Markdown file
+  (`../demo/` in `website/docs/styles.md`): zensical rewrites raw HTML
+  links too for the page's own folder.
 - `.github/scripts/llms_txt.py`: run after `zensical build`; writes
   `llms.txt`, `llms-full.txt`, a Markdown copy of every page and the skills
   of `skills/` into `site/`.
