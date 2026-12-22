@@ -58,6 +58,10 @@ final class MapRenderer implements FrameTargetHost {
   /// Whether frames reach Flutter without a CPU copy.
   bool get isZeroCopy => _target.isZeroCopy;
 
+  /// The highest refresh rate of the display, where the platform knows it
+  /// better than Flutter, see [FrameTarget.maxRefreshRate].
+  double? get maxRefreshRate => _target.maxRefreshRate;
+
   var _nextToken = 1;
   int? _pendingToken;
   var _disposed = false;

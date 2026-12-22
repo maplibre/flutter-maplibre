@@ -157,7 +157,8 @@
 - **The renderers pace their own frame demands in Dart (`FramePacer`): the
   next demand goes out at least 0.9 frame intervals after the last frame's
   demand, at the display's refresh rate (`View.display.refreshRate`, 60 when
-  unknown) or the lower `MapOptions.maxFrameRate`. On web, where the engine
+  unknown; on Android the highest rate of the display, see `android.md`) or
+  the lower `MapOptions.maxFrameRate`. On web, where the engine
   always reports 60, Flutter's frames pace the map (see above), capped only
   by `maxFrameRate`.** A demand renders as soon as the map changes, so without
   it an animation rendered as fast as the GPU could (about 4,800 frames per

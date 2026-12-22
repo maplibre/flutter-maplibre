@@ -1,3 +1,10 @@
+## Unreleased
+
+### Bug Fixes
+
+- Android: maps render at the display's full refresh rate, such as 120 fps,
+  on displays that lower their rate while idle, instead of 60 fps.
+
 ## 0.5.0
 
 [maplibre-native-ffi](https://github.com/maplibre/maplibre-native-ffi)

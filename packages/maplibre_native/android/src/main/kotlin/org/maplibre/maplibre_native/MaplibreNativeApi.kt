@@ -1,6 +1,8 @@
 package org.maplibre.maplibre_native
 
 import android.content.Context
+import android.hardware.display.DisplayManager
+import android.view.Display
 import android.view.Surface
 import io.flutter.view.TextureRegistry
 
@@ -61,6 +63,25 @@ object MaplibreNativeApi {
     /** The application context, which the C library needs on Android. */
     @JvmStatic
     fun applicationContext(): Context = checkNotNull(context) { "maplibre_native is not attached to an engine." }
+
+    /**
+     * The highest refresh rate of the default display at its current
+     * resolution, in frames per second, or 0 if there is no default display.
+     *
+     * Flutter reports the rate the display ran at when the engine started,
+     * which on a display that changes its rate, such as a 120 Hz panel that
+     * idles at 60 Hz, stays the lower rate while the app runs at the higher
+     * one.
+     */
+    @JvmStatic
+    fun maxRefreshRate(): Float {
+        val displays = applicationContext().getSystemService(DisplayManager::class.java)
+        val display = displays.getDisplay(Display.DEFAULT_DISPLAY) ?: return 0f
+        val mode = display.mode
+        return display.supportedModes
+            .filter { it.physicalWidth == mode.physicalWidth && it.physicalHeight == mode.physicalHeight }
+            .maxOfOrNull { it.refreshRate } ?: display.refreshRate
+    }
 
     /**
      * Sets the listener that hears when the Surface of a texture of the

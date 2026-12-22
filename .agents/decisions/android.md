@@ -48,3 +48,13 @@
   texture finds no entry. A listener that holds map state would keep the map
   alive (#706), so none does. Kotlin clears a producer's callback before
   releasing it, and an engine's listener when it detaches.
+- **The frame rate cap of a map is the highest refresh rate that the
+  default display supports at its current resolution
+  (`MaplibreNativeApi.maxRefreshRate`), not `Display.refreshRate` of
+  Flutter.** The Flutter engine reads `android.view.Display.getRefreshRate()`
+  once, when it starts, and never passes a later rate to Dart, so on a
+  display that idles at 60 Hz, as many 120 Hz panels do, Flutter reports 60
+  while its own frames run at 120, and the map was held to 60 fps (discussion
+  #804). The `FramePacer` only caps demands, so where the system holds the
+  display lower, such as in battery saver, Flutter shows the newest of the
+  extra frames.
