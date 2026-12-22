@@ -37,7 +37,9 @@
   creation options to `MapCreateOptions`), which would break fresh builds of
   a published `maplibre`. Each
   new ffi release gets a `maplibre` release that bumps the pin, which also
-  keeps the pub.dev score for up-to-date dependencies.
+  keeps the pub.dev score for up-to-date dependencies. pub reports the pin as
+  a warning, so `publish.yml` publishes `maplibre_native` with
+  `ignore-warnings`.
 - **Off web, rendering goes only through the texture registry, never platform views.**
   This keeps Flutter composition, transforms, and overlays working.
 - **Windows and Linux render through Vulkan, Android through OpenGL ES, iOS
