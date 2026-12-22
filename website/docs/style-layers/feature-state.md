@@ -54,7 +54,7 @@ source, its source layer. `FeatureRef.of` takes them from a
 - A call for a source that the style doesn't have does nothing, so a hover
   callback doesn't fail when its source was just removed. Debug builds warn.
 
-<iframe class="ml-demo" src="../../../demo/#/style/feature-state?embedded=true" title="The feature state example of the demo" loading="lazy" allow="fullscreen"></iframe>
+<iframe class="ml-demo" src="../../demo/#/style/feature-state?embedded=true" title="The feature state example of the demo" loading="lazy" allow="fullscreen"></iframe>
 
 ## Details
 
