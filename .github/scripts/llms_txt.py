@@ -99,15 +99,6 @@ def _md_path(page_path: str) -> str:
     return page_path
 
 
-def _html_dir(page_path: str) -> str:
-    """The directory of a page's URL, which raw HTML links resolve against."""
-    if page_path == "index.md":
-        return ""
-    if page_path.endswith("/index.md"):
-        return posixpath.dirname(page_path)
-    return page_path[: -len(".md")]
-
-
 _FENCE = re.compile(r"^(```|~~~).*?^\1", re.M | re.S)
 _MD_LINK = re.compile(r"(\]\()([^)\s]+)(\))")
 _HTML_LINK = re.compile(r"""((?:href|src)=")([^"]+)(")""")
@@ -116,8 +107,9 @@ _HTML_LINK = re.compile(r"""((?:href|src)=")([^"]+)(")""")
 def _absolute_links(body: str, page_path: str, site_url: str) -> str:
     """Makes the relative links of a page absolute, outside of code fences.
 
-    Markdown links resolve against the Markdown file and point to the
-    Markdown copy of a page, raw HTML links resolve against the page's URL.
+    Markdown and raw HTML links both resolve against the Markdown file, as
+    zensical resolves them; Markdown links point to the Markdown copy of a
+    page.
     """
 
     def resolver(base: str, markdown: bool):
@@ -139,7 +131,7 @@ def _absolute_links(body: str, page_path: str, site_url: str) -> str:
         return replace
 
     md = resolver(posixpath.dirname(page_path), markdown=True)
-    html = resolver(_html_dir(page_path), markdown=False)
+    html = resolver(posixpath.dirname(page_path), markdown=False)
     parts, last = [], 0
     for fence in _FENCE.finditer(body):
         text = body[last : fence.start()]
