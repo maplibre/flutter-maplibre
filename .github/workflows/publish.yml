@@ -18,7 +18,11 @@ jobs:
     needs: maplibre-platform-interface
     permissions: { id-token: write }
     uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
-    with: { working-directory: packages/maplibre_native }
+    # maplibre_native pins maplibre_native_ffi to one version on purpose
+    # (see .agents/decisions/architecture.md), which pub reports as a warning.
+    with:
+      working-directory: packages/maplibre_native
+      ignore-warnings: true
   maplibre:
     name: "Publish `maplibre`"
     needs:
