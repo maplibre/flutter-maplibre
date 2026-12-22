@@ -15,11 +15,12 @@ Custom map styles can be used by setting the `style` parameter of the map
 options like so:
 
 ```dart hl_lines="5"
-Widget build() {
+@override
+Widget build(BuildContext context) {
   return MapLibreMap(
-      options: MapOptions(
-        style: MapStyle.url('https://demotiles.maplibre.org/style.json'),
-      )
+    options: MapOptions(
+      style: MapStyle.url('https://demotiles.maplibre.org/style.json'),
+    ),
   );
 }
 ```
