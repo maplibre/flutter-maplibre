@@ -21,7 +21,7 @@ class PackageInfo {
 
 /// Packages that build on `maplibre` and have versions of their own. The
 /// release checks skip them; `--package` checks one of them on its own.
-const _pluginPackages = {'maplibre_geolocator'};
+const _pluginPackages = {'maplibre_debug', 'maplibre_geolocator'};
 
 void main(List<String> arguments) {
   final parser = ArgParser()

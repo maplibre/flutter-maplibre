@@ -8,17 +8,17 @@ description: 'Add maplibre to a Flutter app and check the supported platforms an
 
 ## Add the dependency
 
-!!! info "Upgrading from 0.3.x"
+!!! info "Upgrading from 0.4.x"
 
-    Version 0.4 changes much of the API. Read the
-    [migration guide](../migrate/upgrade-from-v0.3.x.md) when you upgrade.
+    Version 0.5 changes part of the API. Read the
+    [migration guide](../migrate/upgrade-from-v0.4.x.md) when you upgrade.
 
 === "Run command"
 
     Add `maplibre` to your project by running this command:
 
     ```bash
-    flutter pub add maplibre:^0.4.1
+    flutter pub add maplibre:^0.5.0
     ```
 
 === "Edit `pubspec.yaml`"
@@ -27,7 +27,7 @@ description: 'Add maplibre to a Flutter app and check the supported platforms an
 
     ```yaml title="pubspec.yaml" hl_lines="2"
     dependencies:
-      maplibre: ^0.4.1
+      maplibre: ^0.5.0
     ```
 
     and then run `flutter pub get` to install the package.

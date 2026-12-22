@@ -1,3 +1,8 @@
+## 0.2.0
+
+- Works with `maplibre` 0.5.0.
+- A resting device shows no heading, where it pointed north.
+
 ## 0.1.0
 
 - `geolocatorUserLocations` and `Position.toUserLocation` turn `geolocator`

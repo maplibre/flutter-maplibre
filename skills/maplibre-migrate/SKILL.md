@@ -1,14 +1,14 @@
 ---
 name: maplibre-migrate
-description: Migrate a Flutter app to maplibre 0.4, from maplibre 0.3 or older, maplibre_gl, flutter_map, google_maps_flutter or mapbox_maps_flutter. Use when upgrading maplibre or replacing another map package with it.
+description: Migrate a Flutter app to maplibre 0.5, from an older maplibre version, maplibre_gl, flutter_map, google_maps_flutter or mapbox_maps_flutter. Use when upgrading maplibre or replacing another map package with it.
 ---
 
-# Migrate to maplibre 0.4
+# Migrate to maplibre 0.5
 
-Move a Flutter app to `maplibre` 0.4 by following the migration guide of the
+Move a Flutter app to `maplibre` 0.5 by following the migration guide of the
 package it uses now. The guides are the source of truth; this skill tells you
 which one to read and how to work through it. Don't rely on what you remember
-about the `maplibre` API: 0.4 changed most of it.
+about the `maplibre` API: 0.4 changed most of it, and 0.5 changed part of it.
 
 ## 1. Find the starting point
 
@@ -34,11 +34,12 @@ available as Markdown, listed in https://maplibre.org/flutter-maplibre/llms.txt.
 - Set the `maplibre` version constraint that
   https://maplibre.org/flutter-maplibre/docs/getting-started/setup.md names,
   and remove the old map package. Remove `maplibre_android`,
-  `maplibre_ios` and `maplibre_webview` if the app depends on them directly.
+  `maplibre_ios`, `maplibre_webview` and `maplibre_web` if the app depends
+  on them directly.
 - Apply the platform changes of the guide and of
   https://maplibre.org/flutter-maplibre/docs/getting-started/platforms.md:
-  minimum OS versions, Swift Package Manager on iOS and macOS, removed
-  `<script>` tags in `web/index.html`, location permissions.
+  minimum OS versions, Swift Package Manager on iOS and macOS, the web
+  setup in `web/index.html`, location permissions.
 - Run `flutter pub get`.
 
 ## 3. Find every use of the old API
@@ -46,7 +47,11 @@ available as Markdown, listed in https://maplibre.org/flutter-maplibre/llms.txt.
 Search the code (`lib/`, `test/`, `integration_test/`) for the old names
 before you edit, and keep the list as a checklist. Starting points:
 
-- `maplibre` 0.3: the names that "Writing code for 0.4" lists (see step 4), and
+- `maplibre` 0.4: the names that "Writing code for 0.5" lists (see step 4),
+  and `RequestHeaders`, `UrlTransform`, `MapDebugOverlays`, `VideoSource`,
+  `localIdeographFontFamily`, `fastPforEnabled`, `dumpDebugLogs`,
+  `MapGestures(rotateThreshold: …)` and `MapGestures.copyWith`.
+- `maplibre` 0.3: the names that "Writing code for 0.5" lists, and
   `initStyle`, `initZoom`, `MapGestures.all`, `paint:`, `layout:`,
   `addLayer`, `addSource`, `featuresInRect`, `queryLayers`, `LngLatBounds`,
   `onEvent`, `MapEvent…` switches, `fitBounds`, `getVisibleRegion`,
@@ -69,8 +74,8 @@ the import of each use.
 ## 4. Rewrite the code
 
 Work through the guide section by section, and through your checklist file by
-file. Keep to the shape of the 0.4 API that the section "Writing code for
-0.4" of https://maplibre.org/flutter-maplibre/docs/getting-started/ai-tools.md
+file. Keep to the shape of the 0.5 API that the section "Writing code for
+0.5" of https://maplibre.org/flutter-maplibre/docs/getting-started/ai-tools.md
 describes. Check the order of every converted coordinate: geobase takes
 longitude first.
 

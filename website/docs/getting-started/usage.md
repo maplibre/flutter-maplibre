@@ -11,7 +11,7 @@ description: 'Show a first map with MapLibreMap and control it with the MapContr
 Import the maplibre package and use the `MapLibreMap` widget to display a
 map.
 
-```dart title="map_screen.dart" linenums="1" hl_lines="3 18-28"
+```dart title="map_screen.dart" linenums="1" hl_lines="3 18-38"
 import 'package:flutter/material.dart';
 
 import 'package:maplibre/maplibre.dart';

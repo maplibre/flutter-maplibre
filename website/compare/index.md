@@ -63,7 +63,7 @@ part of the package, so you don't assemble them from plugins.
 ### Predictable upgrades
 
 Releases follow semantic versioning, and every breaking release comes with a
-[migration guide](../docs/migrate/upgrade-from-v0.3.x.md) that covers each API
+[migration guide](../docs/migrate/upgrade-from-v0.4.x.md) that covers each API
 change.
 
 ## At a glance

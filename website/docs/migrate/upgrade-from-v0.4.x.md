@@ -7,7 +7,8 @@ description: 'Every breaking change of 0.5 and how to update code written for 0.
 # Upgrade from 0.4.x to 0.5
 
 In 0.5, Android, iOS, macOS, Windows and Linux render with
-[mln-rs](https://github.com/maplibre/mln-rs), through version 0.202612.5 of
+[mln-rs](https://github.com/maplibre/mln-rs), an official MapLibre map engine
+written in Rust, through version 0.202612.5 of
 [maplibre-native-ffi](https://github.com/maplibre/maplibre-native-ffi), and
 web renders with its WebAssembly build. The
 [changelog](https://pub.dev/packages/maplibre/changelog) lists every change.
@@ -170,3 +171,12 @@ fit to the middle of that frame.
   rejects, such as a layer property, now goes to `MapLibreLog`.
 - `MapOptions.minPitch` and `maxPitch` accept up to 180° on every platform,
   not only up to 60° off web and 85° on web.
+- On Android, `asset://` URLs load the app's Flutter assets, as on every
+  other platform, instead of the APK's own `assets` folder. Drop a
+  `flutter_assets/` prefix from such URLs, or they no longer load.
+- `UserLocationTracking` has a new value, `positionNorthUp`, which keeps
+  the map north up while it follows the location. A `switch` over
+  `UserLocationTracking` needs a case for it.
+- `WidgetLayer` builds only the markers that show on the map. A marker that
+  leaves the map loses its `State`, so keep state that must survive outside
+  the marker widget.

@@ -27,7 +27,7 @@ so replace the import in each file instead of using both.
 
 ```bash
 flutter pub remove maplibre_gl
-flutter pub add maplibre:^0.4.1
+flutter pub add maplibre:^0.5.0
 ```
 
 Follow [Platform setup](../getting-started/platforms.md) for each platform
@@ -251,9 +251,9 @@ geometry such as a route touches. See [Offline & Cache](../offline.md). The
 
 - Widgets over the map need no `PointerInterceptor` on web, and a
   `WidgetLayer` places widgets at coordinates.
-- Gestures are recognized in Flutter, so they behave the same on every
-  platform.
+- The map recognizes gestures from Flutter's pointer events, so they behave
+  the same on every platform.
 - Many values, such as `controller.camera`, `style.layers` and
   `style.sources`, are read synchronously.
 - `maplibre` follows semantic versioning and has a migration guide for every
-  breaking release, such as [Upgrade to 0.4](upgrade-from-v0.3.x.md).
+  breaking release, such as [Upgrade to 0.5](upgrade-from-v0.4.x.md).

@@ -23,7 +23,7 @@ annotation layers.
 
 ## Basic Usage
 
-```dart linenums="1" hl_lines="14-32"
+```dart linenums="1" hl_lines="13-31"
 @override
 Widget build(BuildContext context) {
   return Scaffold(

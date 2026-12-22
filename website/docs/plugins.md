@@ -10,7 +10,7 @@ starts. It adds layer types, expression functions, projections or source
 types to every map, and the engine calls it directly on its own threads,
 without a call into Dart per frame or tile. Plugins are written in Rust
 with the plugin SDK of [mln-rs](https://github.com/maplibre/mln-rs), the
-engine of the maps, or register on the C API of the engine themselves.
+Rust engine of the maps, or register on the C API of the engine themselves.
 
 Plugins don't work on web.
 

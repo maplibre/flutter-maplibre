@@ -30,7 +30,10 @@ Offset Function(Geographic) _projection({
 };
 
 void main() {
-  setUpAll(() => registerFallbackValue(<Geographic>[]));
+  setUpAll(() {
+    registerFallbackValue(<Geographic>[]);
+    registerFallbackValue(const Geographic(lon: 0, lat: 0));
+  });
 
   /// Pumps a [WidgetLayer] with [markers] over a map that projects with
   /// [projection].
@@ -210,6 +213,44 @@ void main() {
         marker(),
         marker(flat: true, rotate: true),
       ], projection: _projection(mirrored: true));
+      expect(markerBoxes, findsNothing);
+    });
+
+    testWidgets('shows a marker on terrain that slopes away', (tester) async {
+      // On terrain, the steps east and north turn over behind a summit,
+      // which the near side of a globe doesn't hide.
+      final controller = MockMapController();
+      final style = MockStyleController();
+      when(() => style.terrain)
+          .thenReturn(const StyleTerrain(sourceId: 'terrain'));
+      when(() => controller.style).thenReturn(style);
+      when(() => controller.isOccluded(any())).thenReturn(false);
+      await pumpLayer(
+        tester,
+        [marker(), marker(flat: true, rotate: true)],
+        projection: _projection(mirrored: true),
+        mapController: controller,
+      );
+      expect(markerBoxes, findsNWidgets(2));
+      // The flat marker stands upright where it can't lie on the ground.
+      final transforms = tester.widgetList<Transform>(
+        find.descendant(
+          of: find.byType(WidgetLayer),
+          matching: find.byType(Transform),
+        ),
+      );
+      for (final transform in transforms) {
+        final matrix = transform.transform;
+        expect(matrix.entry(0, 0) * matrix.entry(1, 1), greaterThan(0));
+      }
+
+      when(() => controller.isOccluded(any())).thenReturn(true);
+      await pumpLayer(
+        tester,
+        [marker()],
+        projection: _projection(),
+        mapController: controller,
+      );
       expect(markerBoxes, findsNothing);
     });
 

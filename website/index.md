@@ -153,6 +153,9 @@ Every example runs in the <a href="demo/">live demo</a>, and its code is in the
 
 ## Platforms { .ml-section-title }
 
+Every platform renders with [mln-rs](https://github.com/maplibre/mln-rs), an official
+MapLibre map engine written in Rust:
+
 - **Android**: OpenGL ES 3.0
 - **iOS** and **macOS**: Metal
 - **Windows**: Vulkan, shared with Flutter via D3D11
