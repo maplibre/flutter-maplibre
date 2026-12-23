@@ -44,6 +44,24 @@ jobs:
         run: dart pub get
       - name: Lint analysis
         run: dart analyze --fatal-warnings --fatal-infos
+  pub-score:
+    name: "[Dart] pub.dev score"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [ 'maplibre', 'maplibre_platform_interface', 'maplibre_native', 'maplibre_geolocator' ]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with: { cache: true }
+      - name: "Install pana and the WebP tools it checks screenshots with"
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q webp
+          dart pub global activate pana
+      - name: "Check that the package gets every pub.dev point"
+        run: dart pub global run pana --no-warning --exit-code-threshold 0 packages/${{ matrix.package }}
   lint-kotlin:
     name: "[Kotlin] Code quality"
     runs-on: ubuntu-latest

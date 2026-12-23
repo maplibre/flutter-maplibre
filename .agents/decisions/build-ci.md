@@ -89,3 +89,13 @@
   actions to commits. The Cloudflare Git integration isn't used: it needs
   the Cloudflare GitHub app on the organization and skips forks. The site
   itself stays on GitHub Pages.
+- **CI runs pana, the analyzer of pub.dev, on every published package and
+  fails below the full score.** pub.dev scores a package only once it is
+  released, so a lost point would otherwise show up after the release.
+  pana checks generated files too, with its own lints: the
+  `exclude: lib/**.g.dart` of the analysis options doesn't hide their
+  warnings there, so the generators must write code without warnings.
+  `maplibre_native` has the library `lib/maplibre_native.dart`, a
+  conditional export of the plugin of each platform, because without a
+  library in `lib/` pana checks every file under `lib/src` for WebAssembly,
+  the `dart:ffi` code of the native platforms too.
