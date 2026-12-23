@@ -30,13 +30,26 @@ Stream<LicenseEntry> noticeEntries(
 
 /// The entries of [text] in the format of Flutter's NOTICES file: the
 /// packages, one per line, a blank line and the license text, with a line of
-/// 80 dashes between entries.
+/// 80 dashes between entries. Lines may end in `\r\n` too.
+///
+/// An entry without a license text is reported to [FlutterError] and listed
+/// whole as a notice of maplibre_native, so that the license page still
+/// shows every other entry.
 @visibleForTesting
 Iterable<LicenseEntry> parseNotices(String text) sync* {
-  for (final entry in text.split(_separator)) {
+  final normalized = text.replaceAll('\r\n', '\n');
+  for (final entry in normalized.split(_separator)) {
     final split = entry.indexOf('\n\n');
     if (split < 0) {
-      throw FormatException('A notice has no license text.', entry);
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: FormatException('A notice has no license text.', entry),
+          library: 'maplibre_native',
+          context: ErrorDescription('while reading the third-party notices'),
+        ),
+      );
+      yield LicenseEntryWithLineBreaks(const ['maplibre_native'], entry);
+      continue;
     }
     yield LicenseEntryWithLineBreaks(
       entry.substring(0, split).split('\n'),

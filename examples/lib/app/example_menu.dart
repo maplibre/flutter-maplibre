@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:maplibre_example/app/catalog.dart';
 import 'package:maplibre_example/app/examples.dart';
+import 'package:maplibre_example/app/licenses_page.dart';
 import 'package:maplibre_example/app/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -100,6 +101,13 @@ class _ExampleMenuState extends State<ExampleMenu> {
                           ..._category(category, matches),
                       ],
                     ),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.description_outlined),
+              title: const Text('Licenses'),
+              onTap: () => _open(LicensesPage.path),
             ),
           ],
         ),

@@ -2,11 +2,25 @@ import 'package:go_router/go_router.dart';
 import 'package:maplibre_example/app/example_scaffold.dart';
 import 'package:maplibre_example/app/examples.dart';
 import 'package:maplibre_example/app/kiosk/kiosk_page.dart';
+import 'package:maplibre_example/app/licenses_page.dart';
 import 'package:maplibre_example/app/shell.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The navigator above the [AppShell], which pages over the shell use.
+final rootNavigatorKey = GlobalKey<NavigatorState>();
+
+/// The license page, over the shell, so that its back button leads to the
+/// home page.
+final licensesRoute = GoRoute(
+  path: LicensesPage.path.substring(1),
+  parentNavigatorKey: rootNavigatorKey,
+  builder: (context, state) => const LicensesPage(),
+);
 
 /// The routes of the app: the kiosk on its own, and every example in the
 /// [AppShell].
 final router = GoRouter(
+  navigatorKey: rootNavigatorKey,
   redirect: (context, state) => legacyPaths[state.uri.path],
   onException: (context, state, router) => router.go('/'),
   routes: [
@@ -28,6 +42,7 @@ final router = GoRouter(
             state.uri.queryParameters,
             inShell: true,
           ),
+          routes: [licensesRoute],
         ),
         for (final example in supportedExamples)
           GoRoute(
