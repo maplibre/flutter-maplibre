@@ -88,7 +88,7 @@ final class RuntimeHandle {
   }) async {
     final r = await _await(
       _call(js, 'setEventHandler', [
-        handler == null ? null : encodeRuntimeEventHandler(handler!),
+        handler == null ? null : encodeRuntimeEventHandler(handler),
       ]),
     );
     return decodeCommandCompletion(r);
@@ -103,7 +103,7 @@ final class RuntimeHandle {
   }) async {
     final r = await _await(
       _call(js, 'setResourceProvider', [
-        provider == null ? null : encodeResourceProvider(provider!),
+        provider == null ? null : encodeResourceProvider(provider),
       ]),
     );
     return decodeCommandCompletion(r);
@@ -114,7 +114,7 @@ final class RuntimeHandle {
   }) async {
     final r = await _await(
       _call(js, 'setResourceTransform', [
-        transform == null ? null : encodeResourceTransform(transform!),
+        transform == null ? null : encodeResourceTransform(transform),
       ]),
     );
     return decodeCommandCompletion(r);
@@ -145,7 +145,7 @@ final class MapHandle {
 
   GestureRecognizerHandle gestureRecognizerCreate({GestureOptions? options}) {
     final r = _call(js, 'gestureRecognizerCreate', [
-      options == null ? null : encodeGestureOptions(options!),
+      options == null ? null : encodeGestureOptions(options),
     ]);
     return GestureRecognizerHandle._(r! as JSObject);
   }
@@ -164,7 +164,7 @@ final class MapHandle {
     final r = await _await(
       _call(js, 'addStyleLayerJson', [
         layerJson.jsify(),
-        beforeLayerId == null ? null : beforeLayerId!.toJS,
+        beforeLayerId == null ? null : beforeLayerId.toJS,
       ]),
     );
     return decodeCommandCompletion(r);
@@ -195,7 +195,7 @@ final class MapHandle {
     await _await(
       _call(js, 'attachTarget', [
         encodeRenderTarget(target),
-        device == null ? null : device!.js,
+        device == null ? null : device.js,
         encodeRenderAttachOptions(options),
       ]),
     );
@@ -213,7 +213,7 @@ final class MapHandle {
     final r = await _await(
       _call(js, 'cameraForArea', [
         encodeCameraFitArea(area),
-        fitOptions == null ? null : encodeCameraFitOptions(fitOptions!),
+        fitOptions == null ? null : encodeCameraFitOptions(fitOptions),
       ]),
     );
     return decodeCameraOptions(r);
@@ -222,7 +222,7 @@ final class MapHandle {
   Future<CommandCompletion> cancelCameraTransitions({int? transitionId}) async {
     final r = await _await(
       _call(js, 'cancelCameraTransitions', [
-        transitionId == null ? null : encodeBigInt(transitionId!),
+        transitionId == null ? null : encodeBigInt(transitionId),
       ]),
     );
     return decodeCommandCompletion(r);
@@ -270,8 +270,8 @@ final class MapHandle {
     LatLng? coordinate,
   }) {
     final r = _call(js, 'getBearingForHeading', [
-      view == null ? null : encodeMapView(view!),
-      coordinate == null ? null : encodeLatLng(coordinate!),
+      view == null ? null : encodeMapView(view),
+      coordinate == null ? null : encodeLatLng(coordinate),
       headingDegrees.toJS,
     ]);
     return decodeViewBearingResult(r);
@@ -327,8 +327,8 @@ final class MapHandle {
     LatLng? coordinate,
   }) {
     final r = _call(js, 'getLocationInfo', [
-      view == null ? null : encodeMapView(view!),
-      coordinate == null ? null : encodeLatLng(coordinate!),
+      view == null ? null : encodeMapView(view),
+      coordinate == null ? null : encodeLatLng(coordinate),
       fields.rawValue.toJS,
     ]);
     return decodeViewLocationInfo(r);
@@ -428,7 +428,7 @@ final class MapHandle {
     MapView? view,
   }) {
     final r = _call(js, 'latLngsForPixels', [
-      view == null ? null : encodeMapView(view!),
+      view == null ? null : encodeMapView(view),
       [for (final e in points) encodeScreenPoint(e)].toJS,
       wrapped.toJS,
     ]);
@@ -441,7 +441,7 @@ final class MapHandle {
     MapView? view,
   }) {
     final r = _call(js, 'latLngsForWorldPoints', [
-      view == null ? null : encodeMapView(view!),
+      view == null ? null : encodeMapView(view),
       [for (final e in points) encodeWorldPoint(e)].toJS,
       wrapped.toJS,
     ]);
@@ -467,7 +467,7 @@ final class MapHandle {
     final r = await _await(
       _call(js, 'moveStyleLayer', [
         layerId.toJS,
-        beforeLayerId == null ? null : beforeLayerId!.toJS,
+        beforeLayerId == null ? null : beforeLayerId.toJS,
       ]),
     );
     return decodeCommandCompletion(r);
@@ -478,7 +478,7 @@ final class MapHandle {
     MapView? view,
   }) {
     final r = _call(js, 'pixelsForLatLngs', [
-      view == null ? null : encodeMapView(view!),
+      view == null ? null : encodeMapView(view),
       [for (final e in coordinates) encodeLatLng(e)].toJS,
     ]);
     return [
@@ -493,7 +493,7 @@ final class MapHandle {
     final r = await _await(
       _call(js, 'queryRenderedFeatures', [
         encodeRenderedQueryGeometry(geometry),
-        options == null ? null : encodeRenderedFeatureQueryOptions(options!),
+        options == null ? null : encodeRenderedFeatureQueryOptions(options),
       ]),
     );
     return [
@@ -508,7 +508,7 @@ final class MapHandle {
     final r = await _await(
       _call(js, 'querySourceFeatures', [
         sourceId.toJS,
-        options == null ? null : encodeSourceFeatureQueryOptions(options!),
+        options == null ? null : encodeSourceFeatureQueryOptions(options),
       ]),
     );
     return [
@@ -592,7 +592,7 @@ final class MapHandle {
   void setFramePacing({FramePacingOptions? options}) => _call(
     js,
     'setFramePacing',
-    [options == null ? null : encodeFramePacingOptions(options!)],
+    [options == null ? null : encodeFramePacingOptions(options)],
   );
 
   Future<CommandCompletion> setFreeCameraOptions(
@@ -648,7 +648,7 @@ final class MapHandle {
       _call(js, 'setStyleImage', [
         imageId.toJS,
         encodePremultipliedRgba8Image(image),
-        options == null ? null : encodeStyleImageOptions(options!),
+        options == null ? null : encodeStyleImageOptions(options),
       ]),
     );
     return decodeCommandCompletion(r);
@@ -724,7 +724,7 @@ final class MapHandle {
     MapView? view,
   }) {
     final r = _call(js, 'worldPointsForLatLngs', [
-      view == null ? null : encodeMapView(view!),
+      view == null ? null : encodeMapView(view),
       [for (final e in coordinates) encodeLatLng(e)].toJS,
     ]);
     return [for (final e in (r as JSArray<JSAny?>).toDart) decodeWorldPoint(e)];
@@ -770,7 +770,7 @@ final class StyleExpressionHandle {
 
   Object? evaluate({StyleExpressionInputs? inputs}) {
     final r = _call(js, 'evaluate', [
-      inputs == null ? null : encodeStyleExpressionInputs(inputs!),
+      inputs == null ? null : encodeStyleExpressionInputs(inputs),
     ]);
     return r.isUndefinedOrNull ? null : decodeJson(r);
   }
@@ -840,7 +840,7 @@ extension type MapHandleDiscarding._(JSObject js) {
   void addStyleLayerJson(Object? layerJson, {String? beforeLayerId}) => _call(
     js,
     'addStyleLayerJson',
-    [layerJson.jsify(), beforeLayerId == null ? null : beforeLayerId!.toJS],
+    [layerJson.jsify(), beforeLayerId == null ? null : beforeLayerId.toJS],
   );
 
   void addStyleSourceJson(String sourceId, Object? sourceJson) =>
@@ -854,7 +854,7 @@ extension type MapHandleDiscarding._(JSObject js) {
   void cancelCameraTransitions({int? transitionId}) => _call(
     js,
     'cancelCameraTransitions',
-    [transitionId == null ? null : encodeBigInt(transitionId!)],
+    [transitionId == null ? null : encodeBigInt(transitionId)],
   );
 
   void endCommandGroup() => _call(js, 'endCommandGroup', []);
@@ -879,7 +879,7 @@ extension type MapHandleDiscarding._(JSObject js) {
   void moveStyleLayer(String layerId, {String? beforeLayerId}) => _call(
     js,
     'moveStyleLayer',
-    [layerId.toJS, beforeLayerId == null ? null : beforeLayerId!.toJS],
+    [layerId.toJS, beforeLayerId == null ? null : beforeLayerId.toJS],
   );
 
   void removeFeatureState(FeatureStateSelector selector) =>
@@ -930,7 +930,7 @@ extension type MapHandleDiscarding._(JSObject js) {
   }) => _call(js, 'setStyleImage', [
     imageId.toJS,
     encodePremultipliedRgba8Image(image),
-    options == null ? null : encodeStyleImageOptions(options!),
+    options == null ? null : encodeStyleImageOptions(options),
   ]);
 
   void setStyleLayerProperty(

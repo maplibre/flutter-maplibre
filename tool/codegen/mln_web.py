@@ -293,7 +293,9 @@ def ts_methods(cls):
 
 def enc_arg(t, e, ts_t):
     if t.endswith('?'):
-        inner = enc_arg(t[:-1], e + '!', ts_t) if t != 'Object?' else '%s.jsify()' % e
+        # A parameter is a local variable, so the null check promotes it and
+        # needs no `!`.
+        inner = enc_arg(t[:-1], e, ts_t) if t != 'Object?' else '%s.jsify()' % e
         if inner is None:
             return None
         return '%s == null ? null : %s' % (e, inner) if t != 'Object?' else inner

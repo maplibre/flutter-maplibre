@@ -67,6 +67,8 @@ together, with diagrams.
   `hook/build.dart`.
 - `packages/maplibre_native`: every platform, on the C API of
   `maplibre_native_ffi` from pub.dev, and on web on its WebAssembly build.
+  - `lib/maplibre_native.dart`: the plugin class of the platform, a
+    conditional export (see `build-ci.md`).
   - `lib/src/mln.dart`: the binding of the platform, a conditional export
     of `maplibre_native_ffi` or the web binding.
   - `lib/src/map_state.dart`, `style_controller.dart`, `extensions.dart`,
