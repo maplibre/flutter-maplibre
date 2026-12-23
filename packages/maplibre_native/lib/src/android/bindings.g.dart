@@ -88,12 +88,9 @@ extension type MaplibreNativeApi._(jni$_.JObject _$this)
     ).object<Context>();
   }
 
-  static final _id_maxRefreshRate = _class.staticMethodId(
-    r'maxRefreshRate',
-    r'()F',
-  );
+  static final _id_refreshRate = _class.staticMethodId(r'refreshRate', r'()F');
 
-  static final _maxRefreshRate =
+  static final _refreshRate =
       jni$_.ProtectedJniExtensions.lookup<
             jni$_.NativeFunction<
               jni$_.JniResult Function(
@@ -109,13 +106,10 @@ extension type MaplibreNativeApi._(jni$_.JObject _$this)
             )
           >();
 
-  /// from: `public fun maxRefreshRate(): kotlin.Float`
-  static core$_.double maxRefreshRate() {
+  /// from: `public fun refreshRate(): kotlin.Float`
+  static core$_.double refreshRate() {
     final _$$classRef = _class.reference;
-    return _maxRefreshRate(
-      _$$classRef.pointer,
-      _id_maxRefreshRate.pointer,
-    ).float;
+    return _refreshRate(_$$classRef.pointer, _id_refreshRate.pointer).float;
   }
 
   static final _id_setSurfaceListener = _class.staticMethodId(
