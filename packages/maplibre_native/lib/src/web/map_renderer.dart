@@ -338,6 +338,9 @@ final class MapRenderer {
   double? get frameRate => _pacer.frameRate;
   set frameRate(double? rate) => _pacer.frameRate = rate;
 
+  /// Null, as Flutter's frames pace the map on web.
+  double? get maxRefreshRate => null;
+
   /// Whether the map has something new to draw that no demand took yet.
   var _redraw = false;
 
