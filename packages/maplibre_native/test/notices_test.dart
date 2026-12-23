@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_native/src/notices.dart';
 
+final _separator = '\n${'-' * 80}\n';
+
 void main() {
   group('notices', () {
     String read(String file) => File('assets/notices/$file').readAsStringSync();
@@ -35,21 +37,29 @@ void main() {
       expect(packages, isNot(contains('clap')));
     });
 
-    test('add the Windows notices only on Windows', () async {
-      final bundle = _FileBundle();
-      Future<Set<String>> packages({required bool windows}) async => {
-        await for (final entry in noticeEntries(bundle, windows: windows))
-          ...entry.packages,
-      };
-      expect(
-        await packages(windows: false),
-        isNot(contains('DirectX Shader Compiler')),
+    for (final crlf in [false, true]) {
+      test(
+        'add the Windows notices only on Windows${crlf ? ' (CRLF)' : ''}',
+        () async {
+          final bundle = _FileBundle(crlf: crlf);
+          Future<Set<String>> packages({required bool windows}) async => {
+            await for (final entry in noticeEntries(bundle, windows: windows))
+              ...entry.packages,
+          };
+          expect(
+            await packages(windows: false),
+            allOf(
+              contains('Rust standard library'),
+              isNot(contains('DirectX Shader Compiler')),
+            ),
+          );
+          expect(
+            await packages(windows: true),
+            contains('DirectX Shader Compiler'),
+          );
+        },
       );
-      expect(
-        await packages(windows: true),
-        contains('DirectX Shader Compiler'),
-      );
-    });
+    }
 
     test('read files with Windows line ends', () {
       for (final file in ['NOTICES', 'NOTICES-windows']) {
@@ -66,35 +76,20 @@ void main() {
       }
     });
 
-    test('the license page lists the notices', () async {
-      // Read the licenses the way the license page does, from files with
-      // Windows line ends, as a package published from Windows has them.
-      LicenseRegistry.reset();
-      addTearDown(LicenseRegistry.reset);
-      LicenseRegistry.addLicense(
-        () => noticeEntries(_FileBundle(crlf: true), windows: true),
-      );
-      final entries = await LicenseRegistry.licenses.toList();
-      final packages = {for (final entry in entries) ...entry.packages};
-      expect(
-        packages,
-        containsAll([
-          'mln-rs',
-          'Rust standard library',
-          'DirectX Shader Compiler',
-        ]),
-      );
-      for (final entry in entries) {
-        expect(
-          entry.paragraphs.map((p) => p.text).join(),
-          isNot(contains('\r')),
-          reason: '${entry.packages}',
-        );
-      }
-    });
-
-    test('reject an entry without a license text', () {
-      expect(() => parseNotices('mln-rs').toList(), throwsFormatException);
+    test('report an entry without a license text and list the rest', () {
+      final errors = <FlutterErrorDetails>[];
+      final onError = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      addTearDown(() => FlutterError.onError = onError);
+      final entries = parseNotices(
+        'mln-rs$_separator'
+        'harfrust\n\nMIT License',
+      ).toList();
+      expect(errors.single.exception, isFormatException);
+      expect(entries.map((e) => e.packages), [
+        ['maplibre_native'],
+        ['harfrust'],
+      ]);
     });
   });
 }

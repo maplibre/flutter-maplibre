@@ -15,6 +15,9 @@
   and leaves the menu there.
 - **Old routes keep working: `legacyPaths` in `lib/app/router.dart`
   redirects them**, because the docs site, issues and bookmarks link them.
+- **Flutter's license page is the route `/licenses`, linked at the bottom
+  of the menu.** It lies over the shell on the root navigator, so that its
+  back button leads home and the web demo can link it.
 - **Every page is an `ExampleScaffold`: the map, plus a panel with the
   description, the page's `info`, its `options` and a link to its source.**
   The side menu is permanent from 840 dp, a drawer below; the panel is

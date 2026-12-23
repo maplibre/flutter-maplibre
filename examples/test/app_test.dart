@@ -2,10 +2,12 @@ import 'dart:io';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:maplibre_example/app/example_menu.dart';
 import 'package:maplibre_example/app/example_scaffold.dart';
 import 'package:maplibre_example/app/examples.dart';
 import 'package:maplibre_example/app/kiosk/scene_player.dart';
+import 'package:maplibre_example/app/licenses_page.dart';
 import 'package:maplibre_example/app/router.dart';
 import 'package:maplibre_example/app/shell.dart';
 import 'package:material_ui/material_ui.dart';
@@ -88,11 +90,53 @@ void main() {
       expect(find.byType(ExampleMenu), findsOneWidget);
     });
 
-    testWidgets('opens the license page from the menu', (tester) async {
-      await pumpShell(tester, const Size(1280, 800));
+    testWidgets('opens the license page from the menu and goes back', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      // The routes of the app, with an empty home page instead of the kiosk.
+      final testRouter = GoRouter(
+        navigatorKey: rootNavigatorKey,
+        routes: [
+          ShellRoute(
+            builder: (context, state, child) =>
+                AppShell(location: state.uri.path, child: child),
+            routes: [
+              GoRoute(
+                path: '/',
+                builder: (context, state) => const PageHeader(title: 'A page'),
+                routes: [licensesRoute],
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(testRouter.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: testRouter));
+      await tester.tap(find.byTooltip('Menu'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Licenses'));
       await tester.pumpAndSettle();
       expect(find.byType(LicensePage), findsOneWidget);
+      expect(find.byType(Drawer), findsNothing);
+      expect(
+        testRouter.routerDelegate.currentConfiguration.uri.path,
+        LicensesPage.path,
+      );
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(LicensePage), findsNothing);
+      expect(find.text('A page'), findsOneWidget);
+    });
+
+    test('the app has the license page', () {
+      final match = router.configuration.findMatch(
+        Uri.parse(LicensesPage.path),
+      );
+      expect(match.last.route, licensesRoute);
     });
   });
 

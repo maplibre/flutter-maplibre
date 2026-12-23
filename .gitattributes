@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# Parsed at runtime, see .agents/decisions/build-ci.md
+packages/maplibre_native/assets/notices/* text eol=lf

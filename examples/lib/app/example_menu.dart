@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:maplibre_example/app/catalog.dart';
 import 'package:maplibre_example/app/examples.dart';
+import 'package:maplibre_example/app/licenses_page.dart';
 import 'package:maplibre_example/app/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -106,15 +107,7 @@ class _ExampleMenuState extends State<ExampleMenu> {
               dense: true,
               leading: const Icon(Icons.description_outlined),
               title: const Text('Licenses'),
-              onTap: () => showLicensePage(
-                context: context,
-                applicationName: 'MapLibre for Flutter',
-                applicationIcon: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Image.asset(Brand.logo(theme.brightness), height: 36),
-                ),
-                useRootNavigator: true,
-              ),
+              onTap: () => _open(LicensesPage.path),
             ),
           ],
         ),
