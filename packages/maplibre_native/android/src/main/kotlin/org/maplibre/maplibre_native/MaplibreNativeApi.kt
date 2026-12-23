@@ -2,6 +2,8 @@ package org.maplibre.maplibre_native
 
 import android.content.Context
 import android.hardware.display.DisplayManager
+import android.os.Handler
+import android.os.Looper
 import android.view.Display
 import android.view.Surface
 import io.flutter.view.TextureRegistry
@@ -64,23 +66,42 @@ object MaplibreNativeApi {
     @JvmStatic
     fun applicationContext(): Context = checkNotNull(context) { "maplibre_native is not attached to an engine." }
 
+    /** Keeps [refreshRate] current, once the first call of it started it. */
+    private var displayListener: DisplayManager.DisplayListener? = null
+
+    @Volatile
+    private var currentRefreshRate = 0f
+
     /**
-     * The highest refresh rate of the default display at its current
-     * resolution, in frames per second, or 0 if there is no default display.
-     *
-     * Flutter reports the rate the display ran at when the engine started,
-     * which on a display that changes its rate, such as a 120 Hz panel that
-     * idles at 60 Hz, stays the lower rate while the app runs at the higher
-     * one.
+     * The refresh rate that the default display runs at now, or 0 if there
+     * is no default display. Reads a cached value, which a display listener
+     * keeps current; see `android.md`.
      */
     @JvmStatic
-    fun maxRefreshRate(): Float {
+    fun refreshRate(): Float {
+        if (displayListener == null) listenToDisplay()
+        return currentRefreshRate
+    }
+
+    private fun listenToDisplay() {
         val displays = applicationContext().getSystemService(DisplayManager::class.java)
-        val display = displays.getDisplay(Display.DEFAULT_DISPLAY) ?: return 0f
-        val mode = display.mode
-        return display.supportedModes
-            .filter { it.physicalWidth == mode.physicalWidth && it.physicalHeight == mode.physicalHeight }
-            .maxOfOrNull { it.refreshRate } ?: display.refreshRate
+
+        fun update() {
+            currentRefreshRate = displays.getDisplay(Display.DEFAULT_DISPLAY)?.refreshRate ?: 0f
+        }
+        val listener =
+            object : DisplayManager.DisplayListener {
+                override fun onDisplayAdded(displayId: Int) {}
+
+                override fun onDisplayRemoved(displayId: Int) {}
+
+                override fun onDisplayChanged(displayId: Int) {
+                    if (displayId == Display.DEFAULT_DISPLAY) update()
+                }
+            }
+        displays.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
+        displayListener = listener
+        update()
     }
 
     /**

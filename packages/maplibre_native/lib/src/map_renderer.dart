@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/widgets.dart';
+import 'package:maplibre_native/src/android/android_plugin.dart';
 import 'package:maplibre_native/src/android/android_target.dart';
 import 'package:maplibre_native/src/darwin/darwin_target.dart';
 import 'package:maplibre_native/src/database.dart';
@@ -57,10 +58,6 @@ final class MapRenderer implements FrameTargetHost {
 
   /// Whether frames reach Flutter without a CPU copy.
   bool get isZeroCopy => _target.isZeroCopy;
-
-  /// The highest refresh rate of the display, where the platform knows it
-  /// better than Flutter, see [FrameTarget.maxRefreshRate].
-  double? get maxRefreshRate => _target.maxRefreshRate;
 
   var _nextToken = 1;
   int? _pendingToken;
@@ -521,6 +518,16 @@ final class MapRenderer implements FrameTargetHost {
   /// rate of the display, see [FramePacer].
   double? get frameRate => _pacer.frameRate;
   set frameRate(double? rate) => _pacer.frameRate = rate;
+
+  /// Sets [frameRate] to the refresh rate of the display, or the lower
+  /// [maxFrameRate]. On Android the rate comes from the plugin instead of
+  /// Flutter's [flutterRate]; see `android.md`.
+  void setDisplayRate(double? flutterRate, int? maxFrameRate) =>
+      frameRate = frameRateFor(
+        platformRate: Platform.isAndroid ? AndroidPlugin.refreshRate() : null,
+        flutterRate: flutterRate,
+        maxFrameRate: maxFrameRate,
+      );
 
   /// Arms a demand that renders the map's next update, and waits for one
   /// when there is none yet, at most [frameRate] times per second.

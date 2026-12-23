@@ -51,12 +51,6 @@ final class _SurfaceTarget extends FrameTarget {
   @override
   bool get acceptsFrames => _surfaceAvailable;
 
-  /// Flutter keeps the rate that the display ran at when the engine started,
-  /// which on a display that lowers its rate while idle is often 60 Hz on a
-  /// 120 Hz panel; see `android.md`.
-  @override
-  double? get maxRefreshRate => AndroidPlugin.maxRefreshRate();
-
   @override
   Future<void> attach(MapHandle map, LogicalExtent extent, Wake frameWake) {
     _map = map;

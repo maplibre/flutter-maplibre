@@ -175,12 +175,9 @@ final class AndroidPlugin {
         height,
       );
 
-  /// The highest refresh rate of the default display at its current
-  /// resolution, or null if Android reports none.
-  static double? maxRefreshRate() {
-    final rate = MaplibreNativeApi.maxRefreshRate();
-    return rate > 0 && rate.isFinite ? rate : null;
-  }
+  /// The refresh rate that the default display runs at now, or 0 if
+  /// Android reports none; see `android.md`.
+  static double refreshRate() => MaplibreNativeApi.refreshRate();
 
   /// Releases a texture. Its Surface callbacks run no more after this.
   static void disposeTexture(int textureId) {

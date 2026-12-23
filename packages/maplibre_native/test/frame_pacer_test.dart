@@ -97,6 +97,25 @@ void main() {
     expect(cancelled, isTrue);
     expect(demands, 1);
   });
+
+  group('frameRateFor', () {
+    test("prefers the platform's rate to Flutter's", () {
+      expect(frameRateFor(platformRate: 120, flutterRate: 60), 120);
+      expect(frameRateFor(platformRate: 60, flutterRate: 120), 60);
+    });
+
+    test("falls back to Flutter's rate, then 60", () {
+      for (final unknown in [null, 0.0, -1.0, double.nan, double.infinity]) {
+        expect(frameRateFor(platformRate: unknown, flutterRate: 90), 90);
+        expect(frameRateFor(platformRate: unknown, flutterRate: unknown), 60);
+      }
+    });
+
+    test('maxFrameRate only lowers the rate', () {
+      expect(frameRateFor(platformRate: 120, maxFrameRate: 30), 30);
+      expect(frameRateFor(platformRate: 60, maxFrameRate: 120), 60);
+    });
+  });
 }
 
 class _FakeTimer implements Timer {

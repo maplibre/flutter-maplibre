@@ -117,10 +117,6 @@ abstract base class FrameTarget {
   /// a while, as Android does while the app is in the background.
   bool get acceptsFrames => true;
 
-  /// The highest refresh rate of the display, where the platform knows it
-  /// better than Flutter's `Display.refreshRate`, or null to use that.
-  double? get maxRefreshRate => null;
-
   /// The options of the attach, which renders on the map's core worker and
   /// wakes the renderer through [frameWake].
   RenderAttachOptions attachOptions(Wake frameWake) => RenderAttachOptions(

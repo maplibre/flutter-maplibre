@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/widgets.dart';
 import 'package:maplibre_native/src/camera_check.dart';
@@ -244,7 +243,13 @@ class MapLibreMapStateNative extends MapLibreMapState {
         if (renderer.extent != extent) {
           renderer.resize(extent);
         }
-        renderer.frameRate = _frameRateOf(context, renderer);
+        // Read on each build: `View.maybeOf` doesn't rebuild the map when
+        // the rate changes, such as when a window moves to another display,
+        // so a new rate applies from the next build.
+        renderer.setDisplayRate(
+          View.maybeOf(context)?.display.refreshRate,
+          options.maxFrameRate,
+        );
         final loadColor = options.loadColor;
         return Listener(
           behavior: HitTestBehavior.opaque,
@@ -267,31 +272,6 @@ class MapLibreMapStateNative extends MapLibreMapState {
     return _renderer?.takeSnapshot(
       pixelRatio ?? MediaQuery.devicePixelRatioOf(context),
     );
-  }
-
-  /// The most frames per second for the renderer: the refresh rate of the
-  /// display, or the lower [MapOptions.maxFrameRate]. On web the renderer
-  /// follows the browser's animation frames, so only the cap applies there.
-  /// The rate comes from the renderer where the platform knows it better
-  /// than Flutter, as on Android, see [MapRenderer.maxRefreshRate].
-  ///
-  /// Read on each build: `View.maybeOf` doesn't rebuild the map when the
-  /// rate changes, such as when a window moves to another display, so a new
-  /// rate applies from the next build.
-  double? _frameRateOf(BuildContext context, MapRenderer renderer) {
-    if (kIsWeb) return options.maxFrameRate?.toDouble();
-    final refreshRate =
-        renderer.maxRefreshRate ??
-        View.maybeOf(context)?.display.refreshRate ??
-        0;
-    // Some platforms don't report the rate of their display.
-    final displayRate = refreshRate > 0 && refreshRate.isFinite
-        ? refreshRate
-        : 60.0;
-    return switch (options.maxFrameRate) {
-      final max? when max < displayRate => max.toDouble(),
-      _ => displayRate,
-    };
   }
 
   /// Whether the map showed its first frame, after which it shows its

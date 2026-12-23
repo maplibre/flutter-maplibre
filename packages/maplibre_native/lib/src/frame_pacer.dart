@@ -16,6 +16,29 @@ import 'package:flutter/foundation.dart';
 /// A demand goes out at most [frameRate] times per second, timed by a
 /// [Timer]. On web, Flutter's frames pace the map instead, and the pacer
 /// only holds it to a cap of the app.
+/// The most frames per second for a map: the refresh rate of the display, or
+/// the lower [maxFrameRate].
+///
+/// The rate is [platformRate] where the platform reports one, as Android
+/// does, else Flutter's [flutterRate], else 60. A rate that isn't finite and
+/// greater than 0 counts as unknown.
+double frameRateFor({
+  double? platformRate,
+  double? flutterRate,
+  int? maxFrameRate,
+}) {
+  bool known(double? rate) => rate != null && rate > 0 && rate.isFinite;
+  final displayRate = known(platformRate)
+      ? platformRate!
+      : known(flutterRate)
+      ? flutterRate!
+      : 60.0;
+  return switch (maxFrameRate) {
+    final max? when max < displayRate => max.toDouble(),
+    _ => displayRate,
+  };
+}
+
 final class FramePacer {
   /// Creates a pacer that calls `demand` once a held back demand may go out.
   /// Tests can replace the `clock` and the `timer`.
