@@ -2,20 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-/// Holds the frame demands of a map back to about as many frames as the
-/// display shows.
-///
-/// A demand renders as soon as the map changes, so during an animation a
-/// renderer that demands the next frame right after the last one renders as
-/// fast as the GPU can, far more frames than the display shows, and Flutter
-/// shows only the newest. The renderer asks [ready] before each demand, and
-/// tells [sent] when the demand goes out and [rendered] when its frame
-/// rendered; for a demand that comes too early, the pacer demands again
-/// once it may.
-///
-/// A demand goes out at most [frameRate] times per second, timed by a
-/// [Timer]. On web, Flutter's frames pace the map instead, and the pacer
-/// only holds it to a cap of the app.
 /// The most frames per second for a map: the refresh rate of the display, or
 /// the lower [maxFrameRate].
 ///
@@ -39,6 +25,20 @@ double frameRateFor({
   };
 }
 
+/// Holds the frame demands of a map back to about as many frames as the
+/// display shows.
+///
+/// A demand renders as soon as the map changes, so during an animation a
+/// renderer that demands the next frame right after the last one renders as
+/// fast as the GPU can, far more frames than the display shows, and Flutter
+/// shows only the newest. The renderer asks [ready] before each demand, and
+/// tells [sent] when the demand goes out and [rendered] when its frame
+/// rendered; for a demand that comes too early, the pacer demands again
+/// once it may.
+///
+/// A demand goes out at most [frameRate] times per second, timed by a
+/// [Timer]. On web, Flutter's frames pace the map instead, and the pacer
+/// only holds it to a cap of the app.
 final class FramePacer {
   /// Creates a pacer that calls `demand` once a held back demand may go out.
   /// Tests can replace the `clock` and the `timer`.
