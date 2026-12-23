@@ -101,6 +101,21 @@ class _ExampleMenuState extends State<ExampleMenu> {
                       ],
                     ),
             ),
+            const Divider(height: 1),
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.description_outlined),
+              title: const Text('Licenses'),
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: 'MapLibre for Flutter',
+                applicationIcon: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Image.asset(Brand.logo(theme.brightness), height: 36),
+                ),
+                useRootNavigator: true,
+              ),
+            ),
           ],
         ),
       ),

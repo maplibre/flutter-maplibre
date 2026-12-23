@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:maplibre/maplibre.dart';
@@ -12,6 +13,18 @@ void main() {
 }
 
 void runTests() {
+  testWidgets('the license page lists the notices of the C library', (
+    tester,
+  ) async {
+    // The license page reads every entry and fails on one it can't parse.
+    final entries = await tester.runAsync(LicenseRegistry.licenses.toList);
+    final packages = {for (final entry in entries!) ...entry.packages};
+    expect(packages, containsAll(['mln-rs', 'Rust standard library']));
+    for (final entry in entries) {
+      expect(entry.paragraphs, isNotEmpty, reason: '${entry.packages}');
+    }
+  });
+
   group('widgets over the map', () {
     testWidgets('WidgetLayer keeps a marker on its location', (tester) async {
       const point = Geographic(lon: 2, lat: 1);

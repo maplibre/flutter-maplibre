@@ -1,3 +1,10 @@
+## Unreleased
+
+### Bug Fixes
+
+- The license page shows the third-party notices of the map engine again
+  instead of failing with a `FormatException`.
+
 ## 0.5.0
 
 [maplibre-native-ffi](https://github.com/maplibre/maplibre-native-ffi)

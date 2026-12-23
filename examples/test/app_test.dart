@@ -87,6 +87,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ExampleMenu), findsOneWidget);
     });
+
+    testWidgets('opens the license page from the menu', (tester) async {
+      await pumpShell(tester, const Size(1280, 800));
+      await tester.tap(find.text('Licenses'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LicensePage), findsOneWidget);
+    });
   });
 
   group('ExampleScaffold', () {

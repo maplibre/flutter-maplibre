@@ -30,10 +30,12 @@ Stream<LicenseEntry> noticeEntries(
 
 /// The entries of [text] in the format of Flutter's NOTICES file: the
 /// packages, one per line, a blank line and the license text, with a line of
-/// 80 dashes between entries.
+/// 80 dashes between entries. Lines may end in `\r\n`, as they do when git
+/// checks the files out on Windows and in a package published from there.
 @visibleForTesting
 Iterable<LicenseEntry> parseNotices(String text) sync* {
-  for (final entry in text.split(_separator)) {
+  final lines = text.replaceAll('\r\n', '\n');
+  for (final entry in lines.split(_separator)) {
     final split = entry.indexOf('\n\n');
     if (split < 0) {
       throw FormatException('A notice has no license text.', entry);

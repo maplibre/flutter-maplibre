@@ -34,7 +34,9 @@
   crates it links, not the Rust project's tools. One file for every platform
   keeps the plugin simple; a crate that only one platform uses is listed on
   all of them. The license page loads the files when it opens, so they cost
-  no start-up time.
+  no start-up time. The parser takes `\r\n` line ends too, because git
+  checks the files out with them on Windows and `dart pub publish` from
+  there ships them so.
 - **`package:jni` is also an FFI plugin on Windows and Linux.** It builds
   there but stays unused.
 - **CI builds and tests against the published C library.** No job builds it

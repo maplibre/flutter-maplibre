@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_native/src/notices.dart';
@@ -49,6 +51,48 @@ void main() {
       );
     });
 
+    test('read files with Windows line ends', () {
+      for (final file in ['NOTICES', 'NOTICES-windows']) {
+        final text = read(file);
+        final crlf = text.replaceAll('\n', '\r\n');
+        final entries = parseNotices(crlf).toList();
+        final expected = parseNotices(text).toList();
+        expect(entries.map((e) => e.packages), expected.map((e) => e.packages));
+        expect(
+          entries.expand((e) => e.paragraphs).map((p) => p.text),
+          expected.expand((e) => e.paragraphs).map((p) => p.text),
+          reason: file,
+        );
+      }
+    });
+
+    test('the license page lists the notices', () async {
+      // Read the licenses the way the license page does, from files with
+      // Windows line ends, as a package published from Windows has them.
+      LicenseRegistry.reset();
+      addTearDown(LicenseRegistry.reset);
+      LicenseRegistry.addLicense(
+        () => noticeEntries(_FileBundle(crlf: true), windows: true),
+      );
+      final entries = await LicenseRegistry.licenses.toList();
+      final packages = {for (final entry in entries) ...entry.packages};
+      expect(
+        packages,
+        containsAll([
+          'mln-rs',
+          'Rust standard library',
+          'DirectX Shader Compiler',
+        ]),
+      );
+      for (final entry in entries) {
+        expect(
+          entry.paragraphs.map((p) => p.text).join(),
+          isNot(contains('\r')),
+          reason: '${entry.packages}',
+        );
+      }
+    });
+
     test('reject an entry without a license text', () {
       expect(() => parseNotices('mln-rs').toList(), throwsFormatException);
     });
@@ -57,11 +101,18 @@ void main() {
 
 /// Serves the notice assets of the package from its folder.
 class _FileBundle extends CachingAssetBundle {
+  _FileBundle({this.crlf = false});
+
+  /// Whether to serve the files with `\r\n` line ends.
+  final bool crlf;
+
   @override
   Future<ByteData> load(String key) async {
     const prefix = 'packages/maplibre_native/';
     expect(key, startsWith(prefix));
-    final bytes = File(key.substring(prefix.length)).readAsBytesSync();
+    var text = File(key.substring(prefix.length)).readAsStringSync();
+    if (crlf) text = text.replaceAll('\n', '\r\n');
+    final bytes = utf8.encode(text);
     return ByteData.sublistView(Uint8List.fromList(bytes));
   }
 }
