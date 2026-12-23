@@ -88,6 +88,36 @@ extension type MaplibreNativeApi._(jni$_.JObject _$this)
     ).object<Context>();
   }
 
+  static final _id_maxRefreshRate = _class.staticMethodId(
+    r'maxRefreshRate',
+    r'()F',
+  );
+
+  static final _maxRefreshRate =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+              )
+            >
+          >('globalEnv_CallStaticFloatMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+            )
+          >();
+
+  /// from: `public fun maxRefreshRate(): kotlin.Float`
+  static core$_.double maxRefreshRate() {
+    final _$$classRef = _class.reference;
+    return _maxRefreshRate(
+      _$$classRef.pointer,
+      _id_maxRefreshRate.pointer,
+    ).float;
+  }
+
   static final _id_setSurfaceListener = _class.staticMethodId(
     r'setSurfaceListener',
     r'(JLorg/maplibre/maplibre_native/SurfaceListener;)V',
