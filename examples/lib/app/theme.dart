@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// The colors and the font of the MapLibre brand,
+/// The colors and the logos of the MapLibre brand,
 /// https://maplibre.org/brand-assets/.
 abstract final class Brand {
   /// Primary.
@@ -11,9 +11,6 @@ abstract final class Brand {
 
   /// Background in dark mode.
   static const darkBackground = Color(0xFF111725);
-
-  /// The font of headings, bundled in `assets/fonts`.
-  static const font = 'Alata';
 
   /// The landscape logo for a background of [brightness].
   static String logo(Brightness brightness) => brightness == Brightness.dark
@@ -45,8 +42,10 @@ ThemeData exampleTheme(Brightness brightness) {
           surfaceContainerLow: const Color(0xFFF3F6FB),
         );
   final text = ThemeData(brightness: brightness).textTheme;
+  // Headings in the platform font, which needs no bundled font and no
+  // license entry, bolder in place of the brand font.
   TextStyle? heading(TextStyle? style) =>
-      style?.copyWith(fontFamily: Brand.font);
+      style?.copyWith(fontWeight: FontWeight.w600);
   return ThemeData(
     colorScheme: colors,
     scaffoldBackgroundColor: colors.surface,

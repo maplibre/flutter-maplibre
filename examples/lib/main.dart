@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:maplibre/maplibre.dart';
 import 'package:maplibre_debug/maplibre_debug.dart';
 import 'package:maplibre_example/app/router.dart';
@@ -9,10 +7,6 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  LicenseRegistry.addLicense(() async* {
-    final license = await rootBundle.loadString('assets/fonts/OFL.txt');
-    yield LicenseEntryWithLineBreaks(const ['Alata'], license);
-  });
   addTileGridSourceType();
   MapLibreRegistry.addPlugin(const DebugOverlaysPlugin());
   runApp(const ExampleApp());
