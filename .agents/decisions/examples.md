@@ -2,7 +2,9 @@
 
 - **`examples` is one Material app (`material_ui`) on `go_router`, in the
   MapLibre brand (primary `#285DAA`, accent `#95BEFA`, dark background
-  `#111725`, Alata headings, the logos of maplibre.org/brand-assets).** The
+  `#111725`, the logos of maplibre.org/brand-assets).** Headings use the
+  platform font in semi-bold instead of the brand font Alata (user
+  decision): a bundled font needs its license on the license page. The
   packages have no Material dependency; the app may. forui and shadcn_ui
   were left out: they need newer Flutter versions than the workspace's
   minimum and break their API about monthly.

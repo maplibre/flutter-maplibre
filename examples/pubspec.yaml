@@ -39,10 +39,6 @@ flutter:
     - assets/geojson/
     - assets/tiles/points/0/0/
     - assets/brand/
-  fonts:
-    - family: Alata
-      fonts:
-        - asset: assets/fonts/Alata-Regular.ttf
 
 flutter_launcher_icons:
   android: "ic_launcher"
